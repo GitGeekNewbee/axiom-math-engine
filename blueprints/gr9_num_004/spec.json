@@ -1,0 +1,214 @@
+{
+  "node_id": "gr9_num_004",
+  "title": "Prime Factorisation (Ladder Method), HCF and LCM",
+  "grade": 9,
+  "term": 1,
+  "topic": "Whole Numbers, Factors and Multiples",
+  "generator_module": "generators.grade9.prime_factorisation_hcf_lcm",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "symbolic_exact",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "prime_factorise_exponential",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "e2": {"min": 1, "max": 3, "step": 1},
+            "e3": {"min": 0, "max": 2, "step": 1},
+            "e5": {"min": 0, "max": 2, "step": 1},
+            "e7": {"min": 0, "max": 1, "step": 1},
+            "n": {"derived": "(2 ** e2) * (3 ** e3) * (5 ** e5) * (7 ** e7)"},
+            "expected_factorisation": {"derived": "format_prime_factorisation_latex(e2, e3, e5, e7)"},
+            "constraints": ["24 <= n <= 360", "e2 + e3 + e5 + e7 >= 3"]
+          },
+          "prompt_template": "Use the Ladder Method to write $[[n]]$ as a product of its prime factors in exponential form.",
+          "target_answer": "[[expected_factorisation]]",
+          "solution_steps_template": [
+            "Start dividing $[[n]]$ by the smallest prime factor ($2$, then $3$, then $5$, then $7$) until you reach $1$.",
+            "Group repeated prime factors using exponents.",
+            "$[[n]] = [[expected_factorisation]]$"
+          ]
+        },
+        {
+          "task_id": "hcf_two_numbers",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 12, "max": 120, "step": 1},
+            "b": {"min": 12, "max": 120, "step": 1},
+            "hcf": {"derived": "gcd(a, b)"},
+            "constraints": ["a != b", "gcd(a, b) > 1", "max_prime_factor(a) <= 7", "max_prime_factor(b) <= 7"]
+          },
+          "prompt_template": "Find the HCF of $[[a]]$ and $[[b]]$ using prime factorisation.",
+          "target_answer": "[[hcf]]",
+          "solution_steps_template": [
+            "Write $[[a]]$ and $[[b]]$ in prime factor exponential form using the Ladder Method.",
+            "Apply the HCF rule: common factors, smallest power.",
+            "$\\text{HCF} = [[hcf]]$"
+          ]
+        },
+        {
+          "task_id": "lcm_two_numbers",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 10, "max": 60, "step": 1},
+            "b": {"min": 10, "max": 60, "step": 1},
+            "lcm_val": {"derived": "lcm(a, b)"},
+            "constraints": ["a != b", "lcm(a, b) <= 240", "max_prime_factor(a) <= 5", "max_prime_factor(b) <= 5"]
+          },
+          "prompt_template": "Find the LCM of $[[a]]$ and $[[b]]$ using prime factorisation.",
+          "target_answer": "[[lcm_val]]",
+          "solution_steps_template": [
+            "Write $[[a]]$ and $[[b]]$ in prime factor exponential form using the Ladder Method.",
+            "Apply the LCM rule: all unique factors, highest powers.",
+            "$\\text{LCM} = [[lcm_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "hcf_three_numbers",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 20, "max": 150, "step": 5},
+            "b": {"min": 20, "max": 150, "step": 5},
+            "c": {"min": 20, "max": 150, "step": 5},
+            "hcf": {"derived": "gcd(gcd(a, b), c)"},
+            "constraints": ["len({a, b, c}) == 3", "gcd(gcd(a, b), c) >= 5", "max_prime_factor(a) <= 7", "max_prime_factor(b) <= 7", "max_prime_factor(c) <= 7"]
+          },
+          "prompt_template": "Find the HCF of $[[a]]$, $[[b]]$, and $[[c]]$ using prime factorisation.",
+          "target_answer": "[[hcf]]",
+          "solution_steps_template": [
+            "Use the Ladder Method to write $[[a]]$, $[[b]]$, and $[[c]]$ as products of prime factors in exponential form.",
+            "Identify only the prime bases that appear in all three numbers and pick the smallest exponent of each.",
+            "$\\text{HCF} = [[hcf]]$"
+          ]
+        },
+        {
+          "task_id": "lcm_three_numbers",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 10, "max": 45, "step": 5},
+            "b": {"min": 10, "max": 45, "step": 5},
+            "c": {"min": 10, "max": 45, "step": 5},
+            "lcm_val": {"derived": "lcm(lcm(a, b), c)"},
+            "constraints": ["len({a, b, c}) == 3", "lcm(lcm(a, b), c) <= 360", "max_prime_factor(a) <= 5", "max_prime_factor(b) <= 5", "max_prime_factor(c) <= 5"]
+          },
+          "prompt_template": "Find the LCM of $[[a]]$, $[[b]]$, and $[[c]]$ using prime factorisation.",
+          "target_answer": "[[lcm_val]]",
+          "solution_steps_template": [
+            "Use the Ladder Method to write $[[a]]$, $[[b]]$, and $[[c]]$ as products of prime factors in exponential form.",
+            "List every unique prime factor and choose the highest exponent for each.",
+            "$\\text{LCM} = [[lcm_val]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "lcm_asymmetric_unique_factors",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 15, "max": 90, "step": 5},
+            "b": {"min": 16, "max": 96, "step": 4},
+            "lcm_val": {"derived": "lcm(a, b)"},
+            "constraints": ["a != b", "a % 3 == 0", "b % 3 != 0", "v2(b) > v2(a)", "max_prime_factor(a) <= 5", "max_prime_factor(b) <= 5"]
+          },
+          "prompt_template": "Calculate the LCM of $[[a]]$ and $[[b]]$ using prime factorisation.",
+          "target_answer": "[[lcm_val]]",
+          "solution_steps_template": [
+            "Prime factorise $[[a]]$ and $[[b]]$ into exponential form.",
+            "Include every unique prime factor (even $3$, which appears only in $[[a]]$) and take the highest exponent of each.",
+            "$\\text{LCM} = [[lcm_val]]$"
+          ]
+        },
+        {
+          "task_id": "hcf_single_common_prime",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p_common": {"choices": [2, 3, 5]},
+            "q1": {"choices": [3, 7]},
+            "q2": {"choices": [2, 5]},
+            "e1": {"min": 1, "max": 2, "step": 1},
+            "e2": {"min": 2, "max": 3, "step": 1},
+            "a": {"derived": "p_common * (q1 ** e1)"},
+            "b": {"derived": "p_common * (q2 ** e2)"},
+            "constraints": ["q1 != q2", "p_common != q1", "p_common != q2"]
+          },
+          "prompt_template": "Find the HCF of $[[a]]$ and $[[b]]$ using prime factorisation.",
+          "target_answer": "[[p_common]]",
+          "solution_steps_template": [
+            "Prime factorise $[[a]]$ and $[[b]]$ using the Ladder Method.",
+            "Select only the common prime factor $[[p_common]]$ with its smallest exponent ($1$).",
+            "$\\text{HCF} = [[p_common]]$"
+          ]
+        },
+        {
+          "task_id": "prime_factorise_with_larger_primes",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p1": {"choices": [2, 3]},
+            "p2": {"choices": [3, 5, 7]},
+            "p3": {"choices": [11, 13]},
+            "n": {"derived": "p1 * p2 * p3"},
+            "constraints": ["p1 < p2", "p2 < p3"]
+          },
+          "prompt_template": "Write $[[n]]$ as a product of its prime factors using the Ladder Method.",
+          "target_answer": "[[p1]] \\times [[p2]] \\times [[p3]]",
+          "solution_steps_template": [
+            "Divide $[[n]]$ by the smallest prime factor $[[p1]]$, then $[[p2]]$, and finally $[[p3]]$.",
+            "$[[n]] = [[p1]] \\times [[p2]] \\times [[p3]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_hcf_and_lcm_rules",
+      "applies_to_tasks": ["hcf_two_numbers", "lcm_two_numbers", "hcf_three_numbers", "lcm_three_numbers", "hcf_single_common_prime"],
+      "trigger_condition": "(asked_metric == 'HCF' and submitted_val == lcm(inputs)) or (asked_metric == 'LCM' and submitted_val == gcd(inputs))",
+      "feedback": "Check which one was asked! HCF uses 'Common factors, smallest power' (at most the smallest given number). LCM uses 'All unique factors, highest powers' (at least the largest given number)."
+    },
+    {
+      "trap_id": "dropped_non_common_factor_in_lcm",
+      "applies_to_tasks": ["lcm_two_numbers", "lcm_three_numbers", "lcm_asymmetric_unique_factors"],
+      "trigger_condition": "submitted_val < max(inputs) or (submitted_val % a != 0 or submitted_val % b != 0)",
+      "feedback": "Remember the LCM rule: 'All unique factors, highest powers'. You must include prime factors that appear in only one number and take the highest exponent of every prime."
+    },
+    {
+      "trap_id": "used_composite_or_one_in_prime_factorisation",
+      "applies_to_tasks": ["prime_factorise_exponential", "prime_factorise_with_larger_primes"],
+      "trigger_condition": "product_equals_n and contains_non_prime_base(submitted_expr)",
+      "feedback": "In prime factorisation, every base must be a prime number (2, 3, 5, 7, 11, 13, ...). Break down any composite bases further, and never include 1 as a prime factor."
+    }
+  ],
+  "prerequisite_ids": ["gr9_num_001"],
+  "fire_credit_weights": {
+    "gr9_num_001": 0.15
+  },
+  "is_diagnostic_anchor": true
+}

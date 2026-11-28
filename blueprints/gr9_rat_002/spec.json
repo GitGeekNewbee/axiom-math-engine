@@ -1,0 +1,172 @@
+{
+  "node_id": "gr9_rat_002",
+  "title": "Rate and Speed-Distance-Time Calculations",
+  "grade": 9,
+  "term": 1,
+  "topic": "Ratio, Rate and Proportion",
+  "generator_module": "generators.grade9.rate_and_dst",
+  "working_mode": "multi_part_scenario",
+  "mastery_streak_required": 3,
+  "streak_reset_policy": "soft_decrement",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "scenario_1_standard": {
+      "tasks": [
+        {
+          "task_id": "dst_minutes_to_hours_speed",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "minutes": {"choices": [12, 15, 18, 24, 30, 36, 45, 48]},
+            "speed_kmh": {"min": 60, "max": 120, "step": 10},
+            "hours_dec": {"derived": "round(minutes / 60, 2)"},
+            "hours_sa": {"derived": "format_sa_decimal(hours_dec, 2)"},
+            "distance": {"derived": "int(round(speed_kmh * (minutes / 60)))"},
+            "constraints": ["(speed_kmh * minutes) % 60 == 0"]
+          },
+          "prompt_template": "A car travels $[[distance]]\\text{ km}$ in $[[minutes]]\\text{ minutes}$. (a) Convert $[[minutes]]\\text{ minutes}$ to hours. (b) Calculate the car's average speed in $\\text{km/h}$.",
+          "target_answer": ["[[hours_sa]]", "[[speed_kmh]]"],
+          "variable_ledger_template": [
+            "D = [[distance]] km",
+            "T = [[minutes]] min",
+            "T (in hours) = ?",
+            "S = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $\\text{Time (in hours)} = \\frac{[[minutes]]}{60}$",
+            "$\\text{Time (in hours)} = [[hours_sa]]\\text{ h}$",
+            "(b) $S = \\frac{D}{T}$",
+            "$S = \\frac{[[distance]]}{[[hours_sa]]}$",
+            "$S = [[speed_kmh]]\\text{ km/h}$"
+          ]
+        },
+        {
+          "task_id": "dst_find_distance",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "speed": {"min": 60, "max": 120, "step": 5},
+            "hours": {"min": 2, "max": 6, "step": 1},
+            "distance": {"derived": "speed * hours"},
+            "constraints": []
+          },
+          "prompt_template": "What distance in $\\text{km}$ will a bus cover if it travels for $[[hours]]\\text{ hours}$ at an average speed of $[[speed]]\\text{ km/h}$?",
+          "target_answer": "[[distance]]",
+          "variable_ledger_template": [
+            "S = [[speed]] km/h",
+            "T = [[hours]] h",
+            "D = ?"
+          ],
+          "solution_steps_template": [
+            "$D = S \\times T$",
+            "$D = [[speed]] \\times [[hours]]$",
+            "$D = [[distance]]\\text{ km}$"
+          ]
+        }
+      ]
+    },
+    "scenario_2_fractional_or_rounding": {
+      "tasks": [
+        {
+          "task_id": "dst_time_to_hours_and_minutes",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "whole_h": {"min": 2, "max": 6, "step": 1},
+            "rem_min": {"choices": [15, 20, 30, 40, 45, 50]},
+            "speed": {"choices": [60, 72, 80, 90, 96, 120]},
+            "distance": {"derived": "int(round(speed * (whole_h + rem_min / 60)))"},
+            "time_dec_sa": {"derived": "format_sa_decimal(round(whole_h + rem_min / 60, 2), 2)"},
+            "constraints": ["(speed * (whole_h * 60 + rem_min)) % 60 == 0"]
+          },
+          "prompt_template": "A train travels non-stop at an average speed of $[[speed]]\\text{ km/h}$ over a distance of $[[distance]]\\text{ km}$. (a) Calculate the time taken in decimal hours (round to two decimal places if necessary). (b) State the total time as whole hours and remaining minutes.",
+          "target_answer": ["[[time_dec_sa]]", "[[whole_h]]", "[[rem_min]]"],
+          "variable_ledger_template": [
+            "D = [[distance]] km",
+            "S = [[speed]] km/h",
+            "T (decimal hours) = ?",
+            "Whole hours = ?",
+            "Remaining minutes = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $T = \\frac{D}{S}$",
+            "$T = \\frac{[[distance]]}{[[speed]]}$",
+            "$T \\approx [[time_dec_sa]]\\text{ h}$",
+            "(b) Keep the whole-number part as $[[whole_h]]\\text{ hours}$.",
+            "$\\text{Minutes} = \\left(\\frac{[[distance]]}{[[speed]]} - [[whole_h]]\\right) \\times 60$",
+            "$\\text{Minutes} = [[rem_min]]\\text{ min}$"
+          ]
+        }
+      ]
+    },
+    "scenario_3_exam_twist": {
+      "tasks": [
+        {
+          "task_id": "unit_rate_ml_to_litres_and_bundle",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "vol_ml": {"choices": [200, 250, 400, 500, 750]},
+            "vol_l_sa": {"derived": "format_sa_decimal(vol_ml / 1000, 3).rstrip('0').rstrip(',')"},
+            "price_per_l": {"min": 24, "max": 56, "step": 2},
+            "can_price": {"derived": "round(price_per_l * (vol_ml / 1000), 2)"},
+            "can_price_sa": {"derived": "format_sa_decimal(can_price, 2)"},
+            "price_per_l_sa": {"derived": "format_sa_decimal(price_per_l, 2)"},
+            "target_litres": {"choices": [1.5, 2.5, 3]},
+            "target_litres_sa": {"derived": "format_sa_decimal(target_litres, 1).replace(',0', '')"},
+            "bundle_price_sa": {"derived": "format_sa_decimal(round(price_per_l * target_litres, 2), 2)"},
+            "constraints": ["(price_per_l * vol_ml) % 1000 == 0"]
+          },
+          "prompt_template": "A $[[vol_ml]]\\text{ m}\\ell$ can of juice costs $\\text{R}[[can_price_sa]]$. (a) Convert $[[vol_ml]]\\text{ m}\\ell$ to litres. (b) Determine the cost of $1\\text{ litre}$ of juice in Rands. (c) At this same rate, calculate the cost of $[[target_litres_sa]]\\text{ litres}$ of juice.",
+          "target_answer": ["[[vol_l_sa]]", "[[price_per_l_sa]]", "[[bundle_price_sa]]"],
+          "variable_ledger_template": [
+            "Volume = [[vol_ml]] ml",
+            "Volume (in litres) = ?",
+            "Can price = R[[can_price_sa]]",
+            "Cost of 1 litre = ?",
+            "Cost of [[target_litres_sa]] litres = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $\\text{Volume in litres} = \\frac{[[vol_ml]]}{1\\,000}$",
+            "$\\text{Volume in litres} = [[vol_l_sa]]\\text{ }\\ell$",
+            "(b) $\\text{Price per litre} = \\frac{[[can_price_sa]]}{[[vol_l_sa]]}$",
+            "$\\text{Price per litre} = \\text{R}[[price_per_l_sa]]$",
+            "(c) $\\text{Cost for } [[target_litres_sa]]\\text{ }\\ell = [[price_per_l_sa]] \\times [[target_litres_sa]]$",
+            "$\\text{Cost for } [[target_litres_sa]]\\text{ }\\ell = \\text{R}[[bundle_price_sa]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "decimal_hours_read_as_minutes",
+      "applies_to_tasks": ["dst_time_to_hours_and_minutes"],
+      "trigger_condition": "submitted_minutes == round((rem_min / 60) * 100)",
+      "feedback": "Be careful: there are 60 minutes in an hour, not 100! Multiply only the decimal fraction of the hour by 60 to convert it into minutes."
+    },
+    {
+      "trap_id": "inverted_speed_time_formula",
+      "applies_to_tasks": ["dst_minutes_to_hours_speed", "dst_time_to_hours_and_minutes"],
+      "trigger_condition": "abs(submitted_speed - hours_dec / distance) < 0.05 or abs(submitted_time - speed / distance) < 0.05",
+      "feedback": "Check the D-S-T triangle! Distance (D) always goes on top: S = D / T and T = D / S."
+    },
+    {
+      "trap_id": "forgot_minutes_or_ml_unit_conversion",
+      "applies_to_tasks": ["dst_minutes_to_hours_speed", "unit_rate_ml_to_litres_and_bundle"],
+      "trigger_condition": "abs(submitted_speed - distance / minutes) < 0.05 or abs(submitted_price - can_price / vol_ml) < 0.05",
+      "feedback": "Always convert your units before dividing! Divide minutes by 60 to get hours, and divide millilitres by 1 000 to get litres."
+    }
+  ],
+  "prerequisite_ids": ["gr9_rat_001"],
+  "fire_credit_weights": {
+    "gr9_rat_001": 0.25
+  },
+  "is_diagnostic_anchor": false
+}

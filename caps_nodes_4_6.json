@@ -1,0 +1,612 @@
+[ { "id": "gr4_nor_001", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Count forwards and backwards in 2s, 3s, and 5s
+up to 10 000 from any starting number" }, { "id": "gr4_nor_002", "grade": 4,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Count
+forwards and backwards in 10s, 25s, 50s, and 100s up to 10 000 from any starting
+number" }, { "id": "gr4_nor_003", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Read and write whole numbers up to at least 4
+digits in symbols and number words" }, { "id": "gr4_nor_004", "grade": 4,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Identify the
+place value and face value of digits in whole numbers up to 4 digits" }, { "id":
+"gr4_nor_005", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Decompose 4-digit numbers into thousands, hundreds, tens, and
+units using expanded notation" }, { "id": "gr4_nor_006", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Compare 4-digit whole
+numbers using comparison symbols (<, >, =)" }, { "id": "gr4_nor_007",
+"grade": 4, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Order 4-digit whole numbers in ascending and descending order" }, { "id":
+"gr4_nor_008", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Identify and represent odd and even numbers up to 1 000" }, {
+"id": "gr4_nor_009", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Round off whole numbers to the nearest 10" },
+{ "id": "gr4_nor_010", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Round off whole numbers to the nearest 100" },
+{ "id": "gr4_nor_011", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Round off whole numbers to the nearest 1 000"
+}, { "id": "gr4_nor_012", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Estimate addition and subtraction answers by
+rounding off to the nearest 10, 100, or 1 000" }, { "id": "gr4_nor_013",
+"grade": 4, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Add 4-digit numbers by breaking down all numbers according to place value" }, {
+"id": "gr4_nor_014", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Add 4-digit numbers by adding on on a number
+line" }, { "id": "gr4_nor_015", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Add whole numbers using compensating (filling
+up tens and hundreds)" }, { "id": "gr4_nor_016", "grade": 4, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Subtract 4-digit numbers by
+breaking down the number to be subtracted" }, { "id": "gr4_nor_017", "grade": 4,
+"topic": "Numbers, Operations and Relationships", "micro_concept":
+"Subtract 4-digit numbers by breaking down both numbers with place-value
+regrouping/counterbalance" }, { "id": "gr4_nor_018", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Use addition and
+subtraction as inverse operations to verify calculation results" }, { "id":
+"gr4_nor_019", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Apply the commutative property of addition to reorder addends"
+}, { "id": "gr4_nor_020", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Apply the associative property of addition to
+group addends" }, { "id": "gr4_nor_021", "grade": 4, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Identify multiples of 1-digit
+whole numbers up to at least 100" }, { "id": "gr4_nor_022", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Recall multiplication
+facts up to 10 x 10" }, { "id": "gr4_nor_023", "grade": 4, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Multiply single-digit numbers
+by multiples of 10 and 100" }, { "id": "gr4_nor_024", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Multiply 2-digit
+by 1-digit numbers using the distributive property" }, { "id": "gr4_nor_025",
+"grade": 4, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Multiply 2-digit numbers by 2-digit numbers by breaking down numbers into
+factors" }, { "id": "gr4_nor_026", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Multiply 2-digit numbers by 2-digit numbers
+using the distributive property" }, { "id": "gr4_nor_027", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Divide 2-digit
+numbers by 1-digit numbers without remainders using inverse multiplication
+facts" }, { "id": "gr4_nor_028", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Divide 2-digit numbers by 1-digit numbers with
+remainders using clue boards/chunking" }, { "id": "gr4_nor_029", "grade": 4,
+"topic": "Numbers, Operations and Relationships", "micro_concept":
+"Divide 3-digit numbers by 1-digit numbers using clue boards of multiples of 10
+and repeated subtraction" }, { "id": "gr4_nor_030", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Verify division
+answers with and without remainders using multiplication" }, { "id":
+"gr4_nor_031", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Solve addition and subtraction word problems in financial and
+measurement contexts" }, { "id": "gr4_nor_032", "grade": 4, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Solve multiplication and
+division word problems involving equal sharing and grouping" }, { "id":
+"gr4_nor_033", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Solve rate and ratio word problems involving whole numbers" },
+{ "id": "gr4_nor_034", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Demonstrate understanding of fractions as
+equal sharing and division" }, { "id": "gr4_nor_035", "grade": 4, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Name and write common
+fractions using fraction notation (halves, thirds, quarters, fifths, sixths,
+sevenths, eighths)" }, { "id": "gr4_nor_036", "grade": 4, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Represent fractions using
+area/region models, length models (fraction strips, number lines), and set
+models" }, { "id": "gr4_nor_037", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Compare and order common fractions with
+different denominators using diagrams or fraction walls" }, { "id":
+"gr4_nor_038", "grade": 4, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Identify equivalent common fractions where one denominator is
+a multiple of another using visual models" }, { "id": "gr4_nor_039", "grade": 4,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Add common
+fractions with the same denominator using visual representations or fraction
+pieces" }, { "id": "gr4_nor_040", "grade": 4, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Solve contextual problems involving the equal
+sharing of whole units resulting in fractional parts" }, { "id": "gr4_pfa_001",
+"grade": 4, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Identify, describe, and extend numeric patterns with a constant difference by
+counting forwards and backwards" }, { "id": "gr4_pfa_002", "grade": 4, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Identify, describe, and
+extend numeric patterns with a constant ratio" }, { "id": "gr4_pfa_003",
+"grade": 4, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Calculate output values in flow diagrams given input values and a single-stage
+rule" }, { "id": "gr4_pfa_004", "grade": 4, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Calculate input values in flow diagrams given output
+values and a single-stage rule using inverse operations" }, { "id":
+"gr4_pfa_005", "grade": 4, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Determine missing rules in single-stage flow diagrams given
+pairs of input and output values" }, { "id": "gr4_pfa_006", "grade": 4, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Calculate input and output
+values in two-stage flow diagrams" }, { "id": "gr4_pfa_007", "grade": 4,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Record
+input-output values and pattern rules in tabular format" }, { "id":
+"gr4_pfa_008", "grade": 4, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Identify and extend geometric patterns represented in physical
+or diagrammatic form" }, { "id": "gr4_pfa_009", "grade": 4, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Describe the rule of a geometric
+pattern with a constant difference in words" }, { "id": "gr4_pfa_010",
+"grade": 4, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Convert a geometric pattern into a table of values relating stage position to
+quantity of elements" }, { "id": "gr4_pfa_011", "grade": 4, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Predict terms in higher stages of a
+geometric sequence using multiplication rules" }, { "id": "gr4_pfa_012",
+"grade": 4, "topic": "Patterns, Functions and Algebra", "micro_concept": "Write
+number sentences to describe problem situations involving whole numbers" }, {
+"id": "gr4_pfa_013", "grade": 4, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Solve open number sentences with unknown values by inspection"
+}, { "id": "gr4_pfa_014", "grade": 4, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Solve open number sentences using trial and
+improvement" }, { "id": "gr4_pfa_015", "grade": 4, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Verify solutions to number sentences by
+substitution" }, { "id": "gr4_pfa_016", "grade": 4, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Identify equivalence and
+non-equivalence in number sentences (including non-commutativity of
+subtraction)" }, { "id": "gr4_ssg_001", "grade": 4, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Distinguish between 2D shapes with straight sides
+only, curved sides only, and both straight and curved sides" }, { "id":
+"gr4_ssg_002", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Identify, recognize, and name regular and irregular polygons:
+triangles, squares, rectangles, other quadrilaterals, pentagons, and hexagons"
+}, { "id": "gr4_ssg_003", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Identify, recognize, and name circles" }, { "id":
+"gr4_ssg_004", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Describe, sort, and compare 2D shapes based on the number and
+type of sides" }, { "id": "gr4_ssg_005", "grade": 4, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Draw specified 2D polygons on square grid paper"
+}, { "id": "gr4_ssg_006", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Recognize, visualize, and name 3D objects: rectangular prisms,
+spheres, cylinders, cones, and square-based pyramids" }, { "id": "gr4_ssg_007",
+"grade": 4, "topic": "Space and Shape (Geometry)", "micro_concept":
+"Distinguish 3D objects by curved surfaces, flat surfaces, or combinations of
+both" }, { "id": "gr4_ssg_008", "grade": 4, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Identify the 2D shapes of faces on 3D objects" },
+{ "id": "gr4_ssg_009", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Construct 3D models using cut-out polygons" }, { "id":
+"gr4_ssg_010", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Identify and draw lines of symmetry in 2D shapes (vertical,
+horizontal, and diagonal)" }, { "id": "gr4_ssg_011", "grade": 4, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Combine 2D shapes to create composite
+shapes, including symmetrical composite shapes" }, { "id": "gr4_ssg_012",
+"grade": 4, "topic": "Space and Shape (Geometry)", "micro_concept": "Create
+tessellating patterns by packing out 2D polygon tiles" }, { "id": "gr4_ssg_013",
+"grade": 4, "topic": "Space and Shape (Geometry)", "micro_concept": "Identify
+and match top, side, and plan views of single everyday objects" }, { "id":
+"gr4_ssg_014", "grade": 4, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Locate positions of objects, drawings, or symbols on a grid
+using alpha-numeric grid references" }, { "id": "gr4_mea_001", "grade": 4,
+"topic": "Measurement", "micro_concept": "Measure length using rulers in
+millimetres and centimetres" }, { "id": "gr4_mea_002", "grade": 4, "topic":
+"Measurement", "micro_concept": "Measure length/distance using metre sticks,
+tape measures, and trundle wheels in metres" }, { "id": "gr4_mea_003",
+"grade": 4, "topic": "Measurement", "micro_concept": "Convert between
+millimetres and centimetres (whole numbers and fraction halves)" }, { "id":
+"gr4_mea_004", "grade": 4, "topic": "Measurement", "micro_concept": "Convert
+between centimetres and metres, and metres and kilometres (whole numbers and
+common fractions)" }, { "id": "gr4_mea_005", "grade": 4, "topic": "Measurement",
+"micro_concept": "Estimate, compare, and order lengths given in mm, cm, m, and
+km" }, { "id": "gr4_mea_006", "grade": 4, "topic": "Measurement",
+"micro_concept": "Solve contextual calculation problems involving lengths in mm,
+cm, m, and km" }, { "id": "gr4_mea_007", "grade": 4, "topic": "Measurement",
+"micro_concept": "Measure and estimate mass using bathroom scales, kitchen
+scales, and balances in grams and kilograms" }, { "id": "gr4_mea_008",
+"grade": 4, "topic": "Measurement", "micro_concept": "Read mass values on
+analogue scale dials with numbered and unnumbered gradation lines" }, { "id":
+"gr4_mea_009", "grade": 4, "topic": "Measurement", "micro_concept": "Convert
+between grams and kilograms using whole numbers, compound units, and common
+fractions" }, { "id": "gr4_mea_010", "grade": 4, "topic": "Measurement",
+"micro_concept": "Solve contextual calculation problems involving mass in grams
+and kilograms" }, { "id": "gr4_mea_011", "grade": 4, "topic": "Measurement",
+"micro_concept": "Measure and estimate capacity using measuring spoons,
+measuring cups, and measuring jugs in millilitres and litres" }, { "id":
+"gr4_mea_012", "grade": 4, "topic": "Measurement", "micro_concept": "Read liquid
+volumes on measuring jugs and syringes at numbered and unnumbered calibration
+lines" }, { "id": "gr4_mea_013", "grade": 4, "topic": "Measurement",
+"micro_concept": "Convert between millilitres and litres using whole numbers,
+compound units, and common fractions" }, { "id": "gr4_mea_014", "grade": 4,
+"topic": "Measurement", "micro_concept": "Solve contextual calculation problems
+involving capacity and volume in millilitres and litres" }, { "id":
+"gr4_mea_015", "grade": 4, "topic": "Measurement", "micro_concept": "Read, tell,
+and write time in 12-hour and 24-hour formats on analogue clocks" }, { "id":
+"gr4_mea_016", "grade": 4, "topic": "Measurement", "micro_concept": "Read, tell,
+and write time in 12-hour and 24-hour formats on digital clocks" }, { "id":
+"gr4_mea_017", "grade": 4, "topic": "Measurement", "micro_concept": "Calculate
+elapsed time intervals given in minutes or hours only" }, { "id": "gr4_mea_018",
+"grade": 4, "topic": "Measurement", "micro_concept": "Read calendars and
+calculate the number of days between two dates within the same or consecutive
+years" }, { "id": "gr4_mea_019", "grade": 4, "topic": "Measurement",
+"micro_concept": "Describe historical methods and instruments used to measure
+time in ancient times" }, { "id": "gr4_mea_020", "grade": 4, "topic":
+"Measurement", "micro_concept": "Measure the perimeter of 2D shapes using rulers
+and measuring tapes in standard units (mm, cm, m)" }, { "id": "gr4_mea_021",
+"grade": 4, "topic": "Measurement", "micro_concept": "Calculate the perimeter
+of 2D polygons by adding given side lengths from diagrams" }, { "id":
+"gr4_mea_022", "grade": 4, "topic": "Measurement", "micro_concept": "Count
+perimeter grid units on a square grid (distinguishing horizontal/vertical units
+from diagonal distances)" }, { "id": "gr4_mea_023", "grade": 4, "topic":
+"Measurement", "micro_concept": "Find the area of regular and irregular shapes
+by counting squares on square grids" }, { "id": "gr4_mea_024", "grade": 4,
+"topic": "Measurement", "micro_concept": "Determine the volume of containers or
+stacks informally by counting the number of packing cubes or blocks" }, { "id":
+"gr4_dth_001", "grade": 4, "topic": "Data Handling", "micro_concept": "Collect
+data from a given context using tally marks and tally tables" }, { "id":
+"gr4_dth_002", "grade": 4, "topic": "Data Handling", "micro_concept": "Organize
+and record raw data in frequency tables" }, { "id": "gr4_dth_003", "grade": 4,
+"topic": "Data Handling", "micro_concept": "Draw pictographs with a one-to-one
+correspondence between symbols and data items" }, { "id": "gr4_dth_004",
+"grade": 4, "topic": "Data Handling", "micro_concept": "Draw bar graphs with
+correct titles, labeled axes, uniform bar widths, and equal intervals" }, {
+"id": "gr4_dth_005", "grade": 4, "topic": "Data Handling", "micro_concept":
+"Read and interpret information from pictographs and bar graphs" }, { "id":
+"gr4_dth_006", "grade": 4, "topic": "Data Handling", "micro_concept": "Read and
+interpret information from pie charts where data proportions are given as common
+fractions" }, { "id": "gr4_dth_007", "grade": 4, "topic": "Data Handling",
+"micro_concept": "Analyze data categories by answering specific questions based
+on data representations" }, { "id": "gr4_dth_008", "grade": 4, "topic": "Data
+Handling", "micro_concept": "Summarize data findings verbally and in short
+written paragraphs" }, { "id": "gr4_dth_009", "grade": 4, "topic": "Data
+Handling", "micro_concept": "Perform simple repeated probability experiments
+(tossing a coin, rolling a die)" }, { "id": "gr4_dth_010", "grade": 4, "topic":
+"Data Handling", "micro_concept": "List all possible outcomes of a simple
+probability experiment" }, { "id": "gr4_dth_011", "grade": 4, "topic": "Data
+Handling", "micro_concept": "Record experimental outcomes of repeated
+probability trials in a table using tally marks" }, { "id": "gr5_nor_001",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Count forwards and backwards in whole number intervals across 0 to at
+least 10 000" }, { "id": "gr5_nor_002", "grade": 5, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Read and write whole numbers up
+to at least 6 digits in symbols and words" }, { "id": "gr5_nor_003", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Identify the
+place value and value of each digit in numbers up to 6 digits" }, { "id":
+"gr5_nor_004", "grade": 5, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Decompose and recompose whole numbers up to 6 digits using
+expanded notation" }, { "id": "gr5_nor_005", "grade": 5, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Compare and order whole numbers
+up to at least 6 digits using relation symbols" }, { "id": "gr5_nor_006",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Round off whole numbers to the nearest 5, 10, 100, and 1 000" }, { "id":
+"gr5_nor_007", "grade": 5, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Estimate answers for 5-digit addition and subtraction problems
+by rounding off to the nearest 10, 100, or 1 000" }, { "id": "gr5_nor_008",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Add whole numbers of at least 5 digits using horizontal expanded notation" }, {
+"id": "gr5_nor_009", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Add whole numbers of at least 5 digits using
+the expanded vertical column method" }, { "id": "gr5_nor_010", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Add whole
+numbers of at least 5 digits using the standard vertical column algorithm with
+carrying" }, { "id": "gr5_nor_011", "grade": 5, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Subtract whole numbers of at least 5
+digits using expanded vertical column method with decomposition" }, { "id":
+"gr5_nor_012", "grade": 5, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Subtract whole numbers of at least 5 digits using the standard
+vertical column algorithm with borrowing" }, { "id": "gr5_nor_013", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Apply the
+additive identity property of 0 in computations and equivalence statements" }, {
+"id": "gr5_nor_014", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Apply the multiplicative identity property
+of 1 in computations and equivalence statements" }, { "id": "gr5_nor_015",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Identify multiples of 2-digit whole numbers up to at least 100" }, { "id":
+"gr5_nor_016", "grade": 5, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Find all factor pairs of 2-digit whole numbers up to at
+least 100" }, { "id": "gr5_nor_017", "grade": 5, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Multiply single-digit numbers by multiples
+of 10, 100, 1 000, and 10 000" }, { "id": "gr5_nor_018", "grade": 5, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Multiply 3-digit
+whole numbers by 2-digit whole numbers using the distributive property" }, {
+"id": "gr5_nor_019", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Multiply 3-digit whole numbers by 2-digit
+whole numbers by factorising the multiplier" }, { "id": "gr5_nor_020",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Multiply 3-digit whole numbers by 2-digit whole numbers using column
+multiplication" }, { "id": "gr5_nor_021", "grade": 5, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Estimate multiplication
+products by rounding multiplicand and multiplier" }, { "id": "gr5_nor_022",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Divide 3-digit and 4-digit numbers by 2-digit divisors using clue boards and
+doubling/halving strategies" }, { "id": "gr5_nor_023", "grade": 5, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Divide whole numbers
+by 2-digit numbers resulting in whole number quotients with remainders" }, {
+"id": "gr5_nor_024", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Estimate division quotients by rounding the
+dividend to convenient multiples of the divisor" }, { "id": "gr5_nor_025",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Count forwards and backwards in fraction intervals (including mixed numbers)"
+}, { "id": "gr5_nor_026", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Compare and order common fractions to at least
+twelfths (including ninths, tenths, elevenths)" }, { "id": "gr5_nor_027",
+"grade": 5, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Recognize and generate equivalent fractions with denominators that are
+multiples of one another" }, { "id": "gr5_nor_028", "grade": 5, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Add common fractions
+with the same denominator" }, { "id": "gr5_nor_029", "grade": 5, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Subtract common
+fractions with the same denominator" }, { "id": "gr5_nor_030", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Add mixed
+numbers with the same denominator" }, { "id": "gr5_nor_031", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Subtract
+mixed numbers with the same denominator using regrouping" }, { "id":
+"gr5_nor_032", "grade": 5, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Calculate a unit or non-unit fraction of a whole number
+resulting in a whole number" }, { "id": "gr5_nor_033", "grade": 5, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Solve multi-step word
+problems involving whole numbers in financial and measurement contexts" }, {
+"id": "gr5_nor_034", "grade": 5, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Solve ratio and rate problems
+involving 2-digit and 3-digit quantities" }, { "id": "gr5_nor_035", "grade": 5,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Solve word
+problems in contexts involving common fractions, grouping, and sharing" }, {
+"id": "gr5_pfa_001", "grade": 5, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Extend numeric sequences not limited to a constant difference
+or ratio" }, { "id": "gr5_pfa_002", "grade": 5, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Create learner-generated numeric sequences and
+formulate their generation rules" }, { "id": "gr5_pfa_003", "grade": 5, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Determine input values,
+output values, and missing rules in two-stage flow diagrams" }, { "id":
+"gr5_pfa_004", "grade": 5, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Analyze equivalence between rules expressed verbally, in flow
+diagrams, tables, and number sentences" }, { "id": "gr5_pfa_005", "grade": 5,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Extend geometric
+patterns that grow or decrease in size, maintaining constant form" }, { "id":
+"gr5_pfa_006", "grade": 5, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Formulate relationships between term position and the number
+of elements in geometric patterns" }, { "id": "gr5_pfa_007", "grade": 5,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Write and solve
+open number sentences involving multiple operations and grouping brackets" }, {
+"id": "gr5_pfa_008", "grade": 5, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Complete number sentences using the commutative and
+associative properties of multiplication" }, { "id": "gr5_pfa_009", "grade": 5,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Check number
+sentence equality and determine unknown variables by substitution" }, { "id":
+"gr5_ssg_001", "grade": 5, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Recognize, visualize, and name regular and irregular polygons
+including heptagons" }, { "id": "gr5_ssg_002", "grade": 5, "topic": "Space and
+Shape (Geometry)", "micro_concept": "Compare squares and rectangles based on
+side lengths and right angles" }, { "id": "gr5_ssg_003", "grade": 5, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Identify an angle as an amount
+of turning (e.g. quarter turn, half turn, full turn)" }, { "id": "gr5_ssg_004",
+"grade": 5, "topic": "Space and Shape (Geometry)", "micro_concept": "Classify
+angles informally as right angles, angles smaller than right angles, or angles
+greater than right angles" }, { "id": "gr5_ssg_005", "grade": 5, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Draw polygons with specified
+characteristics on grid paper" }, { "id": "gr5_ssg_006", "grade": 5, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Distinguish between cubes and
+rectangular prisms by comparing the shapes of their faces" }, { "id":
+"gr5_ssg_007", "grade": 5, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Describe and sort 3D objects (prisms, cubes, cylinders, cones,
+pyramids) by the number and shape of faces" }, { "id": "gr5_ssg_008",
+"grade": 5, "topic": "Space and Shape (Geometry)", "micro_concept": "Trace,
+unfold, and describe the nets of packaging boxes (cubes and rectangular prisms)"
+}, { "id": "gr5_ssg_009", "grade": 5, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Draw and identify multiple lines of symmetry in 2D geometric
+shapes" }, { "id": "gr5_ssg_010", "grade": 5, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Create composite 2D shapes by rotating,
+translating, and reflecting a template shape" }, { "id": "gr5_ssg_011",
+"grade": 5, "topic": "Space and Shape (Geometry)", "micro_concept": "Create
+tessellation patterns by tracing and translating, reflecting, or rotating 2D
+shapes" }, { "id": "gr5_ssg_012", "grade": 5, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Describe geometric patterns in nature, everyday
+life, and cultural heritage using transformation terminology" }, { "id":
+"gr5_ssg_013", "grade": 5, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Link the position of a viewer to specific views of single
+everyday objects and scenes" }, { "id": "gr5_ssg_014", "grade": 5, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Follow directions and compass
+points to trace a path between locations on an alpha-numeric grid map" }, {
+"id": "gr5_mea_001", "grade": 5, "topic": "Measurement", "micro_concept":
+"Select appropriate measuring instruments and units for estimating and measuring
+lengths and distances" }, { "id": "gr5_mea_002", "grade": 5, "topic":
+"Measurement", "micro_concept": "Record length measurements with rulers in
+centimetres and fraction halves/decimals (e.g. 2,5 cm)" }, { "id":
+"gr5_mea_003", "grade": 5, "topic": "Measurement", "micro_concept": "Convert
+between millimetres, centimetres, metres, and kilometres using whole numbers and
+common fractions" }, { "id": "gr5_mea_004", "grade": 5, "topic": "Measurement",
+"micro_concept": "Solve multi-step contextual word problems involving length,
+perimeter, rate, and ratio" }, { "id": "gr5_mea_005", "grade": 5, "topic":
+"Measurement", "micro_concept": "Select appropriate scales to measure mass and
+justify the selection" }, { "id": "gr5_mea_006", "grade": 5, "topic":
+"Measurement", "micro_concept": "Read analogue and digital scales where
+intervals represent various fractional and gram amounts" }, { "id":
+"gr5_mea_007", "grade": 5, "topic": "Measurement", "micro_concept": "Convert
+between grams and kilograms involving whole numbers and common fractions" }, {
+"id": "gr5_mea_008", "grade": 5, "topic": "Measurement", "micro_concept": "Solve
+contextual mass calculation problems including price per kilogram and recipe
+proportions" }, { "id": "gr5_mea_009", "grade": 5, "topic": "Measurement",
+"micro_concept": "Read capacity measurements on jugs and containers with various
+sub-divided unnumbered intervals" }, { "id": "gr5_mea_010", "grade": 5, "topic":
+"Measurement", "micro_concept": "Convert between millilitres and litres
+involving whole numbers and common fractions" }, { "id": "gr5_mea_011",
+"grade": 5, "topic": "Measurement", "micro_concept": "Solve contextual problems
+involving liquid capacity and volume, rate, and ratio" }, { "id": "gr5_mea_012",
+"grade": 5, "topic": "Measurement", "micro_concept": "Read, tell, and record
+time to the second using stopwatches" }, { "id": "gr5_mea_013", "grade": 5,
+"topic": "Measurement", "micro_concept": "Calculate time intervals involving
+hours, days, weeks, months, years, and decades" }, { "id": "gr5_mea_014",
+"grade": 5, "topic": "Measurement", "micro_concept": "Read temperature on
+analogue and digital thermometers in degrees Celsius (°C)" }, { "id":
+"gr5_mea_015", "grade": 5, "topic": "Measurement", "micro_concept": "Identify
+standard temperature referents (freezing point 0°C, boiling point 100°C, body
+temperature 37°C)" }, { "id": "gr5_mea_016", "grade": 5, "topic": "Measurement",
+"micro_concept": "Calculate positive temperature differences in contextual
+situations" }, { "id": "gr5_mea_017", "grade": 5, "topic": "Measurement",
+"micro_concept": "Measure and calculate perimeter of regular and irregular
+shapes using rulers or grid counting" }, { "id": "gr5_mea_018", "grade": 5,
+"topic": "Measurement", "micro_concept": "Determine area of regular and
+irregular shapes by counting squares and half-squares on grids" }, { "id":
+"gr5_mea_019", "grade": 5, "topic": "Measurement", "micro_concept": "Calculate
+volume of stacked objects by counting cubic units in layered 3D representations"
+}, { "id": "gr5_dth_001", "grade": 5, "topic": "Data Handling", "micro_concept":
+"Collect and organize raw numerical data and order data sets from smallest to
+largest" }, { "id": "gr5_dth_002", "grade": 5, "topic": "Data Handling",
+"micro_concept": "Determine the mode of an ungrouped set of numerical data" }, {
+"id": "gr5_dth_003", "grade": 5, "topic": "Data Handling", "micro_concept":
+"Draw and interpret pictographs with a many-to-one representation (including a
+key)" }, { "id": "gr5_dth_004", "grade": 5, "topic": "Data Handling",
+"micro_concept": "Construct bar graphs from organized frequency tables with
+appropriate scale intervals" }, { "id": "gr5_dth_005", "grade": 5, "topic":
+"Data Handling", "micro_concept": "Compare two data displays on the same topic
+collected from different sources, groups, or times" }, { "id": "gr5_dth_006",
+"grade": 5, "topic": "Data Handling", "micro_concept": "Formulate conclusions
+and make predictions based on analyzed data sets" }, { "id": "gr5_dth_007",
+"grade": 5, "topic": "Data Handling", "micro_concept": "Conduct probability
+experiments (coin, die, spinner) for up to 20 trials" }, { "id": "gr5_dth_008",
+"grade": 5, "topic": "Data Handling", "micro_concept": "Count, compare, and
+tally actual frequencies of experimental outcomes against predicted outcomes" },
+{ "id": "gr6_nor_001", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Read, write, order, and compare whole numbers
+up to at least 9 digits using place value" }, { "id": "gr6_nor_002", "grade": 6,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Identify the
+place value and face value of digits in whole numbers up to 9 digits" }, { "id":
+"gr6_nor_003", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Represent and identify prime numbers up to at least 100" }, {
+"id": "gr6_nor_004", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Determine prime factors of numbers up to at
+least 100 using factor trees or repeated division" }, { "id": "gr6_nor_005",
+"grade": 6, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Find the highest common factor (HCF) and lowest common multiple (LCM) of
+numbers" }, { "id": "gr6_nor_006", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Round off whole numbers to the
+nearest 5, 10, 100, 1 000, 100 000, and 1 000 000" }, { "id": "gr6_nor_007",
+"grade": 6, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Add whole numbers with at least 6 digits using the traditional vertical column
+method" }, { "id": "gr6_nor_008", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Subtract whole numbers with at least 6 digits
+using the traditional vertical column method" }, { "id": "gr6_nor_009",
+"grade": 6, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Multiply 4-digit whole numbers by 3-digit whole numbers using column
+multiplication" }, { "id": "gr6_nor_010", "grade": 6, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Divide whole numbers of at
+least 4 digits by 3-digit numbers using traditional long division" }, { "id":
+"gr6_nor_011", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Perform calculations with multiple operations on whole numbers
+with and without brackets" }, { "id": "gr6_nor_012", "grade": 6, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Use a calculator to
+execute multi-step operations, check manual calculations, and clear errors" }, {
+"id": "gr6_nor_013", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Estimate answers before using a calculator by
+rounding numbers to determine magnitude" }, { "id": "gr6_nor_014", "grade": 6,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Compare and
+order common fractions including tenths and hundredths" }, { "id":
+"gr6_nor_015", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Recognize and generate equivalent fractions with 1-digit
+and 2-digit denominators" }, { "id": "gr6_nor_016", "grade": 6, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Add and subtract
+common fractions where one denominator is a multiple of another" }, { "id":
+"gr6_nor_017", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Add and subtract mixed numbers where denominators are
+multiples of each other" }, { "id": "gr6_nor_018", "grade": 6, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Calculate fractions
+of whole numbers where answers are fractions or mixed numbers" }, { "id":
+"gr6_nor_019", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Identify the place value of digits in decimal fractions to two
+decimal places (tenths, hundredths)" }, { "id": "gr6_nor_020", "grade": 6,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Count
+forwards and backwards in decimal intervals (e.g. adding 0,03 repeatedly)" }, {
+"id": "gr6_nor_021", "grade": 6, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Compare and order decimal fractions up to two
+decimal places" }, { "id": "gr6_nor_022", "grade": 6, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Add and subtract decimal
+fractions to at least two decimal places using the column method" }, { "id":
+"gr6_nor_023", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Multiply decimal fractions by 10 and 100" }, { "id":
+"gr6_nor_024", "grade": 6, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Divide whole numbers by 10, 100, and 1 000 to produce decimal
+fractions" }, { "id": "gr6_nor_025", "grade": 6, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Convert between common fraction and
+decimal fraction forms of tenths and hundredths" }, { "id": "gr6_nor_026",
+"grade": 6, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Convert between common fractions, decimal fractions, and percentage forms of
+the same number" }, { "id": "gr6_nor_027", "grade": 6, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Calculate percentages of whole
+numbers in financial and real-world contexts" }, { "id": "gr6_nor_028",
+"grade": 6, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Solve complex word problems involving whole numbers, common fractions, and
+decimal fractions" }, { "id": "gr6_pfa_001", "grade": 6, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Identify, extend, and describe numeric
+patterns involving complex operations (not limited to constant
+difference/ratio)" }, { "id": "gr6_pfa_002", "grade": 6, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Formulate a general rule in words for
+observed relationships in numeric tables" }, { "id": "gr6_pfa_003", "grade": 6,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Determine missing
+inputs, outputs, and two-stage operation rules in flow diagrams and tables" }, {
+"id": "gr6_pfa_004", "grade": 6, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Extend geometric patterns and state the general rule linking
+stage number to number of elements" }, { "id": "gr6_pfa_005", "grade": 6,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Write and evaluate
+equivalent algebraic expressions and number sentences using distributive
+property" }, { "id": "gr6_pfa_006", "grade": 6, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Solve open number sentences involving
+inequalities (e.g. 4 x square < 17)" }, { "id": "gr6_ssg_001", "grade": 6,
+"topic": "Space and Shape (Geometry)", "micro_concept": "Recognize, visualize,
+and name regular and irregular octagons and parallelograms" }, { "id":
+"gr6_ssg_002", "grade": 6, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Compare similarities and differences between rectangles and
+parallelograms based on side lengths and angles" }, { "id": "gr6_ssg_003",
+"grade": 6, "topic": "Space and Shape (Geometry)", "micro_concept": "Recognize,
+name, and compare acute, right, obtuse, straight, reflex, and revolution angles"
+}, { "id": "gr6_ssg_004", "grade": 6, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Draw circles and composite geometric patterns with circles
+using a pair of compasses" }, { "id": "gr6_ssg_005", "grade": 6, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Recognize, visualize, and name
+tetrahedrons and compare them with other pyramids based on base shape" }, {
+"id": "gr6_ssg_006", "grade": 6, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Describe, sort, and compare 3D objects in terms of number and
+shape of faces, number of vertices, and number of edges" }, { "id":
+"gr6_ssg_007", "grade": 6, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Construct 3D skeleton models using straws/toothpicks and
+connect them to faces and edges" }, { "id": "gr6_ssg_008", "grade": 6, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Match geometric nets with
+perspective drawings of 3D prisms and pyramids" }, { "id": "gr6_ssg_009",
+"grade": 6, "topic": "Space and Shape (Geometry)", "micro_concept": "Draw
+enlargements and reductions of 2D shapes (triangles, quadrilaterals) on grid
+paper to compare size and shape" }, { "id": "gr6_ssg_010", "grade": 6, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Describe complex patterns in
+nature, everyday life, and art using transformations (translation, reflection,
+rotation)" }, { "id": "gr6_ssg_011", "grade": 6, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Link the position of a viewer to views of
+composite or collections of geometric objects" }, { "id": "gr6_ssg_012",
+"grade": 6, "topic": "Space and Shape (Geometry)", "micro_concept": "Give clear
+directional instructions to navigate between locations on a map using
+alpha-numeric grid references" }, { "id": "gr6_mea_001", "grade": 6, "topic":
+"Measurement", "micro_concept": "Measure, compare, and order lengths with up
+to 9 digits using decimal notation to 2 decimal places" }, { "id":
+"gr6_mea_002", "grade": 6, "topic": "Measurement", "micro_concept": "Convert
+between all metric units of length (mm, cm, m, km) using decimal fractions to 2
+decimal places" }, { "id": "gr6_mea_003", "grade": 6, "topic": "Measurement",
+"micro_concept": "Read mass on digital scales to two decimal places and on
+analogue scales" }, { "id": "gr6_mea_004", "grade": 6, "topic": "Measurement",
+"micro_concept": "Convert between grams and kilograms using common fractions and
+decimal fractions to 2 decimal places" }, { "id": "gr6_mea_005", "grade": 6,
+"topic": "Measurement", "micro_concept": "Measure and calculate capacity and
+volume using kilolitres (kl), litres (l), and millilitres (ml)" }, { "id":
+"gr6_mea_006", "grade": 6, "topic": "Measurement", "micro_concept": "Convert
+between millilitres, litres, and kilolitres using decimal fractions to 2 decimal
+places" }, { "id": "gr6_mea_007", "grade": 6, "topic": "Measurement",
+"micro_concept": "Calculate time differences across international time zones
+using world time zone maps" }, { "id": "gr6_mea_008", "grade": 6, "topic":
+"Measurement", "micro_concept": "Calculate elapsed time intervals involving
+centuries, decades, years, months, and days" }, { "id": "gr6_mea_009",
+"grade": 6, "topic": "Measurement", "micro_concept": "Read temperature on
+digital thermometers using decimal notation and calculate temperature
+differences" }, { "id": "gr6_mea_010", "grade": 6, "topic": "Measurement",
+"micro_concept": "Develop and apply the rule for calculating the area of squares
+and rectangles (length x width)" }, { "id": "gr6_mea_011", "grade": 6, "topic":
+"Measurement", "micro_concept": "Investigate the relationship between perimeter
+and area of squares and rectangles when dimensions vary" }, { "id":
+"gr6_mea_012", "grade": 6, "topic": "Measurement", "micro_concept": "Develop an
+understanding of why the volume of a rectangular prism equals length x width x
+height" }, { "id": "gr6_mea_013", "grade": 6, "topic": "Measurement",
+"micro_concept": "Investigate the relationship between surface area and volume
+of rectangular prisms" }, { "id": "gr6_mea_014", "grade": 6, "topic":
+"Measurement", "micro_concept": "Describe the historical development of
+measurement units and instruments" }, { "id": "gr6_dth_001", "grade": 6,
+"topic": "Data Handling", "micro_concept": "Design and administer simple
+questionnaires with yes/no response types to collect data" }, { "id":
+"gr6_dth_002", "grade": 6, "topic": "Data Handling", "micro_concept": "Construct
+double bar graphs with titles, differentiated keys, labeled axes, and uniform
+scale intervals" }, { "id": "gr6_dth_003", "grade": 6, "topic": "Data Handling",
+"micro_concept": "Read, analyze, and interpret double bar graphs comparing two
+groups or conditions" }, { "id": "gr6_dth_004", "grade": 6, "topic": "Data
+Handling", "micro_concept": "Read and interpret pie charts where data categories
+are expressed as percentages" }, { "id": "gr6_dth_005", "grade": 6, "topic":
+"Data Handling", "micro_concept": "Analyze data grouped in intervals and answer
+comparative questions" }, { "id": "gr6_dth_006", "grade": 6, "topic": "Data
+Handling", "micro_concept": "Determine the median (middlemost value) of an
+ordered, ungrouped numerical data set" }, { "id": "gr6_dth_007", "grade": 6,
+"topic": "Data Handling", "micro_concept": "Critically analyze data sources,
+potential bias, and context factors influencing data validity" }, { "id":
+"gr6_dth_008", "grade": 6, "topic": "Data Handling", "micro_concept": "Conduct
+probability experiments for up to 50 trials and record outcomes systematically"
+}, { "id": "gr6_dth_009", "grade": 6, "topic": "Data Handling", "micro_concept":
+"Compare experimental frequencies across increasing numbers of trials to predict
+relative likelihood of outcomes" } ]

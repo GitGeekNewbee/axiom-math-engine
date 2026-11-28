@@ -1,0 +1,162 @@
+[ { "target_id": "gr10_alg_001", "prerequisite_ids": [] }, { "target_id":
+"gr10_alg_002", "prerequisite_ids": [ "gr10_alg_001" ] }, { "target_id":
+"gr10_alg_003", "prerequisite_ids": [ "gr10_alg_001" ] }, { "target_id":
+"gr10_alg_004", "prerequisite_ids": [] }, { "target_id": "gr10_alg_005",
+"prerequisite_ids": [] }, { "target_id": "gr10_alg_006", "prerequisite_ids": []
+}, { "target_id": "gr10_alg_007", "prerequisite_ids": [] }, { "target_id":
+"gr10_alg_008", "prerequisite_ids": [ "gr10_alg_005", "gr10_alg_007" ] }, {
+"target_id": "gr10_alg_009", "prerequisite_ids": [] }, { "target_id":
+"gr10_alg_010", "prerequisite_ids": [] }, { "target_id": "gr10_alg_011",
+"prerequisite_ids": [ "gr10_alg_005" ] }, { "target_id": "gr10_alg_012",
+"prerequisite_ids": [ "gr10_alg_010" ] }, { "target_id": "gr10_alg_013",
+"prerequisite_ids": [ "gr10_alg_010" ] }, { "target_id": "gr10_alg_014",
+"prerequisite_ids": [ "gr10_alg_010" ] }, { "target_id": "gr10_alg_015",
+"prerequisite_ids": [ "gr10_alg_009" ] }, { "target_id": "gr10_alg_016",
+"prerequisite_ids": [ "gr10_alg_011", "gr10_alg_012" ] }, { "target_id":
+"gr10_pat_001", "prerequisite_ids": [] }, { "target_id": "gr10_pat_002",
+"prerequisite_ids": [ "gr10_alg_010", "gr10_pat_001" ] }, { "target_id":
+"gr10_fnc_001", "prerequisite_ids": [] }, { "target_id": "gr10_fnc_002",
+"prerequisite_ids": [ "gr10_fnc_001" ] }, { "target_id": "gr10_fnc_003",
+"prerequisite_ids": [ "gr10_alg_011", "gr10_fnc_001" ] }, { "target_id":
+"gr10_fnc_004", "prerequisite_ids": [ "gr10_fnc_001" ] }, { "target_id":
+"gr10_fnc_005", "prerequisite_ids": [ "gr10_alg_009", "gr10_fnc_001" ] }, {
+"target_id": "gr10_fnc_006", "prerequisite_ids": [ "gr10_fnc_002",
+"gr10_fnc_003", "gr10_fnc_004", "gr10_fnc_005" ] }, { "target_id":
+"gr10_fin_001", "prerequisite_ids": [ "gr10_alg_010" ] }, { "target_id":
+"gr10_fin_002", "prerequisite_ids": [ "gr10_alg_015" ] }, { "target_id":
+"gr10_fin_003", "prerequisite_ids": [ "gr10_fin_001" ] }, { "target_id":
+"gr10_trg_001", "prerequisite_ids": [] }, { "target_id": "gr10_trg_002",
+"prerequisite_ids": [ "gr10_trg_001" ] }, { "target_id": "gr10_trg_003",
+"prerequisite_ids": [ "gr10_alg_002", "gr10_trg_001" ] }, { "target_id":
+"gr10_trg_004", "prerequisite_ids": [ "gr10_trg_003" ] }, { "target_id":
+"gr10_trg_005", "prerequisite_ids": [ "gr10_trg_001" ] }, { "target_id":
+"gr10_trg_006", "prerequisite_ids": [ "gr10_trg_001" ] }, { "target_id":
+"gr10_trg_007", "prerequisite_ids": [ "gr10_fnc_001", "gr10_trg_005" ] }, {
+"target_id": "gr10_ana_001", "prerequisite_ids": [] }, { "target_id":
+"gr10_ana_002", "prerequisite_ids": [] }, { "target_id": "gr10_ana_003",
+"prerequisite_ids": [ "gr10_ana_002" ] }, { "target_id": "gr10_ana_004",
+"prerequisite_ids": [] }, { "target_id": "gr10_ana_005", "prerequisite_ids": [
+"gr10_ana_001", "gr10_ana_003", "gr10_ana_004" ] }, { "target_id":
+"gr10_geo_001", "prerequisite_ids": [] }, { "target_id": "gr10_geo_002",
+"prerequisite_ids": [] }, { "target_id": "gr10_geo_003", "prerequisite_ids": [
+"gr10_geo_001", "gr10_geo_002" ] }, { "target_id": "gr10_geo_004",
+"prerequisite_ids": [ "gr10_alg_010" ] }, { "target_id": "gr10_geo_005",
+"prerequisite_ids": [ "gr10_geo_004" ] }, { "target_id": "gr10_sta_001",
+"prerequisite_ids": [] }, { "target_id": "gr10_sta_002", "prerequisite_ids": [
+"gr10_sta_001" ] }, { "target_id": "gr10_sta_003", "prerequisite_ids": [
+"gr10_sta_002" ] }, { "target_id": "gr10_prb_001", "prerequisite_ids": [] }, {
+"target_id": "gr10_prb_002", "prerequisite_ids": [ "gr10_prb_001" ] }, {
+"target_id": "gr10_prb_003", "prerequisite_ids": [ "gr10_prb_001" ] }, {
+"target_id": "gr10_prb_004", "prerequisite_ids": [ "gr10_prb_002",
+"gr10_prb_003" ] }, { "target_id": "gr11_alg_001", "prerequisite_ids": [
+"gr10_alg_015" ] }, { "target_id": "gr11_alg_002", "prerequisite_ids": [
+"gr10_alg_002", "gr11_alg_001" ] }, { "target_id": "gr11_alg_003",
+"prerequisite_ids": [ "gr10_alg_011", "gr11_alg_002" ] }, { "target_id":
+"gr11_alg_004", "prerequisite_ids": [ "gr10_alg_011" ] }, { "target_id":
+"gr11_alg_005", "prerequisite_ids": [ "gr11_alg_004" ] }, { "target_id":
+"gr11_alg_006", "prerequisite_ids": [ "gr10_alg_001", "gr11_alg_005" ] }, {
+"target_id": "gr11_alg_007", "prerequisite_ids": [ "gr10_alg_014",
+"gr11_alg_005" ] }, { "target_id": "gr11_alg_008", "prerequisite_ids": [
+"gr10_alg_012", "gr11_alg_005" ] }, { "target_id": "gr11_alg_009",
+"prerequisite_ids": [ "gr11_alg_005" ] }, { "target_id": "gr11_pat_001",
+"prerequisite_ids": [ "gr10_pat_001" ] }, { "target_id": "gr11_pat_002",
+"prerequisite_ids": [ "gr10_alg_012", "gr11_pat_001" ] }, { "target_id":
+"gr11_pat_003", "prerequisite_ids": [ "gr11_alg_005", "gr11_pat_002" ] }, {
+"target_id": "gr11_fnc_001", "prerequisite_ids": [ "gr10_fnc_003" ] }, {
+"target_id": "gr11_fnc_002", "prerequisite_ids": [ "gr10_fnc_004" ] }, {
+"target_id": "gr11_fnc_003", "prerequisite_ids": [ "gr10_fnc_005" ] }, {
+"target_id": "gr11_fnc_004", "prerequisite_ids": [ "gr10_ana_002",
+"gr10_fnc_001" ] }, { "target_id": "gr11_fnc_005", "prerequisite_ids": [
+"gr11_fnc_001", "gr11_fnc_002", "gr11_fnc_003" ] }, { "target_id":
+"gr11_fnc_006", "prerequisite_ids": [ "gr10_trg_007" ] }, { "target_id":
+"gr11_fin_001", "prerequisite_ids": [ "gr10_fin_001" ] }, { "target_id":
+"gr11_fin_002", "prerequisite_ids": [ "gr10_fin_002" ] }, { "target_id":
+"gr11_fin_003", "prerequisite_ids": [ "gr10_fin_002" ] }, { "target_id":
+"gr11_fin_004", "prerequisite_ids": [ "gr11_fin_003" ] }, { "target_id":
+"gr11_fin_005", "prerequisite_ids": [ "gr11_fin_003" ] }, { "target_id":
+"gr11_trg_001", "prerequisite_ids": [ "gr10_trg_005" ] }, { "target_id":
+"gr11_trg_002", "prerequisite_ids": [ "gr10_trg_002", "gr11_trg_001" ] }, {
+"target_id": "gr11_trg_003", "prerequisite_ids": [ "gr11_trg_002" ] }, {
+"target_id": "gr11_trg_004", "prerequisite_ids": [ "gr10_trg_005" ] }, {
+"target_id": "gr11_trg_005", "prerequisite_ids": [ "gr11_trg_004" ] }, {
+"target_id": "gr11_trg_006", "prerequisite_ids": [ "gr11_alg_005",
+"gr11_trg_005" ] }, { "target_id": "gr11_trg_007", "prerequisite_ids": [
+"gr10_trg_001" ] }, { "target_id": "gr11_trg_008", "prerequisite_ids": [
+"gr10_trg_001" ] }, { "target_id": "gr11_trg_009", "prerequisite_ids": [
+"gr10_trg_001" ] }, { "target_id": "gr11_trg_010", "prerequisite_ids": [
+"gr11_trg_007", "gr11_trg_008", "gr11_trg_009" ] }, { "target_id":
+"gr11_ana_001", "prerequisite_ids": [ "gr10_ana_002" ] }, { "target_id":
+"gr11_ana_002", "prerequisite_ids": [ "gr10_ana_003", "gr11_ana_001" ] }, {
+"target_id": "gr11_ana_003", "prerequisite_ids": [ "gr10_ana_002",
+"gr10_trg_005" ] }, { "target_id": "gr11_ana_004", "prerequisite_ids": [
+"gr11_ana_002", "gr11_ana_003" ] }, { "target_id": "gr11_geo_001",
+"prerequisite_ids": [ "gr10_geo_003" ] }, { "target_id": "gr11_geo_002",
+"prerequisite_ids": [ "gr10_geo_003" ] }, { "target_id": "gr11_geo_003",
+"prerequisite_ids": [ "gr11_geo_002" ] }, { "target_id": "gr11_geo_004",
+"prerequisite_ids": [ "gr11_geo_002" ] }, { "target_id": "gr11_geo_005",
+"prerequisite_ids": [ "gr11_geo_004" ] }, { "target_id": "gr11_geo_006",
+"prerequisite_ids": [ "gr10_geo_003" ] }, { "target_id": "gr11_geo_007",
+"prerequisite_ids": [ "gr11_geo_006" ] }, { "target_id": "gr11_geo_008",
+"prerequisite_ids": [ "gr11_geo_002", "gr11_geo_006" ] }, { "target_id":
+"gr11_geo_009", "prerequisite_ids": [ "gr11_geo_001", "gr11_geo_003",
+"gr11_geo_004", "gr11_geo_008" ] }, { "target_id": "gr11_sta_001",
+"prerequisite_ids": [ "gr10_sta_001" ] }, { "target_id": "gr11_sta_002",
+"prerequisite_ids": [ "gr10_sta_002", "gr11_sta_001" ] }, { "target_id":
+"gr11_sta_003", "prerequisite_ids": [ "gr10_sta_001" ] }, { "target_id":
+"gr11_sta_004", "prerequisite_ids": [ "gr10_sta_003", "gr11_sta_003" ] }, {
+"target_id": "gr11_prb_001", "prerequisite_ids": [ "gr10_prb_004" ] }, {
+"target_id": "gr11_prb_002", "prerequisite_ids": [ "gr10_prb_004" ] }, {
+"target_id": "gr11_prb_003", "prerequisite_ids": [ "gr11_prb_001" ] }, {
+"target_id": "gr11_prb_004", "prerequisite_ids": [ "gr11_prb_001" ] }, {
+"target_id": "gr12_pat_001", "prerequisite_ids": [ "gr10_pat_001" ] }, {
+"target_id": "gr12_pat_002", "prerequisite_ids": [ "gr12_pat_001" ] }, {
+"target_id": "gr12_pat_003", "prerequisite_ids": [ "gr10_alg_009" ] }, {
+"target_id": "gr12_pat_004", "prerequisite_ids": [ "gr12_pat_003" ] }, {
+"target_id": "gr12_pat_005", "prerequisite_ids": [ "gr12_pat_004" ] }, {
+"target_id": "gr12_pat_006", "prerequisite_ids": [ "gr12_pat_002",
+"gr12_pat_004" ] }, { "target_id": "gr12_fnc_001", "prerequisite_ids": [
+"gr10_fnc_001" ] }, { "target_id": "gr12_fnc_002", "prerequisite_ids": [
+"gr10_fnc_002", "gr12_fnc_001" ] }, { "target_id": "gr12_fnc_003",
+"prerequisite_ids": [ "gr10_fnc_003", "gr12_fnc_001" ] }, { "target_id":
+"gr12_fnc_004", "prerequisite_ids": [ "gr10_fnc_005", "gr12_fnc_001" ] }, {
+"target_id": "gr12_fnc_005", "prerequisite_ids": [ "gr12_fnc_004" ] }, {
+"target_id": "gr12_fnc_006", "prerequisite_ids": [ "gr12_fnc_004" ] }, {
+"target_id": "gr12_fin_001", "prerequisite_ids": [ "gr11_fin_002",
+"gr12_fnc_006" ] }, { "target_id": "gr12_fin_002", "prerequisite_ids": [
+"gr12_pat_004" ] }, { "target_id": "gr12_fin_003", "prerequisite_ids": [
+"gr12_pat_004" ] }, { "target_id": "gr12_fin_004", "prerequisite_ids": [
+"gr12_fin_002", "gr12_fin_003" ] }, { "target_id": "gr12_trg_001",
+"prerequisite_ids": [ "gr11_trg_005" ] }, { "target_id": "gr12_trg_002",
+"prerequisite_ids": [ "gr12_trg_001" ] }, { "target_id": "gr12_trg_003",
+"prerequisite_ids": [ "gr11_trg_002", "gr12_trg_002" ] }, { "target_id":
+"gr12_trg_004", "prerequisite_ids": [ "gr11_trg_006", "gr12_trg_002" ] }, {
+"target_id": "gr12_trg_005", "prerequisite_ids": [ "gr11_trg_010",
+"gr12_trg_002" ] }, { "target_id": "gr12_cal_001", "prerequisite_ids": [
+"gr10_alg_005" ] }, { "target_id": "gr12_cal_002", "prerequisite_ids": [
+"gr12_cal_001" ] }, { "target_id": "gr12_cal_003", "prerequisite_ids": [
+"gr11_fnc_004" ] }, { "target_id": "gr12_cal_004", "prerequisite_ids": [
+"gr12_cal_003" ] }, { "target_id": "gr12_cal_005", "prerequisite_ids": [
+"gr11_alg_001", "gr12_cal_004" ] }, { "target_id": "gr12_cal_006",
+"prerequisite_ids": [ "gr11_ana_001", "gr12_cal_005" ] }, { "target_id":
+"gr12_cal_007", "prerequisite_ids": [ "gr12_cal_005" ] }, { "target_id":
+"gr12_cal_008", "prerequisite_ids": [ "gr12_cal_002", "gr12_cal_007" ] }, {
+"target_id": "gr12_cal_009", "prerequisite_ids": [ "gr10_geo_004",
+"gr12_cal_005" ] }, { "target_id": "gr12_cal_010", "prerequisite_ids": [
+"gr12_cal_005" ] }, { "target_id": "gr12_ana_001", "prerequisite_ids": [
+"gr10_ana_001" ] }, { "target_id": "gr12_ana_002", "prerequisite_ids": [
+"gr11_alg_004", "gr12_ana_001" ] }, { "target_id": "gr12_ana_003",
+"prerequisite_ids": [ "gr10_ana_003", "gr11_ana_001", "gr12_ana_002" ] }, {
+"target_id": "gr12_ana_004", "prerequisite_ids": [ "gr11_alg_008",
+"gr12_ana_003" ] }, { "target_id": "gr12_geo_001", "prerequisite_ids": [
+"gr10_geo_001", "gr11_trg_009" ] }, { "target_id": "gr12_geo_002",
+"prerequisite_ids": [ "gr12_geo_001" ] }, { "target_id": "gr12_geo_003",
+"prerequisite_ids": [ "gr12_geo_002" ] }, { "target_id": "gr12_geo_004",
+"prerequisite_ids": [ "gr12_geo_002" ] }, { "target_id": "gr12_geo_005",
+"prerequisite_ids": [ "gr11_geo_009", "gr12_geo_002" ] }, { "target_id":
+"gr12_sta_001", "prerequisite_ids": [ "gr10_fnc_006" ] }, { "target_id":
+"gr12_sta_002", "prerequisite_ids": [ "gr12_sta_001" ] }, { "target_id":
+"gr12_sta_003", "prerequisite_ids": [ "gr12_sta_002" ] }, { "target_id":
+"gr12_sta_004", "prerequisite_ids": [ "gr12_sta_003" ] }, { "target_id":
+"gr12_prb_001", "prerequisite_ids": [] }, { "target_id": "gr12_prb_002",
+"prerequisite_ids": [ "gr12_prb_001" ] }, { "target_id": "gr12_prb_003",
+"prerequisite_ids": [ "gr11_prb_001", "gr12_prb_002" ] } ]

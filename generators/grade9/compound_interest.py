@@ -1,0 +1,348 @@
+"""Standalone micro-generator for gr9_fin_004: Compound Interest and Growth Comparison."""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from app.curriculum.loader import NodeRecord
+from app.generators.base import (
+    GeneratedProblemBundle,
+    QuestionGenerator,
+    SocraticStepServerOnly,
+)
+from app.generators.registry import register_node_generator
+from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from generators.grade9._common import (
+    build_mc_options,
+    build_spec_bundle,
+    build_worked_example_from_steps,
+    make_rng,
+    render_spec_templates,
+    select_tier_and_task,
+)
+
+NODE_ID = "gr9_fin_004"
+
+_RULE_SUMMARY = (
+    "**Compound Interest & Growth Comparison:**\n"
+    "Compounded annually: $A = P(1 + i)^n$, and compound interest earned is $CI = A - P$.\n"
+    "Compounded **half-yearly**: divide the annual rate $i$ by $2$ AND multiply the number of years $n$ by $2$.\n"
+    "Compound interest earns interest on previous interest, so $n$ is always an exponent (not multiplied as in Simple Interest)."
+)
+
+_DECISION_COMBOS = [
+    (p, r_si, n_si, r_ci, n_ci)
+    for p in (40000, 50000, 60000)
+    for r_si in (8, 9, 10)
+    for n_si in (5, 6)
+    for r_ci in (5, 6)
+    for n_ci in (4,)
+    if abs(round(p * (1 + (r_si / 100) * n_si), 2) - round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)) > 500
+]
+
+
+def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+    if task_id == "ci_annual_final_amount":
+        p = rng.randrange(2000, 25001, 1000)
+        r = rng.choice([5, 6, 7, 8, 9, 10, 12])
+        n = rng.randint(2, 6)
+        i_dec = r / 100
+        a_val = round(p * ((1 + i_dec) ** n), 2)
+        return {
+            "p": p,
+            "r": r,
+            "n": n,
+            "i_dec": i_dec,
+            "i_sa": format_sa_decimal(i_dec, 2),
+            "a_val": a_val,
+            "a_sa": format_sa_decimal(a_val, 2),
+        }
+
+    if task_id == "ci_interest_earned":
+        p = rng.randrange(3000, 18001, 1000)
+        r = rng.choice([6, 7, 8, 9, 10])
+        n = rng.randint(3, 5)
+        i_dec = r / 100
+        a_val = round(p * ((1 + i_dec) ** n), 2)
+        ci_val = round(a_val - p, 2)
+        return {
+            "p": p,
+            "r": r,
+            "n": n,
+            "i_dec": i_dec,
+            "i_sa": format_sa_decimal(i_dec, 2),
+            "a_val": a_val,
+            "a_sa": format_sa_decimal(a_val, 2),
+            "ci_val": ci_val,
+            "ci_sa": format_sa_decimal(ci_val, 2),
+        }
+
+    if task_id == "ci_vs_si_identical_period_difference":
+        p = rng.randrange(4000, 20001, 1000)
+        r = rng.choice([6, 8, 9, 10, 12])
+        n = rng.randint(3, 6)
+        i_dec = r / 100
+        a_si = round(p * (1 + i_dec * n), 2)
+        a_ci = round(p * ((1 + i_dec) ** n), 2)
+        diff = round(a_ci - a_si, 2)
+        return {
+            "p": p,
+            "r": r,
+            "n": n,
+            "i_dec": i_dec,
+            "i_sa": format_sa_decimal(i_dec, 2),
+            "a_si": a_si,
+            "a_ci": a_ci,
+            "diff": diff,
+            "a_si_sa": format_sa_decimal(a_si, 2),
+            "a_ci_sa": format_sa_decimal(a_ci, 2),
+            "diff_sa": format_sa_decimal(diff, 2),
+        }
+
+    if task_id == "ci_half_yearly_compounding":
+        p = rng.randrange(8000, 60001, 2000)
+        r = rng.choice([5, 6, 8, 10, 12])
+        years = rng.randint(2, 5)
+        i_half = (r / 100) / 2
+        n_periods = years * 2
+        a_val = round(p * ((1 + i_half) ** n_periods), 2)
+        return {
+            "p": p,
+            "r": r,
+            "years": years,
+            "i_half": i_half,
+            "i_half_sa": format_sa_decimal(i_half, 3).rstrip("0").rstrip(","),
+            "n_periods": n_periods,
+            "a_val": a_val,
+            "a_sa": format_sa_decimal(a_val, 2),
+        }
+
+    if task_id == "ci_vs_si_decision_comparison":
+        p, r_si, n_si, r_ci, n_ci = rng.choice(_DECISION_COMBOS)
+        a_si = round(p * (1 + (r_si / 100) * n_si), 2)
+        a_ci = round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)
+        winner = "Option A (Simple Interest)" if a_si > a_ci else "Option B (Compound Interest)"
+        return {
+            "p": p,
+            "r_si": r_si,
+            "n_si": n_si,
+            "r_ci": r_ci,
+            "n_ci": n_ci,
+            "a_si": a_si,
+            "a_ci": a_ci,
+            "a_si_sa": format_sa_decimal(a_si, 2),
+            "a_ci_sa": format_sa_decimal(a_ci, 2),
+            "winner": winner,
+        }
+
+    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+@register_node_generator(NODE_ID)
+class CompoundInterestGenerator(QuestionGenerator):
+    """Atomic micro-generator for gr9_fin_004 matching blueprints/gr9_fin_004/spec.json."""
+
+    def generate(
+        self,
+        node: NodeRecord,
+        cognitive_level: int = 2,
+        seed: int | None = None,
+        is_placement_mc: bool = False,
+    ) -> GeneratedProblemBundle:
+        spec = load_node_spec(NODE_ID)
+        rng = make_rng(NODE_ID, cognitive_level, seed)
+        _, task = select_tier_and_task(spec, cognitive_level, rng)
+        task_id = task["task_id"]
+
+        params = _sample_task_params(task_id, rng)
+        prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+
+        twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743))
+        for retry in range(1, 15):
+            if twin_params != params:
+                break
+            twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743 + retry))
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+
+        misconceptions: dict[str, str] = {}
+        correct_str = target_list[0]
+
+        if task_id == "ci_annual_final_amount":
+            p, r, n = params["p"], params["r"], params["n"]
+            w_si = format_sa_decimal(round(p * (1 + (r / 100) * n), 2), 2)
+            w_ci_only = format_sa_decimal(round(params["a_val"] - p, 2), 2)
+            w_n1 = format_sa_decimal(round(p * ((1 + params["i_dec"]) ** (n - 1)), 2), 2)
+            mc_options, correct_opt = build_mc_options(
+                correct_str, [w_si, w_ci_only, w_n1], rng, wrap_math=True
+            )
+            misconceptions[w_si] = (
+                "Notice the word 'compounded'! For compound interest, n must be an exponent: A = P(1 + i)^n, not A = P(1 + in)."
+            )
+            misconceptions[w_ci_only] = (
+                "You found only the interest earned — the question asks for the final accumulated amount $A = P(1 + i)^n$."
+            )
+            twin_faded = r"$A = \square$"
+            twin_ans = twin_target[0]
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Convert ${r}\\%$ to a decimal $i = \\dfrac{{{r}}}{{100}}$.",
+                    expected_sub_answer_exprs=[params["i_sa"]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Calculate $A = {p}(1 + {params['i_sa']})^{{{n}}}$ and round to two decimal places.",
+                    expected_sub_answer_exprs=[correct_str],
+                ),
+            ]
+
+        elif task_id == "ci_interest_earned":
+            p, r, n, a_val = params["p"], params["r"], params["n"], params["a_val"]
+            w_a = params["a_sa"]
+            w_si_only = format_sa_decimal(round(p * (r / 100) * n, 2), 2)
+            w_si_a = format_sa_decimal(round(p * (1 + (r / 100) * n), 2), 2)
+            mc_options, correct_opt = build_mc_options(
+                correct_str, [w_a, w_si_only, w_si_a], rng, wrap_math=True
+            )
+            misconceptions[w_a] = (
+                "You calculated the final accumulated amount A! Now subtract the original principal P to find only the compound interest earned (CI = A - P)."
+            )
+            misconceptions[w_si_a] = (
+                "Notice the word 'compounded'! For compound interest, n must be an exponent: A = P(1 + i)^n, not A = P(1 + in)."
+            )
+            twin_faded = r"$CI = \square$"
+            twin_ans = twin_target[0]
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Use $A = {p}(1 + {params['i_sa']})^{{{n}}}$ first, then remember to subtract $P = {p}$. What is $i$?",
+                    expected_sub_answer_exprs=[params["i_sa"]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Compute $CI = A - P = {params['a_sa']} - {p}$.",
+                    expected_sub_answer_exprs=[correct_str],
+                ),
+            ]
+
+        elif task_id == "ci_vs_si_identical_period_difference":
+            w_ci = params["a_ci_sa"]
+            w_si = params["a_si_sa"]
+            w_ci_int = format_sa_decimal(round(params["a_ci"] - params["p"], 2), 2)
+            mc_options, correct_opt = build_mc_options(
+                correct_str, [w_ci, w_si, w_ci_int], rng, wrap_math=True
+            )
+            misconceptions[w_ci] = "That is the full Compound Interest final amount $A_{\\text{CI}}$ — subtract $A_{\\text{SI}}$ to find how much more it yields."
+            misconceptions[w_si] = "That is the Simple Interest amount — find $A_{\\text{CI}} - A_{\\text{SI}}$."
+            twin_faded = r"$\text{Difference} = \square$"
+            twin_ans = twin_target[0]
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"First calculate Simple Interest $A_{{\\text{{SI}}}} = {params['p']}(1 + ({params['i_sa']})({params['n']}))$.",
+                    expected_sub_answer_exprs=[format_sa_decimal(round(params["a_si"] - params["p"], 2), 2)],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Now compute $A_{{\\text{{CI}}}} = {params['p']}(1 + {params['i_sa']})^{{{params['n']}}}$ and subtract $A_{{\\text{{SI}}}}$.",
+                    expected_sub_answer_exprs=[correct_str],
+                ),
+            ]
+
+        elif task_id == "ci_half_yearly_compounding":
+            p, r, yrs = params["p"], params["r"], params["years"]
+            w_annual = format_sa_decimal(round(p * ((1 + r / 100) ** yrs), 2), 2)
+            w_no_half_i = format_sa_decimal(round(p * ((1 + r / 100) ** (yrs * 2)), 2), 2)
+            w_si = format_sa_decimal(round(p * (1 + (r / 100) * yrs), 2), 2)
+            mc_options, correct_opt = build_mc_options(
+                correct_str, [w_annual, w_no_half_i, w_si], rng, wrap_math=True
+            )
+            misconceptions[w_annual] = (
+                "For half-yearly compounding, remember both adjustments: divide the annual rate i by 2 AND multiply the number of years n by 2!"
+            )
+            misconceptions[w_no_half_i] = (
+                "You doubled the number of periods, but forgot to halve the annual interest rate $i$!"
+            )
+            twin_faded = r"$A = \square$"
+            twin_ans = twin_target[0]
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"For half-yearly compounding, divide ${r}\\%$ by $2$ (as a decimal) and multiply ${yrs}$ years by $2$. How many compounding periods $n$ are there?",
+                    expected_sub_answer_exprs=[str(params["n_periods"])],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Now calculate $A = {p}(1 + {params['i_half_sa']})^{{{params['n_periods']}}}$.",
+                    expected_sub_answer_exprs=[correct_str],
+                ),
+            ]
+
+        elif task_id == "ci_vs_si_decision_comparison":
+            winner = params["winner"]
+            loser = (
+                "Option B (Compound Interest)"
+                if winner == "Option A (Simple Interest)"
+                else "Option A (Simple Interest)"
+            )
+            mc_options, correct_opt = build_mc_options(
+                winner,
+                [
+                    loser,
+                    "Both options yield the exact same amount",
+                    "Cannot be determined without knowing monthly inflation",
+                ],
+                rng,
+                wrap_math=False,
+            )
+            misconceptions[loser] = (
+                f"Calculate both final amounts first! Option A yields $\\text{{R}}{params['a_si_sa']}$ and Option B yields $\\text{{R}}{params['a_ci_sa']}$, so {winner} is larger."
+            )
+            misconceptions["Both options yield the exact same amount"] = (
+                "The two final amounts differ by more than $\\text{R}500$ — compare $A_{\\text{SI}}$ and $A_{\\text{CI}}$ directly."
+            )
+            twin_faded = r"$\text{Better option} = \square$"
+            twin_ans = twin_target[0]
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=(
+                        f"First compute Option A using $A = P(1 + in)$ and Option B using half-yearly $A = P\\left(1 + \\dfrac{{i}}{{2}}\\right)^{{2n}}$."
+                    ),
+                    expected_sub_answer_exprs=[params["a_si_sa"]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex="Compare the two Rand totals and select the larger option.",
+                    expected_sub_answer_exprs=[winner],
+                ),
+            ]
+        else:
+            raise ValueError(f"Unhandled task_id '{task_id}'")
+
+        worked_example = build_worked_example_from_steps(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=twin_prompt,
+            solution_steps=twin_steps,
+            faded_step_prompt_latex=twin_faded,
+            faded_step_canonical_answer=twin_ans,
+            notebook_title=spec["title"],
+        )
+
+        return build_spec_bundle(
+            node_id=NODE_ID,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            task=task,
+            params=params,
+            prompt_sa_latex=prompt_sa,
+            canonical_expr_strings=target_list,
+            solution_steps_sa_latex=steps_sa,
+            variable_ledger=ledger,
+            mc_options=mc_options,
+            correct_option_id=correct_opt,
+            worked_example=worked_example,
+            misconception_diagnostics=misconceptions,
+            socratic_steps=socratic_steps,
+        )

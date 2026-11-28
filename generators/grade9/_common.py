@@ -1,0 +1,321 @@
+"""Shared deterministic helpers for Grade 9 atomic micro-generators."""
+
+from __future__ import annotations
+
+import random
+import re
+from typing import Any
+
+from app.generators.base import (
+    GeneratedProblemBundle,
+    InteractiveWorkedExample,
+    MultipleChoiceOption,
+    SocraticStepServerOnly,
+    WorkedExampleStep,
+)
+from app.generators.spec_engine import (
+    interpolate_target_answer,
+    interpolate_template,
+    load_node_spec,
+    to_display_latex,
+)
+from app.notation.ast_forms import RequiredASTForm
+
+
+def make_rng(node_id: str, cognitive_level: int, seed: int | None, salt: int = 0) -> random.Random:
+    """Create a deterministic RNG scoped to (node_id, cognitive_level, seed, salt)."""
+    if seed is None:
+        return random.Random()
+    mixed = f"{node_id}:{cognitive_level}:{seed}:{salt}"
+    return random.Random(mixed)
+
+
+def select_tier_and_task(
+    spec: dict[str, Any],
+    cognitive_level: int,
+    rng: random.Random,
+    *,
+    tier_name: str | None = None,
+    task_id: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Select a difficulty tier and task matching cognitive_level (KP 1..4) or explicit override."""
+    ladder: dict[str, Any] = spec["difficulty_ladder"]
+    tier_names = list(ladder.keys())
+
+    if task_id is not None:
+        for t_name, t_obj in ladder.items():
+            for task in t_obj["tasks"]:
+                if task["task_id"] == task_id:
+                    return t_name, task
+        raise KeyError(f"Unknown task_id '{task_id}' for node '{spec['node_id']}'")
+
+    if tier_name is not None:
+        tasks = ladder[tier_name]["tasks"]
+        return tier_name, rng.choice(tasks)
+
+    if cognitive_level <= 1:
+        chosen_tier = tier_names[0]
+        tasks = ladder[chosen_tier]["tasks"]
+        return chosen_tier, rng.choice(tasks)
+    if cognitive_level == 2:
+        chosen_tier = tier_names[min(1, len(tier_names) - 1)]
+        tasks = ladder[chosen_tier]["tasks"]
+        return chosen_tier, rng.choice(tasks)
+    if cognitive_level == 3:
+        chosen_tier = tier_names[min(2, len(tier_names) - 1)]
+        tasks = ladder[chosen_tier]["tasks"]
+        return chosen_tier, rng.choice(tasks)
+
+    # KP 4: Synthesis across standard and watch-out trap tiers (biased toward watch-out trap)
+    synth_tiers = tier_names[1:] if len(tier_names) >= 2 else tier_names
+    weights = [1] * (len(synth_tiers) - 1) + [2] if len(synth_tiers) > 1 else [1]
+    chosen_tier = rng.choices(synth_tiers, weights=weights, k=1)[0]
+    tasks = ladder[chosen_tier]["tasks"]
+    return chosen_tier, rng.choice(tasks)
+
+
+def build_mc_options(
+    correct_label: str,
+    distractor_labels: list[str],
+    rng: random.Random,
+    *,
+    wrap_math: bool = False,
+) -> tuple[list[MultipleChoiceOption], str]:
+    """Build 4 unique shuffled MultipleChoiceOptions with balanced '$' and display '\\dfrac'."""
+
+    def _fmt(lbl: str) -> str:
+        s = to_display_latex(lbl.strip())
+        if wrap_math and not (s.startswith("$") and s.endswith("$")):
+            s = f"${s}$"
+        return s
+
+    correct_fmt = _fmt(correct_label)
+    seen = {correct_fmt}
+    unique_distractors: list[str] = []
+    for d in distractor_labels:
+        d_fmt = _fmt(d)
+        if d_fmt not in seen:
+            seen.add(d_fmt)
+            unique_distractors.append(d_fmt)
+        if len(unique_distractors) == 3:
+            break
+
+    if len(unique_distractors) != 3:
+        raise ValueError(
+            f"Could not construct 3 unique distractors for {correct_fmt!r}; got {distractor_labels!r}"
+        )
+
+    tagged = [("CORRECT", correct_fmt)] + [
+        (f"D{idx}", d_lbl) for idx, d_lbl in enumerate(unique_distractors, start=1)
+    ]
+    rng.shuffle(tagged)
+    letters = ("A", "B", "C", "D")
+    options: list[MultipleChoiceOption] = []
+    correct_id = "A"
+    for idx, (tag, lbl) in enumerate(tagged):
+        opt_id = letters[idx]
+        if tag == "CORRECT":
+            correct_id = opt_id
+        options.append(MultipleChoiceOption(option_id=opt_id, label_sa_latex=lbl))
+    return options, correct_id
+
+
+def render_spec_templates(
+    task: dict[str, Any],
+    params: dict[str, Any],
+) -> tuple[str, list[str], list[str], list[str] | None]:
+    """Interpolate prompt, target_answer, solution_steps_template, and optional variable_ledger."""
+    prompt_sa = to_display_latex(interpolate_template(task["prompt_template"], params))
+    raw_target = interpolate_target_answer(task["target_answer"], params)
+    target_list = raw_target if isinstance(raw_target, list) else [str(raw_target)]
+    steps_sa = [
+        to_display_latex(interpolate_template(step, params))
+        for step in task["solution_steps_template"]
+    ]
+    ledger_tpl = task.get("variable_ledger_template")
+    ledger = (
+        [to_display_latex(interpolate_template(line, params)) for line in ledger_tpl]
+        if ledger_tpl
+        else None
+    )
+    return prompt_sa, target_list, steps_sa, ledger
+
+
+def format_inline_step_latex(step_text: str) -> str:
+    """Return a clean LaTeX string for WorkedExampleStep.step_latex with balanced '$'."""
+    cleaned = to_display_latex(step_text.strip())
+    if cleaned.count("$") % 2 != 0:
+        cleaned = cleaned.replace("$", "")
+    return cleaned
+
+
+def _normalize_compare_token(raw: str) -> str:
+    s = raw.strip().strip("$")
+    s = s.replace("**", "^")
+    s = re.sub(r"\\cdot|\\times|\*", "", s)
+    s = re.sub(r"\{([^{}]+)\}", r"\1", s)
+    s = re.sub(r"[()]", "", s)
+    s = re.sub(r"\\\s+", "", s)
+    s = re.sub(r"\s+", "", s)
+    return s.lower()
+
+
+def _derive_concise_step_label(step_clean: str, step_num: int) -> str:
+    """Produce a concise, meaningful action cue instead of generic boilerplate."""
+    low = step_clean.lower()
+    if re.search(r"^\([a-d]\)", low):
+        part_tag = step_clean[:3].strip()
+        if "=" in step_clean and any(k in low for k in ("p(1", "p(", "d/t", "d/s", "y/x")):
+            return f"Part {part_tag} — Formula"
+        return f"Part {part_tag} — Calculate"
+    if any(k in low for k in ("identify", "check ", "inspect", "notice", "compare")):
+        return "Check & identify"
+    if any(k in low for k in ("convert", "litres", "millilitres", "minutes", "hours")):
+        return "Convert units"
+    if any(k in low for k in ("simplify", "evaluate", "reduce", "lcd", "hcf")):
+        return "Simplify"
+    if any(k in low for k in ("multiply", "expand", "distribute", r"\times")):
+        return "Multiply & expand"
+    if any(k in low for k in ("divide", r"\dfrac", r"\frac")):
+        return "Divide"
+    if any(k in low for k in ("subtract", "kcc", "difference", "deposit")):
+        return "Subtract"
+    if any(k in low for k in ("add", "total", "sum", "collect")):
+        return "Add & combine"
+    if any(k in low for k in ("bracket", "perfect square", "square root", r"\sqrt")):
+        return "Apply root rule"
+    if any(k in low for k in ("therefore", "belongs to", "undefined", "non-real", "rational")):
+        return "Classify"
+    if "=" in step_clean and step_num == 1:
+        return "Set up formula"
+    if "=" in step_clean:
+        return "Calculate"
+    return f"Step {step_num}"
+
+
+def build_worked_example_from_steps(
+    *,
+    rule_summary_sa_latex: str,
+    example_prompt_sa_latex: str,
+    solution_steps: list[str],
+    faded_step_prompt_latex: str,
+    faded_step_canonical_answer: str,
+    notebook_title: str | None = None,
+) -> InteractiveWorkedExample:
+    """Construct a spoiler-free InteractiveWorkedExample from interpolated solution steps."""
+    canonical_norm = _normalize_compare_token(faded_step_canonical_answer)
+    modelled: list[WorkedExampleStep] = []
+
+    for idx, step in enumerate(solution_steps):
+        step_clean = to_display_latex(step.strip())
+        # Split mathematical RHS to check if this step reveals the final faded answer
+        rhs_part = step_clean.strip("$").split("=")[-1].strip()
+        rhs_norm = _normalize_compare_token(rhs_part)
+        # Drop the final answer reveal line so the faded step is never spoiled
+        if idx == len(solution_steps) - 1 and (
+            rhs_norm == canonical_norm or canonical_norm in rhs_norm
+        ):
+            continue
+        step_num = len(modelled) + 1
+        modelled.append(
+            WorkedExampleStep(
+                step_latex=step_clean,
+                explanation_short=_derive_concise_step_label(step_clean, step_num),
+            )
+        )
+
+    # Guarantee at least 1 modelled step and verify last step does not spoil faded answer
+    if not modelled:
+        fallback_latex = to_display_latex(solution_steps[0]) if solution_steps else example_prompt_sa_latex
+        # If even the first step spoils, show the setup without the answer
+        if _normalize_compare_token(fallback_latex.strip("$").split("=")[-1]) == canonical_norm:
+            fallback_latex = r"$\text{Identify the rule and substitute the given values carefully.}$"
+        modelled.append(
+            WorkedExampleStep(
+                step_latex=fallback_latex,
+                explanation_short="Set up using the rule",
+            )
+        )
+    else:
+        last_rhs = modelled[-1].step_latex.strip("$").split("=")[-1].strip()
+        if _normalize_compare_token(last_rhs) == canonical_norm:
+            if len(modelled) > 1:
+                modelled.pop()
+            else:
+                modelled[0] = WorkedExampleStep(
+                    step_latex=r"$\text{Apply the rule step by step to find the final value.}$",
+                    explanation_short="Set up the calculation",
+                )
+
+    faded_prompt = to_display_latex(faded_step_prompt_latex.strip())
+    if not faded_prompt.endswith(r"= \square$"):
+        raise ValueError(f"faded_step_prompt_latex must end with '= \\square$': {faded_prompt}")
+
+    return InteractiveWorkedExample(
+        rule_summary_sa_latex=to_display_latex(rule_summary_sa_latex),
+        example_prompt_sa_latex=to_display_latex(example_prompt_sa_latex),
+        modelled_steps=modelled,
+        faded_step_prompt_latex=faded_prompt,
+        faded_step_canonical_answer=faded_step_canonical_answer,
+        notebook_title=notebook_title,
+    )
+
+
+def build_spec_bundle(
+    *,
+    node_id: str,
+    cognitive_level: int,
+    seed: int | None,
+    task: dict[str, Any],
+    params: dict[str, Any],
+    prompt_sa_latex: str,
+    canonical_expr_strings: list[str],
+    solution_steps_sa_latex: list[str],
+    variable_ledger: list[str] | None,
+    mc_options: list[MultipleChoiceOption],
+    correct_option_id: str,
+    worked_example: InteractiveWorkedExample,
+    misconception_diagnostics: dict[str, str],
+    socratic_steps: list[SocraticStepServerOnly],
+    required_ast_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+    expect_integer: bool = False,
+    part_grading_modes: list[str] | None = None,
+) -> GeneratedProblemBundle:
+    """Assemble a complete GeneratedProblemBundle carrying all spec.json locked metadata."""
+    spec = load_node_spec(node_id)
+    traps_for_task = [
+        t
+        for t in spec.get("trap_diagnostics", [])
+        if task["task_id"] in t.get("applies_to_tasks", [])
+    ]
+    safe_params = {k: v for k, v in params.items()}
+    safe_params["seed"] = seed if seed is not None else 0
+    safe_params["task_id"] = task["task_id"]
+
+    return GeneratedProblemBundle(
+        node_id=node_id,
+        cognitive_level=cognitive_level,
+        prompt_sa_latex=to_display_latex(prompt_sa_latex),
+        required_ast_form=required_ast_form,
+        expected_arity=len(canonical_expr_strings),
+        expect_integer=expect_integer,
+        mc_options=mc_options,
+        worked_example=worked_example,
+        seed_parameters=safe_params,
+        canonical_expr_strings=canonical_expr_strings,
+        misconception_diagnostics=misconception_diagnostics,
+        correct_option_id=correct_option_id,
+        socratic_steps=socratic_steps,
+        grading_mode=str(task["grading_mode"]),
+        ui_input_type=str(task["ui_input_type"]),
+        rounding=task.get("rounding"),
+        part_grading_modes=part_grading_modes,
+        task_id=str(task["task_id"]),
+        working_mode=str(spec["working_mode"]),
+        mastery_streak_required=int(spec["mastery_streak_required"]),
+        streak_reset_policy=str(spec["streak_reset_policy"]),
+        calculator_policy=str(spec["calculator_policy"]),
+        variable_ledger=variable_ledger,
+        solution_steps_sa_latex=[to_display_latex(s) for s in solution_steps_sa_latex],
+        trap_diagnostics_spec=traps_for_task or list(spec.get("trap_diagnostics", [])),
+    )

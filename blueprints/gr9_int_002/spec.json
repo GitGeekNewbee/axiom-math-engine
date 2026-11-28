@@ -1,0 +1,187 @@
+{
+  "node_id": "gr9_int_002",
+  "title": "Squares, Cubes, Roots and Bracket-Sign Traps",
+  "grade": 9,
+  "term": 1,
+  "topic": "Integers, Powers and Roots",
+  "generator_module": "generators.grade9.squares_cubes_roots_traps",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "symbolic_exact",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "eval_basic_square_cube_or_root",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base": {"min": 2, "max": 12, "step": 1},
+            "cbase": {"min": 2, "max": 5, "step": 1},
+            "sq": {"derived": "base * base"},
+            "cb": {"derived": "cbase * cbase * cbase"},
+            "kind": {"choices": ["square", "cube", "sqrt", "cbrt"]},
+            "expr_latex": {"derived": "f'{base}^2' if kind == 'square' else (f'{cbase}^3' if kind == 'cube' else (f'\\\\sqrt{{{sq}}}' if kind == 'sqrt' else f'\\\\sqrt[3]{{{cb}}}'))"},
+            "result": {"derived": "sq if kind == 'square' else (cb if kind == 'cube' else (base if kind == 'sqrt' else cbase))"},
+            "constraints": []
+          },
+          "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Recall the standard square, cube, or root value.",
+            "$[[expr_latex]] = [[result]]$"
+          ]
+        },
+        {
+          "task_id": "eval_negative_cube_or_cbrt",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "cbase": {"min": 2, "max": 5, "step": 1},
+            "cb": {"derived": "cbase * cbase * cbase"},
+            "kind": {"choices": ["neg_cube_brackets", "neg_cbrt", "double_neg_cbrt"]},
+            "expr_latex": {"derived": "f'(-{cbase})^3' if kind == 'neg_cube_brackets' else (f'\\\\sqrt[3]{{-{cb}}}' if kind == 'neg_cbrt' else f'-\\\\sqrt[3]{{-{cb}}}')"},
+            "result": {"derived": "-cb if kind == 'neg_cube_brackets' else (-cbase if kind == 'neg_cbrt' else cbase)"},
+            "constraints": []
+          },
+          "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "An odd power or odd root of a negative number stays negative.",
+            "$[[expr_latex]] = [[result]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "eval_bracket_vs_no_bracket_square",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base": {"min": 2, "max": 9, "step": 1},
+            "has_brackets": {"choices": [true, false]},
+            "sq": {"derived": "base * base"},
+            "expr_latex": {"derived": "f'(-{base})^2' if has_brackets else f'-{base}^2'"},
+            "result": {"derived": "sq if has_brackets else -sq"},
+            "constraints": []
+          },
+          "prompt_template": "Evaluate carefully without a calculator: $[[expr_latex]]$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Check whether the minus sign is inside brackets with the exponent $2$.",
+            "$[[expr_latex]] = [[result]]$"
+          ]
+        },
+        {
+          "task_id": "eval_power_difference_kcc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"min": 2, "max": 6, "step": 1},
+            "b": {"min": 1, "max": 4, "step": 1},
+            "sq_a": {"derived": "a * a"},
+            "cb_b": {"derived": "b * b * b"},
+            "result": {"derived": "a * a + b * b * b"},
+            "constraints": []
+          },
+          "prompt_template": "Simplify without a calculator: $(-[[a]])^2 - (-[[b]])^3$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Evaluate each power separately:",
+            "$(-[[a]])^2 = [[sq_a]]$",
+            "$(-[[b]])^3 = -[[cb_b]]$",
+            "Apply KCC to subtract the negative value:",
+            "$[[sq_a]] - (-[[cb_b]]) = [[sq_a]] + [[cb_b]]$",
+            "$[[sq_a]] + [[cb_b]] = [[result]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "eval_combined_vs_split_pythagorean_root",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "triple": {"choices": [[3, 4, 5], [6, 8, 10], [5, 12, 13]]},
+            "variant": {"choices": ["combined_sub", "split_sub", "combined_add", "split_add"]},
+            "a_sq": {"derived": "triple[0] ** 2"},
+            "b_sq": {"derived": "triple[1] ** 2"},
+            "c_sq": {"derived": "triple[2] ** 2"},
+            "expr_latex": {"derived": "f'\\\\sqrt{{{c_sq} - {b_sq}}}' if variant == 'combined_sub' else (f'\\\\sqrt{{{c_sq}}} - \\\\sqrt{{{b_sq}}}' if variant == 'split_sub' else (f'\\\\sqrt{{{b_sq} + {a_sq}}}' if variant == 'combined_add' else f'\\\\sqrt{{{b_sq}}} + \\\\sqrt{{{a_sq}}}'))"},
+            "inner_val": {"derived": "a_sq if variant == 'combined_sub' else c_sq"},
+            "result": {"derived": "triple[0] if variant == 'combined_sub' else (triple[2] - triple[1] if variant == 'split_sub' else (triple[2] if variant == 'combined_add' else triple[1] + triple[0]))"},
+            "constraints": []
+          },
+          "prompt_template": "Simplify without a calculator: $[[expr_latex]]$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Check whether the addition or subtraction is held inside one root sign or split into two separate roots.",
+            "If inside one root, add or subtract first to get $\\sqrt{[[inner_val]]}$, then take the square root.",
+            "If in separate roots, evaluate each root first, then add or subtract.",
+            "$[[expr_latex]] = [[result]]$"
+          ]
+        },
+        {
+          "task_id": "contrast_neg_outside_vs_inside_sqrt",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "root_val": {"min": 2, "max": 12, "step": 1},
+            "sq": {"derived": "root_val * root_val"},
+            "pos_type": {"choices": ["outside_minus", "inside_minus"]},
+            "expr_latex": {"derived": "f'-\\\\sqrt{{{sq}}}' if pos_type == 'outside_minus' else f'\\\\sqrt{{-{sq}}}'"},
+            "expected_choice": {"derived": "f'$-{root_val}$' if pos_type == 'outside_minus' else 'Non-Real'"},
+            "choices": ["$[[root_val]]$", "$- [[root_val]]$", "Non-Real", "$0$"],
+            "constraints": []
+          },
+          "prompt_template": "Evaluate or classify $[[expr_latex]]$ without a calculator.",
+          "target_answer": "[[expected_choice]]",
+          "solution_steps_template": [
+            "Check whether the minus sign is outside the square root or inside the square root.",
+            "If outside ($-\\sqrt{[[sq]]}$), evaluate $\\sqrt{[[sq]]} = [[root_val]]$ and keep the minus sign in front.",
+            "If inside ($\\sqrt{-[[sq]]}$), an even root of a negative number has no real value, so it is Non-Real."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "ignored_missing_brackets_on_even_power",
+      "applies_to_tasks": ["eval_bracket_vs_no_bracket_square"],
+      "trigger_condition": "(not has_brackets and submitted_val == sq) or (has_brackets and submitted_val == -sq)",
+      "feedback": "Watch the brackets! (-a)^2 means (-a) x (-a) = +a^2, whereas -a^2 has no brackets, so only a is squared while the minus sign stays in front: -(a x a) = -a^2."
+    },
+    {
+      "trap_id": "split_root_across_addition_or_subtraction",
+      "applies_to_tasks": ["eval_combined_vs_split_pythagorean_root"],
+      "trigger_condition": "(variant == 'combined_sub' and submitted_val == triple[2] - triple[1]) or (variant == 'combined_add' and submitted_val == triple[1] + triple[0])",
+      "feedback": "Never split a square root across + or -! A root sign holds addition and subtraction together, so you must simplify inside the root first before taking the square root."
+    },
+    {
+      "trap_id": "confused_minus_inside_and_outside_sqrt",
+      "applies_to_tasks": ["contrast_neg_outside_vs_inside_sqrt"],
+      "trigger_condition": "(pos_type == 'outside_minus' and submitted_choice == 'Non-Real') or (pos_type == 'inside_minus' and submitted_choice == f'$-{root_val}$')",
+      "feedback": "Check where the minus sign sits! -sqrt(a) is a real negative number, whereas sqrt(-a) has a negative inside an even root and is Non-Real."
+    }
+  ],
+  "prerequisite_ids": ["gr9_int_001", "gr9_num_002"],
+  "fire_credit_weights": {
+    "gr9_int_001": 0.3,
+    "gr9_num_002": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

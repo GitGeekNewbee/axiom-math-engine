@@ -1,0 +1,391 @@
+"""Productive Perseverance Finite State Machine (S0..S5), mastery promotion, and XP calculator."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+
+from app.adaptive.fsrs_fire import (
+    apply_explicit_fsrs_review,
+    compute_retrievability,
+    propagate_fire_implicit_credit,
+)
+from app.curriculum.graph import ImmutableCAPSGraph
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    FSMStateEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+)
+from app.generators.spec_engine import (
+    has_node_spec,
+    load_curriculum_graph,
+    load_node_spec,
+    validate_locked_mastery_rules,
+)
+
+XP_S0_UNASSISTED_PASS: int = 10
+XP_S3_TRANSFER_PASS: int = 15
+XP_SCAFFOLDED_OR_L1_PASS: int = 5
+XP_PENALTY_OR_INTERCEPT: int = 0
+
+# Legacy stage mastery defaults for pre-spec.json nodes:
+KP_MASTERY_STREAK: int = 3
+KP_MASTERY_STREAK_AFTER_RETRY: int = 2
+
+
+@dataclass(frozen=True, slots=True)
+class MasteryPolicy:
+    """Locked mastery streak & reset policy derived from a node's spec.json."""
+
+    working_mode: str
+    mastery_streak_required: int
+    streak_reset_policy: str  # "hard_reset" | "soft_decrement"
+    review_reps_required: int = 2
+
+    def __post_init__(self) -> None:
+        validate_locked_mastery_rules(
+            working_mode=self.working_mode,
+            mastery_streak_required=self.mastery_streak_required,
+            streak_reset_policy=self.streak_reset_policy,
+        )
+
+    def apply_miss(self, current_streak: int) -> int:
+        """Apply locked reset policy on an incorrect or assisted attempt."""
+        if self.streak_reset_policy == "soft_decrement":
+            return max(0, int(current_streak) - 1)
+        return 0
+
+
+def get_mastery_policy_for_node(node_id: str) -> MasteryPolicy | None:
+    """Resolve and validate the locked MasteryPolicy from spec.json / curriculum_graph.json.
+
+    Returns ``None`` for legacy nodes that do not have a Wave 1+ spec.json blueprint.
+    """
+    if has_node_spec(node_id):
+        spec = load_node_spec(node_id)
+        return MasteryPolicy(
+            working_mode=str(spec["working_mode"]),
+            mastery_streak_required=int(spec["mastery_streak_required"]),
+            streak_reset_policy=str(spec["streak_reset_policy"]),
+            review_reps_required=int(spec.get("review_reps_required", 2)),
+        )
+    graph_node = load_curriculum_graph().get("nodes", {}).get(node_id)
+    if graph_node:
+        return MasteryPolicy(
+            working_mode=str(graph_node["working_mode"]),
+            mastery_streak_required=int(graph_node["mastery_streak_required"]),
+            streak_reset_policy=str(graph_node["streak_reset_policy"]),
+            review_reps_required=int(graph_node.get("review_reps_required", 2)),
+        )
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class FSMTransitionResult:
+    """Outcome of a single Productive Perseverance FSM transition."""
+
+    next_fsm_state: FSMStateEnum
+    xp_awarded: int
+    fsrs_rating: int | None
+    socratic_step_index: int
+    spawn_sibling_transfer: bool = False
+    spawn_remediation_rep: bool = False
+    spawn_fresh_rep: bool = False
+    promoted_to_mastered: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class KpMasteryState:
+    """Consecutive-unassisted streak for one knowledge point (stage) of a node."""
+
+    streak: int
+    required: int
+    guided_retry: bool
+    mastered: bool
+
+
+def compute_kp_mastery_state(
+    events: Iterable[tuple[str, str]],
+    mastery_policy: MasteryPolicy | None = None,
+) -> KpMasteryState:
+    """Fold chronological ``(evaluation_status, fsm_state_after)`` events into a KP streak.
+
+    When ``mastery_policy`` is provided (all spec.json nodes), enforces the locked rules:
+    - ``single_answer`` / ``guided_steps``: 5 consecutive with ``hard_reset`` (streak -> 0).
+    - ``multi_part_scenario``: 3 consecutive with ``soft_decrement`` (streak -> max(0, streak - 1)).
+
+    For legacy nodes without a spec.json policy, retains the 3 (or 2 after retry) rule.
+    FORMAT_INTERCEPT events are ignored. Once mastered, a stage stays mastered.
+    """
+    streak = 0
+    guided = False
+    for status, state_after in events:
+        if status == EvaluationStatusEnum.FORMAT_INTERCEPT.value:
+            continue
+        if (
+            status == EvaluationStatusEnum.CORRECT.value
+            and state_after == FSMStateEnum.COMPLETED.value
+        ):
+            streak += 1
+        else:
+            if mastery_policy is not None:
+                streak = mastery_policy.apply_miss(streak)
+            else:
+                streak = 0
+            guided = True
+        if mastery_policy is not None:
+            required = mastery_policy.mastery_streak_required
+        else:
+            required = KP_MASTERY_STREAK_AFTER_RETRY if guided else KP_MASTERY_STREAK
+        if streak >= required:
+            return KpMasteryState(streak, required, guided, True)
+    if mastery_policy is not None:
+        required = mastery_policy.mastery_streak_required
+    else:
+        required = KP_MASTERY_STREAK_AFTER_RETRY if guided else KP_MASTERY_STREAK
+    return KpMasteryState(streak, required, guided, False)
+
+
+def _select_weakest_prerequisite(
+    node_id: str,
+    graph: ImmutableCAPSGraph,
+    prerequisite_states: dict[str, LearnerNodeState],
+    now: datetime,
+) -> str | None:
+    prereq_ids = graph.get_prerequisites(node_id)
+    if not prereq_ids:
+        return None
+
+    best_prereq: str | None = None
+    lowest_r: float = 2.0
+
+    for pid in prereq_ids:
+        st = prerequisite_states.get(pid)
+        if st is None or st.last_reviewed_at is None or st.fsrs_stability <= 0.0:
+            r_val = 0.0
+        else:
+            elapsed = max(0.0, (now - st.last_reviewed_at).total_seconds() / 86400.0)
+            r_val = compute_retrievability(st.fsrs_stability, elapsed)
+        if r_val < lowest_r:
+            lowest_r = r_val
+            best_prereq = pid
+
+    return best_prereq
+
+
+def _remediation_result(session: ActiveProblemSession) -> FSMTransitionResult:
+    """Two failed attempts: automatically spawn a fresh remediation rep at the same KP."""
+    session.fsm_state = FSMStateEnum.S4_DOWNGRADE_L1.value
+    session.error_count_in_state = 0
+    return FSMTransitionResult(
+        next_fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+        xp_awarded=XP_PENALTY_OR_INTERCEPT,
+        fsrs_rating=None,
+        socratic_step_index=session.socratic_step_index,
+        spawn_remediation_rep=True,
+    )
+
+
+def advance_perseverance_fsm(
+    session: ActiveProblemSession,
+    node_state: LearnerNodeState,
+    eval_status: EvaluationStatusEnum,
+    graph: ImmutableCAPSGraph,
+    ancestor_states: dict[str, LearnerNodeState],
+    review_time: datetime,
+    total_socratic_steps: int = 2,
+    guided_retry_in_streak: bool = False,
+    mastery_policy: MasteryPolicy | None = None,
+) -> FSMTransitionResult:
+    """Execute the deterministic 11-row Productive Perseverance state machine transition."""
+    current_state = FSMStateEnum(session.fsm_state)
+    effective_policy = (
+        mastery_policy
+        if mastery_policy is not None
+        else get_mastery_policy_for_node(session.node_id)
+    )
+
+    def _required_streak(*, after_retry: bool = False) -> int:
+        if effective_policy is not None:
+            return effective_policy.mastery_streak_required
+        if after_retry or guided_retry_in_streak:
+            return KP_MASTERY_STREAK_AFTER_RETRY
+        return KP_MASTERY_STREAK
+
+    def _apply_streak_miss(*, repeat_in_same_problem: bool = False) -> None:
+        if effective_policy is not None:
+            if repeat_in_same_problem and effective_policy.streak_reset_policy == "soft_decrement":
+                return
+            node_state.consecutive_unassisted_passes = effective_policy.apply_miss(
+                node_state.consecutive_unassisted_passes or 0
+            )
+        else:
+            node_state.consecutive_unassisted_passes = 0
+
+    # Row 1: Any State + FORMAT_INTERCEPT -> Unchanged, 0 penalty
+    if eval_status == EvaluationStatusEnum.FORMAT_INTERCEPT:
+        return FSMTransitionResult(
+            next_fsm_state=current_state,
+            xp_awarded=XP_PENALTY_OR_INTERCEPT,
+            fsrs_rating=None,
+            socratic_step_index=session.socratic_step_index,
+        )
+
+    is_correct = eval_status == EvaluationStatusEnum.CORRECT
+
+    # State S0_ACTIVE
+    if current_state == FSMStateEnum.S0_ACTIVE:
+        if is_correct:
+            node_state.consecutive_unassisted_passes = (
+                node_state.consecutive_unassisted_passes or 0
+            ) + 1
+            apply_explicit_fsrs_review(node_state, rating=3, review_time=review_time)
+            propagate_fire_implicit_credit(
+                graph=graph,
+                target_node_id=session.node_id,
+                ancestor_states=ancestor_states,
+                review_time=review_time,
+            )
+            promoted = node_state.consecutive_unassisted_passes >= _required_streak()
+            node_state.status = (
+                NodeStatusEnum.MASTERED.value
+                if promoted
+                else NodeStatusEnum.IN_PROGRESS.value
+            )
+            session.fsm_state = FSMStateEnum.COMPLETED.value
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.COMPLETED,
+                xp_awarded=XP_S0_UNASSISTED_PASS,
+                fsrs_rating=3,
+                socratic_step_index=session.socratic_step_index,
+                promoted_to_mastered=promoted,
+            )
+
+        # Incorrect on S0_ACTIVE: apply locked reset policy (hard_reset or soft_decrement)
+        _apply_streak_miss(repeat_in_same_problem=False)
+        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session.error_count_in_state = 1
+        session.socratic_step_index = 0
+        if node_state.status == NodeStatusEnum.UNLOCKED.value:
+            node_state.status = NodeStatusEnum.IN_PROGRESS.value
+        return FSMTransitionResult(
+            next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
+            xp_awarded=XP_PENALTY_OR_INTERCEPT,
+            fsrs_rating=None,
+            socratic_step_index=0,
+        )
+
+    # State S1_SOCRATIC_RETRY (second attempt on the same problem)
+    if current_state == FSMStateEnum.S1_SOCRATIC_RETRY:
+        _apply_streak_miss(repeat_in_same_problem=True)
+        if is_correct:
+            # Assisted pass: never counts toward the streak; a fresh transfer rep follows.
+            apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+            session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
+            session.error_count_in_state = 0
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+                xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                fsrs_rating=2,
+                socratic_step_index=session.socratic_step_index,
+                spawn_sibling_transfer=True,
+            )
+
+        # Two failed attempts -> automatic fresh remediation rep at the same KP.
+        return _remediation_result(session)
+
+    # State S2_SOCRATIC_GUIDED (entered only via a verified Socratic sub-step)
+    if current_state == FSMStateEnum.S2_SOCRATIC_GUIDED:
+        _apply_streak_miss(repeat_in_same_problem=True)
+        if is_correct:
+            if session.socratic_step_index + 1 < total_socratic_steps:
+                session.socratic_step_index += 1
+                session.error_count_in_state = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                    xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                    fsrs_rating=None,
+                    socratic_step_index=session.socratic_step_index,
+                )
+            apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+            session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
+            session.error_count_in_state = 0
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+                xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                fsrs_rating=2,
+                socratic_step_index=session.socratic_step_index,
+                spawn_sibling_transfer=True,
+            )
+
+        session.error_count_in_state = (session.error_count_in_state or 0) + 1
+        if session.error_count_in_state >= 2:
+            return _remediation_result(session)
+        return FSMTransitionResult(
+            next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+            xp_awarded=XP_PENALTY_OR_INTERCEPT,
+            fsrs_rating=None,
+            socratic_step_index=session.socratic_step_index,
+        )
+
+    # State S3_TRANSFER_PROBLEM (first rep after a guided retry)
+    if current_state == FSMStateEnum.S3_TRANSFER_PROBLEM:
+        if is_correct:
+            node_state.consecutive_unassisted_passes = (
+                node_state.consecutive_unassisted_passes or 0
+            ) + 1
+            apply_explicit_fsrs_review(node_state, rating=3, review_time=review_time)
+            promoted = node_state.consecutive_unassisted_passes >= _required_streak(
+                after_retry=True
+            )
+            node_state.status = (
+                NodeStatusEnum.MASTERED.value
+                if promoted
+                else NodeStatusEnum.IN_PROGRESS.value
+            )
+            session.fsm_state = FSMStateEnum.COMPLETED.value
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.COMPLETED,
+                xp_awarded=XP_S3_TRANSFER_PASS,
+                fsrs_rating=3,
+                socratic_step_index=session.socratic_step_index,
+                promoted_to_mastered=promoted,
+            )
+
+        _apply_streak_miss(repeat_in_same_problem=False)
+        return _remediation_result(session)
+
+    # State S4_DOWNGRADE_L1 (name kept for DB compatibility): automatic same-KP remediation rep
+    if current_state == FSMStateEnum.S4_DOWNGRADE_L1:
+        _apply_streak_miss(repeat_in_same_problem=True)
+        if is_correct:
+            # Assisted pass: no streak credit; serve another fresh rep at the same KP.
+            session.fsm_state = FSMStateEnum.S0_ACTIVE.value
+            session.error_count_in_state = 0
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S0_ACTIVE,
+                xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                fsrs_rating=None,
+                socratic_step_index=0,
+                spawn_fresh_rep=True,
+            )
+
+        # Missed the remediation rep too: start another attempt cycle on it.
+        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session.error_count_in_state = 1
+        session.socratic_step_index = 0
+        return FSMTransitionResult(
+            next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
+            xp_awarded=XP_PENALTY_OR_INTERCEPT,
+            fsrs_rating=None,
+            socratic_step_index=0,
+        )
+
+
+    return FSMTransitionResult(
+        next_fsm_state=current_state,
+        xp_awarded=0,
+        fsrs_rating=None,
+        socratic_step_index=session.socratic_step_index,
+    )

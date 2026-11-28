@@ -1,0 +1,211 @@
+{
+  "node_id": "gr9_fin_004",
+  "title": "Compound Interest and Growth Comparison",
+  "grade": 9,
+  "term": 1,
+  "topic": "Financial Mathematics",
+  "generator_module": "generators.grade9.compound_interest",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "ci_annual_final_amount",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "p": {"min": 2000, "max": 25000, "step": 1000},
+            "r": {"choices": [5, 6, 7, 8, 9, 10, 12]},
+            "n": {"min": 2, "max": 6, "step": 1},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "a_val": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
+            "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "Calculate the final accumulated amount in Rands if $\\text{R}[[p]]$ is invested for $[[n]]$ years at $[[r]]\\%$ per annum compounded annually.",
+          "target_answer": "[[a_sa]]",
+          "variable_ledger_template": [
+            "A = ?",
+            "P = R[[p]]",
+            "i = [[i_sa]]",
+            "n = [[n]] years"
+          ],
+          "solution_steps_template": [
+            "$A = P(1 + i)^n$",
+            "$A = [[p]](1 + [[i_sa]])^{[[n]]}$",
+            "$A = \\text{R}[[a_sa]]$"
+          ]
+        },
+        {
+          "task_id": "ci_interest_earned",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "p": {"min": 3000, "max": 18000, "step": 1000},
+            "r": {"choices": [6, 7, 8, 9, 10]},
+            "n": {"min": 3, "max": 5, "step": 1},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "a_val": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
+            "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
+            "ci_val": {"derived": "round(a_val - p, 2)"},
+            "ci_sa": {"derived": "format_sa_decimal(ci_val, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "An amount of $\\text{R}[[p]]$ is invested at $[[r]]\\%$ p.a. compounded annually for $[[n]]$ years. Calculate the compound interest earned (CI) in Rands.",
+          "target_answer": "[[ci_sa]]",
+          "variable_ledger_template": [
+            "P = R[[p]]",
+            "i = [[i_sa]]",
+            "n = [[n]] years",
+            "A = ?",
+            "CI = ?"
+          ],
+          "solution_steps_template": [
+            "$A = [[p]](1 + [[i_sa]])^{[[n]]}$",
+            "$A = \\text{R}[[a_sa]]$",
+            "$CI = A - P$",
+            "$CI = [[a_sa]] - [[p]]$",
+            "$CI = \\text{R}[[ci_sa]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "ci_vs_si_identical_period_difference",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "p": {"min": 4000, "max": 20000, "step": 1000},
+            "r": {"choices": [6, 8, 9, 10, 12]},
+            "n": {"min": 3, "max": 6, "step": 1},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "a_si": {"derived": "round(p * (1 + i_dec * n), 2)"},
+            "a_ci": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
+            "diff": {"derived": "round(a_ci - a_si, 2)"},
+            "a_si_sa": {"derived": "format_sa_decimal(a_si, 2)"},
+            "a_ci_sa": {"derived": "format_sa_decimal(a_ci, 2)"},
+            "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "Compare investing $\\text{R}[[p]]$ for $[[n]]$ years at $[[r]]\\%$ p.a. using Simple Interest versus Compound Interest (compounded annually). How many more Rands does Compound Interest yield?",
+          "target_answer": "[[diff_sa]]",
+          "variable_ledger_template": [
+            "P = R[[p]]",
+            "i = [[i_sa]]",
+            "n = [[n]] years",
+            "A (Simple) = ?",
+            "A (Compound) = ?",
+            "Difference = ?"
+          ],
+          "solution_steps_template": [
+            "$A_{\\text{SI}} = [[p]](1 + ([[i_sa]])([[n]]))$",
+            "$A_{\\text{SI}} = \\text{R}[[a_si_sa]]$",
+            "$A_{\\text{CI}} = [[p]](1 + [[i_sa]])^{[[n]]}$",
+            "$A_{\\text{CI}} = \\text{R}[[a_ci_sa]]$",
+            "$\\text{Difference} = [[a_ci_sa]] - [[a_si_sa]]$",
+            "$\\text{Difference} = \\text{R}[[diff_sa]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "ci_half_yearly_compounding",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "p": {"min": 8000, "max": 60000, "step": 2000},
+            "r": {"choices": [5, 6, 8, 10, 12]},
+            "years": {"min": 2, "max": 5, "step": 1},
+            "i_half": {"derived": "(r / 100) / 2"},
+            "i_half_sa": {"derived": "format_sa_decimal(i_half, 3).rstrip('0').rstrip(',')"},
+            "n_periods": {"derived": "years * 2"},
+            "a_val": {"derived": "round(p * ((1 + i_half) ** n_periods), 2)"},
+            "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "Invest $\\text{R}[[p]]$ at $[[r]]\\%$ per annum compounded half-yearly for $[[years]]$ years. Calculate the final amount in Rands.",
+          "target_answer": "[[a_sa]]",
+          "variable_ledger_template": [
+            "A = ?",
+            "P = R[[p]]",
+            "i = [[r]]% / 2 = [[i_half_sa]]",
+            "n = [[years]] x 2 = [[n_periods]] periods"
+          ],
+          "solution_steps_template": [
+            "For half-yearly compounding, divide $i$ by $2$ and multiply $n$ by $2$.",
+            "$A = [[p]](1 + [[i_half_sa]])^{[[n_periods]]}$",
+            "$A = \\text{R}[[a_sa]]$"
+          ]
+        },
+        {
+          "task_id": "ci_vs_si_decision_comparison",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {"choices": [40000, 50000, 60000]},
+            "r_si": {"choices": [8, 9, 10]},
+            "n_si": {"choices": [5, 6]},
+            "r_ci": {"choices": [5, 6]},
+            "n_ci": {"choices": [4]},
+            "a_si": {"derived": "round(p * (1 + (r_si / 100) * n_si), 2)"},
+            "a_ci": {"derived": "round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)"},
+            "a_si_sa": {"derived": "format_sa_decimal(a_si, 2)"},
+            "a_ci_sa": {"derived": "format_sa_decimal(a_ci, 2)"},
+            "winner": {"derived": "'Option A (Simple Interest)' if a_si > a_ci else 'Option B (Compound Interest)'"},
+            "choices": ["Option A (Simple Interest)", "Option B (Compound Interest)"],
+            "constraints": ["abs(a_si - a_ci) > 500"]
+          },
+          "prompt_template": "Which investment yields the larger final amount for $\\text{R}[[p]]$: Option A ($[[n_si]]$ years at $[[r_si]]\\%$ p.a. simple interest) or Option B ($[[n_ci]]$ years at $[[r_ci]]\\%$ p.a. compound interest, compounded half-yearly)?",
+          "target_answer": "[[winner]]",
+          "solution_steps_template": [
+            "Option A: $A = \\text{R}[[a_si_sa]]$",
+            "Option B: $A = \\text{R}[[a_ci_sa]]$",
+            "Compare the two final amounts: [[winner]] is better."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_simple_interest_for_compounding",
+      "applies_to_tasks": ["ci_annual_final_amount", "ci_interest_earned"],
+      "trigger_condition": "abs(submitted_val - round(p * (1 + (r / 100) * n), 2)) <= 0.10",
+      "feedback": "Notice the word 'compounded'! For compound interest, n must be an exponent: A = P(1 + i)^n, not A = P(1 + in)."
+    },
+    {
+      "trap_id": "forgot_half_yearly_rate_or_period_adjustment",
+      "applies_to_tasks": ["ci_half_yearly_compounding"],
+      "trigger_condition": "abs(submitted_val - round(p * ((1 + r / 100) ** years), 2)) <= 0.10 or abs(submitted_val - round(p * ((1 + r / 100) ** (years * 2)), 2)) <= 0.10",
+      "feedback": "For half-yearly compounding, remember both adjustments: divide the annual rate i by 2 AND multiply the number of years n by 2!"
+    },
+    {
+      "trap_id": "returned_a_instead_of_ci",
+      "applies_to_tasks": ["ci_interest_earned"],
+      "trigger_condition": "abs(submitted_val - a_val) <= 0.05",
+      "feedback": "You calculated the final accumulated amount A! Now subtract the original principal P to find only the compound interest earned (CI = A - P)."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fin_002"],
+  "fire_credit_weights": {
+    "gr9_fin_002": 0.3
+  },
+  "is_diagnostic_anchor": true
+}

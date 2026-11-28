@@ -1,0 +1,271 @@
+{
+  "node_id": "gr9_rat_001",
+  "title": "Dividing and Scaling Quantities in a Given Ratio",
+  "grade": 9,
+  "term": 1,
+  "topic": "Ratio, Rate and Proportion",
+  "generator_module": "generators.grade9.ratios_divide_and_scale",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "divide_amount_two_part_ratio",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "a": {"min": 2, "max": 7, "step": 1},
+            "b": {"min": 2, "max": 7, "step": 1},
+            "unit_val": {"min": 5, "max": 25, "step": 1},
+            "total_parts": {"derived": "a + b"},
+            "total": {"derived": "unit_val * (a + b)"},
+            "share_1": {"derived": "a * unit_val"},
+            "share_2": {"derived": "b * unit_val"},
+            "constraints": ["gcd(a, b) == 1", "a != b", "total % (a + b) == 0"]
+          },
+          "prompt_template": "Divide $\\text{R}[[total]]$ in the ratio $[[a]] : [[b]]$. Enter the first and second shares in Rands.",
+          "target_answer": ["[[share_1]]", "[[share_2]]"],
+          "variable_ledger_template": [
+            "Total amount = R[[total]]",
+            "Ratio = [[a]] : [[b]]",
+            "Total parts = [[total_parts]]",
+            "Value of 1 part = ?",
+            "First share = ?",
+            "Second share = ?"
+          ],
+          "solution_steps_template": [
+            "$\\text{Total parts} = [[a]] + [[b]]$",
+            "$\\text{Total parts} = [[total_parts]]$",
+            "$\\text{Value of } 1 \\text{ part} = \\frac{[[total]]}{[[total_parts]]}$",
+            "$\\text{Value of } 1 \\text{ part} = \\text{R}[[unit_val]]$",
+            "$\\text{First share} = [[a]] \\times [[unit_val]]$",
+            "$\\text{First share} = \\text{R}[[share_1]]$",
+            "$\\text{Second share} = [[b]] \\times [[unit_val]]$",
+            "$\\text{Second share} = \\text{R}[[share_2]]$",
+            "$\\text{Check: } [[share_1]] + [[share_2]] = [[total]]$"
+          ]
+        },
+        {
+          "task_id": "scale_integer_in_ratio",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "direction": {"choices": ["increase", "decrease"]},
+            "small": {"min": 2, "max": 7, "step": 1},
+            "large": {"min": 3, "max": 9, "step": 1},
+            "k": {"min": 4, "max": 20, "step": 1},
+            "original": {"derived": "small * k if direction == 'increase' else large * k"},
+            "num": {"derived": "large if direction == 'increase' else small"},
+            "den": {"derived": "small if direction == 'increase' else large"},
+            "ratio_str": {"derived": "f'{small}:{large}'"},
+            "result": {"derived": "(num * original) // den"},
+            "constraints": ["gcd(small, large) == 1", "small < large"]
+          },
+          "prompt_template": "Calculate the result when $[[original]]$ undergoes a [[direction]] in the ratio $[[ratio_str]]$.",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Because we must [[direction]] the value, place $[[num]]$ in the numerator and $[[den]]$ in the denominator.",
+            "$\\text{New value} = \\frac{[[num]]}{[[den]]} \\times [[original]]$",
+            "$\\text{New value} = [[result]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "share_three_part_ratio",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "a": {"min": 3, "max": 15, "step": 1},
+            "b": {"min": 2, "max": 9, "step": 1},
+            "c": {"min": 2, "max": 7, "step": 1},
+            "unit_val": {"min": 2, "max": 12, "step": 1},
+            "total_parts": {"derived": "a + b + c"},
+            "total": {"derived": "unit_val * (a + b + c)"},
+            "share_a": {"derived": "a * unit_val"},
+            "share_b": {"derived": "b * unit_val"},
+            "share_c": {"derived": "c * unit_val"},
+            "constraints": ["gcd(gcd(a, b), c) == 1", "total % (a + b + c) == 0"]
+          },
+          "prompt_template": "Share $[[total]]$ apples between three groups in the ratio $[[a]] : [[b]] : [[c]]$. Enter the three shares in order.",
+          "target_answer": ["[[share_a]]", "[[share_b]]", "[[share_c]]"],
+          "variable_ledger_template": [
+            "Total apples = [[total]]",
+            "Ratio = [[a]] : [[b]] : [[c]]",
+            "Total parts = [[total_parts]]",
+            "Value of 1 part = ?",
+            "Shares = ?, ?, ?"
+          ],
+          "solution_steps_template": [
+            "$\\text{Total parts} = [[a]] + [[b]] + [[c]]$",
+            "$\\text{Total parts} = [[total_parts]]$",
+            "$\\text{Value of } 1 \\text{ part} = \\frac{[[total]]}{[[total_parts]]}$",
+            "$\\text{Value of } 1 \\text{ part} = [[unit_val]]$",
+            "$\\text{First share} = [[a]] \\times [[unit_val]]$",
+            "$\\text{First share} = [[share_a]]$",
+            "$\\text{Second share} = [[b]] \\times [[unit_val]]$",
+            "$\\text{Second share} = [[share_b]]$",
+            "$\\text{Third share} = [[c]] \\times [[unit_val]]$",
+            "$\\text{Third share} = [[share_c]]$",
+            "$\\text{Check: } [[share_a]] + [[share_b]] + [[share_c]] = [[total]]$"
+          ]
+        },
+        {
+          "task_id": "scale_decimal_price_in_ratio",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "direction": {"choices": ["increase", "decrease"]},
+            "r_first": {"min": 2, "max": 9, "step": 1},
+            "r_second": {"min": 2, "max": 9, "step": 1},
+            "price_cents": {"min": 850, "max": 4550, "step": 10},
+            "price_sa": {"derived": "format_sa_decimal(price_cents / 100, 2)"},
+            "num": {"derived": "max(r_first, r_second) if direction == 'increase' else min(r_first, r_second)"},
+            "den": {"derived": "min(r_first, r_second) if direction == 'increase' else max(r_first, r_second)"},
+            "new_price_sa": {"derived": "format_sa_decimal(round((num * price_cents / 100) / den, 2), 2)"},
+            "constraints": ["gcd(r_first, r_second) == 1", "r_first != r_second"]
+          },
+          "prompt_template": "The current price of fuel is $\\text{R}[[price_sa]]$ per litre. If the price undergoes a [[direction]] in the ratio $[[r_first]] : [[r_second]]$, calculate the new price per litre in Rands.",
+          "target_answer": "[[new_price_sa]]",
+          "variable_ledger_template": [
+            "Current price = R[[price_sa]] per litre",
+            "Ratio = [[r_first]] : [[r_second]]",
+            "Direction = [[direction]]",
+            "New price = ?"
+          ],
+          "solution_steps_template": [
+            "To [[direction]] the price, use the ratio fraction $\\frac{[[num]]}{[[den]]}$.",
+            "$\\text{New price} = \\frac{[[num]]}{[[den]]} \\times [[price_sa]]$",
+            "$\\text{New price} = \\text{R}[[new_price_sa]]$"
+          ]
+        },
+        {
+          "task_id": "simplify_fraction_ratio",
+          "ui_input_type": "math_input",
+          "grading_mode": "ratio_exact",
+          "rounding": null,
+          "parameters": {
+            "n1": {"min": 1, "max": 5, "step": 1},
+            "d1": {"min": 2, "max": 6, "step": 1},
+            "n2": {"min": 1, "max": 7, "step": 1},
+            "d2": {"min": 3, "max": 9, "step": 1},
+            "lcd": {"derived": "lcm(d1, d2)"},
+            "raw_a": {"derived": "n1 * (lcd // d1)"},
+            "raw_b": {"derived": "n2 * (lcd // d2)"},
+            "hcf": {"derived": "gcd(raw_a, raw_b)"},
+            "simp_a": {"derived": "raw_a // hcf"},
+            "simp_b": {"derived": "raw_b // hcf"},
+            "constraints": ["gcd(n1, d1) == 1", "gcd(n2, d2) == 1", "d1 != d2", "n1 < d1", "n2 < d2", "n1 * d2 != n2 * d1"]
+          },
+          "prompt_template": "Write the ratio $\\frac{[[n1]]}{[[d1]]} : \\frac{[[n2]]}{[[d2]]}$ in simplest whole-number form.",
+          "target_answer": "[[simp_a]]:[[simp_b]]",
+          "solution_steps_template": [
+            "Find the LCD of $[[d1]]$ and $[[d2]]$, which is $[[lcd]]$.",
+            "Multiply both sides by $[[lcd]]$: $[[raw_a]] : [[raw_b]]$.",
+            "Divide both numbers by their HCF ($[[hcf]]$): $[[simp_a]] : [[simp_b]]$."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "simplify_mixed_number_ratio",
+          "ui_input_type": "math_input",
+          "grading_mode": "ratio_exact",
+          "rounding": null,
+          "parameters": {
+            "w1": {"min": 1, "max": 3, "step": 1},
+            "n1": {"min": 1, "max": 3, "step": 1},
+            "d1": {"choices": [2, 3, 4]},
+            "w2": {"min": 1, "max": 4, "step": 1},
+            "n2": {"min": 1, "max": 3, "step": 1},
+            "d2": {"choices": [3, 4, 5, 6]},
+            "imp1": {"derived": "w1 * d1 + n1"},
+            "imp2": {"derived": "w2 * d2 + n2"},
+            "lcd": {"derived": "lcm(d1, d2)"},
+            "raw_a": {"derived": "imp1 * (lcd // d1)"},
+            "raw_b": {"derived": "imp2 * (lcd // d2)"},
+            "hcf": {"derived": "gcd(raw_a, raw_b)"},
+            "simp_a": {"derived": "raw_a // hcf"},
+            "simp_b": {"derived": "raw_b // hcf"},
+            "constraints": ["gcd(n1, d1) == 1", "gcd(n2, d2) == 1", "n1 < d1", "n2 < d2", "gcd(raw_a, raw_b) > 1", "simp_a != simp_b"]
+          },
+          "prompt_template": "Simplify the ratio $[[w1]]\\frac{[[n1]]}{[[d1]]} : [[w2]]\\frac{[[n2]]}{[[d2]]}$ to its simplest whole-number form.",
+          "target_answer": "[[simp_a]]:[[simp_b]]",
+          "solution_steps_template": [
+            "Convert both mixed numbers to improper fractions: $\\frac{[[imp1]]}{[[d1]]} : \\frac{[[imp2]]}{[[d2]]}$.",
+            "Multiply both sides by the LCD ($[[lcd]]$): $[[raw_a]] : [[raw_b]]$.",
+            "Divide both whole numbers by their HCF ($[[hcf]]$): $[[simp_a]] : [[simp_b]]$."
+          ]
+        },
+        {
+          "task_id": "scale_trap_ascending_or_rounded",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "direction": {"choices": ["increase", "decrease"]},
+            "small": {"min": 2, "max": 6, "step": 1},
+            "large": {"min": 3, "max": 7, "step": 1},
+            "value": {"min": 25, "max": 95, "step": 1},
+            "num": {"derived": "large if direction == 'increase' else small"},
+            "den": {"derived": "small if direction == 'increase' else large"},
+            "ratio_str": {"derived": "f'{small}:{large}' if direction == 'increase' else f'{large}:{small}'"},
+            "result_sa": {"derived": "format_sa_decimal(round((num * value) / den, 2), 2)"},
+            "constraints": ["gcd(small, large) == 1", "small < large", "(direction == 'increase' and value % small != 0) or (direction == 'decrease' and value % large != 0)"]
+          },
+          "prompt_template": "Calculate the result when $[[value]]$ undergoes a [[direction]] in the ratio $[[ratio_str]]$. Round your answer to two decimal places if necessary.",
+          "target_answer": "[[result_sa]]",
+          "variable_ledger_template": [
+            "Original value = [[value]]",
+            "Ratio = [[ratio_str]]",
+            "Direction = [[direction]]",
+            "New value = ?"
+          ],
+          "solution_steps_template": [
+            "Identify the correct fraction to [[direction]] the value: $\\frac{[[num]]}{[[den]]}$.",
+            "$\\text{New value} = \\frac{[[num]]}{[[den]]} \\times [[value]]$",
+            "$\\text{New value} = [[result_sa]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "inverted_scale_fraction",
+      "applies_to_tasks": ["scale_integer_in_ratio", "scale_decimal_price_in_ratio", "scale_trap_ascending_or_rounded"],
+      "trigger_condition": "abs(submitted_value - (den / num) * original_value) <= 0.05",
+      "feedback": "Check whether the question asked for an increase or a decrease! To increase, put the larger number on top (Large / Small). To decrease, put the smaller number on top (Small / Large)."
+    },
+    {
+      "trap_id": "divided_by_single_part_instead_of_total",
+      "applies_to_tasks": ["divide_amount_two_part_ratio", "share_three_part_ratio"],
+      "trigger_condition": "submitted_share_1 == total / a or submitted_share_2 == total / b",
+      "feedback": "Before dividing the total quantity, add all the parts in the ratio together to get the total number of parts. Always perform a sum-back check to confirm your shares add back up to the original total."
+    },
+    {
+      "trap_id": "unreduced_ratio_after_lcd",
+      "applies_to_tasks": ["simplify_fraction_ratio", "simplify_mixed_number_ratio"],
+      "trigger_condition": "submitted_ratio == f'{raw_a}:{raw_b}' and gcd(raw_a, raw_b) > 1",
+      "feedback": "You cleared the fractions correctly using the LCD, but your ratio is not yet in simplest form! Divide both numbers by their HCF to reduce the ratio completely."
+    }
+  ],
+  "prerequisite_ids": ["gr9_num_004"],
+  "fire_credit_weights": {
+    "gr9_num_004": 0.35
+  },
+  "is_diagnostic_anchor": true
+}

@@ -1,0 +1,230 @@
+"""Curriculum frontier and mastery overlay endpoint (/v1/curriculum/frontier)."""
+
+import uuid
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.adaptive.fsrs_fire import compute_retrievability
+from app.adaptive.router import (
+    StrandCeilingStatusEnum,
+    compute_strand_ceiling_statuses,
+    get_effective_grade_ceilings,
+)
+from app.api.practice import _load_or_init_learner_states
+from app.curriculum.graph import ImmutableCAPSGraph
+from app.db.models import (
+    LearnerStrandOverride,
+    MacroStrandEnum,
+    NodeStatusEnum,
+    Profile,
+)
+from app.db.session import get_db_session
+
+router = APIRouter(prefix="/v1/curriculum", tags=["curriculum"])
+
+
+class StrandFrontierStatus(BaseModel):
+    macro_strand: MacroStrandEnum
+    effective_grade_ceiling: int
+    ceiling_status: StrandCeilingStatusEnum
+    mastered_count: int
+    total_eligible_nodes: int
+
+
+class LearnerNodeOverlay(BaseModel):
+    node_id: str
+    grade: int
+    macro_strand: MacroStrandEnum
+    status: NodeStatusEnum
+    retrievability: float
+    fsrs_stability: float
+    implicit_credit_buffer: float
+
+
+class CurriculumFrontierResponse(BaseModel):
+    learner_id: uuid.UUID
+    enrolled_grade: int
+    strands: list[StrandFrontierStatus]
+    nodes: list[LearnerNodeOverlay]
+
+
+class CompiledBlueprintSummary(BaseModel):
+    node_id: str
+    title: str
+    grade: int
+    term: int
+    topic: str
+    macro_strand: MacroStrandEnum
+    generator_module: str
+    working_mode: str
+    calculator_policy: str
+    mastery_streak_required: int
+    streak_reset_policy: str
+    review_reps_required: int
+    is_diagnostic_anchor: bool
+    prerequisite_ids: list[str]
+    fire_credit_weights: dict[str, float]
+    unlocks: list[str]
+    has_lesson_markdown: bool
+
+
+class BlueprintCatalogResponse(BaseModel):
+    node_count: int
+    nodes: list[CompiledBlueprintSummary]
+
+
+class NodeLessonResponse(BaseModel):
+    node_id: str
+    title: str
+    grade: int
+    term: int
+    topic: str
+    macro_strand: MacroStrandEnum
+    working_mode: str
+    calculator_policy: str
+    mastery_streak_required: int
+    streak_reset_policy: str
+    prerequisite_ids: list[str]
+    fire_credit_weights: dict[str, float]
+    unlocks: list[str]
+    lesson_markdown: str
+
+
+@router.get("/blueprints", response_model=BlueprintCatalogResponse)
+async def list_compiled_blueprints(request: Request) -> BlueprintCatalogResponse:
+    """Return all compiled Wave 1+ curriculum blueprints with prerequisites and FIRe weights."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    items = [
+        CompiledBlueprintSummary(
+            node_id=bp.node.id,
+            title=bp.title,
+            grade=bp.node.grade,
+            term=bp.term,
+            topic=bp.node.topic,
+            macro_strand=bp.node.macro_strand,
+            generator_module=bp.generator_module,
+            working_mode=bp.working_mode,
+            calculator_policy=bp.calculator_policy,
+            mastery_streak_required=bp.mastery_streak_required,
+            streak_reset_policy=bp.streak_reset_policy,
+            review_reps_required=bp.review_reps_required,
+            is_diagnostic_anchor=bp.is_diagnostic_anchor,
+            prerequisite_ids=list(bp.prerequisite_ids),
+            fire_credit_weights=dict(bp.fire_credit_weights),
+            unlocks=list(bp.unlocks),
+            has_lesson_markdown=bool(bp.lesson_markdown),
+        )
+        for bp in graph.all_blueprint_nodes
+    ]
+    return BlueprintCatalogResponse(node_count=len(items), nodes=items)
+
+
+@router.get("/nodes/{node_id}/lesson", response_model=NodeLessonResponse)
+async def get_node_lesson(node_id: str, request: Request) -> NodeLessonResponse:
+    """Return full lesson.md content, prerequisites, and FIRe weights for a compiled blueprint node."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    if not graph.has_blueprint_node(node_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Blueprint lesson not found for node '{node_id}'.",
+        )
+    bp = graph.get_blueprint_node(node_id)
+    if not bp.lesson_markdown:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Lesson markdown file missing for node '{node_id}'.",
+        )
+    return NodeLessonResponse(
+        node_id=bp.node.id,
+        title=bp.title,
+        grade=bp.node.grade,
+        term=bp.term,
+        topic=bp.node.topic,
+        macro_strand=bp.node.macro_strand,
+        working_mode=bp.working_mode,
+        calculator_policy=bp.calculator_policy,
+        mastery_streak_required=bp.mastery_streak_required,
+        streak_reset_policy=bp.streak_reset_policy,
+        prerequisite_ids=list(bp.prerequisite_ids),
+        fire_credit_weights=dict(bp.fire_credit_weights),
+        unlocks=list(bp.unlocks),
+        lesson_markdown=bp.lesson_markdown,
+    )
+
+
+@router.get("/frontier", response_model=CurriculumFrontierResponse)
+async def get_curriculum_frontier(
+    request: Request,
+    learner_id: uuid.UUID = Query(...),
+    db: AsyncSession = Depends(get_db_session),
+) -> CurriculumFrontierResponse:
+    """Return per-strand Enrolled Grade Ceiling status and node mastery/retrievability overlay."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    profile = await db.get(Profile, learner_id)
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {learner_id} not found",
+        )
+
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(LearnerStrandOverride.learner_id == learner_id)
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+    strand_statuses = compute_strand_ceiling_statuses(graph, states, ceilings)
+
+    now = datetime.now(UTC)
+    strand_summaries: list[StrandFrontierStatus] = []
+    for strand in MacroStrandEnum:
+        ceiling = ceilings[strand]
+        eligible_ids = graph.get_strand_subgraph_nodes(strand, ceiling)
+        mastered_cnt = sum(
+            1
+            for nid in eligible_ids
+            if states.get(nid) is not None
+            and states[nid].status == NodeStatusEnum.MASTERED.value
+        )
+        strand_summaries.append(
+            StrandFrontierStatus(
+                macro_strand=strand,
+                effective_grade_ceiling=ceiling,
+                ceiling_status=strand_statuses[strand],
+                mastered_count=mastered_cnt,
+                total_eligible_nodes=len(eligible_ids),
+            )
+        )
+
+    overlays: list[LearnerNodeOverlay] = []
+    for node in graph.all_nodes:
+        st = states[node.id]
+        r_val = 0.0
+        if st.last_reviewed_at is not None and st.fsrs_stability > 0.0:
+            last_rev = st.last_reviewed_at
+            if last_rev.tzinfo is None:
+                last_rev = last_rev.replace(tzinfo=UTC)
+            elapsed = max(0.0, (now - last_rev).total_seconds() / 86400.0)
+            r_val = compute_retrievability(st.fsrs_stability, elapsed)
+        overlays.append(
+            LearnerNodeOverlay(
+                node_id=node.id,
+                grade=node.grade,
+                macro_strand=node.macro_strand,
+                status=NodeStatusEnum(st.status),
+                retrievability=r_val,
+                fsrs_stability=st.fsrs_stability,
+                implicit_credit_buffer=st.implicit_credit_buffer,
+            )
+        )
+
+    return CurriculumFrontierResponse(
+        learner_id=learner_id,
+        enrolled_grade=profile.enrolled_grade,
+        strands=strand_summaries,
+        nodes=overlays,
+    )

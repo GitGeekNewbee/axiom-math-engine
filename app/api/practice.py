@@ -1,0 +1,2101 @@
+"""Practice routing (/v1/practice/next), submission grading (/v1/practice/submit), and Learner Dashboard (/v1/practice/dashboard)."""
+
+import re
+import uuid
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta, timezone
+
+import sympy
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.adaptive.perseverance_fsm import (
+    KpMasteryState,
+    advance_perseverance_fsm,
+    compute_kp_mastery_state,
+    get_mastery_policy_for_node,
+)
+from app.adaptive.router import (
+    StrandCeilingStatusEnum,
+    compute_strand_ceiling_statuses,
+    get_effective_grade_ceilings,
+    select_next_practice_node,
+    unlock_eligible_successors,
+)
+from app.curriculum.graph import ImmutableCAPSGraph
+from app.db.models import (
+    ActiveProblemSession,
+    AssessmentModalityEnum,
+    EvaluationStatusEnum,
+    FSMStateEnum,
+    FSRSReviewEvent,
+    LearnerNodeState,
+    LearnerStrandOverride,
+    MacroStrandEnum,
+    NodeStatusEnum,
+    Profile,
+)
+from app.db.session import get_db_session
+from app.generators.base import (
+    EalToken,
+    EuclideanProofLinePrompt,
+    GeneratedProblemBundle,
+    InteractiveWorkedExample,
+    MultipleChoiceOption,
+    VerifiedEuclideanProofLine,
+    VisualPayload,
+)
+from app.generators.geometry_proofs.templates import (
+    DBE_REASONS,
+    grade_proof_line,
+    render_single_line_proof_step,
+)
+from app.generators.grading import GradingMode, grade_submission
+from app.generators.registry import generate_problem_for_node
+from app.generators.spec_engine import evaluate_trap_diagnostics
+from app.generators.sympy_pool import verify_symbolic_equivalence
+from app.notation.ast_forms import RequiredASTForm
+from app.notation.sa_lexer import parse_sa_input
+
+router = APIRouter(prefix="/v1/practice", tags=["practice"])
+
+INSPECTOR_UUID_PREFIX = "00000000-0000-4000-8000-"
+_LEADING_VAR_EQ_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
+SAST_TZ = timezone(timedelta(hours=2))
+
+EXPONENTS_SPINE_NODE_IDS: tuple[str, ...] = (
+    "gr8_nor_008",
+    "gr8_nor_009",
+    "gr8_nor_010",
+    "gr8_nor_011",
+    "gr8_nor_012",
+    "gr8_pfa_009",
+    "gr9_nor_007",
+    "gr9_nor_008",
+    "gr9_nor_009",
+    "gr9_nor_010",
+    "gr9_pfa_014",
+)
+
+# Scientific-notation diagnostics (e.g. "recount how many places the comma moved")
+# must only ever fire on these nodes, never on algebraic exponent nodes.
+SCI_NOTATION_NODE_IDS: frozenset[str] = frozenset(
+    {"gr8_nor_012", "gr9_nor_009", "gr9_nor_010"}
+)
+EXPONENTIAL_EQUATION_NODE_IDS: frozenset[str] = frozenset(
+    {"gr8_pfa_009", "gr9_pfa_014"}
+)
+# Sent in the existing optional ``reason_code`` field when a hint was revealed
+# before a correct answer, so the server can treat the pass as assisted.
+HINT_ASSISTED_REASON_CODE = "HINT_ASSISTED"
+_SIMPLE_EXP_EQ_RE = re.compile(
+    r"\$\s*(\d+)\s*\^\s*\{?\s*([a-zA-Z])\s*\}?\s*=\s*(\d+)\s*\$"
+)
+
+NODE_DISPLAY_TITLES: dict[str, str] = {
+    "gr7_nor_012": "Grade 7 Exponential Notation & Powers",
+    "gr8_pfa_008": "Linear Equations Using Additive & Multiplicative Inverses",
+    "gr8_nor_008": "Product Rule of Exponents",
+    "gr8_nor_009": "Quotient Rule of Exponents",
+    "gr8_nor_010": "Power of a Power & Power of a Product",
+    "gr8_nor_011": "Zero-Exponent Rule",
+    "gr8_nor_012": "Scientific Notation — Large Numbers",
+    "gr8_pfa_009": "Grade 8 Exponential Equations",
+    "gr9_nor_007": "Negative Exponent Law",
+    "gr9_nor_008": "Combined Operations with Exponent Laws",
+    "gr9_nor_009": "Scientific Notation — Small Decimals",
+    "gr9_nor_010": "Calculations in Scientific Notation",
+    "gr9_pfa_014": "Grade 9 Exponential Equations",
+}
+
+
+def _get_node_display_title(node: object) -> str:
+    node_id = getattr(node, "id", "")
+    if node_id in NODE_DISPLAY_TITLES:
+        return NODE_DISPLAY_TITLES[node_id]
+    micro = getattr(node, "micro_concept", None)
+    if micro and str(micro).strip():
+        return str(micro).strip()
+    topic = getattr(node, "topic", None)
+    if topic and str(topic).strip():
+        return str(topic).strip()
+    return str(node_id)
+
+
+def _simplify_efal_feedback(msg: str) -> str:
+    """Replace formal vocabulary in diagnostic feedback with clear Grade 8-9 EFAL phrasing."""
+    if not msg:
+        return msg
+    out = msg.replace(
+        "You omitted the unwritten exponent on",
+        "You left out the hidden exponent $1$ on",
+    )
+    out = out.replace(
+        "a base with no written exponent has an exponent of",
+        "a number or letter with no written exponent has an exponent of",
+    )
+    out = out.replace(
+        "the coefficient 'a' must satisfy 1 <= |a| < 10",
+        "there must be 1 digit before the comma (1 to 9)",
+    )
+    out = out.replace(
+        "1 <= |a| < 10",
+        "there is 1 digit before the comma (1 to 9)",
+    )
+    return out
+
+
+def _friendly_parse_error(
+    raw_input: str, exc: Exception, node_id: str | None = None
+) -> str:
+    """Return plain Grade 8 feedback instead of leaking raw SymPy/AST exceptions."""
+    if "Exponent magnitude" in str(exc):
+        if node_id in SCI_NOTATION_NODE_IDS:
+            return "That exponent is too large — recount how many places the comma moved."
+        return "That exponent is too large — check the exponent you typed."
+    if "^" in raw_input or "**" in raw_input:
+        return "Check your symbols — did you finish typing the exponent?"
+    return "Check your symbols — did you finish typing your answer? Use * for multiply and ^ for powers."
+
+
+def _flatten_mul_factors_local(expr: sympy.Expr) -> list[sympy.Expr]:
+    if isinstance(expr, sympy.Mul):
+        out: list[sympy.Expr] = []
+        for arg in expr.args:
+            out.extend(_flatten_mul_factors_local(arg))
+        return out
+    return [expr]
+
+
+def _extract_sci_parts(expr: sympy.Expr) -> tuple[float, int] | None:
+    """Extract (coeff_float, int_exp) from an unevaluated scientific-notation expression a * 10^n."""
+    if not isinstance(expr, sympy.Mul):
+        return None
+    factors = _flatten_mul_factors_local(expr)
+    pow10 = [
+        f
+        for f in factors
+        if isinstance(f, sympy.Pow)
+        and f.args[0] == 10
+        and isinstance(f.args[1], sympy.Integer)
+    ]
+    if len(pow10) != 1:
+        return None
+    coeff_factors = [f for f in factors if f is not pow10[0]]
+    if not coeff_factors:
+        return None
+    try:
+        coeff_val = float(sympy.N(sympy.Mul(*coeff_factors)))
+    except Exception:
+        return None
+    return coeff_val, int(pow10[0].args[1])
+
+
+def _off_by_one_exponent_feedback(
+    prompt_latex: str | None, user_item: sympy.Expr
+) -> str | None:
+    """Diagnose an answer one away from the exponent in ``b^x = N`` (e.g. 3^x = 243, input 6)."""
+    if not prompt_latex or not isinstance(user_item, sympy.Integer):
+        return None
+    m = _SIMPLE_EXP_EQ_RE.search(prompt_latex)
+    if m is None:
+        return None
+    base, target = int(m.group(1)), int(m.group(3))
+    n = int(user_item)
+    if base < 2 or not 0 < n <= 40:
+        return None
+    exact = next((k for k in range(0, 41) if base**k == target), None)
+    if exact is None or abs(n - exact) != 1:
+        return None
+    value = f"{base**n:,}".replace(",", r"\,")
+    target_txt = f"{target:,}".replace(",", r"\,")
+    direction = "lower" if n > exact else "higher"
+    return (
+        f"Close — ${base}^{{{n}}}$ is ${value}$, not ${target_txt}$. "
+        f"Try one exponent {direction}."
+    )
+
+
+def _normalise_latex_key(text: str | None) -> str:
+    return re.sub(r"\s+", "", text or "")
+
+
+async def _load_seen_problem_latex(
+    db: AsyncSession, learner_id: uuid.UUID, node_id: str, cognitive_level: int
+) -> set[str]:
+    """Prompts already answered by this learner at this node/KP (``seen_problem_latex``)."""
+    ev = await db.execute(
+        select(FSRSReviewEvent.problem_instance_id).where(
+            FSRSReviewEvent.learner_id == learner_id,
+            FSRSReviewEvent.node_id == node_id,
+            FSRSReviewEvent.cognitive_level == cognitive_level,
+        )
+    )
+    ids = {row for row in ev.scalars().all() if row is not None}
+    if not ids:
+        return set()
+    rows = await db.execute(
+        select(ActiveProblemSession.canonical_solution_server_only).where(
+            ActiveProblemSession.problem_instance_id.in_(ids)
+        )
+    )
+    return {
+        _normalise_latex_key((blob or {}).get("prompt_sa_latex"))
+        for blob in rows.scalars().all()
+    }
+
+
+def _generate_deduped_bundle(
+    node,
+    cognitive_level: int,
+    seed: int,
+    seen_problem_latex: set[str],
+    extra_avoid: str | None = None,
+) -> GeneratedProblemBundle:
+    """Generate a bundle whose prompt never repeats a seen prompt or its own worked example."""
+    avoid = set(seen_problem_latex)
+    if extra_avoid:
+        avoid.add(_normalise_latex_key(extra_avoid))
+    first: GeneratedProblemBundle | None = None
+    for attempt in range(40):
+        bundle = generate_problem_for_node(
+            node,
+            cognitive_level=cognitive_level,
+            seed=seed + attempt * 7919,
+            is_placement_mc=False,
+        )
+        if first is None:
+            first = bundle
+        prompt_key = _normalise_latex_key(bundle.prompt_sa_latex)
+        we_key = _normalise_latex_key(
+            bundle.worked_example.example_prompt_sa_latex
+            if bundle.worked_example is not None
+            else None
+        )
+        if prompt_key not in avoid and prompt_key != we_key:
+            return bundle
+    assert first is not None
+    return first
+
+
+async def _load_kp_mastery(
+    db: AsyncSession,
+    learner_id: uuid.UUID,
+    node_ids: Iterable[str] | None = None,
+) -> dict[str, dict[int, KpMasteryState]]:
+    """Fold each node/KP review history into a strict consecutive-unassisted streak."""
+    stmt = select(
+        FSRSReviewEvent.node_id,
+        FSRSReviewEvent.cognitive_level,
+        FSRSReviewEvent.evaluation_status,
+        FSRSReviewEvent.fsm_state,
+    ).where(FSRSReviewEvent.learner_id == learner_id)
+    if node_ids is not None:
+        stmt = stmt.where(FSRSReviewEvent.node_id.in_(list(node_ids)))
+    stmt = stmt.order_by(FSRSReviewEvent.client_timestamp, FSRSReviewEvent.event_id)
+    rows = (await db.execute(stmt)).all()
+    grouped: dict[tuple[str, int], list[tuple[str, str]]] = {}
+    for nid, lvl, status_val, fsm_val in rows:
+        grouped.setdefault((nid, int(lvl)), []).append((status_val, fsm_val))
+    out: dict[str, dict[int, KpMasteryState]] = {}
+    for (nid, lvl), evs in grouped.items():
+        policy = get_mastery_policy_for_node(nid)
+        out.setdefault(nid, {})[lvl] = compute_kp_mastery_state(evs, mastery_policy=policy)
+    return out
+
+
+def _first_unmastered_kp(kp_states: dict[int, KpMasteryState] | None) -> int:
+    for kp in (1, 2, 3, 4):
+        st = (kp_states or {}).get(kp)
+        if st is None or not st.mastered:
+            return kp
+    return 4
+
+
+async def _resolve_spine_route(
+    db: AsyncSession,
+    graph: ImmutableCAPSGraph,
+    states: dict[str, LearnerNodeState],
+    ceilings: dict[MacroStrandEnum, int],
+    learner_id: uuid.UUID,
+    now: datetime,
+) -> tuple[str, int, dict[MacroStrandEnum, StrandCeilingStatusEnum]] | None:
+    """Automatic routing: resume by last_attempted_at, strictly inside the verified spine."""
+    decision = select_next_practice_node(graph, states, ceilings, now)
+    kp_map = await _load_kp_mastery(db, learner_id, EXPONENTS_SPINE_NODE_IDS)
+
+    last_res = await db.execute(
+        select(FSRSReviewEvent.node_id, func.max(FSRSReviewEvent.client_timestamp))
+        .where(
+            FSRSReviewEvent.learner_id == learner_id,
+            FSRSReviewEvent.node_id.in_(list(EXPONENTS_SPINE_NODE_IDS)),
+        )
+        .group_by(FSRSReviewEvent.node_id)
+    )
+    last_attempted_at = {nid: ts for nid, ts in last_res.all()}
+
+    def _open(nid: str) -> bool:
+        st = states.get(nid)
+        if st is None or not graph.has_node(nid):
+            return False
+        node = graph.get_node(nid)
+        return (
+            st.status
+            not in (NodeStatusEnum.LOCKED.value, NodeStatusEnum.MASTERED.value)
+            and node.grade <= ceilings.get(node.macro_strand, 12)
+        )
+
+    open_ids = [nid for nid in EXPONENTS_SPINE_NODE_IDS if _open(nid)]
+    attempted = [nid for nid in open_ids if nid in last_attempted_at]
+    chosen: str | None = None
+    if attempted:
+        chosen = max(
+            attempted,
+            key=lambda n: (last_attempted_at[n].replace(tzinfo=None), -EXPONENTS_SPINE_NODE_IDS.index(n)),
+        )
+    elif open_ids:
+        chosen = open_ids[0]
+    elif (
+        decision.selected_node_id in EXPONENTS_SPINE_NODE_IDS
+        and decision.selected_node_id is not None
+    ):
+        chosen = decision.selected_node_id
+    if chosen is None:
+        return None
+    return chosen, _first_unmastered_kp(kp_map.get(chosen)), decision.strand_statuses
+
+
+def _is_inspector_learner(learner_id: uuid.UUID) -> bool:
+    return str(learner_id).startswith(INSPECTOR_UUID_PREFIX)
+
+
+def _sync_spine_unlocks(
+    graph: ImmutableCAPSGraph,
+    states: dict[str, LearnerNodeState],
+) -> bool:
+    """Unlock any Exponents spine node whose prerequisites are either outside the spine or already MASTERED."""
+    changed = False
+    for nid in EXPONENTS_SPINE_NODE_IDS:
+        if nid not in states or not graph.has_node(nid):
+            continue
+        st = states[nid]
+        if st.status != NodeStatusEnum.LOCKED.value:
+            continue
+        prereq_ids = graph.get_prerequisites(nid)
+        all_prereqs_ready = True
+        for pid in prereq_ids:
+            if pid in EXPONENTS_SPINE_NODE_IDS:
+                p_st = states.get(pid)
+                if not p_st or p_st.status != NodeStatusEnum.MASTERED.value:
+                    all_prereqs_ready = False
+                    break
+            else:
+                p_st = states.get(pid)
+                if p_st and p_st.status == NodeStatusEnum.LOCKED.value:
+                    p_st.status = NodeStatusEnum.MASTERED.value
+                    changed = True
+        if all_prereqs_ready:
+            st.status = NodeStatusEnum.UNLOCKED.value
+            changed = True
+    return changed
+
+
+class PracticeNextResponse(BaseModel):
+    problem_instance_id: uuid.UUID | None
+    node_id: str | None
+    macro_strand: MacroStrandEnum | None
+    cognitive_level: int
+    fsm_state: FSMStateEnum
+    prompt_sa_latex: str | None
+    required_ast_form: RequiredASTForm | None = None
+    expected_arity: int = 1
+    visual_payload: VisualPayload | None = None
+    proof_line_prompt: EuclideanProofLinePrompt | None = None
+    mc_options: list[MultipleChoiceOption] | None = None
+    worked_example: InteractiveWorkedExample | None = None
+    # Additive, optional notebook extras (never required by older clients).
+    twin_example: InteractiveWorkedExample | None = None
+    eal_tokens: list[EalToken] | None = None
+    lesson_markdown: str | None = None
+    # Additive Wave 1+ spec.json metadata (safe defaults for legacy clients/nodes).
+    ui_input_type: str = "math_input"
+    grading_mode: str | None = None
+    working_mode: str | None = None
+    calculator_policy: str | None = None
+    mastery_streak_required: int | None = None
+    streak_reset_policy: str | None = None
+    task_id: str | None = None
+    part_grading_modes: list[str] | None = None
+    variable_ledger: list[str] | None = None
+    strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum]
+
+
+TWIN_SEED_OFFSET = 500
+
+EAL_GLOSSARY: dict[str, tuple[str, str | None]] = {
+    "scientific notation": (
+        "A short way to write very big or small numbers as a × 10ⁿ, with 1 ≤ a < 10.",
+        r"$3\,200 = 3{,}2 \times 10^{3}$",
+    ),
+    "co-interior": (
+        "Angles between two parallel lines on the same side of the transversal; they add up to 180°.",
+        None,
+    ),
+    "deduce": ("Work out a new fact from facts you already know.", None),
+    "evaluate": ("Find the number value of an expression.", None),
+    "simplify": ("Rewrite in a shorter, neater form with the same value.", None),
+    "exponent": (
+        "The small raised number that says how many times to multiply the base.",
+        r"$2^{3} = 2 \times 2 \times 2$",
+    ),
+    "base": ("The number that is being multiplied by itself.", None),
+    "coefficient": ("The number in front of a letter, e.g. 3 in 3x.", None),
+    "product": ("The answer when numbers are multiplied.", None),
+    "quotient": ("The answer when numbers are divided.", None),
+}
+
+
+def _extract_eal_tokens(prompt: str | None) -> list[EalToken] | None:
+    if not prompt:
+        return None
+    low = prompt.lower()
+    found = [
+        EalToken(term=term, definition=d, visual_cue_latex=cue)
+        for term, (d, cue) in EAL_GLOSSARY.items()
+        if term in low
+    ]
+    return found or None
+
+
+class PracticeExampleResponse(BaseModel):
+    """Read-only Teacher's Notebook example payload for on-demand KP tab fetching."""
+
+    node_id: str
+    cognitive_level: int
+    topic_title: str
+    worked_example: InteractiveWorkedExample | None = None
+    twin_example: InteractiveWorkedExample | None = None
+    eal_tokens: list[EalToken] | None = None
+    lesson_markdown: str | None = None
+
+
+def _template_signature(bundle: GeneratedProblemBundle) -> tuple:
+    """Signature of the active problem's template/sub-variant for matching twin examples."""
+    params = bundle.seed_parameters or {}
+    sig: list[tuple[str, object]] = []
+    for key in ("variant", "shift", "borrow", "plus", "minus", "sign_mode"):
+        if key in params:
+            sig.append((key, params[key]))
+    if "a" in params and "kp" in params:
+        a_str = str(params["a"])
+        sig.append(("a_dec_places", len(a_str.split(",")[1]) if "," in a_str else 0))
+    if "c" in params and "k" in params and "shift" not in params:
+        sig.append(("c_digits", len(str(params["c"]))))
+    sig.append(("we_steps", len(bundle.worked_example.modelled_steps) if bundle.worked_example else 0))
+    return tuple(sig)
+
+
+def _leading_nonzero_digit(prompt_latex: str) -> str | None:
+    """Return the first non-zero digit inside the first $...$ math span of a prompt."""
+    m = re.search(r"\$([^$]+)\$", prompt_latex)
+    text = m.group(1) if m else prompt_latex
+    d = re.search(r"[1-9]", text)
+    return d.group(0) if d else None
+
+
+def _notebook_extras(node, bundle: GeneratedProblemBundle, seed: int) -> dict:
+    """Template-matched twin worked example (different numbers & leading digit) and EAL tokens."""
+    twin: InteractiveWorkedExample | None = None
+    if bundle.worked_example is not None:
+        target_sig = _template_signature(bundle)
+        active_prompt = (bundle.prompt_sa_latex or "").strip()
+        ido_prompt = bundle.worked_example.example_prompt_sa_latex.strip()
+        active_lead = _leading_nonzero_digit(active_prompt)
+        active_canonical = "; ".join(bundle.canonical_expr_strings).strip().lower()
+        is_spec_node = bundle.task_id is not None
+        best_rank = 99
+        best_twin: InteractiveWorkedExample | None = None
+        for offset in range(TWIN_SEED_OFFSET, TWIN_SEED_OFFSET + 80):
+            try:
+                twin_bundle = generate_problem_for_node(
+                    node,
+                    cognitive_level=bundle.cognitive_level,
+                    seed=seed + offset,
+                    is_placement_mc=False,
+                )
+            except Exception:
+                continue
+            cand = twin_bundle.worked_example
+            if cand is None:
+                continue
+            cand_prompt = cand.example_prompt_sa_latex.strip()
+            if cand_prompt == active_prompt:
+                continue
+            cand_ans = (cand.faded_step_canonical_answer or "").strip().lower()
+            diff_answer = bool(active_canonical) and cand_ans != active_canonical
+            diff_task = is_spec_node and twin_bundle.task_id != bundle.task_id
+            same_variant = _template_signature(twin_bundle) == target_sig
+            diff_ido = cand_prompt != ido_prompt
+            cand_lead = _leading_nonzero_digit(cand_prompt)
+            diff_lead = (
+                active_lead is None
+                or cand_lead is None
+                or cand_lead != active_lead
+            )
+            if is_spec_node:
+                # Anti-spoiler: for compiled blueprint nodes, never show the exact
+                # same task variant/answer on the left as the live practice question.
+                if diff_answer and diff_task and diff_ido:
+                    best_twin = cand
+                    break
+                rank = (
+                    (0 if diff_answer else 8)
+                    + (0 if diff_task else 4)
+                    + (0 if diff_ido else 2)
+                    + (0 if diff_lead else 1)
+                )
+            else:
+                if same_variant and diff_ido and diff_lead:
+                    best_twin = cand
+                    break
+                rank = (
+                    (0 if diff_lead else 4)
+                    + (0 if same_variant else 2)
+                    + (0 if diff_ido else 1)
+                )
+            if rank < best_rank:
+                best_rank = rank
+                best_twin = cand
+        twin = best_twin
+    return {
+        "twin_example": twin,
+        "eal_tokens": _extract_eal_tokens(bundle.prompt_sa_latex),
+    }
+
+
+def compute_streak(
+    active_dates: set, today_date, freeze_weekends: bool = True
+) -> tuple[int, bool]:
+    """Consecutive active days ending today (or yesterday, if today is still open).
+
+    Weekend grace: an inactive Saturday/Sunday does not break the streak and is not counted.
+    Returns (streak_days, freeze_active) where freeze_active means a weekend gap was bridged
+    or today is a weekend with no activity yet.
+    """
+    streak = 0
+    froze = False
+    d = today_date
+    if d not in active_dates:
+        if freeze_weekends and d.weekday() >= 5:
+            froze = True
+        d = d - timedelta(days=1)  # today still open
+    for _ in range(366):
+        if d in active_dates:
+            streak += 1
+        elif freeze_weekends and d.weekday() >= 5:
+            froze = True
+        else:
+            break
+        d = d - timedelta(days=1)
+    return streak, froze
+
+
+class PracticeSubmitRequest(BaseModel):
+    learner_id: uuid.UUID
+    problem_instance_id: uuid.UUID
+    raw_input: str
+    reason_code: str | None = None
+    response_time_ms: int
+    event_id: uuid.UUID
+    client_timestamp: datetime
+
+
+class PracticeSubmitResponse(BaseModel):
+    event_id: uuid.UUID
+    evaluation_status: EvaluationStatusEnum
+    fsm_state: FSMStateEnum
+    feedback_sa_latex: str
+    socratic_prompt: str | None = None
+    verified_proof_line: VerifiedEuclideanProofLine | None = None
+    next_problem: PracticeNextResponse | None = None
+    xp_delta: int
+    total_xp: int
+    counted_for_mastery: bool = False
+    sub_step_verified: bool = False
+    node_mastered: bool = False
+    trap_diagnostic_triggered: bool = False
+    solution_steps_sa_latex: list[str] | None = None
+
+
+class DailyXPPoint(BaseModel):
+    day_short: str
+    date_iso: str
+    xp_earned: int
+    active_minutes: float
+    questions_answered: int
+
+
+class LeagueMemberEntry(BaseModel):
+    rank: int
+    display_name: str
+    weekly_xp: int
+    is_current_learner: bool = False
+
+
+class PrerequisiteSummary(BaseModel):
+    node_id: str
+    topic_title: str
+    is_mastered: bool
+
+
+class ModuleLessonCard(BaseModel):
+    node_id: str
+    grade: int
+    topic_title: str
+    macro_strand: str
+    status: str  # "MASTERED", "UNLOCKED", "LOCKED"
+    progress_pct: int
+    consecutive_passes: int
+    passes_target: int
+    xp_reward: int
+    prerequisites: list[PrerequisiteSummary]
+
+
+class LearnerDashboardResponse(BaseModel):
+    learner_id: uuid.UUID
+    display_name: str
+    enrolled_grade: int
+    module_title: str
+    module_completion_pct: int
+    total_xp: int
+    today_xp: int
+    daily_goal_xp: int
+    week_total_xp: int
+    weekly_series: list[DailyXPPoint]
+    league_name: str
+    league_days_left: int
+    league_entries: list[LeagueMemberEntry]
+    lessons: list[ModuleLessonCard]
+    kp_passes_by_node: dict[str, dict[int, int]] = {}
+    kp_targets_by_node: dict[str, dict[int, int]] = {}
+    streak_days: int = 0
+    streak_freeze_active: bool = False
+
+
+async def _load_or_init_learner_states(
+    db: AsyncSession,
+    graph: ImmutableCAPSGraph,
+    learner_id: uuid.UUID,
+    grade_ceilings: dict[MacroStrandEnum, int],
+) -> dict[str, LearnerNodeState]:
+    res = await db.execute(
+        select(LearnerNodeState).where(LearnerNodeState.learner_id == learner_id)
+    )
+    existing = {row.node_id: row for row in res.scalars().all()}
+    if existing:
+        added_bp = False
+        for bp in graph.all_blueprint_nodes:
+            if bp.node.id not in existing:
+                can_unlock_bp = len(bp.prerequisite_ids) == 0 and bp.node.grade <= grade_ceilings.get(
+                    bp.node.macro_strand, 12
+                )
+                st = LearnerNodeState(
+                    learner_id=learner_id,
+                    node_id=bp.node.id,
+                    status=(
+                        NodeStatusEnum.UNLOCKED.value
+                        if can_unlock_bp
+                        else NodeStatusEnum.LOCKED.value
+                    ),
+                    fsrs_stability=0.0,
+                    fsrs_difficulty=5.0,
+                    last_reviewed_at=None,
+                    next_due_at=None,
+                    implicit_credit_buffer=0.0,
+                    consecutive_unassisted_passes=0,
+                )
+                db.add(st)
+                existing[bp.node.id] = st
+                added_bp = True
+        if _sync_spine_unlocks(graph, existing) or added_bp:
+            await db.flush()
+        return existing
+
+    states: dict[str, LearnerNodeState] = {}
+    all_init_nodes = [*graph.all_nodes, *(bp.node for bp in graph.all_blueprint_nodes)]
+    for node in all_init_nodes:
+        if node.id in states:
+            continue
+        prereqs = graph.get_prerequisites(node.id)
+        can_unlock = (
+            len(prereqs) == 0 or node.id == "gr8_nor_008"
+        ) and node.grade <= grade_ceilings.get(node.macro_strand, 12)
+        st = LearnerNodeState(
+            learner_id=learner_id,
+            node_id=node.id,
+            status=(
+                NodeStatusEnum.UNLOCKED.value
+                if can_unlock
+                else NodeStatusEnum.LOCKED.value
+            ),
+            fsrs_stability=0.0,
+            fsrs_difficulty=5.0,
+            last_reviewed_at=None,
+            next_due_at=None,
+            implicit_credit_buffer=0.0,
+            consecutive_unassisted_passes=0,
+        )
+        db.add(st)
+        states[node.id] = st
+
+    _sync_spine_unlocks(graph, states)
+    await db.flush()
+    return states
+
+
+def _create_active_session_from_bundle(
+    learner_id: uuid.UUID,
+    bundle: GeneratedProblemBundle,
+    fsm_state: FSMStateEnum = FSMStateEnum.S0_ACTIVE,
+    parent_problem_id: uuid.UUID | None = None,
+) -> ActiveProblemSession:
+    return ActiveProblemSession(
+        problem_instance_id=uuid.uuid4(),
+        learner_id=learner_id,
+        node_id=bundle.node_id,
+        cognitive_level=bundle.cognitive_level,
+        fsm_state=fsm_state.value,
+        socratic_step_index=0,
+        error_count_in_state=0,
+        seed_parameters=bundle.seed_parameters,
+        canonical_solution_server_only={
+            "canonical_expr_strings": bundle.canonical_expr_strings,
+            "misconception_diagnostics": bundle.misconception_diagnostics,
+            "expected_arity": bundle.expected_arity,
+            "expect_integer": bundle.expect_integer,
+            "expected_reason_code": bundle.expected_reason_code,
+            "correct_option_id": bundle.correct_option_id,
+            "socratic_steps": [s.model_dump(mode="json") for s in bundle.socratic_steps],
+            "prompt_sa_latex": bundle.prompt_sa_latex,
+            "visual_payload": (
+                bundle.visual_payload.model_dump(mode="json")
+                if bundle.visual_payload
+                else None
+            ),
+            "proof_line_prompt": (
+                bundle.proof_line_prompt.model_dump(mode="json")
+                if bundle.proof_line_prompt
+                else None
+            ),
+            "mc_options": (
+                [o.model_dump(mode="json") for o in bundle.mc_options]
+                if bundle.mc_options
+                else None
+            ),
+            "grading_mode": bundle.grading_mode,
+            "ui_input_type": bundle.ui_input_type,
+            "rounding": bundle.rounding,
+            "part_grading_modes": bundle.part_grading_modes,
+            "task_id": bundle.task_id,
+            "working_mode": bundle.working_mode,
+            "mastery_streak_required": bundle.mastery_streak_required,
+            "streak_reset_policy": bundle.streak_reset_policy,
+            "calculator_policy": bundle.calculator_policy,
+            "solution_steps_sa_latex": bundle.solution_steps_sa_latex,
+            "trap_diagnostics_spec": bundle.trap_diagnostics_spec,
+        },
+        required_ast_form=bundle.required_ast_form.value,
+        parent_problem_id=parent_problem_id,
+    )
+
+
+def _build_practice_next_response(
+    *,
+    graph: ImmutableCAPSGraph,
+    target_node,
+    bundle: GeneratedProblemBundle,
+    problem_instance_id: uuid.UUID,
+    fsm_state: FSMStateEnum,
+    strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum],
+    seed: int,
+) -> PracticeNextResponse:
+    bp = (
+        graph.get_blueprint_node(target_node.id)
+        if graph.has_blueprint_node(target_node.id)
+        else None
+    )
+    return PracticeNextResponse(
+        problem_instance_id=problem_instance_id,
+        node_id=target_node.id,
+        macro_strand=target_node.macro_strand,
+        cognitive_level=bundle.cognitive_level,
+        fsm_state=fsm_state,
+        prompt_sa_latex=bundle.prompt_sa_latex,
+        required_ast_form=bundle.required_ast_form,
+        expected_arity=bundle.expected_arity,
+        visual_payload=bundle.visual_payload,
+        proof_line_prompt=bundle.proof_line_prompt,
+        mc_options=bundle.mc_options,
+        worked_example=bundle.worked_example,
+        lesson_markdown=graph.get_lesson_markdown(target_node.id),
+        ui_input_type=bundle.ui_input_type or "math_input",
+        grading_mode=bundle.grading_mode,
+        working_mode=bundle.working_mode or (bp.working_mode if bp else None),
+        calculator_policy=bundle.calculator_policy or (bp.calculator_policy if bp else None),
+        mastery_streak_required=(
+            bundle.mastery_streak_required
+            if bundle.mastery_streak_required is not None
+            else (bp.mastery_streak_required if bp else None)
+        ),
+        streak_reset_policy=(
+            bundle.streak_reset_policy
+            or (bp.streak_reset_policy if bp else None)
+        ),
+        task_id=bundle.task_id,
+        part_grading_modes=bundle.part_grading_modes,
+        variable_ledger=bundle.variable_ledger,
+        strand_ceiling_status=strand_ceiling_status,
+        **_notebook_extras(target_node, bundle, seed),
+    )
+
+
+def match_student_misconception(
+    user_expr: sympy.Expr,
+    misconception_map: dict[str, str],
+) -> str | None:
+    """Match a student AST against misconception keys without collapsing positive numerical powers."""
+    if not misconception_map:
+        return None
+    raw_u_str = str(user_expr)
+    if raw_u_str in misconception_map:
+        return misconception_map[raw_u_str]
+
+    is_pure_pos_num_pow = (
+        isinstance(user_expr, sympy.Pow)
+        and not user_expr.free_symbols
+        and user_expr.args[1].is_number
+        and float(user_expr.args[1]) > 1
+    )
+    if not is_pure_pos_num_pow:
+        try:
+            simp_u_str = str(sympy.simplify(user_expr))
+            if simp_u_str in misconception_map:
+                return misconception_map[simp_u_str]
+        except Exception:
+            pass
+
+    for key_str, msg in misconception_map.items():
+        try:
+            key_parse = parse_sa_input(key_str, expected_arity=1)
+            if key_parse.parsed_items and key_parse.parsed_items[0] == user_expr:
+                return msg
+        except Exception:
+            continue
+
+    return None
+
+
+@router.get("/dashboard", response_model=LearnerDashboardResponse)
+async def get_learner_dashboard(
+    request: Request,
+    learner_id: uuid.UUID = Query(...),
+    db: AsyncSession = Depends(get_db_session),
+) -> LearnerDashboardResponse:
+    """Return real-time XP velocity, rolling 7-day bar chart, league standings, and module prerequisite cards."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    profile = await db.get(Profile, learner_id)
+
+    if profile is None and _is_inspector_learner(learner_id):
+        suffix = str(learner_id)[-1]
+        label_map = {
+            "1": "Learner 1 (Primary)",
+            "2": "Learner 2 (LAN Tester)",
+            "3": "Learner 3 (Sandbox)",
+        }
+        profile = Profile(
+            id=learner_id,
+            display_name=label_map.get(suffix, f"Learner ({str(learner_id)[-4:]})"),
+            enrolled_grade=9,
+            total_xp=0,
+            placement_completed=False,
+        )
+        db.add(profile)
+        await db.flush()
+
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {learner_id} not found",
+        )
+
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == learner_id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+
+    # Query all review events for this learner
+    ev_result = await db.execute(
+        select(FSRSReviewEvent).where(FSRSReviewEvent.learner_id == learner_id)
+    )
+    all_events = list(ev_result.scalars().all())
+
+    now_sast = datetime.now(SAST_TZ)
+    today_date = now_sast.date()
+    start_7d_date = today_date - timedelta(days=6)
+    weekday_short_map = ("M", "T", "W", "T", "F", "S", "S")
+
+    daily_xp_map: dict[str, int] = {}
+    daily_ms_map: dict[str, int] = {}
+    daily_count_map: dict[str, int] = {}
+    distinct_kps_passed_by_node: dict[str, set[int]] = {}
+    correct_count_by_node: dict[str, int] = {}
+    kp_passes_by_node: dict[str, dict[int, int]] = {}
+    kp_targets_by_node: dict[str, dict[int, int]] = {}
+    streak_days: int = 0
+    streak_freeze_active: bool = False
+    latest_7d_event_date_iso: str | None = None
+
+    for ev in all_events:
+        ev_dt = ev.client_timestamp
+        if ev_dt.tzinfo is None:
+            ev_dt = ev_dt.replace(tzinfo=UTC)
+        ev_sast = ev_dt.astimezone(SAST_TZ)
+        ev_date = ev_sast.date()
+        d_iso = ev_date.isoformat()
+
+        xp_val = int(ev.xp_awarded or 0)
+        daily_xp_map[d_iso] = daily_xp_map.get(d_iso, 0) + xp_val
+        daily_ms_map[d_iso] = daily_ms_map.get(d_iso, 0) + int(ev.response_time_ms or 0)
+        daily_count_map[d_iso] = daily_count_map.get(d_iso, 0) + 1
+
+        if ev_date >= start_7d_date:
+            if latest_7d_event_date_iso is None or d_iso > latest_7d_event_date_iso:
+                latest_7d_event_date_iso = d_iso
+
+        if ev.evaluation_status == EvaluationStatusEnum.CORRECT.value:
+            kp_lvl = int(ev.cognitive_level)
+            distinct_kps_passed_by_node.setdefault(ev.node_id, set()).add(kp_lvl)
+            correct_count_by_node[ev.node_id] = (
+                correct_count_by_node.get(ev.node_id, 0) + 1
+            )
+
+    kp_mastery_map = await _load_kp_mastery(db, learner_id)
+    for nid_k, kp_states in kp_mastery_map.items():
+        for kp_lvl, kp_state in kp_states.items():
+            kp_passes_by_node.setdefault(nid_k, {})[kp_lvl] = (
+                kp_state.required if kp_state.mastered else kp_state.streak
+            )
+            kp_targets_by_node.setdefault(nid_k, {})[kp_lvl] = kp_state.required
+
+    # Restore MASTERED status if a node was regressed during sandbox error testing
+    # despite having already completed all 4 KPs (or having mastered successors)
+    state_fixed = False
+    for nid in EXPONENTS_SPINE_NODE_IDS:
+        st = states.get(nid)
+        if not st:
+            continue
+        node_kp_states = kp_mastery_map.get(nid, {})
+        all_kps_mastered = all(
+            node_kp_states.get(k) is not None and node_kp_states[k].mastered
+            for k in (1, 2, 3, 4)
+        )
+        has_mastered_child = any(
+            states.get(succ_id)
+            and states[succ_id].status == NodeStatusEnum.MASTERED.value
+            for succ_id in graph.get_successors(nid)
+        )
+        if st.status != NodeStatusEnum.MASTERED.value and (
+            all_kps_mastered or has_mastered_child
+        ):
+            st.status = NodeStatusEnum.MASTERED.value
+            st.consecutive_unassisted_passes = max(
+                3, int(st.consecutive_unassisted_passes)
+            )
+            state_fixed = True
+
+    if _sync_spine_unlocks(graph, states) or state_fixed:
+        await db.flush()
+
+    # Calculate 7-day sum and reconcile any unlogged profile.total_xp into the active 7-day date
+    raw_7d_xp = sum(
+        daily_xp_map.get((start_7d_date + timedelta(days=i)).isoformat(), 0)
+        for i in range(7)
+    )
+    if int(profile.total_xp) > raw_7d_xp:
+        target_iso = latest_7d_event_date_iso or today_date.isoformat()
+        daily_xp_map[target_iso] = daily_xp_map.get(target_iso, 0) + (
+            int(profile.total_xp) - raw_7d_xp
+        )
+
+    weekly_series: list[DailyXPPoint] = []
+    week_total_xp = 0
+    for offset in range(7):
+        d = start_7d_date + timedelta(days=offset)
+        d_iso = d.isoformat()
+        xp_val = daily_xp_map.get(d_iso, 0)
+        ms_val = daily_ms_map.get(d_iso, 0)
+        cnt_val = daily_count_map.get(d_iso, 0)
+        week_total_xp += xp_val
+        weekly_series.append(
+            DailyXPPoint(
+                day_short=weekday_short_map[d.weekday()],
+                date_iso=d_iso,
+                xp_earned=xp_val,
+                active_minutes=round(ms_val / 60000.0, 1),
+                questions_answered=cnt_val,
+            )
+        )
+
+    today_xp = daily_xp_map.get(today_date.isoformat(), 0)
+    active_dates = {
+        datetime.fromisoformat(k).date()
+        for k, v in daily_count_map.items()
+        if v > 0
+    }
+    streak_days, streak_freeze_active = compute_streak(active_dates, today_date)
+    days_left = max(1, 7 - today_date.weekday())
+
+    # Build cohort leaderboard (matching week_total_xp)
+    prof_res = await db.execute(select(Profile))
+    all_profiles = list(prof_res.scalars().all())
+
+    cohort_peers: list[tuple[str, int, bool]] = [
+        ("T. Nkosi", 520, False),
+        ("L. van der Merwe", 410, False),
+        ("A. Naidoo", 290, False),
+        ("K. Dlamini", 175, False),
+        ("S. Botha", 95, False),
+    ]
+    for p in all_profiles:
+        is_curr = p.id == learner_id
+        p_xp = week_total_xp if is_curr else int(p.total_xp)
+        disp_name = p.display_name
+        if is_curr and str(learner_id).endswith("0001"):
+            disp_name = "Learner 1 (Primary)"
+        elif is_curr and str(learner_id).endswith("0002"):
+            disp_name = "Learner 2 (LAN Tester)"
+        if is_curr or p_xp > 0:
+            cohort_peers.append((disp_name, p_xp, is_curr))
+
+    cohort_peers.sort(key=lambda item: (-item[1], not item[2], item[0]))
+    league_entries = [
+        LeagueMemberEntry(
+            rank=idx + 1,
+            display_name=name,
+            weekly_xp=wxp,
+            is_current_learner=is_curr,
+        )
+        for idx, (name, wxp, is_curr) in enumerate(cohort_peers[:6])
+    ]
+
+    # Build the 11-node Exponents & Scientific Notation Module Spine cards
+    lessons: list[ModuleLessonCard] = []
+    mastered_or_partial_score = 0.0
+
+    for nid in EXPONENTS_SPINE_NODE_IDS:
+        if not graph.has_node(nid):
+            continue
+        node = graph.get_node(nid)
+        st = states.get(nid)
+        status_str = st.status if st else NodeStatusEnum.LOCKED.value
+        consec_passes = int(st.consecutive_unassisted_passes) if st else 0
+
+        has_all_four_kps = all(
+            (kp_mastery_map.get(nid, {}).get(k) is not None)
+            and kp_mastery_map[nid][k].mastered
+            for k in (1, 2, 3, 4)
+        )
+        if status_str == NodeStatusEnum.MASTERED.value:
+            progress_pct = 100
+            mastered_or_partial_score += 1.0
+            # Only hydrate 3/3 across all 4 KPs for pre-mastered/placement nodes or true 4-KP mastery;
+            # never clobber partial KP 1..3 progress mid-lesson after the FSM's 2-pass promotion.
+            if has_all_four_kps or nid not in kp_passes_by_node:
+                kp_passes_by_node[nid] = {1: 3, 2: 3, 3: 3, 4: 3}
+                kp_targets_by_node[nid] = {1: 3, 2: 3, 3: 3, 4: 3}
+        else:
+            kp_units = 0.0
+            for k in (1, 2, 3, 4):
+                k_state = kp_mastery_map.get(nid, {}).get(k)
+                if k_state is None:
+                    continue
+                kp_units += 1.0 if k_state.mastered else min(
+                    0.99, k_state.streak / max(1, k_state.required)
+                )
+            progress_pct = min(95, int(round(kp_units / 4.0 * 100)))
+            mastered_or_partial_score += progress_pct / 100.0
+
+        prereq_ids = graph.get_prerequisites(nid)
+        prereq_summaries: list[PrerequisiteSummary] = []
+        for pid in prereq_ids:
+            if not graph.has_node(pid):
+                continue
+            p_node = graph.get_node(pid)
+            p_st = states.get(pid)
+            p_mastered = bool(
+                p_st and p_st.status == NodeStatusEnum.MASTERED.value
+            ) or (pid not in EXPONENTS_SPINE_NODE_IDS)
+            prereq_summaries.append(
+                PrerequisiteSummary(
+                    node_id=pid,
+                    topic_title=_get_node_display_title(p_node),
+                    is_mastered=p_mastered,
+                )
+            )
+
+        lessons.append(
+            ModuleLessonCard(
+                node_id=nid,
+                grade=node.grade,
+                topic_title=_get_node_display_title(node),
+                macro_strand=node.macro_strand.value,
+                status=status_str,
+                progress_pct=progress_pct,
+                consecutive_passes=min(3, consec_passes),
+                passes_target=3,
+                xp_reward=30 if node.grade == 9 else 25,
+                prerequisites=prereq_summaries,
+            )
+        )
+
+    module_completion_pct = int(
+        round((mastered_or_partial_score / max(1, len(lessons))) * 100)
+    )
+
+    return LearnerDashboardResponse(
+        learner_id=learner_id,
+        display_name=profile.display_name,
+        enrolled_grade=profile.enrolled_grade,
+        module_title="Grades 8–9 Exponents & Scientific Notation",
+        module_completion_pct=module_completion_pct,
+        total_xp=profile.total_xp,
+        today_xp=today_xp,
+        daily_goal_xp=30,
+        week_total_xp=week_total_xp,
+        weekly_series=weekly_series,
+        league_name="Theorem Division",
+        league_days_left=days_left,
+        league_entries=league_entries,
+        lessons=lessons,
+        kp_passes_by_node=kp_passes_by_node,
+        kp_targets_by_node=kp_targets_by_node,
+        streak_days=streak_days,
+        streak_freeze_active=streak_freeze_active,
+    )
+
+
+@router.get("/example", response_model=PracticeExampleResponse)
+async def get_practice_example(
+    request: Request,
+    node_id: str = Query(...),
+    cognitive_level: int = Query(..., ge=1, le=4),
+    seed: int = Query(1),
+) -> PracticeExampleResponse:
+    """Read-only endpoint returning a KP's worked example and template-matched twin (no DB writes)."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    if not graph.has_node(node_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Node '{node_id}' not found in CAPS graph.",
+        )
+    target_node = graph.get_node(node_id)
+    bundle = generate_problem_for_node(
+        target_node,
+        cognitive_level=cognitive_level,
+        seed=seed,
+        is_placement_mc=False,
+    )
+    extras = _notebook_extras(target_node, bundle, seed)
+    return PracticeExampleResponse(
+        node_id=target_node.id,
+        cognitive_level=bundle.cognitive_level,
+        topic_title=_get_node_display_title(target_node),
+        worked_example=bundle.worked_example,
+        twin_example=extras["twin_example"],
+        eal_tokens=extras["eal_tokens"],
+        lesson_markdown=graph.get_lesson_markdown(target_node.id),
+    )
+
+
+@router.get("/next", response_model=PracticeNextResponse)
+async def get_next_practice_problem(
+    request: Request,
+    learner_id: uuid.UUID = Query(...),
+    node_id: str | None = Query(None),
+    cognitive_level: int | None = Query(None),
+    seed: int = Query(1),
+    db: AsyncSession = Depends(get_db_session),
+) -> PracticeNextResponse:
+    """Select the next adaptive practice node or serve a direct Inspector node override."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    profile = await db.get(Profile, learner_id)
+
+    if profile is None and (_is_inspector_learner(learner_id) or node_id is not None):
+        suffix = str(learner_id)[-1]
+        label_map = {
+            "1": "Learner 1 (Primary)",
+            "2": "Learner 2 (LAN Tester)",
+            "3": "Learner 3 (Sandbox)",
+        }
+        profile = Profile(
+            id=learner_id,
+            display_name=label_map.get(suffix, f"Learner ({str(learner_id)[-4:]})"),
+            enrolled_grade=9,
+            total_xp=0,
+            placement_completed=False,
+        )
+        db.add(profile)
+        await db.flush()
+
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {learner_id} not found",
+        )
+
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == learner_id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+
+    if node_id is not None:
+        if not graph.has_node(node_id):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Node '{node_id}' not found in CAPS graph.",
+            )
+        target_node = graph.get_node(node_id)
+        c_level = max(1, min(4, cognitive_level if cognitive_level is not None else 1))
+        seen_latex = await _load_seen_problem_latex(
+            db, learner_id, target_node.id, c_level
+        )
+        bundle = _generate_deduped_bundle(target_node, c_level, seed, seen_latex)
+        session_row = _create_active_session_from_bundle(
+            learner_id=learner_id,
+            bundle=bundle,
+            fsm_state=FSMStateEnum.S0_ACTIVE,
+        )
+        db.add(session_row)
+        await db.flush()
+
+        return _build_practice_next_response(
+            graph=graph,
+            target_node=target_node,
+            bundle=bundle,
+            problem_instance_id=session_row.problem_instance_id,
+            fsm_state=FSMStateEnum.S0_ACTIVE,
+            strand_ceiling_status={},
+            seed=seed,
+        )
+
+    now = datetime.now(UTC)
+    route = await _resolve_spine_route(db, graph, states, ceilings, learner_id, now)
+
+    if route is None:
+        return PracticeNextResponse(
+            problem_instance_id=None,
+            node_id=None,
+            macro_strand=None,
+            cognitive_level=2,
+            fsm_state=FSMStateEnum.COMPLETED,
+            prompt_sa_latex=None,
+            strand_ceiling_status=compute_strand_ceiling_statuses(
+                graph, states, ceilings
+            ),
+        )
+
+    routed_node_id, routed_level, routed_statuses = route
+    target_node = graph.get_node(routed_node_id)
+    seen_latex = await _load_seen_problem_latex(
+        db, learner_id, target_node.id, routed_level
+    )
+    bundle = _generate_deduped_bundle(target_node, routed_level, seed, seen_latex)
+    session_row = _create_active_session_from_bundle(
+        learner_id=learner_id,
+        bundle=bundle,
+        fsm_state=FSMStateEnum.S0_ACTIVE,
+    )
+    db.add(session_row)
+    await db.flush()
+
+    return _build_practice_next_response(
+        graph=graph,
+        target_node=target_node,
+        bundle=bundle,
+        problem_instance_id=session_row.problem_instance_id,
+        fsm_state=FSMStateEnum.S0_ACTIVE,
+        strand_ceiling_status=routed_statuses,
+        seed=seed,
+    )
+
+
+async def submit_practice_attempt(
+    payload: PracticeSubmitRequest,
+    graph: ImmutableCAPSGraph,
+    db: AsyncSession,
+) -> tuple[PracticeSubmitResponse, bool]:
+    """Server-authoritative grading, Misconception Diagnostics, Socratic Sub-Steps, and FIRe/FSRS."""
+    profile = await db.get(Profile, payload.learner_id)
+    if profile is None and _is_inspector_learner(payload.learner_id):
+        suffix = str(payload.learner_id)[-1]
+        label_map = {
+            "1": "Learner 1 (Primary)",
+            "2": "Learner 2 (LAN Tester)",
+            "3": "Learner 3 (Sandbox)",
+        }
+        profile = Profile(
+            id=payload.learner_id,
+            display_name=label_map.get(
+                suffix, f"Learner ({str(payload.learner_id)[-4:]})"
+            ),
+            enrolled_grade=9,
+            total_xp=0,
+            placement_completed=False,
+        )
+        db.add(profile)
+        await db.flush()
+
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {payload.learner_id} not found",
+        )
+
+    existing_event = await db.get(FSRSReviewEvent, payload.event_id)
+    if existing_event is not None:
+        return (
+            PracticeSubmitResponse(
+                event_id=existing_event.event_id,
+                evaluation_status=EvaluationStatusEnum(
+                    existing_event.evaluation_status
+                ),
+                fsm_state=FSMStateEnum(existing_event.fsm_state),
+                feedback_sa_latex="Duplicate submission event (idempotently acknowledged).",
+                xp_delta=existing_event.xp_awarded,
+                total_xp=profile.total_xp,
+                counted_for_mastery=False,
+                sub_step_verified=False,
+            ),
+            True,
+        )
+
+    session_row = await db.get(ActiveProblemSession, payload.problem_instance_id)
+    if session_row is None or session_row.learner_id != payload.learner_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Active problem session {payload.problem_instance_id} not found",
+        )
+
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == payload.learner_id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
+
+    node_record = graph.get_node(session_row.node_id)
+    node_state = states[session_row.node_id]
+
+    prior_fsm_state = FSMStateEnum(session_row.fsm_state)
+    prior_error_count = int(session_row.error_count_in_state)
+    was_already_mastered = node_state.status == NodeStatusEnum.MASTERED.value
+
+    sol_data = dict(session_row.canonical_solution_server_only)
+    expected_arity = int(sol_data.get("expected_arity", 1))
+    expect_integer = bool(sol_data.get("expect_integer", False))
+    canonical_strs: list[str] = list(sol_data.get("canonical_expr_strings", []))
+    misconception_map: dict[str, str] = dict(
+        sol_data.get("misconception_diagnostics") or {}
+    )
+    expected_reason_code: str | None = sol_data.get("expected_reason_code")
+    socratic_steps: list[dict] = list(sol_data.get("socratic_steps", []))
+    required_form = RequiredASTForm(session_row.required_ast_form)
+    grading_mode_str: str = str(sol_data.get("grading_mode") or GradingMode.SYMBOLIC_EXACT.value)
+    ui_input_type_str: str = str(sol_data.get("ui_input_type") or "math_input")
+    rounding_cfg: dict | None = sol_data.get("rounding")
+    part_grading_modes: list[str] | None = sol_data.get("part_grading_modes")
+    correct_option_id: str | None = sol_data.get("correct_option_id")
+
+    eval_status: EvaluationStatusEnum
+    feedback_msg: str
+    verified_proof: VerifiedEuclideanProofLine | None = None
+    has_specific_misconception = False
+
+    use_spec_grader = (
+        grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
+        or ui_input_type_str != "math_input"
+    )
+
+    target_exprs: tuple[sympy.Expr, ...] = ()
+    if not use_spec_grader:
+        target_parse = parse_sa_input(
+            "; ".join(canonical_strs),
+            expected_arity=len(canonical_strs),
+        )
+        target_exprs = target_parse.parsed_items or ()
+
+    if payload.raw_input.strip() == "SKIPPED_DIAGNOSTIC":
+        eval_status = EvaluationStatusEnum.INCORRECT
+        feedback_msg = (
+            "No problem — let's break this down step by step using the guided hint below."
+        )
+    elif use_spec_grader:
+        spec_outcome = grade_submission(
+            raw_input=payload.raw_input,
+            target_answers=canonical_strs,
+            grading_mode=grading_mode_str,
+            required_form=required_form,
+            rounding=rounding_cfg,
+            ui_input_type=ui_input_type_str,
+            correct_option_id=correct_option_id,
+            part_grading_modes=part_grading_modes,
+        )
+        if spec_outcome.is_correct:
+            eval_status = EvaluationStatusEnum.CORRECT
+            feedback_msg = "Correct!"
+        elif spec_outcome.reason == "FORMAT_INTERCEPT":
+            eval_status = EvaluationStatusEnum.FORMAT_INTERCEPT
+            feedback_msg = (
+                spec_outcome.detail_message or "Use South African CAPS notation."
+            )
+        else:
+            eval_status = EvaluationStatusEnum.INCORRECT
+            spec_trap_msg = evaluate_trap_diagnostics(
+                sol_data.get("trap_diagnostics_spec"),
+                task_id=sol_data.get("task_id"),
+                raw_input=payload.raw_input,
+                seed_parameters=session_row.seed_parameters,
+            )
+            if spec_trap_msg is not None:
+                has_specific_misconception = True
+                feedback_msg = spec_trap_msg
+            else:
+                raw_key = payload.raw_input.strip()
+                if raw_key in misconception_map:
+                    has_specific_misconception = True
+                    feedback_msg = misconception_map[raw_key]
+                else:
+                    feedback_msg = _simplify_efal_feedback(
+                        spec_outcome.detail_message
+                        or "Not quite — check your numbers and working, then try again."
+                    )
+    elif (
+        node_record.assessment_modality
+        == AssessmentModalityEnum.EUCLIDEAN_INLINE_PROOF
+    ):
+        rhs_text = payload.raw_input.split("=")[-1].strip()
+        try:
+            parse_res = parse_sa_input(rhs_text, expected_arity=1)
+        except ValueError as exc:
+            parse_res = None
+            feedback_msg = _friendly_parse_error(rhs_text, exc, session_row.node_id)
+
+        if parse_res is not None and parse_res.is_format_intercept:
+            eval_status = EvaluationStatusEnum.FORMAT_INTERCEPT
+            feedback_msg = (
+                parse_res.format_hint_message or "Use South African CAPS notation."
+            )
+        elif parse_res is None:
+            eval_status = EvaluationStatusEnum.INCORRECT
+        else:
+            outcome = grade_proof_line(
+                raw_statement=payload.raw_input,
+                selected_reason_code=payload.reason_code,
+                expected_ast=target_exprs[0],
+                expected_reason_code=expected_reason_code or "",
+            )
+            if outcome.is_correct:
+                eval_status = EvaluationStatusEnum.CORRECT
+                reason_code = expected_reason_code or "ANGLE_AT_CENTRE"
+                stmt_latex = (
+                    r"\hat{A}_1 = \hat{D}_1"
+                    if reason_code == "ALT_ANGLES_PARALLEL"
+                    else r"\hat{O}_1 = 2\hat{C}"
+                )
+                rendered_line = render_single_line_proof_step(stmt_latex, reason_code)
+                verified_proof = VerifiedEuclideanProofLine(
+                    line_number=1,
+                    statement_latex=stmt_latex,
+                    reason_display_sa=f"[{DBE_REASONS.get(reason_code, reason_code)}]",
+                    rendered_single_line_latex=rendered_line,
+                )
+                feedback_msg = f"Correct single-line proof step: ${rendered_line}$"
+            else:
+                eval_status = EvaluationStatusEnum.INCORRECT
+                feedback_msg = (
+                    outcome.detail_message or "Incorrect proof statement or reason."
+                )
+    else:
+        cleaned_input = payload.raw_input.strip()
+        if expected_arity == 1:
+            m_eq = _LEADING_VAR_EQ_RE.match(cleaned_input)
+            if m_eq:
+                cleaned_input = m_eq.group(1).strip()
+
+        try:
+            parse_res = parse_sa_input(
+                cleaned_input,
+                expected_arity=expected_arity,
+                expect_integer=expect_integer,
+            )
+        except ValueError as exc:
+            parse_res = None
+            eval_status = EvaluationStatusEnum.INCORRECT
+            feedback_msg = _friendly_parse_error(
+                cleaned_input, exc, session_row.node_id
+            )
+
+        if parse_res is not None:
+            if parse_res.is_format_intercept:
+                eval_status = EvaluationStatusEnum.FORMAT_INTERCEPT
+                feedback_msg = (
+                    parse_res.format_hint_message or "Use South African CAPS notation."
+                )
+            else:
+                user_items = parse_res.parsed_items or ()
+                outcome = verify_symbolic_equivalence(
+                    user_exprs=user_items,
+                    target_exprs=target_exprs,
+                    required_form=required_form,
+                )
+                if outcome.is_correct:
+                    eval_status = EvaluationStatusEnum.CORRECT
+                    feedback_msg = "Correct!"
+                else:
+                    spec_trap_msg = evaluate_trap_diagnostics(
+                        sol_data.get("trap_diagnostics_spec"),
+                        task_id=sol_data.get("task_id"),
+                        raw_input=payload.raw_input,
+                        seed_parameters=session_row.seed_parameters,
+                    )
+                    matched_misconception_msg: str | None = None
+                    if spec_trap_msg is None and len(user_items) == 1:
+                        matched_misconception_msg = match_student_misconception(
+                            user_items[0], misconception_map
+                        )
+
+                    if spec_trap_msg is not None:
+                        eval_status = EvaluationStatusEnum.INCORRECT
+                        has_specific_misconception = True
+                        feedback_msg = spec_trap_msg
+                    elif matched_misconception_msg is not None:
+                        eval_status = EvaluationStatusEnum.INCORRECT
+                        has_specific_misconception = True
+                        feedback_msg = _simplify_efal_feedback(
+                            matched_misconception_msg
+                        )
+                    else:
+                        matched_sub_step = False
+                        if (
+                            prior_fsm_state
+                            in {
+                                FSMStateEnum.S1_SOCRATIC_RETRY,
+                                FSMStateEnum.S2_SOCRATIC_GUIDED,
+                            }
+                            and socratic_steps
+                            and len(user_items) == 1
+                        ):
+                            cur_idx = min(
+                                int(session_row.socratic_step_index),
+                                len(socratic_steps) - 1,
+                            )
+                            sub_expr_strs = list(
+                                socratic_steps[cur_idx].get(
+                                    "expected_sub_answer_exprs", []
+                                )
+                            )
+                            canonical_set = set(canonical_strs)
+                            for sub_str in sub_expr_strs:
+                                if sub_str in canonical_set:
+                                    continue
+                                try:
+                                    sub_parse = parse_sa_input(
+                                        sub_str, expected_arity=1
+                                    )
+                                    if sub_parse.parsed_items:
+                                        sub_check = verify_symbolic_equivalence(
+                                            user_exprs=user_items,
+                                            target_exprs=sub_parse.parsed_items,
+                                            required_form=RequiredASTForm.ANY_EQUIVALENT,
+                                        )
+                                        if sub_check.is_correct:
+                                            matched_sub_step = True
+                                            break
+                                except ValueError:
+                                    continue
+
+                        if matched_sub_step:
+                            next_idx = min(
+                                int(session_row.socratic_step_index) + 1,
+                                len(socratic_steps) - 1,
+                            )
+                            session_row.socratic_step_index = next_idx
+                            session_row.fsm_state = (
+                                FSMStateEnum.S2_SOCRATIC_GUIDED.value
+                            )
+                            next_hint_str = str(
+                                socratic_steps[next_idx].get("hint_sa_latex", "")
+                            )
+                            await db.flush()
+                            return (
+                                PracticeSubmitResponse(
+                                    event_id=payload.event_id,
+                                    evaluation_status=EvaluationStatusEnum.FORMAT_INTERCEPT,
+                                    fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                                    feedback_sa_latex=(
+                                        f"**Spot on!** That intermediate step $( {cleaned_input} )$ is correct. "
+                                        f"Now use the final step below to write the complete simplified expression."
+                                    ),
+                                    socratic_prompt=next_hint_str,
+                                    xp_delta=0,
+                                    total_xp=profile.total_xp,
+                                    counted_for_mastery=False,
+                                    sub_step_verified=True,
+                                ),
+                                False,
+                            )
+
+                        eval_status = EvaluationStatusEnum.INCORRECT
+                        if outcome.reason == "VALUE_MISMATCH":
+                            off_by_one_msg = (
+                                _off_by_one_exponent_feedback(
+                                    sol_data.get("prompt_sa_latex"), user_items[0]
+                                )
+                                if session_row.node_id in EXPONENTIAL_EQUATION_NODE_IDS
+                                and len(user_items) == 1
+                                else None
+                            )
+                            if off_by_one_msg is not None:
+                                has_specific_misconception = True
+                                feedback_msg = off_by_one_msg
+                            elif (
+                                session_row.node_id in SCI_NOTATION_NODE_IDS
+                                and required_form == RequiredASTForm.SCIENTIFIC_NOTATION
+                                and len(user_items) == 1
+                                and len(target_exprs) == 1
+                            ):
+                                u_sci = _extract_sci_parts(user_items[0])
+                                t_sci = _extract_sci_parts(target_exprs[0])
+                                if (
+                                    u_sci is not None
+                                    and t_sci is not None
+                                    and abs(u_sci[0] - t_sci[0]) <= 1e-9
+                                    and u_sci[1] != t_sci[1]
+                                ):
+                                    has_specific_misconception = True
+                                    feedback_msg = "Your front number is right, but recount how many places the comma moved."
+                                else:
+                                    feedback_msg = "Not quite — check your numbers and working, then try again."
+                            else:
+                                feedback_msg = "Not quite — check your numbers and working, then try again."
+                        else:
+                            feedback_msg = _simplify_efal_feedback(
+                                outcome.detail_message
+                                or "Not quite — check your numbers and working, then try again."
+                            )
+
+    review_time = payload.client_timestamp
+    if review_time.tzinfo is None:
+        review_time = review_time.replace(tzinfo=UTC)
+
+    # A hint revealed before a correct first attempt makes the pass assisted: it is
+    # handled exactly like a guided retry (no streak credit, fresh same-KP rep follows).
+    if (
+        eval_status == EvaluationStatusEnum.CORRECT
+        and payload.reason_code == HINT_ASSISTED_REASON_CODE
+        and prior_fsm_state == FSMStateEnum.S0_ACTIVE
+        and node_record.assessment_modality
+        != AssessmentModalityEnum.EUCLIDEAN_INLINE_PROOF
+    ):
+        prior_fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY
+        session_row.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session_row.error_count_in_state = 1
+        prior_error_count = 1
+
+    prior_kp_state = (
+        (await _load_kp_mastery(db, payload.learner_id, [session_row.node_id]))
+        .get(session_row.node_id, {})
+        .get(int(session_row.cognitive_level))
+    )
+
+    fsm_result = advance_perseverance_fsm(
+        session=session_row,
+        node_state=node_state,
+        eval_status=eval_status,
+        graph=graph,
+        ancestor_states=states,
+        review_time=review_time,
+        total_socratic_steps=max(1, len(socratic_steps)),
+        guided_retry_in_streak=bool(prior_kp_state and prior_kp_state.guided_retry),
+    )
+
+    # Preserve MASTERED status if the learner was already mastered and is practicing/testing
+    if was_already_mastered and node_state.status != NodeStatusEnum.MASTERED.value:
+        node_state.status = NodeStatusEnum.MASTERED.value
+
+    profile.total_xp += fsm_result.xp_awarded
+
+    counted_for_mastery = bool(
+        eval_status == EvaluationStatusEnum.CORRECT
+        and prior_fsm_state
+        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+        and prior_error_count == 0
+    )
+
+    review_event = FSRSReviewEvent(
+        event_id=payload.event_id,
+        learner_id=payload.learner_id,
+        node_id=session_row.node_id,
+        problem_instance_id=session_row.problem_instance_id,
+        cognitive_level=session_row.cognitive_level,
+        fsm_state=fsm_result.next_fsm_state.value,
+        raw_input=payload.raw_input,
+        evaluation_status=eval_status.value,
+        fsrs_rating=fsm_result.fsrs_rating,
+        xp_awarded=fsm_result.xp_awarded,
+        response_time_ms=payload.response_time_ms,
+        client_timestamp=review_time,
+    )
+    db.add(review_event)
+
+    node_mastered = False
+    if eval_status == EvaluationStatusEnum.CORRECT:
+        await db.flush()
+        node_kp_states = (
+            (await _load_kp_mastery(db, payload.learner_id, [session_row.node_id]))
+            .get(session_row.node_id, {})
+        )
+        node_mastered = all(
+            node_kp_states.get(kp) is not None and node_kp_states[kp].mastered
+            for kp in (1, 2, 3, 4)
+        )
+    if node_mastered:
+        node_state.status = NodeStatusEnum.MASTERED.value
+    elif fsm_result.promoted_to_mastered and not was_already_mastered:
+        # Mastery is per node = all four KPs; one stage's streak never masters the node.
+        node_state.status = NodeStatusEnum.IN_PROGRESS.value
+    if node_mastered or was_already_mastered:
+        unlock_eligible_successors(graph, states, ceilings)
+    _sync_spine_unlocks(graph, states)
+
+    # Graduated scaffolding: on the very first error (S1_SOCRATIC_RETRY), if a specific
+    # misconception diagnostic was already triggered, let the learner read the diagnostic
+    # first and hold the explicit step-by-step arithmetic hint until S2_SOCRATIC_GUIDED!
+    socratic_prompt_str: str | None = None
+    if eval_status == EvaluationStatusEnum.INCORRECT and socratic_steps:
+        show_socratic_box = not (
+            has_specific_misconception
+            and fsm_result.next_fsm_state == FSMStateEnum.S1_SOCRATIC_RETRY
+        )
+        if show_socratic_box:
+            idx = min(fsm_result.socratic_step_index, len(socratic_steps) - 1)
+            socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", ""))
+
+    next_problem_resp: PracticeNextResponse | None = None
+    decision = select_next_practice_node(graph, states, ceilings, review_time)
+
+    if fsm_result.spawn_sibling_transfer:
+        sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
+        seen_latex = await _load_seen_problem_latex(
+            db, payload.learner_id, node_record.id, int(session_row.cognitive_level)
+        )
+        sibling_bundle = _generate_deduped_bundle(
+            node_record,
+            int(session_row.cognitive_level),
+            sib_seed,
+            seen_latex,
+            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+        )
+        sibling_session = _create_active_session_from_bundle(
+            learner_id=payload.learner_id,
+            bundle=sibling_bundle,
+            fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+            parent_problem_id=session_row.problem_instance_id,
+        )
+        db.add(sibling_session)
+        next_problem_resp = _build_practice_next_response(
+            graph=graph,
+            target_node=node_record,
+            bundle=sibling_bundle,
+            problem_instance_id=sibling_session.problem_instance_id,
+            fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+            strand_ceiling_status=decision.strand_statuses,
+            seed=sib_seed,
+        )
+    elif fsm_result.spawn_remediation_rep:
+        # Two failed attempts: automatic fresh remediation rep at the SAME KP.
+        l1_seed = int(session_row.seed_parameters.get("seed", 0)) + 202
+        seen_latex = await _load_seen_problem_latex(
+            db, payload.learner_id, node_record.id, int(session_row.cognitive_level)
+        )
+        l1_bundle = _generate_deduped_bundle(
+            node_record,
+            int(session_row.cognitive_level),
+            l1_seed,
+            seen_latex,
+            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+        )
+        l1_session = _create_active_session_from_bundle(
+            learner_id=payload.learner_id,
+            bundle=l1_bundle,
+            fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+            parent_problem_id=session_row.problem_instance_id,
+        )
+        db.add(l1_session)
+        next_problem_resp = _build_practice_next_response(
+            graph=graph,
+            target_node=node_record,
+            bundle=l1_bundle,
+            problem_instance_id=l1_session.problem_instance_id,
+            fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+            strand_ceiling_status=decision.strand_statuses,
+            seed=l1_seed,
+        )
+    elif fsm_result.spawn_fresh_rep:
+        l2_seed = int(session_row.seed_parameters.get("seed", 0)) + 303
+        seen_latex = await _load_seen_problem_latex(
+            db, payload.learner_id, node_record.id, int(session_row.cognitive_level)
+        )
+        l2_bundle = _generate_deduped_bundle(
+            node_record,
+            int(session_row.cognitive_level),
+            l2_seed,
+            seen_latex,
+            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+        )
+        l2_session = _create_active_session_from_bundle(
+            learner_id=payload.learner_id,
+            bundle=l2_bundle,
+            fsm_state=FSMStateEnum.S0_ACTIVE,
+            parent_problem_id=session_row.problem_instance_id,
+        )
+        db.add(l2_session)
+        next_problem_resp = _build_practice_next_response(
+            graph=graph,
+            target_node=node_record,
+            bundle=l2_bundle,
+            problem_instance_id=l2_session.problem_instance_id,
+            fsm_state=FSMStateEnum.S0_ACTIVE,
+            strand_ceiling_status=decision.strand_statuses,
+            seed=l2_seed,
+        )
+
+    worked_solution_steps: list[str] | None = None
+    if eval_status == EvaluationStatusEnum.CORRECT or fsm_result.spawn_remediation_rep:
+        raw_steps = sol_data.get("solution_steps_sa_latex")
+        if isinstance(raw_steps, list) and raw_steps:
+            worked_solution_steps = [str(s) for s in raw_steps]
+
+    await db.flush()
+    return (
+        PracticeSubmitResponse(
+            event_id=payload.event_id,
+            evaluation_status=eval_status,
+            fsm_state=fsm_result.next_fsm_state,
+            feedback_sa_latex=feedback_msg,
+            socratic_prompt=socratic_prompt_str,
+            verified_proof_line=verified_proof,
+            next_problem=next_problem_resp,
+            xp_delta=fsm_result.xp_awarded,
+            total_xp=profile.total_xp,
+            counted_for_mastery=counted_for_mastery,
+            sub_step_verified=False,
+            node_mastered=node_mastered,
+            trap_diagnostic_triggered=has_specific_misconception,
+            solution_steps_sa_latex=worked_solution_steps,
+        ),
+        False,
+    )
+
+
+@router.post("/submit", response_model=PracticeSubmitResponse)
+async def submit_practice(
+    payload: PracticeSubmitRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db_session),
+) -> PracticeSubmitResponse:
+    """Evaluate a learner submission via Stage 1/2 grading, Perseverance FSM, and 24h-gated FIRe."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    resp, _ = await submit_practice_attempt(payload, graph, db)
+    return resp
+
+
+class InspectorAnswerResponse(BaseModel):
+    problem_instance_id: uuid.UUID
+    ui_input_type: str
+    canonical_answers: list[str]
+    raw_input: str
+    correct_option_id: str | None = None
+    correct_option_label: str | None = None
+    expected_reason_code: str | None = None
+
+
+class InspectorMasterRequest(BaseModel):
+    learner_id: uuid.UUID
+    node_id: str
+
+
+class InspectorMasterResponse(BaseModel):
+    node_id: str
+    status: str
+    unlocked_nodes: list[str]
+
+
+@router.get("/inspector/answer", response_model=InspectorAnswerResponse)
+async def get_inspector_canonical_answer(
+    problem_instance_id: uuid.UUID = Query(...),
+    db: AsyncSession = Depends(get_db_session),
+) -> InspectorAnswerResponse:
+    """Inspector God Mode helper: fetch the canonical answer for an active problem session."""
+    session_row = await db.get(ActiveProblemSession, problem_instance_id)
+    if session_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Active problem session {problem_instance_id} not found",
+        )
+    sol_data = dict(session_row.canonical_solution_server_only or {})
+    canonical_answers = [str(x) for x in sol_data.get("canonical_expr_strings", [])]
+    ui_input_type = str(sol_data.get("ui_input_type") or "math_input")
+    correct_opt_id: str | None = sol_data.get("correct_option_id")
+    mc_options: list[dict] = list(sol_data.get("mc_options") or [])
+    correct_opt_label: str | None = None
+    if correct_opt_id and mc_options:
+        for opt in mc_options:
+            if str(opt.get("option_id", "")).upper() == correct_opt_id.upper():
+                correct_opt_label = str(opt.get("label_sa_latex", ""))
+                break
+    if ui_input_type == "single_select_mcq" and correct_opt_label:
+        raw_input = correct_opt_label
+    else:
+        raw_input = "; ".join(canonical_answers)
+
+    return InspectorAnswerResponse(
+        problem_instance_id=problem_instance_id,
+        ui_input_type=ui_input_type,
+        canonical_answers=canonical_answers,
+        raw_input=raw_input,
+        correct_option_id=correct_opt_id,
+        correct_option_label=correct_opt_label,
+        expected_reason_code=sol_data.get("expected_reason_code"),
+    )
+
+
+@router.post("/inspector/master", response_model=InspectorMasterResponse)
+async def inspector_master_node(
+    payload: InspectorMasterRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db_session),
+) -> InspectorMasterResponse:
+    """Inspector God Mode helper: instantly master a node and unlock eligible successors."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    if not graph.has_node(payload.node_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Node '{payload.node_id}' not found in CAPS graph.",
+        )
+
+    profile = await db.get(Profile, payload.learner_id)
+    if profile is None and _is_inspector_learner(payload.learner_id):
+        suffix = str(payload.learner_id)[-1]
+        label_map = {
+            "1": "Learner 1 (Primary)",
+            "2": "Learner 2 (LAN Tester)",
+            "3": "Learner 3 (Sandbox)",
+        }
+        profile = Profile(
+            id=payload.learner_id,
+            display_name=label_map.get(
+                suffix, f"Learner ({str(payload.learner_id)[-4:]})"
+            ),
+            enrolled_grade=9,
+            total_xp=0,
+            placement_completed=False,
+        )
+        db.add(profile)
+        await db.flush()
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {payload.learner_id} not found",
+        )
+
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == payload.learner_id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
+
+    node_state = states[payload.node_id]
+    policy = get_mastery_policy_for_node(payload.node_id)
+    required = policy.mastery_streak_required if policy is not None else 3
+    now = datetime.now(UTC)
+
+    node_state.status = NodeStatusEnum.MASTERED.value
+    node_state.consecutive_unassisted_passes = max(
+        required, int(node_state.consecutive_unassisted_passes or 0)
+    )
+    node_state.last_reviewed_at = now
+    node_state.fsrs_stability = max(14.0, float(node_state.fsrs_stability or 0.0))
+
+    # Record synthetic unassisted passes for any unmastered KPs so _load_kp_mastery
+    # and the dashboard stay 100% consistent with MASTERED status.
+    kp_map = (await _load_kp_mastery(db, payload.learner_id, [payload.node_id])).get(
+        payload.node_id, {}
+    )
+    for kp in (1, 2, 3, 4):
+        kp_st = kp_map.get(kp)
+        if kp_st is not None and kp_st.mastered:
+            continue
+        needed = required - (kp_st.streak if kp_st is not None else 0)
+        for idx in range(max(1, needed)):
+            db.add(
+                FSRSReviewEvent(
+                    event_id=uuid.uuid4(),
+                    learner_id=payload.learner_id,
+                    node_id=payload.node_id,
+                    problem_instance_id=None,
+                    cognitive_level=kp,
+                    fsm_state=FSMStateEnum.COMPLETED.value,
+                    raw_input="INSPECTOR_MASTER",
+                    evaluation_status=EvaluationStatusEnum.CORRECT.value,
+                    fsrs_rating=3,
+                    xp_awarded=0,
+                    response_time_ms=100,
+                    client_timestamp=now + timedelta(milliseconds=kp * 10 + idx),
+                )
+            )
+
+    prev_unlocked = {
+        nid
+        for nid, st in states.items()
+        if st.status != NodeStatusEnum.LOCKED.value
+    }
+    unlock_eligible_successors(graph, states, ceilings)
+    _sync_spine_unlocks(graph, states)
+    await db.flush()
+
+    newly_unlocked = sorted(
+        nid
+        for nid, st in states.items()
+        if st.status != NodeStatusEnum.LOCKED.value and nid not in prev_unlocked
+    )
+    return InspectorMasterResponse(
+        node_id=payload.node_id,
+        status=NodeStatusEnum.MASTERED.value,
+        unlocked_nodes=newly_unlocked,
+    )

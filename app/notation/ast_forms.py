@@ -1,0 +1,305 @@
+"""Stage 2 structural AST form assertions prior to symbolic equivalence grading."""
+
+import math
+from enum import StrEnum
+
+import sympy
+
+
+class RequiredASTForm(StrEnum):
+    """Required structural form for a student's un-simplified SymPy AST."""
+
+    ANY_EQUIVALENT = "ANY_EQUIVALENT"
+    FACTORED_PRODUCT = "FACTORED_PRODUCT"
+    COMPLETED_SQUARE = "COMPLETED_SQUARE"
+    EXPANDED_POLYNOMIAL = "EXPANDED_POLYNOMIAL"
+    SIMPLIFIED_RATIONAL = "SIMPLIFIED_RATIONAL"
+    EXACT_SURD = "EXACT_SURD"
+    POSITIVE_EXPONENTS_ONLY = "POSITIVE_EXPONENTS_ONLY"
+    SCIENTIFIC_NOTATION = "SCIENTIFIC_NOTATION"
+    STANDARD_DECIMAL_OR_INT = "STANDARD_DECIMAL_OR_INT"
+
+
+def _flatten_mul_factors(expr: sympy.Expr) -> list[sympy.Expr]:
+    """Recursively flatten nested unevaluated sympy.Mul trees into a flat list of factors."""
+    if isinstance(expr, sympy.Mul):
+        factors: list[sympy.Expr] = []
+        for arg in expr.args:
+            factors.extend(_flatten_mul_factors(arg))
+        return factors
+    if (
+        isinstance(expr, sympy.Pow)
+        and expr.args[1] == -1
+        and isinstance(expr.args[0], sympy.Mul)
+    ):
+        denom_factors: list[sympy.Expr] = []
+        for arg in _flatten_mul_factors(expr.args[0]):
+            denom_factors.append(
+                sympy.Pow(arg, sympy.Integer(-1), evaluate=False)
+            )
+        return denom_factors
+    return [expr]
+
+
+def _is_irreducible_factor(factor: sympy.Expr) -> bool:
+    base = factor.args[0] if isinstance(factor, sympy.Pow) else factor
+    if not base.free_symbols:
+        return True
+    try:
+        poly = sympy.Poly(sympy.expand(base))
+        if poly.total_degree() <= 1:
+            return True
+        _, factors = poly.factor_list()
+        total_multiplicity = sum(exp for _, exp in factors)
+        return total_multiplicity <= 1
+    except sympy.PolificationFailed:
+        return True
+
+
+def validate_ast_form(
+    expr: sympy.Expr,
+    required_form: RequiredASTForm,
+) -> tuple[bool, str | None]:
+    """Verify whether the student's un-simplified SymPy AST satisfies required_form."""
+    if required_form == RequiredASTForm.ANY_EQUIVALENT:
+        return True, None
+
+    if required_form == RequiredASTForm.FACTORED_PRODUCT:
+        if isinstance(expr, sympy.Add):
+            return (
+                False,
+                "Expression must be written as a factorised product, not an expanded sum.",
+            )
+        if isinstance(expr, sympy.Pow):
+            if not (isinstance(expr.args[1], sympy.Integer) and int(expr.args[1]) >= 2):
+                return False, "Power expression is not a valid factorised product."
+            if not _is_irreducible_factor(expr.args[0]):
+                return False, "Factor inside power can be factorised further."
+            return True, None
+        if isinstance(expr, sympy.Mul):
+            flat_factors = _flatten_mul_factors(expr)
+            non_numeric_factors = [f for f in flat_factors if f.free_symbols]
+            if not non_numeric_factors:
+                return False, "Expression does not contain algebraic factors."
+            for factor in flat_factors:
+                if factor.free_symbols and not _is_irreducible_factor(factor):
+                    return False, "One or more factors can be factorised further."
+            return True, None
+        return False, "Expression is not in factorised product form."
+
+    if required_form == RequiredASTForm.COMPLETED_SQUARE:
+        terms = list(expr.args) if isinstance(expr, sympy.Add) else [expr]
+        if len(terms) > 2:
+            return (
+                False,
+                "Expression must be in completed-square form a(x + p)^2 + q.",
+            )
+        square_terms = []
+        const_terms = []
+        for term in terms:
+            if not term.free_symbols:
+                const_terms.append(term)
+            elif isinstance(term, sympy.Pow) and term.args[1] == 2:
+                square_terms.append(term.args[0])
+            elif isinstance(term, sympy.Mul):
+                flat_factors = _flatten_mul_factors(term)
+                pow_parts = [
+                    a for a in flat_factors if isinstance(a, sympy.Pow) and a.args[1] == 2
+                ]
+                other_syms = [
+                    a
+                    for a in flat_factors
+                    if a not in pow_parts and a.free_symbols
+                ]
+                if len(pow_parts) == 1 and not other_syms:
+                    square_terms.append(pow_parts[0].args[0])
+                else:
+                    return (
+                        False,
+                        "Expression must be in completed-square form a(x + p)^2 + q.",
+                    )
+            else:
+                return (
+                    False,
+                    "Expression must be in completed-square form a(x + p)^2 + q.",
+                )
+        if len(square_terms) != 1 or len(const_terms) > 1:
+            return (
+                False,
+                "Expression must be in completed-square form a(x + p)^2 + q.",
+            )
+        inner_poly = sympy.Poly(sympy.expand(square_terms[0]))
+        if inner_poly.total_degree() != 1:
+            return False, "Base inside square must be linear in the variable."
+        return True, None
+
+    if required_form == RequiredASTForm.EXPANDED_POLYNOMIAL:
+        for sub in sympy.preorder_traversal(expr):
+            if isinstance(sub, sympy.Mul):
+                if any(isinstance(arg, sympy.Add) and arg.free_symbols for arg in sub.args):
+                    return False, "Expression must be fully expanded (remove brackets)."
+            if isinstance(sub, sympy.Pow) and isinstance(sub.args[0], sympy.Add):
+                if sub.args[0].free_symbols and int(sub.args[1]) >= 2:
+                    return False, "Expression must be fully expanded (expand powers of sums)."
+        return True, None
+
+    if required_form == RequiredASTForm.SIMPLIFIED_RATIONAL:
+        num, den = sympy.fraction(expr)
+        if num.free_symbols or den.free_symbols:
+            gcd_expr = sympy.gcd(sympy.expand(num), sympy.expand(den))
+            if gcd_expr.free_symbols or (
+                isinstance(gcd_expr, sympy.Integer) and abs(int(gcd_expr)) > 1
+            ):
+                return (
+                    False,
+                    "Algebraic fraction is not fully simplified (common factors remain).",
+                )
+        return True, None
+
+    if required_form == RequiredASTForm.EXACT_SURD:
+        if any(isinstance(sub, sympy.Float) for sub in sympy.preorder_traversal(expr)):
+            return False, "Answer must be given in exact surd form, not a decimal approximation."
+        _, den = sympy.fraction(expr)
+        for sub in sympy.preorder_traversal(den):
+            if isinstance(sub, sympy.Pow) and isinstance(sub.args[1], sympy.Rational):
+                if not isinstance(sub.args[1], sympy.Integer):
+                    return False, "Denominator must be rationalised."
+        return True, None
+
+    if required_form == RequiredASTForm.POSITIVE_EXPONENTS_ONLY:
+        if isinstance(expr, sympy.Pow) and expr.args[1] == -1:
+            return False, "Write the answer with positive exponents only (e.g. as a fraction 1/...)."
+
+        for sub in sympy.preorder_traversal(expr):
+            if isinstance(sub, sympy.Pow):
+                base_arg, exp_arg = sub.args[0], sub.args[1]
+                if isinstance(exp_arg, (sympy.Add, sympy.Mul)):
+                    return False, "Simplify the exponent expression completely."
+                if isinstance(base_arg, (sympy.Mul, sympy.Pow)) and exp_arg != -1:
+                    return False, "Apply the power rule to remove brackets."
+                if exp_arg.is_number:
+                    exp_val = float(exp_arg)
+                    if exp_val == 0:
+                        return False, "Evaluate any base raised to the power of 0 (a^0 = 1)."
+                    if exp_val == 1:
+                        return False, "Omit the exponent 1 in your final simplified answer."
+                    if exp_val < 0 and exp_val != -1:
+                        return False, "Write the answer with positive exponents only."
+
+            if isinstance(sub, sympy.Mul):
+                flat_factors = _flatten_mul_factors(sub)
+                seen_bases = set()
+                num_constants: list[int] = []
+                den_constants: list[int] = []
+                neg_one_count = 0
+
+                for factor in flat_factors:
+                    if isinstance(factor, sympy.Integer):
+                        val = int(factor)
+                        if val == -1:
+                            neg_one_count += 1
+                            if neg_one_count > 1:
+                                return False, "Multiply the negative signs/coefficients together."
+                        elif val == 1:
+                            has_denom = any(
+                                isinstance(f, sympy.Pow) and f.args[1] == -1
+                                for f in flat_factors
+                            )
+                            if not has_denom or len(num_constants) > 0:
+                                return False, "Simplify multiplication by 1."
+                        else:
+                            if val < 0 and neg_one_count >= 1:
+                                return False, "Simplify the numerical coefficients completely."
+                            num_constants.append(val)
+                            abs_base = abs(val)
+                            if abs_base > 1:
+                                if abs_base in seen_bases:
+                                    return False, "Combine powers with the same base."
+                                seen_bases.add(abs_base)
+                    elif (
+                        isinstance(factor, sympy.Pow)
+                        and factor.args[1] == -1
+                        and isinstance(factor.args[0], sympy.Integer)
+                    ):
+                        d_val = int(factor.args[0])
+                        if d_val <= 1:
+                            return False, "Simplify the denominator completely."
+                        den_constants.append(d_val)
+                        abs_base = abs(d_val)
+                        if abs_base in seen_bases:
+                            return False, "Combine powers with the same base."
+                        seen_bases.add(abs_base)
+                    else:
+                        if (
+                            isinstance(factor, sympy.Pow)
+                            and factor.args[1] == -1
+                            and isinstance(factor.args[0], (sympy.Pow, sympy.Symbol))
+                        ):
+                            inner = factor.args[0]
+                            base = inner.args[0] if isinstance(inner, sympy.Pow) else inner
+                        else:
+                            base = factor.args[0] if isinstance(factor, sympy.Pow) else factor
+                        if base in seen_bases:
+                            return False, "Combine powers with the same base."
+                        seen_bases.add(base)
+
+                if len(num_constants) > 1 or len(den_constants) > 1:
+                    return False, "Simplify the numerical coefficients completely."
+                if len(num_constants) == 1 and len(den_constants) == 1:
+                    if math.gcd(abs(num_constants[0]), abs(den_constants[0])) > 1:
+                        return False, "Simplify the numerical fraction completely."
+
+        return True, None
+
+    if required_form == RequiredASTForm.SCIENTIFIC_NOTATION:
+        if not isinstance(expr, sympy.Mul):
+            return (
+                False,
+                "Write your answer in scientific notation: a * 10^n where 1 <= |a| < 10.",
+            )
+        flat_factors = _flatten_mul_factors(expr)
+        pow10 = [
+            f
+            for f in flat_factors
+            if isinstance(f, sympy.Pow)
+            and f.args[0] == 10
+            and isinstance(f.args[1], sympy.Integer)
+        ]
+        coeff_factors = [f for f in flat_factors if f not in pow10]
+        if len(pow10) != 1 or not coeff_factors:
+            return (
+                False,
+                "Write your answer in scientific notation: a * 10^n where 1 <= |a| < 10.",
+            )
+        # Ensure coeff_factors is a single simplified number (or -1 * number), not an unmultiplied product like 2 * 3
+        non_sign_coeffs = [
+            f for f in coeff_factors if not (isinstance(f, sympy.Integer) and int(f) == -1)
+        ]
+        if len(non_sign_coeffs) != 1 or not isinstance(non_sign_coeffs[0], sympy.Number):
+            return (
+                False,
+                "Multiply or divide the numerical coefficients completely so there is a single coefficient 'a' in a * 10^n.",
+            )
+        try:
+            coeff_val = float(sympy.N(sympy.Mul(*coeff_factors)))
+        except Exception:
+            return False, "Invalid coefficient in scientific notation."
+        if not (1.0 <= abs(coeff_val) < 10.0):
+            return (
+                False,
+                "In scientific notation a * 10^n, the coefficient 'a' must satisfy 1 <= |a| < 10.",
+            )
+        return True, None
+
+    if required_form == RequiredASTForm.STANDARD_DECIMAL_OR_INT:
+        if any(
+            isinstance(sub, (sympy.Add, sympy.Pow, sympy.Mul))
+            for sub in sympy.preorder_traversal(expr)
+        ):
+            return (
+                False,
+                "Write your answer as an ordinary number (decimal or whole number), fully evaluated.",
+            )
+        return True, None
+
+    return True, None

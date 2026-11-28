@@ -1,0 +1,471 @@
+[ { "id": "gr7_nor_001", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Identify and list prime numbers up to at
+least 100 and distinguish them from composite numbers" }, { "id": "gr7_nor_002",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Find prime factors of 3-digit whole numbers using factor trees or repeated
+division" }, { "id": "gr7_nor_003", "grade": 7, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Determine the highest common factor (HCF)
+of 3-digit whole numbers using prime factorisation or inspection" }, { "id":
+"gr7_nor_004", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Determine the lowest common multiple (LCM) of 2-digit
+and 3-digit whole numbers using prime factorisation" }, { "id": "gr7_nor_005",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Apply the commutative, associative, and distributive properties of whole
+numbers to simplify calculations" }, { "id": "gr7_nor_006", "grade": 7, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Perform multi-digit
+multiplication of 4-digit by 2-digit whole numbers using column methods" }, {
+"id": "gr7_nor_007", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Perform division of at least 4-digit
+by 2-digit whole numbers using long division" }, { "id": "gr7_nor_008",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Solve financial word problems involving profit, loss, discount, and budgets" },
+{ "id": "gr7_nor_009", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Solve ratio problems by comparing quantities
+of the same kind and sharing amounts in a given ratio" }, { "id": "gr7_nor_010",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Solve rate problems involving speed, distance, and time" }, { "id":
+"gr7_nor_011", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Calculate simple interest on given amounts over a period of
+years without using formal formulae" }, { "id": "gr7_nor_012", "grade": 7,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Represent
+whole numbers in exponential notation identifying base and exponent (a^b)" }, {
+"id": "gr7_nor_013", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Calculate squares of numbers up to 12^2 and
+cubes of numbers up to 6^3 mentally" }, { "id": "gr7_nor_014", "grade": 7,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Determine
+square roots of perfect squares up to 144 and cube roots of perfect cubes up
+to 216" }, { "id": "gr7_nor_015", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Perform calculations with all four operations
+using exponential expressions with exponents up to 5" }, { "id": "gr7_nor_016",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Count, compare, and order integers on a number line" }, { "id": "gr7_nor_017",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Add integers with like and unlike signs" }, { "id": "gr7_nor_018", "grade": 7,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Subtract
+integers by adding the additive inverse" }, { "id": "gr7_nor_019", "grade": 7,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Solve
+contextual problems involving addition and subtraction of integers" }, { "id":
+"gr7_nor_020", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Compare and order common fractions including thousandths" }, {
+"id": "gr7_nor_021", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Add and subtract common fractions and mixed
+numbers where denominators are not multiples using LCM" }, { "id":
+"gr7_nor_022", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Multiply common fractions by common fractions and mixed
+numbers" }, { "id": "gr7_nor_023", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Calculate fractions of whole numbers and
+fractions of fractions" }, { "id": "gr7_nor_024", "grade": 7, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Calculate the percentage of a
+given quantity or whole number" }, { "id": "gr7_nor_025", "grade": 7, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Calculate one
+quantity as a percentage of another quantity" }, { "id": "gr7_nor_026",
+"grade": 7, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Calculate percentage increase and percentage decrease of whole numbers" }, {
+"id": "gr7_nor_027", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Convert between equivalent common fractions,
+decimal fractions (to 3 decimal places), and percentages" }, { "id":
+"gr7_nor_028", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Round off decimal fractions to at least 1 and 2 decimal
+places" }, { "id": "gr7_nor_029", "grade": 7, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Add and subtract decimal fractions to at
+least 3 decimal places" }, { "id": "gr7_nor_030", "grade": 7, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Multiply decimal fractions up
+to 3 decimal places by whole numbers" }, { "id": "gr7_nor_031", "grade": 7,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Multiply
+decimal fractions to 2 decimal places by decimals to 1 decimal place" }, { "id":
+"gr7_nor_032", "grade": 7, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Divide decimal fractions up to 3 decimal places by whole
+numbers" }, { "id": "gr7_pfa_001", "grade": 7, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Extend numeric sequences involving non-constant
+differences, square numbers, or cubic numbers" }, { "id": "gr7_pfa_002",
+"grade": 7, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Describe general rules for numeric and geometric patterns in words linking term
+value to term position" }, { "id": "gr7_pfa_003", "grade": 7, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Represent geometric
+patterns in tables of values and deduce the rule" }, { "id": "gr7_pfa_004",
+"grade": 7, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Calculate input and output values for flow diagrams and tables using rational
+numbers and integers" }, { "id": "gr7_pfa_005", "grade": 7, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Determine missing rules in flow
+diagrams given sets of input and output values" }, { "id": "gr7_pfa_006",
+"grade": 7, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Identify variables and constants in given algebraic formulae and number
+sentences" }, { "id": "gr7_pfa_007", "grade": 7, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Evaluate algebraic expressions by substituting
+natural numbers, integers, or fractions" }, { "id": "gr7_pfa_008", "grade": 7,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Write number
+sentences or equations to model mathematical and real-world problem situations"
+}, { "id": "gr7_pfa_009", "grade": 7, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Solve linear number sentences and equations by
+inspection and trial-and-improvement" }, { "id": "gr7_pfa_010", "grade": 7,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Interpret global
+graphs by identifying linear or non-linear trends" }, { "id": "gr7_pfa_011",
+"grade": 7, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Interpret global graphs by identifying constant, increasing, or decreasing
+relationships" }, { "id": "gr7_pfa_012", "grade": 7, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Draw sketches of global graphs from
+verbal descriptions of real-life situations" }, { "id": "gr7_ssg_001",
+"grade": 7, "topic": "Space and Shape (Geometry)", "micro_concept": "Classify
+triangles as equilateral, isosceles, or right-angled according to side lengths
+and angle sizes" }, { "id": "gr7_ssg_002", "grade": 7, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Classify quadrilaterals (square, rectangle,
+parallelogram, rhombus, trapezium, kite) based on side lengths, parallelism, and
+right angles" }, { "id": "gr7_ssg_003", "grade": 7, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Identify and name parts of a circle including
+radius, diameter, circumference, chord, segment, and sector" }, { "id":
+"gr7_ssg_004", "grade": 7, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Distinguish between similar and congruent 2D figures based on
+size and shape" }, { "id": "gr7_ssg_005", "grade": 7, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Solve geometric problems to find unknown sides of
+equilateral and isosceles triangles and quadrilaterals" }, { "id":
+"gr7_ssg_006", "grade": 7, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Describe, sort, and compare polyhedra by number and shape of
+faces, vertices, and edges" }, { "id": "gr7_ssg_007", "grade": 7, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Create and match nets of cubes
+and rectangular prisms to build 3D models" }, { "id": "gr7_ssg_008", "grade": 7,
+"topic": "Space and Shape (Geometry)", "micro_concept": "Define and identify
+line segments, rays, straight lines, parallel lines, and perpendicular lines" },
+{ "id": "gr7_ssg_009", "grade": 7, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Perform and describe translations, reflections, and rotations
+of geometric shapes on squared paper" }, { "id": "gr7_ssg_010", "grade": 7,
+"topic": "Space and Shape (Geometry)", "micro_concept": "Draw enlargements and
+reductions of 2D shapes on squared paper and calculate scale factors" }, { "id":
+"gr7_ssg_011", "grade": 7, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Measure and classify angles using a protractor (acute, right,
+obtuse, straight, reflex)" }, { "id": "gr7_ssg_012", "grade": 7, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Construct angles to one degree of
+accuracy, circles, parallel lines, and perpendicular lines using ruler, compass,
+and protractor" }, { "id": "gr7_mea_001", "grade": 7, "topic": "Measurement",
+"micro_concept": "Calculate the perimeter of regular and irregular polygons
+using given dimensions" }, { "id": "gr7_mea_002", "grade": 7, "topic":
+"Measurement", "micro_concept": "Apply perimeter formulae for squares (P = 4s)
+and rectangles (P = 2l + 2b)" }, { "id": "gr7_mea_003", "grade": 7, "topic":
+"Measurement", "micro_concept": "Apply area formulae for squares (A = l^2) and
+rectangles (A = l x b)" }, { "id": "gr7_mea_004", "grade": 7, "topic":
+"Measurement", "micro_concept": "Identify the base and perpendicular height of
+triangles and calculate triangle area using A = 1/2(b x h)" }, { "id":
+"gr7_mea_005", "grade": 7, "topic": "Measurement", "micro_concept": "Convert
+between SI units of area: mm^2, cm^2, and m^2" }, { "id": "gr7_mea_006",
+"grade": 7, "topic": "Measurement", "micro_concept": "Calculate the surface area
+of cubes and rectangular prisms by summing face areas" }, { "id": "gr7_mea_007",
+"grade": 7, "topic": "Measurement", "micro_concept": "Calculate the volume of
+cubes (V = l^3) and rectangular prisms (V = l x b x h)" }, { "id":
+"gr7_mea_008", "grade": 7, "topic": "Measurement", "micro_concept": "Convert
+between SI cubic units and liquid capacity (1 cm^3 = 1 ml, 1 m^3 = 1 kl)" }, {
+"id": "gr7_dth_001", "grade": 7, "topic": "Data Handling", "micro_concept":
+"Distinguish between a population and a sample in a data collection context" },
+{ "id": "gr7_dth_002", "grade": 7, "topic": "Data Handling", "micro_concept":
+"Design questionnaires with yes/no and multiple-choice questions to collect
+data" }, { "id": "gr7_dth_003", "grade": 7, "topic": "Data Handling",
+"micro_concept": "Organize ungrouped numerical data using stem-and-leaf
+displays" }, { "id": "gr7_dth_004", "grade": 7, "topic": "Data Handling",
+"micro_concept": "Group raw data into class intervals using tally marks and
+frequency tables" }, { "id": "gr7_dth_005", "grade": 7, "topic": "Data
+Handling", "micro_concept": "Calculate the mean, median, and mode of an
+ungrouped set of numerical data" }, { "id": "gr7_dth_006", "grade": 7, "topic":
+"Data Handling", "micro_concept": "Determine the range of a data set by finding
+the difference between largest and smallest scores" }, { "id": "gr7_dth_007",
+"grade": 7, "topic": "Data Handling", "micro_concept": "Construct histograms
+with given class intervals to represent grouped data" }, { "id": "gr7_dth_008",
+"grade": 7, "topic": "Data Handling", "micro_concept": "Construct pie charts by
+estimating sectors proportionally from given data or percentages" }, { "id":
+"gr7_dth_009", "grade": 7, "topic": "Data Handling", "micro_concept":
+"Critically analyze and report data across different graph types identifying
+sources of error and bias" }, { "id": "gr7_dth_010", "grade": 7, "topic": "Data
+Handling", "micro_concept": "Calculate the theoretical probability of simple
+outcomes in an experiment using P(E) = n(E)/n(S)" }, { "id": "gr8_nor_001",
+"grade": 8, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Apply the division property of 0, recognizing that division by zero is
+undefined" }, { "id": "gr8_nor_002", "grade": 8, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Express composite numbers as products of
+their prime factors in exponential notation" }, { "id": "gr8_nor_003",
+"grade": 8, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Calculate the increase or decrease of a number in a given ratio" }, { "id":
+"gr8_nor_004", "grade": 8, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Solve financial problems involving Value Added Tax (VAT), hire
+purchase, and exchange rates" }, { "id": "gr8_nor_005", "grade": 8, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Multiply and divide
+integers using the rules of signs" }, { "id": "gr8_nor_006", "grade": 8,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Perform
+calculations with all four operations on integers including brackets and order
+of operations" }, { "id": "gr8_nor_007", "grade": 8, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Determine squares, cubes,
+square roots, and cube roots of integers" }, { "id": "gr8_nor_008", "grade": 8,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Apply the
+product rule of exponents for natural number exponents: a^m * a^n = a^(m+n)" },
+{ "id": "gr8_nor_009", "grade": 8, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Apply the quotient rule of exponents for
+natural number exponents: a^m / a^n = a^(m-n) where m > n" }, { "id":
+"gr8_nor_010", "grade": 8, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Apply power of a power and power of a product rules: (a^m)^n =
+a^(mn) and (at)^n = a^n * t^n" }, { "id": "gr8_nor_011", "grade": 8, "topic":
+"Numbers, Operations and Relationships", "micro_concept": "Apply the
+zero-exponent rule: a^0 = 1 (where a != 0)" }, { "id": "gr8_nor_012",
+"grade": 8, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Express large whole numbers in scientific notation with positive powers of 10"
+}, { "id": "gr8_nor_013", "grade": 8, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Divide whole numbers and common fractions by
+common fractions using reciprocals" }, { "id": "gr8_nor_014", "grade": 8,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Calculate
+squares, cubes, square roots, and cube roots of common fractions" }, { "id":
+"gr8_nor_015", "grade": 8, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Calculate original amounts given a percentage increase or
+percentage decrease" }, { "id": "gr8_nor_016", "grade": 8, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Multiply decimal fractions by
+decimal fractions with multiple decimal places" }, { "id": "gr8_nor_017",
+"grade": 8, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Divide decimal fractions by decimal fractions by converting the divisor to a
+whole number" }, { "id": "gr8_nor_018", "grade": 8, "topic": "Numbers,
+Operations and Relationships", "micro_concept": "Calculate squares, cubes,
+square roots, and cube roots of decimal fractions by inspection" }, { "id":
+"gr8_pfa_001", "grade": 8, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Formulate general rules for numeric sequences algebraically as
+linear expressions (e.g. Tn = an + b)" }, { "id": "gr8_pfa_002", "grade": 8,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Determine input,
+output, or algebraic rules for tables and flow diagrams involving integers and
+powers" }, { "id": "gr8_pfa_003", "grade": 8, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Identify conventions of algebraic notation including
+terms, coefficients, constants, and degrees" }, { "id": "gr8_pfa_004",
+"grade": 8, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Identify and combine like terms in algebraic expressions through addition and
+subtraction" }, { "id": "gr8_pfa_005", "grade": 8, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Multiply monomials by monomials, binomials, and
+trinomials using the distributive property" }, { "id": "gr8_pfa_006",
+"grade": 8, "topic": "Patterns, Functions and Algebra", "micro_concept": "Divide
+monomials, binomials, and trinomials by integers or monomials" }, { "id":
+"gr8_pfa_007", "grade": 8, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Determine squares, cubes, square roots, and cube roots of
+single algebraic terms" }, { "id": "gr8_pfa_008", "grade": 8, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Solve linear equations
+using additive and multiplicative inverses" }, { "id": "gr8_pfa_009",
+"grade": 8, "topic": "Patterns, Functions and Algebra", "micro_concept": "Solve
+simple exponential equations by equating bases (e.g. 2^x = 16)" }, { "id":
+"gr8_pfa_010", "grade": 8, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Generate tables of ordered pairs by substituting values into
+linear equations" }, { "id": "gr8_pfa_011", "grade": 8, "topic": "Patterns,
+Functions and Algebra", "micro_concept": "Distinguish between discrete and
+continuous graphs and identify maximum and minimum points" }, { "id":
+"gr8_pfa_012", "grade": 8, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Plot ordered pairs on a Cartesian plane across all four
+quadrants to draw linear graphs" }, { "id": "gr8_ssg_001", "grade": 8, "topic":
+"Space and Shape (Geometry)", "micro_concept": "State formal definitions of
+equilateral, isosceles, and right-angled triangles in terms of sides and angles"
+}, { "id": "gr8_ssg_002", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Apply the theorem that the sum of interior angles of a
+triangle equals 180 degrees to solve for unknown angles" }, { "id":
+"gr8_ssg_003", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Apply properties of base angles of isosceles triangles and
+interior angles of equilateral triangles (60 degrees)" }, { "id": "gr8_ssg_004",
+"grade": 8, "topic": "Space and Shape (Geometry)", "micro_concept": "State and
+apply definitions and properties of parallelograms, rectangles, squares, rhombi,
+trapeziums, and kites" }, { "id": "gr8_ssg_005", "grade": 8, "topic": "Space and
+Shape (Geometry)", "micro_concept": "Apply the property that the sum of interior
+angles of a quadrilateral equals 360 degrees" }, { "id": "gr8_ssg_006",
+"grade": 8, "topic": "Space and Shape (Geometry)", "micro_concept": "Identify
+conditions for congruent and similar polygons (equality of angles and
+proportionality of sides)" }, { "id": "gr8_ssg_007", "grade": 8, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Identify, describe, and compare the 5
+Platonic solids (tetrahedron, cube, octahedron, dodecahedron, icosahedron)" }, {
+"id": "gr8_ssg_008", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Verify and apply Euler's formula for polyhedra (V - E + F
+= 2)" }, { "id": "gr8_ssg_009", "grade": 8, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Apply angle relationships on straight lines:
+supplementary adjacent angles (sum = 180 degrees) and vertically opposite
+angles" }, { "id": "gr8_ssg_010", "grade": 8, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Identify and solve problems using corresponding,
+alternate, and co-interior angles on parallel lines cut by a transversal" }, {
+"id": "gr8_ssg_011", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Perform reflections of points and triangles across the X-axis
+or Y-axis on a coordinate plane" }, { "id": "gr8_ssg_012", "grade": 8, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Perform translations of points
+and triangles within and across quadrants on a coordinate plane" }, { "id":
+"gr8_ssg_013", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Perform rotations of a triangle by 90 or 180 degrees around
+the origin on a coordinate plane" }, { "id": "gr8_ssg_014", "grade": 8, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Construct perpendicular
+bisectors of line segments and angle bisectors using a compass and ruler" }, {
+"id": "gr8_ssg_015", "grade": 8, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Construct perpendicular lines at a given point on a line or
+from a point to a line" }, { "id": "gr8_ssg_016", "grade": 8, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Construct angles of 30, 45, and 60
+degrees without using a protractor" }, { "id": "gr8_mea_001", "grade": 8,
+"topic": "Measurement", "micro_concept": "Calculate the circumference of circles
+using c = pid or c = 2pir" }, { "id": "gr8_mea_002", "grade": 8, "topic":
+"Measurement", "micro_concept": "Calculate the area of circles using the formula
+A = pir^2" }, { "id": "gr8_mea_003", "grade": 8, "topic": "Measurement",
+"micro_concept": "Calculate the area of complex or composite polygons by
+decomposing them into rectangles and triangles" }, { "id": "gr8_mea_004",
+"grade": 8, "topic": "Measurement", "micro_concept": "Convert between metric
+units of area: mm^2, cm^2, m^2, and km^2" }, { "id": "gr8_mea_005", "grade": 8,
+"topic": "Measurement", "micro_concept": "Calculate the surface area of right
+triangular prisms using nets or face areas" }, { "id": "gr8_mea_006",
+"grade": 8, "topic": "Measurement", "micro_concept": "Calculate the volume of
+right triangular prisms using base area multiplied by height" }, { "id":
+"gr8_mea_007", "grade": 8, "topic": "Measurement", "micro_concept": "Investigate
+and establish the Theorem of Pythagoras in right-angled triangles (a^2 + b^2 =
+c^2)" }, { "id": "gr8_mea_008", "grade": 8, "topic": "Measurement",
+"micro_concept": "Calculate unknown side lengths in right-angled triangles using
+the Theorem of Pythagoras leaving answers in surd form" }, { "id":
+"gr8_mea_009", "grade": 8, "topic": "Measurement", "micro_concept": "Apply the
+converse of the Theorem of Pythagoras to determine whether a triangle is
+right-angled" }, { "id": "gr8_dth_001", "grade": 8, "topic": "Data Handling",
+"micro_concept": "Group raw data into intervals with own chosen class widths and
+create frequency tables" }, { "id": "gr8_dth_002", "grade": 8, "topic": "Data
+Handling", "micro_concept": "Identify extreme values in data sets and explain
+their effect on measures of central tendency and range" }, { "id":
+"gr8_dth_003", "grade": 8, "topic": "Data Handling", "micro_concept": "Construct
+broken-line graphs to represent time-series and continuous data" }, { "id":
+"gr8_dth_004", "grade": 8, "topic": "Data Handling", "micro_concept": "Interpret
+broken-line graphs to identify trends, patterns, and make predictions" }, {
+"id": "gr8_dth_005", "grade": 8, "topic": "Data Handling", "micro_concept":
+"Compare two data displays on the same topic collected from different sources,
+groups, or times" }, { "id": "gr8_dth_006", "grade": 8, "topic": "Data
+Handling", "micro_concept": "Calculate relative frequencies from experimental
+trials and compare with theoretical probability" }, { "id": "gr9_nor_001",
+"grade": 9, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Classify numbers into the real number system subsets: natural numbers, whole
+numbers, integers, rational numbers, and irrational numbers" }, { "id":
+"gr9_nor_002", "grade": 9, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Define rational numbers as a/b (b != 0) and recognize
+irrational numbers including non-repeating, non-terminating decimals and surds"
+}, { "id": "gr9_nor_003", "grade": 9, "topic": "Numbers, Operations and
+Relationships", "micro_concept": "Solve problems involving direct proportion
+using constant ratios (y/x = k) and linear graphs" }, { "id": "gr9_nor_004",
+"grade": 9, "topic": "Numbers, Operations and Relationships", "micro_concept":
+"Solve problems involving indirect (inverse) proportion using constant products
+(x * y = k)" }, { "id": "gr9_nor_005", "grade": 9, "topic": "Numbers, Operations
+and Relationships", "micro_concept": "Calculate compound interest using
+step-by-step annual increases and the formula A = P(1 + i)^n" }, { "id":
+"gr9_nor_006", "grade": 9, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Solve financial problems involving commission, rentals, and
+simple interest formula (SI = P.n.r/100)" }, { "id": "gr9_nor_007", "grade": 9,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Apply the
+negative exponent law: a^(-m) = 1/(a^m) for integer exponents" }, { "id":
+"gr9_nor_008", "grade": 9, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Perform calculations involving all four operations with
+numbers in exponential form using general exponential laws" }, { "id":
+"gr9_nor_009", "grade": 9, "topic": "Numbers, Operations and Relationships",
+"micro_concept": "Convert very small decimal numbers to scientific notation with
+negative exponents and vice versa" }, { "id": "gr9_nor_010", "grade": 9,
+"topic": "Numbers, Operations and Relationships", "micro_concept": "Perform
+calculations with numbers expressed in scientific notation with and without a
+calculator" }, { "id": "gr9_pfa_001", "grade": 9, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Determine general algebraic terms (Tn) for
+complex sequences involving fractions, negatives, or quadratic differences" }, {
+"id": "gr9_pfa_002", "grade": 9, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Distinguish between monomials, binomials, trinomials, and
+polynomials" }, { "id": "gr9_pfa_003", "grade": 9, "topic": "Patterns, Functions
+and Algebra", "micro_concept": "Multiply a binomial by a binomial using the FOIL
+method or distributive property" }, { "id": "gr9_pfa_004", "grade": 9, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Calculate the square of a
+binomial: (x + y)^2 and (x - y)^2" }, { "id": "gr9_pfa_005", "grade": 9,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Divide polynomials
+by integers or monomials" }, { "id": "gr9_pfa_006", "grade": 9, "topic":
+"Patterns, Functions and Algebra", "micro_concept": "Factorise algebraic
+expressions by taking out a highest common monomial factor" }, { "id":
+"gr9_pfa_007", "grade": 9, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Factorise expressions involving grouping or binomial common
+factors, including sign change [e.g. (a - b) vs (b - a)]" }, { "id":
+"gr9_pfa_008", "grade": 9, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Factorise algebraic expressions involving the difference of
+two squares: a^2 - b^2 = (a - b)(a + b)" }, { "id": "gr9_pfa_009", "grade": 9,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Factorise
+quadratic trinomials of the form x^2 + bx + c" }, { "id": "gr9_pfa_010",
+"grade": 9, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Factorise quadratic trinomials of the form ax^2 + bx + c where a is a common
+factor" }, { "id": "gr9_pfa_011", "grade": 9, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Simplify algebraic fractions by factorising
+numerators and denominators and cancelling common factors" }, { "id":
+"gr9_pfa_012", "grade": 9, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Solve linear equations with brackets and algebraic fractions
+requiring LCM of numerical denominators" }, { "id": "gr9_pfa_013", "grade": 9,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Solve quadratic
+equations of the form a * b = 0 by factorisation (zero-product principle)" }, {
+"id": "gr9_pfa_014", "grade": 9, "topic": "Patterns, Functions and Algebra",
+"micro_concept": "Solve exponential equations of the form a^x = b using exponent
+laws" }, { "id": "gr9_pfa_015", "grade": 9, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Determine the x-intercept and y-intercept of a
+straight-line graph from its equation or graph" }, { "id": "gr9_pfa_016",
+"grade": 9, "topic": "Patterns, Functions and Algebra", "micro_concept":
+"Calculate and interpret the gradient of a straight-line graph using vertical
+change divided by horizontal change" }, { "id": "gr9_pfa_017", "grade": 9,
+"topic": "Patterns, Functions and Algebra", "micro_concept": "Draw straight-line
+graphs using the table method, dual-intercept method, or gradient-intercept
+method" }, { "id": "gr9_pfa_018", "grade": 9, "topic": "Patterns, Functions and
+Algebra", "micro_concept": "Determine the equation of a straight line in the
+form y = mx + c from a given graph or given points" }, { "id": "gr9_ssg_001",
+"grade": 9, "topic": "Space and Shape (Geometry)", "micro_concept": "Apply the
+theorem that the exterior angle of a triangle equals the sum of the two opposite
+interior angles" }, { "id": "gr9_ssg_002", "grade": 9, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Apply the properties of diagonals in
+parallelograms, rectangles, squares, rhombi, and kites" }, { "id":
+"gr9_ssg_003", "grade": 9, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Prove and apply the minimum conditions for congruent
+triangles: SSS, SAS, AAS, and RHS" }, { "id": "gr9_ssg_004", "grade": 9,
+"topic": "Space and Shape (Geometry)", "micro_concept": "Prove and apply the
+minimum conditions for similar triangles: AAA (equiangular) and proportional
+sides" }, { "id": "gr9_ssg_005", "grade": 9, "topic": "Space and Shape
+(Geometry)", "micro_concept": "Solve multi-step geometric rider problems on
+triangles and quadrilaterals with formal deductive reasons" }, { "id":
+"gr9_ssg_006", "grade": 9, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Describe the geometric properties of spheres and cylinders
+(curved surfaces, bases, circular cross-sections)" }, { "id": "gr9_ssg_007",
+"grade": 9, "topic": "Space and Shape (Geometry)", "micro_concept": "Construct
+and match nets to build models of cylinders, prisms, and pyramids" }, { "id":
+"gr9_ssg_008", "grade": 9, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Solve complex geometric problems involving straight lines,
+perpendicular lines, and parallel lines cut by transversals" }, { "id":
+"gr9_ssg_009", "grade": 9, "topic": "Space and Shape (Geometry)",
+"micro_concept": "Perform reflections of points, line segments, and geometric
+figures in the line y = x on a coordinate plane" }, { "id": "gr9_ssg_010",
+"grade": 9, "topic": "Space and Shape (Geometry)", "micro_concept": "Identify
+the transformation rule (reflection, translation, rotation) given coordinates of
+an object and its image" }, { "id": "gr9_ssg_011", "grade": 9, "topic": "Space
+and Shape (Geometry)", "micro_concept": "Determine coordinates of vertices after
+enlargement or reduction by a given scale factor k" }, { "id": "gr9_ssg_012",
+"grade": 9, "topic": "Space and Shape (Geometry)", "micro_concept": "Describe
+the effect of enlargement or reduction by scale factor k on the perimeter (k)
+and area (k^2) of a 2D figure" }, { "id": "gr9_ssg_013", "grade": 9, "topic":
+"Space and Shape (Geometry)", "micro_concept": "Bisect interior angles of a
+triangle using a compass and straight edge" }, { "id": "gr9_ssg_014",
+"grade": 9, "topic": "Space and Shape (Geometry)", "micro_concept": "Investigate
+the sum of interior angles of polygons by decomposing into triangles: (n - 2)
+* 180 degrees" }, { "id": "gr9_mea_001", "grade": 9, "topic": "Measurement",
+"micro_concept": "Calculate the area of a parallelogram using A = base x
+perpendicular height" }, { "id": "gr9_mea_002", "grade": 9, "topic":
+"Measurement", "micro_concept": "Calculate the area of a rhombus using A = base
+x height or A = 1/2(diagonal_1 x diagonal_2)" }, { "id": "gr9_mea_003",
+"grade": 9, "topic": "Measurement", "micro_concept": "Calculate the area of a
+kite using A = 1/2(diagonal_1 x diagonal_2)" }, { "id": "gr9_mea_004",
+"grade": 9, "topic": "Measurement", "micro_concept": "Calculate the area of a
+trapezium using A = 1/2(sum of parallel sides) x perpendicular height" }, {
+"id": "gr9_mea_005", "grade": 9, "topic": "Measurement", "micro_concept":
+"Investigate how doubling one or more dimensions of a 2D figure affects its
+perimeter and area" }, { "id": "gr9_mea_006", "grade": 9, "topic":
+"Measurement", "micro_concept": "Calculate the surface area of a right cylinder
+using SA = 2pir^2 + 2pirh" }, { "id": "gr9_mea_007", "grade": 9, "topic":
+"Measurement", "micro_concept": "Calculate the volume of a right cylinder using
+V = pir^2h" }, { "id": "gr9_mea_008", "grade": 9, "topic": "Measurement",
+"micro_concept": "Investigate how doubling one or all dimensions of right prisms
+and cylinders affects their volume (factor of 2, 4, or 8)" }, { "id":
+"gr9_mea_009", "grade": 9, "topic": "Measurement", "micro_concept": "Apply the
+Theorem of Pythagoras to find unknown lengths in composite figures and 2D
+problem-solving contexts" }, { "id": "gr9_dth_001", "grade": 9, "topic": "Data
+Handling", "micro_concept": "Select, justify, and evaluate appropriate data
+collection sources, methods, and sample sizes to avoid bias" }, { "id":
+"gr9_dth_002", "grade": 9, "topic": "Data Handling", "micro_concept": "Organize
+bivariate numerical data according to more than one criteria in two-way
+contingency tables" }, { "id": "gr9_dth_003", "grade": 9, "topic": "Data
+Handling", "micro_concept": "Construct scatter plots for bivariate numerical
+data" }, { "id": "gr9_dth_004", "grade": 9, "topic": "Data Handling",
+"micro_concept": "Interpret scatter plots to identify positive, negative, or no
+correlation, trends, and outliers" }, { "id": "gr9_dth_005", "grade": 9,
+"topic": "Data Handling", "micro_concept": "Critically analyze data reports,
+identifying manipulation in scales, measures of central tendency, and graphs" },
+{ "id": "gr9_dth_006", "grade": 9, "topic": "Data Handling", "micro_concept":
+"List outcomes of compound events using two-way tables (grids)" }, { "id":
+"gr9_dth_007", "grade": 9, "topic": "Data Handling", "micro_concept": "List
+outcomes and calculate probabilities of compound events using tree diagrams" },
+{ "id": "gr9_dth_008", "grade": 9, "topic": "Data Handling", "micro_concept":
+"Predict outcome frequencies for compound events in experiments and compare with
+relative frequency" } ]

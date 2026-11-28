@@ -1,0 +1,378 @@
+{
+  "schema_version": "2.0",
+  "node_count": 16,
+  "nodes": {
+    "gr9_fin_001": {
+      "node_id": "gr9_fin_001",
+      "title": "Profit, Loss, Discount and VAT",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.profit_loss_discount_vat",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_rat_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_002"
+      ]
+    },
+    "gr9_fin_002": {
+      "node_id": "gr9_fin_002",
+      "title": "Simple Interest",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.simple_interest",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_fin_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_001": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_003",
+        "gr9_fin_004"
+      ]
+    },
+    "gr9_fin_003": {
+      "node_id": "gr9_fin_003",
+      "title": "Hire Purchase Agreements",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.hire_purchase",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_fin_002"
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_002": 0.4
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_fin_004": {
+      "node_id": "gr9_fin_004",
+      "title": "Compound Interest and Growth Comparison",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.compound_interest",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_fin_002"
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_002": 0.3
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_fin_005": {
+      "node_id": "gr9_fin_005",
+      "title": "Exchange Rates and Foreign Currency Conversions",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.exchange_rates",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_rat_003"
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_003": 0.35
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_fin_006": {
+      "node_id": "gr9_fin_006",
+      "title": "Inflation, Budgets and Combined Financial Scenarios",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.inflation_budgets_combined",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_fin_003",
+        "gr9_fin_004",
+        "gr9_fin_005"
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_003": 0.2,
+        "gr9_fin_004": 0.25,
+        "gr9_fin_005": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_int_001": {
+      "node_id": "gr9_int_001",
+      "title": "Integer Operations and Order of Operations (BODMAS)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Integers and Operations",
+      "generator_module": "generators.grade9.integer_bodmas",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_num_003"
+      ],
+      "fire_credit_weights": {
+        "gr9_num_003": 0.2
+      },
+      "unlocks": [
+        "gr9_int_002"
+      ]
+    },
+    "gr9_int_002": {
+      "node_id": "gr9_int_002",
+      "title": "Squares, Cubes, Roots and Bracket-Sign Traps",
+      "grade": 9,
+      "term": 1,
+      "topic": "Integers, Powers and Roots",
+      "generator_module": "generators.grade9.squares_cubes_roots_traps",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_int_001",
+        "gr9_num_002"
+      ],
+      "fire_credit_weights": {
+        "gr9_int_001": 0.3,
+        "gr9_num_002": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_num_001": {
+      "node_id": "gr9_num_001",
+      "title": "Classifying Real, Irrational, Non-Real and Undefined Numbers",
+      "grade": 9,
+      "term": 1,
+      "topic": "The Real Number System",
+      "generator_module": "generators.grade9.real_number_classification",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [],
+      "fire_credit_weights": {},
+      "unlocks": [
+        "gr9_num_002",
+        "gr9_num_003",
+        "gr9_num_004"
+      ]
+    },
+    "gr9_num_002": {
+      "node_id": "gr9_num_002",
+      "title": "Bounding Irrational Surds Between Consecutive Integers",
+      "grade": 9,
+      "term": 1,
+      "topic": "The Real Number System",
+      "generator_module": "generators.grade9.surd_bounding",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.25
+      },
+      "unlocks": [
+        "gr9_int_002"
+      ]
+    },
+    "gr9_num_003": {
+      "node_id": "gr9_num_003",
+      "title": "Number Properties and Distributive Bracket Traps",
+      "grade": 9,
+      "term": 1,
+      "topic": "Properties of Real Numbers",
+      "generator_module": "generators.grade9.number_properties_and_distribution",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.2
+      },
+      "unlocks": [
+        "gr9_int_001"
+      ]
+    },
+    "gr9_num_004": {
+      "node_id": "gr9_num_004",
+      "title": "Prime Factorisation (Ladder Method), HCF and LCM",
+      "grade": 9,
+      "term": 1,
+      "topic": "Whole Numbers, Factors and Multiples",
+      "generator_module": "generators.grade9.prime_factorisation_hcf_lcm",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.15
+      },
+      "unlocks": [
+        "gr9_rat_001"
+      ]
+    },
+    "gr9_rat_001": {
+      "node_id": "gr9_rat_001",
+      "title": "Dividing and Scaling Quantities in a Given Ratio",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.ratios_divide_and_scale",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_num_004"
+      ],
+      "fire_credit_weights": {
+        "gr9_num_004": 0.35
+      },
+      "unlocks": [
+        "gr9_fin_001",
+        "gr9_rat_002",
+        "gr9_rat_003"
+      ]
+    },
+    "gr9_rat_002": {
+      "node_id": "gr9_rat_002",
+      "title": "Rate and Speed-Distance-Time Calculations",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.rate_and_dst",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_rat_001"
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25
+      },
+      "unlocks": [
+        "gr9_rat_003"
+      ]
+    },
+    "gr9_rat_003": {
+      "node_id": "gr9_rat_003",
+      "title": "Direct Proportion and the Constant Ratio",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.direct_proportion",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "prerequisite_ids": [
+        "gr9_rat_001",
+        "gr9_rat_002"
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25,
+        "gr9_rat_002": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_005",
+        "gr9_rat_004"
+      ]
+    },
+    "gr9_rat_004": {
+      "node_id": "gr9_rat_004",
+      "title": "Indirect (Inverse) Proportion and the Constant Product",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.indirect_proportion",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "prerequisite_ids": [
+        "gr9_rat_003"
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_003": 0.35
+      },
+      "unlocks": []
+    }
+  }
+}

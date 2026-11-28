@@ -1,0 +1,195 @@
+{
+  "node_id": "gr9_fin_003",
+  "title": "Hire Purchase Agreements",
+  "grade": 9,
+  "term": 1,
+  "topic": "Financial Mathematics",
+  "generator_module": "generators.grade9.hire_purchase",
+  "working_mode": "multi_part_scenario",
+  "mastery_streak_required": 3,
+  "streak_reset_policy": "soft_decrement",
+  "review_reps_required": 2,
+  "grading_mode": "currency_rounded",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "scenario_1_standard": {
+      "tasks": [
+        {
+          "task_id": "hp_four_step_standard",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "cash_price": {"min": 6000, "max": 20000, "step": 1000},
+            "dep_pct": {"choices": [10, 15, 20]},
+            "r": {"choices": [10, 12, 14, 15]},
+            "years": {"min": 2, "max": 4, "step": 1},
+            "months": {"derived": "years * 12"},
+            "deposit": {"derived": "round(cash_price * dep_pct / 100, 2)"},
+            "balance_p": {"derived": "round(cash_price - deposit, 2)"},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "final_a": {"derived": "round(balance_p * (1 + i_dec * years), 2)"},
+            "monthly": {"derived": "round(final_a / months, 2)"},
+            "deposit_sa": {"derived": "format_sa_decimal(deposit, 2)"},
+            "balance_p_sa": {"derived": "format_sa_decimal(balance_p, 2)"},
+            "final_a_sa": {"derived": "format_sa_decimal(final_a, 2)"},
+            "monthly_sa": {"derived": "format_sa_decimal(monthly, 2)"},
+            "constraints": ["round((balance_p * (1 + i_dec * years)) * 100) % months == 0"]
+          },
+          "prompt_template": "A customer buys a lounge suite with a cash price of $\\text{R}[[cash_price]]$ on a Hire Purchase agreement. She pays a $[[dep_pct]]\\%$ deposit, and the balance is financed over $[[years]]$ years at $[[r]]\\%$ per annum simple interest. Calculate in Rands: (a) the deposit, (b) the balance financed ($P$), (c) the final loan amount ($A$), and (d) the monthly instalment.",
+          "target_answer": ["[[deposit_sa]]", "[[balance_p_sa]]", "[[final_a_sa]]", "[[monthly_sa]]"],
+          "variable_ledger_template": [
+            "Cash Price = R[[cash_price]]",
+            "Deposit % = [[dep_pct]]%",
+            "Deposit = ?",
+            "Balance (P) = ?",
+            "i = [[i_sa]]",
+            "n = [[years]] years ([[months]] months)",
+            "Final Loan Amount (A) = ?",
+            "Monthly instalment = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $\\text{Deposit} = \\frac{[[dep_pct]]}{100} \\times [[cash_price]]$",
+            "$\\text{Deposit} = \\text{R}[[deposit_sa]]$",
+            "(b) $P = [[cash_price]] - [[deposit_sa]]$",
+            "$P = \\text{R}[[balance_p_sa]]$",
+            "(c) $A = P(1 + in)$",
+            "$A = [[balance_p_sa]](1 + ([[i_sa]])([[years]]))$",
+            "$A = \\text{R}[[final_a_sa]]$",
+            "(d) $\\text{Monthly instalment} = \\frac{[[final_a_sa]]}{[[months]]}$",
+            "$\\text{Monthly instalment} = \\text{R}[[monthly_sa]]$"
+          ]
+        }
+      ]
+    },
+    "scenario_2_fractional_or_rounding": {
+      "tasks": [
+        {
+          "task_id": "hp_rounding_monthly_instalment",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "cash_price": {"min": 7500, "max": 24500, "step": 500},
+            "dep_pct": {"choices": [5, 10, 12, 15]},
+            "r": {"choices": [11, 13, 16, 17, 18]},
+            "years": {"min": 3, "max": 5, "step": 1},
+            "months": {"derived": "years * 12"},
+            "deposit": {"derived": "round(cash_price * dep_pct / 100, 2)"},
+            "balance_p": {"derived": "round(cash_price - deposit, 2)"},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "final_a": {"derived": "round(balance_p * (1 + i_dec * years), 2)"},
+            "monthly": {"derived": "round(final_a / months, 2)"},
+            "deposit_sa": {"derived": "format_sa_decimal(deposit, 2)"},
+            "final_a_sa": {"derived": "format_sa_decimal(final_a, 2)"},
+            "monthly_sa": {"derived": "format_sa_decimal(monthly, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "A television has a cash price of $\\text{R}[[cash_price]]$. A buyer signs a Hire Purchase agreement requiring a $[[dep_pct]]\\%$ deposit, with the remaining balance paid over $[[years]]$ years at $[[r]]\\%$ p.a. simple interest. Calculate in Rands (rounded to two decimal places): (a) the deposit, (b) the final loan amount ($A$), and (c) the monthly instalment.",
+          "target_answer": ["[[deposit_sa]]", "[[final_a_sa]]", "[[monthly_sa]]"],
+          "variable_ledger_template": [
+            "Cash Price = R[[cash_price]]",
+            "Deposit = ?",
+            "P = R[[cash_price]] - Deposit",
+            "i = [[i_sa]]",
+            "n = [[years]] years ([[months]] months)",
+            "A = ?",
+            "Monthly instalment = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $\\text{Deposit} = \\frac{[[dep_pct]]}{100} \\times [[cash_price]]$",
+            "$\\text{Deposit} = \\text{R}[[deposit_sa]]$",
+            "(b) $P = [[cash_price]] - [[deposit_sa]]$",
+            "$A = P(1 + ([[i_sa]])([[years]]))$",
+            "$A = \\text{R}[[final_a_sa]]$",
+            "(c) $\\text{Monthly instalment} = \\frac{[[final_a_sa]]}{[[months]]}$",
+            "$\\text{Monthly instalment} = \\text{R}[[monthly_sa]]$"
+          ]
+        }
+      ]
+    },
+    "scenario_3_exam_twist": {
+      "tasks": [
+        {
+          "task_id": "hp_total_paid_and_extra_interest",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "cash_price": {"min": 8000, "max": 22000, "step": 1000},
+            "dep_pct": {"choices": [5, 10, 15]},
+            "r": {"choices": [11, 12, 14, 15, 18]},
+            "years": {"min": 3, "max": 4, "step": 1},
+            "months": {"derived": "years * 12"},
+            "deposit": {"derived": "round(cash_price * dep_pct / 100, 2)"},
+            "balance_p": {"derived": "round(cash_price - deposit, 2)"},
+            "i_dec": {"derived": "r / 100"},
+            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
+            "final_a": {"derived": "round(balance_p * (1 + i_dec * years), 2)"},
+            "monthly": {"derived": "round(final_a / months, 2)"},
+            "total_hp": {"derived": "round(deposit + final_a, 2)"},
+            "extra_int": {"derived": "round(final_a - balance_p, 2)"},
+            "deposit_sa": {"derived": "format_sa_decimal(deposit, 2)"},
+            "balance_p_sa": {"derived": "format_sa_decimal(balance_p, 2)"},
+            "final_a_sa": {"derived": "format_sa_decimal(final_a, 2)"},
+            "monthly_sa": {"derived": "format_sa_decimal(monthly, 2)"},
+            "total_hp_sa": {"derived": "format_sa_decimal(total_hp, 2)"},
+            "extra_int_sa": {"derived": "format_sa_decimal(extra_int, 2)"},
+            "constraints": []
+          },
+          "prompt_template": "A laptop with a cash price of $\\text{R}[[cash_price]]$ is bought on Hire Purchase with a $[[dep_pct]]\\%$ deposit and the balance financed over $[[years]]$ years at $[[r]]\\%$ p.a. simple interest. Calculate in Rands: (a) the monthly instalment, (b) the total HP price paid (including the deposit), and (c) the extra interest paid above the cash price.",
+          "target_answer": ["[[monthly_sa]]", "[[total_hp_sa]]", "[[extra_int_sa]]"],
+          "variable_ledger_template": [
+            "Cash Price = R[[cash_price]]",
+            "Deposit = R[[deposit_sa]]",
+            "Balance (P) = R[[balance_p_sa]]",
+            "Final Loan Amount (A) = R[[final_a_sa]]",
+            "Monthly instalment = ?",
+            "Total HP price = ?",
+            "Extra interest paid = ?"
+          ],
+          "solution_steps_template": [
+            "$\\text{Deposit} = \\text{R}[[deposit_sa]]$",
+            "$P = [[cash_price]] - [[deposit_sa]]$",
+            "$P = \\text{R}[[balance_p_sa]]$",
+            "$A = [[balance_p_sa]](1 + ([[i_sa]])([[years]]))$",
+            "$A = \\text{R}[[final_a_sa]]$",
+            "(a) $\\text{Monthly instalment} = \\frac{[[final_a_sa]]}{[[months]]}$",
+            "$\\text{Monthly instalment} = \\text{R}[[monthly_sa]]$",
+            "(b) $\\text{Total HP Price} = [[deposit_sa]] + [[final_a_sa]]$",
+            "$\\text{Total HP Price} = \\text{R}[[total_hp_sa]]$",
+            "(c) $\\text{Extra Interest} = [[total_hp_sa]] - [[cash_price]]$",
+            "$\\text{Extra Interest} = \\text{R}[[extra_int_sa]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "did_not_subtract_deposit_before_interest",
+      "applies_to_tasks": ["hp_four_step_standard", "hp_rounding_monthly_instalment", "hp_total_paid_and_extra_interest"],
+      "trigger_condition": "abs(submitted_a - round(cash_price * (1 + i_dec * years), 2)) <= 0.10",
+      "feedback": "Always subtract the deposit from the cash price first to find the balance P! Interest is never charged on the deposit you paid upfront."
+    },
+    {
+      "trap_id": "used_compound_interest_for_hp",
+      "applies_to_tasks": ["hp_four_step_standard", "hp_rounding_monthly_instalment", "hp_total_paid_and_extra_interest"],
+      "trigger_condition": "abs(submitted_a - round(balance_p * ((1 + i_dec) ** years), 2)) <= 0.10",
+      "feedback": "Hire Purchase agreements always use Simple Interest A = P(1 + in), never Compound Interest A = P(1 + i)^n!"
+    },
+    {
+      "trap_id": "forgot_deposit_in_total_hp_price",
+      "applies_to_tasks": ["hp_total_paid_and_extra_interest"],
+      "trigger_condition": "abs(submitted_total_hp - final_a) <= 0.10",
+      "feedback": "Remember that the Total HP Price includes both the final loan repayments (A) and the cash deposit paid at the start: Total HP = Deposit + A."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fin_002"],
+  "fire_credit_weights": {
+    "gr9_fin_002": 0.4
+  },
+  "is_diagnostic_anchor": false
+}

@@ -1,0 +1,82 @@
+[ { "target_id": "gr7_nor_001", "prerequisite_ids": ["gr6_nor_003"] }, {
+"target_id": "gr7_nor_002", "prerequisite_ids": ["gr6_nor_004"] }, {
+"target_id": "gr7_nor_003", "prerequisite_ids": ["gr6_nor_004", "gr6_nor_005"]
+}, { "target_id": "gr7_nor_004", "prerequisite_ids": ["gr6_nor_004",
+"gr6_nor_005"] }, { "target_id": "gr7_nor_005", "prerequisite_ids":
+["gr6_nor_011", "gr6_pfa_005"] }, { "target_id": "gr7_nor_006",
+"prerequisite_ids": ["gr6_nor_009"] }, { "target_id": "gr7_nor_007",
+"prerequisite_ids": ["gr6_nor_010"] }, { "target_id": "gr7_nor_008",
+"prerequisite_ids": ["gr6_nor_027", "gr6_nor_028"] }, { "target_id":
+"gr7_nor_009", "prerequisite_ids": ["gr6_nor_028"] }, { "target_id":
+"gr7_nor_010", "prerequisite_ids": ["gr6_nor_028", "gr6_mea_002"] }, {
+"target_id": "gr7_nor_011", "prerequisite_ids": ["gr6_nor_027", "gr6_nor_028"]
+}, { "target_id": "gr7_nor_012", "prerequisite_ids": ["gr6_nor_004"] }, {
+"target_id": "gr7_nor_013", "prerequisite_ids": ["gr6_nor_009", "gr6_nor_011"]
+}, { "target_id": "gr7_nor_014", "prerequisite_ids": ["gr6_nor_004",
+"gr6_nor_011"] }, { "target_id": "gr7_nor_015", "prerequisite_ids":
+["gr6_nor_011"] }, { "target_id": "gr7_nor_016", "prerequisite_ids":
+["gr6_nor_001"] }, { "target_id": "gr7_nor_017", "prerequisite_ids":
+["gr6_nor_007", "gr6_mea_009"] }, { "target_id": "gr7_nor_018",
+"prerequisite_ids": ["gr6_nor_008", "gr6_mea_009"] }, { "target_id":
+"gr7_nor_019", "prerequisite_ids": ["gr6_nor_028", "gr6_mea_009"] }, {
+"target_id": "gr7_nor_020", "prerequisite_ids": ["gr6_nor_014", "gr6_nor_015"]
+}, { "target_id": "gr7_nor_021", "prerequisite_ids": ["gr6_nor_005",
+"gr6_nor_016", "gr6_nor_017"] }, { "target_id": "gr7_nor_022",
+"prerequisite_ids": ["gr6_nor_018"] }, { "target_id": "gr7_nor_023",
+"prerequisite_ids": ["gr6_nor_018"] }, { "target_id": "gr7_nor_024",
+"prerequisite_ids": ["gr6_nor_027"] }, { "target_id": "gr7_nor_025",
+"prerequisite_ids": ["gr6_nor_026", "gr6_nor_027"] }, { "target_id":
+"gr7_nor_026", "prerequisite_ids": ["gr6_nor_027"] }, { "target_id":
+"gr7_nor_027", "prerequisite_ids": ["gr6_nor_025", "gr6_nor_026"] }, {
+"target_id": "gr7_nor_028", "prerequisite_ids": ["gr6_nor_006", "gr6_nor_019",
+"gr6_nor_021"] }, { "target_id": "gr7_nor_029", "prerequisite_ids":
+["gr6_nor_022"] }, { "target_id": "gr7_nor_030", "prerequisite_ids":
+["gr6_nor_022", "gr6_nor_023"] }, { "target_id": "gr7_nor_031",
+"prerequisite_ids": ["gr6_nor_022", "gr6_nor_023"] }, { "target_id":
+"gr7_nor_032", "prerequisite_ids": ["gr6_nor_024"] }, { "target_id":
+"gr7_pfa_001", "prerequisite_ids": ["gr6_pfa_001"] }, { "target_id":
+"gr7_pfa_002", "prerequisite_ids": ["gr6_pfa_002", "gr6_pfa_004"] }, {
+"target_id": "gr7_pfa_003", "prerequisite_ids": ["gr6_pfa_004"] }, {
+"target_id": "gr7_pfa_004", "prerequisite_ids": ["gr6_pfa_003"] }, {
+"target_id": "gr7_pfa_005", "prerequisite_ids": ["gr6_pfa_003"] }, {
+"target_id": "gr7_pfa_006", "prerequisite_ids": ["gr6_pfa_005"] }, {
+"target_id": "gr7_pfa_007", "prerequisite_ids": ["gr6_pfa_005"] }, {
+"target_id": "gr7_pfa_008", "prerequisite_ids": ["gr6_nor_028", "gr6_pfa_005"]
+}, { "target_id": "gr7_pfa_009", "prerequisite_ids": ["gr6_pfa_005",
+"gr6_pfa_006"] }, { "target_id": "gr7_pfa_010", "prerequisite_ids":
+["gr6_dth_003"] }, { "target_id": "gr7_pfa_011", "prerequisite_ids":
+["gr6_dth_003"] }, { "target_id": "gr7_pfa_012", "prerequisite_ids":
+["gr6_dth_002", "gr6_dth_003"] }, { "target_id": "gr7_ssg_001",
+"prerequisite_ids": ["gr6_ssg_003"] }, { "target_id": "gr7_ssg_002",
+"prerequisite_ids": ["gr6_ssg_001", "gr6_ssg_002"] }, { "target_id":
+"gr7_ssg_003", "prerequisite_ids": ["gr6_ssg_004"] }, { "target_id":
+"gr7_ssg_004", "prerequisite_ids": ["gr6_ssg_009"] }, { "target_id":
+"gr7_ssg_005", "prerequisite_ids": ["gr6_ssg_002"] }, { "target_id":
+"gr7_ssg_006", "prerequisite_ids": ["gr6_ssg_005", "gr6_ssg_006", "gr6_ssg_007"]
+}, { "target_id": "gr7_ssg_007", "prerequisite_ids": ["gr6_ssg_008"] }, {
+"target_id": "gr7_ssg_008", "prerequisite_ids": ["gr6_ssg_002", "gr6_ssg_003"]
+}, { "target_id": "gr7_ssg_009", "prerequisite_ids": ["gr6_ssg_010"] }, {
+"target_id": "gr7_ssg_010", "prerequisite_ids": ["gr6_ssg_009"] }, {
+"target_id": "gr7_ssg_011", "prerequisite_ids": ["gr6_ssg_003"] }, {
+"target_id": "gr7_ssg_012", "prerequisite_ids": ["gr6_ssg_003", "gr6_ssg_004"]
+}, { "target_id": "gr7_mea_001", "prerequisite_ids": ["gr6_mea_001",
+"gr6_mea_011"] }, { "target_id": "gr7_mea_002", "prerequisite_ids":
+["gr6_mea_010", "gr6_mea_011"] }, { "target_id": "gr7_mea_003",
+"prerequisite_ids": ["gr6_mea_010"] }, { "target_id": "gr7_mea_004",
+"prerequisite_ids": ["gr6_mea_010"] }, { "target_id": "gr7_mea_005",
+"prerequisite_ids": ["gr6_mea_002", "gr6_mea_010"] }, { "target_id":
+"gr7_mea_006", "prerequisite_ids": ["gr6_mea_010", "gr6_mea_013"] }, {
+"target_id": "gr7_mea_007", "prerequisite_ids": ["gr6_mea_012"] }, {
+"target_id": "gr7_mea_008", "prerequisite_ids": ["gr6_mea_005", "gr6_mea_006",
+"gr6_mea_012"] }, { "target_id": "gr7_dth_001", "prerequisite_ids":
+["gr6_dth_001", "gr6_dth_007"] }, { "target_id": "gr7_dth_002",
+"prerequisite_ids": ["gr6_dth_001"] }, { "target_id": "gr7_dth_003",
+"prerequisite_ids": ["gr6_dth_006"] }, { "target_id": "gr7_dth_004",
+"prerequisite_ids": ["gr6_dth_005"] }, { "target_id": "gr7_dth_005",
+"prerequisite_ids": ["gr6_nor_011", "gr6_dth_006"] }, { "target_id":
+"gr7_dth_006", "prerequisite_ids": ["gr6_dth_006"] }, { "target_id":
+"gr7_dth_007", "prerequisite_ids": ["gr6_dth_002", "gr6_dth_005"] }, {
+"target_id": "gr7_dth_008", "prerequisite_ids": ["gr6_ssg_004", "gr6_dth_004"]
+}, { "target_id": "gr7_dth_009", "prerequisite_ids": ["gr6_dth_003",
+"gr6_dth_004", "gr6_dth_007"] }, { "target_id": "gr7_dth_010",
+"prerequisite_ids": ["gr6_dth_008", "gr6_dth_009"] } ]

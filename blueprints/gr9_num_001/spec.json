@@ -1,0 +1,249 @@
+{
+  "node_id": "gr9_num_001",
+  "title": "Classifying Real, Irrational, Non-Real and Undefined Numbers",
+  "grade": 9,
+  "term": 1,
+  "topic": "The Real Number System",
+  "generator_module": "generators.grade9.real_number_classification",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "set_classification",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "classify_signed_integer",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "n": {"min": -25, "max": 25, "step": 1},
+            "expected_sets": {"derived": "['N', 'N0', 'Z', 'Q', 'R'] if n > 0 else (['N0', 'Z', 'Q', 'R'] if n == 0 else ['Z', 'Q', 'R'])"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Select all number sets to which $[[n]]$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Check whether $[[n]]$ is positive, zero, or negative.",
+            "If $[[n]] > 0$, it belongs to $\\mathbb{N}, \\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
+            "If $[[n]] = 0$, it starts in Whole Numbers and belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
+            "If $[[n]] < 0$, it starts in Integers and belongs to $\\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$."
+          ]
+        },
+        {
+          "task_id": "classify_fraction_or_terminating_decimal",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "num": {"min": 1, "max": 19, "step": 1},
+            "den": {"choices": [2, 4, 5, 8, 10, 20, 25]},
+            "display_form": {"choices": ["fraction", "terminating_decimal"]},
+            "expr_latex": {"derived": "frac_or_sa_decimal(num, den, display_form)"},
+            "expected_sets": {"derived": "['Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": ["gcd(num, den) == 1", "num % den != 0"]
+          },
+          "prompt_template": "Select all number sets to which $[[expr_latex]]$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Write the number in fraction form $\\frac{a}{b}$ with integers $a$ and $b$ ($b \\neq 0$).",
+            "$[[expr_latex]] = \\frac{[[num]]}{[[den]]}$",
+            "Since it is not a whole number, it does not belong to $\\mathbb{N}, \\mathbb{N}_0,$ or $\\mathbb{Z}$.",
+            "Therefore, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$."
+          ]
+        },
+        {
+          "task_id": "classify_basic_irrational_surd",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "n": {"min": 2, "max": 30, "step": 1},
+            "expected_sets": {"derived": "[\"Q'\", 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": ["not is_perfect_square(n)"]
+          },
+          "prompt_template": "Select all number sets to which $\\sqrt{[[n]]}$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Check whether $[[n]]$ is a perfect square.",
+            "Since $[[n]]$ is not a perfect square, $\\sqrt{[[n]]}$ is a non-terminating, non-recurring decimal.",
+            "Therefore, $\\sqrt{[[n]]}$ belongs to $\\mathbb{Q}'$ and $\\mathbb{R}$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "classify_simplifiable_root_quotient",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "k": {"min": 2, "max": 5, "step": 1},
+            "s": {"min": 2, "max": 6, "step": 1},
+            "num": {"derived": "k * s * s"},
+            "expected_sets": {"derived": "['N', 'N0', 'Z', 'Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Simplify first, then select all number sets to which $\\sqrt{\\frac{[[num]]}{[[k]]}}$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Simplify the fraction inside the square root first:",
+            "$\\sqrt{\\frac{[[num]]}{[[k]]}} = \\sqrt{[[s]]^2}$",
+            "$\\sqrt{[[s]]^2} = [[s]]$",
+            "Since $[[s]]$ is a positive counting number, it belongs to $\\mathbb{N}, \\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$."
+          ]
+        },
+        {
+          "task_id": "classify_root_in_denominator",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "s": {"min": 2, "max": 7, "step": 1},
+            "sq": {"derived": "s * s"},
+            "expected_sets": {"derived": "['Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Simplify first, then select all number sets to which $\\frac{1}{\\sqrt{[[sq]]}}$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Evaluate the square root in the denominator:",
+            "$\\frac{1}{\\sqrt{[[sq]]}} = \\frac{1}{[[s]]}$",
+            "Since $\\frac{1}{[[s]]}$ is a simplified fraction of integers with $[[s]] \\neq 0$, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$."
+          ]
+        },
+        {
+          "task_id": "classify_recurring_decimal_or_zero_numerator",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "whole": {"min": 0, "max": 12, "step": 1},
+            "rep": {"min": 12, "max": 89, "step": 1},
+            "den": {"min": 2, "max": 19, "step": 1},
+            "variant": {"choices": ["recurring_decimal", "zero_over_den"]},
+            "expr_latex": {"derived": "f'{whole},\\\\overline{{{rep}}}' if variant == 'recurring_decimal' else f'\\\\frac{{0}}{{{den}}}'"},
+            "expected_sets": {"derived": "['Q', 'R'] if variant == 'recurring_decimal' else ['N0', 'Z', 'Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": ["rep % 11 != 0"]
+          },
+          "prompt_template": "Select all number sets to which $[[expr_latex]]$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "For a recurring decimal $[[whole]],\\overline{[[rep]]}$, the repeating pattern means it can be written as $\\frac{a}{b}$, so it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
+            "For $\\frac{0}{[[den]]}$, zero divided by any non-zero integer equals $0$.",
+            "$\\frac{0}{[[den]]} = 0$",
+            "Zero belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$ (and not $\\mathbb{N}$)."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "classify_non_real_vs_odd_root_negative",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "base": {"min": 2, "max": 5, "step": 1},
+            "rad_even": {"min": 2, "max": 25, "step": 1},
+            "rad_odd": {"derived": "base * base * base"},
+            "root_type": {"choices": ["even_square_root", "odd_cube_root"]},
+            "expr_latex": {"derived": "f'\\\\sqrt{{-{rad_even}}}' if root_type == 'even_square_root' else f'\\\\sqrt[3]{{-{rad_odd}}}'"},
+            "expected_sets": {"derived": "['Non-Real'] if root_type == 'even_square_root' else ['Z', 'Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Select the correct classification for $[[expr_latex]]$.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Check the root index on $[[expr_latex]]$.",
+            "An even root (square root) of a negative number has no real solution because multiplying two negatives gives a positive and multiplying two positives gives a positive, so $\\sqrt{-[[rad_even]]}$ is Non-Real.",
+            "An odd root (cube root) of a negative number is real:",
+            "$\\sqrt[3]{-[[rad_odd]]} = -[[base]]$",
+            "Therefore, $- [[base]]$ belongs to $\\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$."
+          ]
+        },
+        {
+          "task_id": "classify_division_by_zero",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "num": {"min": 1, "max": 24, "step": 1},
+            "expected_sets": {"derived": "['Undefined']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Select the correct classification for $\\frac{[[num]]}{0}$.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Inspect the denominator of $\\frac{[[num]]}{0}$.",
+            "The denominator is $0$, and division by zero is not permitted in mathematics.",
+            "Therefore, $\\frac{[[num]]}{0}$ is Undefined."
+          ]
+        },
+        {
+          "task_id": "classify_terminating_pi_lookalike",
+          "ui_input_type": "multi_select_chips",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "decimal_str": {"choices": ["3,1415", "3,14", "3,142", "3,1416"]},
+            "expected_sets": {"derived": "['Q', 'R']"},
+            "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
+            "constraints": []
+          },
+          "prompt_template": "Select all number sets to which $[[decimal_str]]$ belongs.",
+          "target_answer": "[[expected_sets]]",
+          "solution_steps_template": [
+            "Check whether $[[decimal_str]]$ continues forever without repeating, or stops.",
+            "There are no ellipsis dots ($\\dots$), so $[[decimal_str]]$ is a terminating decimal.",
+            "Every terminating decimal can be written as a fraction $\\frac{a}{b}$ with $a, b \\in \\mathbb{Z}$ and $b \\neq 0$.",
+            "Therefore, $[[decimal_str]]$ belongs to $\\mathbb{Q}$ and $\\mathbb{R}$ (it is not $\\pi$)."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "zero_numerator_as_undefined",
+      "applies_to_tasks": ["classify_recurring_decimal_or_zero_numerator"],
+      "trigger_condition": "variant == 'zero_over_den' and 'Undefined' in selected_sets",
+      "feedback": "Check where the zero is! Zero divided by a non-zero number equals 0, which belongs to N0, Z, Q, and R. Division is only Undefined when 0 is in the denominator."
+    },
+    {
+      "trap_id": "terminating_decimal_as_irrational",
+      "applies_to_tasks": ["classify_terminating_pi_lookalike", "classify_fraction_or_terminating_decimal"],
+      "trigger_condition": "\"Q'\" in selected_sets",
+      "feedback": "Look closely at the decimal: it stops and has no trailing dots (...). Every terminating decimal can be written as a fraction of integers, so it is Rational (Q), not irrational!"
+    },
+    {
+      "trap_id": "odd_root_negative_as_non_real",
+      "applies_to_tasks": ["classify_non_real_vs_odd_root_negative"],
+      "trigger_condition": "root_type == 'odd_cube_root' and 'Non-Real' in selected_sets",
+      "feedback": "Check the root index! Only even roots (such as square roots) of negative numbers are Non-Real. A cube root of a negative number is negative and Real (Z, Q, R)."
+    },
+    {
+      "trap_id": "zero_included_in_natural_numbers",
+      "applies_to_tasks": ["classify_signed_integer", "classify_recurring_decimal_or_zero_numerator"],
+      "trigger_condition": "simplified_value == 0 and 'N' in selected_sets",
+      "feedback": "Remember that Natural Numbers (N) start at 1: {1; 2; 3; ...}. Zero starts in Whole Numbers (N0) and also belongs to Z, Q, and R, but not N."
+    }
+  ],
+  "prerequisite_ids": [],
+  "fire_credit_weights": {},
+  "is_diagnostic_anchor": true
+}

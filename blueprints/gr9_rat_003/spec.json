@@ -1,0 +1,186 @@
+{
+  "node_id": "gr9_rat_003",
+  "title": "Direct Proportion and the Constant Ratio",
+  "grade": 9,
+  "term": 1,
+  "topic": "Ratio, Rate and Proportion",
+  "generator_module": "generators.grade9.direct_proportion",
+  "working_mode": "multi_part_scenario",
+  "mastery_streak_required": 3,
+  "streak_reset_policy": "soft_decrement",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "scenario_1_standard": {
+      "tasks": [
+        {
+          "task_id": "direct_prop_unit_rate_and_cost",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "x1": {"min": 3, "max": 9, "step": 1},
+            "x2": {"min": 5, "max": 16, "step": 1},
+            "unit_cents": {"min": 450, "max": 2500, "step": 50},
+            "y1": {"derived": "round((x1 * unit_cents) / 100, 2)"},
+            "k_sa": {"derived": "format_sa_decimal(unit_cents / 100, 2)"},
+            "y1_sa": {"derived": "format_sa_decimal(y1, 2)"},
+            "y2_sa": {"derived": "format_sa_decimal(round((x2 * unit_cents) / 100, 2), 2)"},
+            "constraints": ["x1 != x2"]
+          },
+          "prompt_template": "A customer buys $[[x1]]$ notebooks for a total of $\\text{R}[[y1_sa]]$. (a) Calculate the constant ratio $k = \\frac{y}{x}$ (the price per notebook). (b) How much will $[[x2]]$ notebooks cost at the same rate?",
+          "target_answer": ["[[k_sa]]", "[[y2_sa]]"],
+          "variable_ledger_template": [
+            "x1 = [[x1]] notebooks",
+            "y1 = R[[y1_sa]]",
+            "k = ?",
+            "x2 = [[x2]] notebooks",
+            "y2 = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $k = \\frac{y}{x}$",
+            "$k = \\frac{[[y1_sa]]}{[[x1]]}$",
+            "$k = \\text{R}[[k_sa]]$ per notebook",
+            "(b) $\\text{Cost} = [[x2]] \\times [[k_sa]]$",
+            "$\\text{Cost} = \\text{R}[[y2_sa]]$"
+          ]
+        }
+      ]
+    },
+    "scenario_2_fractional_or_rounding": {
+      "tasks": [
+        {
+          "task_id": "direct_prop_cross_multiply_rounding",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "currency_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "x1": {"choices": [6, 7, 9, 11, 13]},
+            "x2": {"min": 10, "max": 20, "step": 1},
+            "y1": {"min": 950, "max": 2450, "step": 25},
+            "k_exact": {"derived": "y1 / x1"},
+            "k_sa": {"derived": "format_sa_decimal(round(k_exact, 2), 2)"},
+            "y2_exact": {"derived": "(x2 * y1) / x1"},
+            "y2_sa": {"derived": "format_sa_decimal(round(y2_exact, 2), 2)"},
+            "prod": {"derived": "x2 * y1"},
+            "constraints": ["y1 % x1 != 0", "x2 != x1", "gcd(x1, x2) == 1"]
+          },
+          "prompt_template": "If $[[x1]]$ calculators cost $\\text{R}[[y1]]$: (a) Calculate the constant ratio $k = \\frac{y}{x}$ rounded to two decimal places. (b) Using proportion cross-multiplication (without intermediate rounding), calculate the exact cost of $[[x2]]$ calculators rounded to the nearest cent.",
+          "target_answer": ["[[k_sa]]", "[[y2_sa]]"],
+          "variable_ledger_template": [
+            "x1 = [[x1]] calculators",
+            "y1 = R[[y1]]",
+            "k = ?",
+            "x2 = [[x2]] calculators",
+            "y2 = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $k = \\frac{[[y1]]}{[[x1]]}$",
+            "$k \\approx \\text{R}[[k_sa]]$",
+            "(b) Set up the direct proportion $\\frac{[[x1]]}{[[y1]]} = \\frac{[[x2]]}{x}$.",
+            "$[[x1]]x = [[x2]] \\times [[y1]]$",
+            "$[[x1]]x = [[prod]]$",
+            "$x = \\frac{[[prod]]}{[[x1]]}$",
+            "$x = \\text{R}[[y2_sa]]$"
+          ]
+        },
+        {
+          "task_id": "direct_prop_fuel_distance",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "litres_100": {"choices": [5.4, 6.2, 6.8, 7.4, 8.5]},
+            "litres_100_sa": {"derived": "format_sa_decimal(litres_100, 1)"},
+            "litres_avail": {"min": 18, "max": 42, "step": 2},
+            "prod": {"derived": "litres_avail * 100"},
+            "dist_sa": {"derived": "format_sa_decimal(round(prod / litres_100, 2), 2)"},
+            "constraints": []
+          },
+          "prompt_template": "A car uses $[[litres_100_sa]]\\text{ litres}$ of petrol for every $100\\text{ km}$. How far in $\\text{km}$ can the car travel on $[[litres_avail]]\\text{ litres}$ of petrol? Round your answer to two decimal places.",
+          "target_answer": "[[dist_sa]]",
+          "variable_ledger_template": [
+            "Litres 1 = [[litres_100_sa]] l",
+            "Distance 1 = 100 km",
+            "Litres 2 = [[litres_avail]] l",
+            "Distance 2 = ?"
+          ],
+          "solution_steps_template": [
+            "Set up the direct proportion $\\frac{[[litres_100_sa]]}{100} = \\frac{[[litres_avail]]}{x}$.",
+            "$[[litres_100_sa]]x = [[prod]]$",
+            "$x = \\frac{[[prod]]}{[[litres_100_sa]]}$",
+            "$x = [[dist_sa]]\\text{ km}$"
+          ]
+        }
+      ]
+    },
+    "scenario_3_exam_twist": {
+      "tasks": [
+        {
+          "task_id": "direct_prop_unit_conversion_and_graph",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "per_task",
+          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "parameters": {
+            "litres_1": {"choices": [1.5, 2, 2.5, 3]},
+            "litres_1_sa": {"derived": "format_sa_decimal(litres_1, 1).replace(',0', '')"},
+            "ml_1": {"derived": "int(round(litres_1 * 1000))"},
+            "ml_2": {"choices": [450, 600, 750, 800]},
+            "cost_per_l": {"choices": [6.2, 7.6, 8.4, 9.2]},
+            "cost_1": {"derived": "round(litres_1 * cost_per_l, 2)"},
+            "cost_1_sa": {"derived": "format_sa_decimal(cost_1, 2)"},
+            "cost_2_sa": {"derived": "format_sa_decimal(round((ml_2 / 1000) * cost_per_l, 2), 2)"},
+            "prod": {"derived": "round(ml_2 * cost_1, 2)"},
+            "prod_sa": {"derived": "format_sa_decimal(prod, 2).replace(',00', '')"},
+            "graph_shape": {"derived": "'Straight line'"},
+            "constraints": []
+          },
+          "prompt_template": "$[[litres_1_sa]]\\text{ litres}$ of milk costs $\\text{R}[[cost_1_sa]]$. (a) Convert $[[litres_1_sa]]\\text{ litres}$ to millilitres. (b) Calculate the cost of $[[ml_2]]\\text{ m}\\ell$ of milk in Rands. (c) What shape is the graph representing this direct proportion?",
+          "target_answer": ["[[ml_1]]", "[[cost_2_sa]]", "Straight line"],
+          "variable_ledger_template": [
+            "Volume 1 = [[litres_1_sa]] l",
+            "Volume 1 (in ml) = ?",
+            "Cost 1 = R[[cost_1_sa]]",
+            "Volume 2 = [[ml_2]] ml",
+            "Cost 2 = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $\\text{Volume}_1 = [[litres_1_sa]] \\times 1\\,000$",
+            "$\\text{Volume}_1 = [[ml_1]]\\text{ m}\\ell$",
+            "(b) Set up the proportion $\\frac{[[ml_1]]}{[[cost_1_sa]]} = \\frac{[[ml_2]]}{x}$.",
+            "$[[ml_1]]x = [[prod_sa]]$",
+            "$x = \\text{R}[[cost_2_sa]]$",
+            "(c) The graph of a direct proportion is a straight line."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "flipped_proportion_fraction",
+      "applies_to_tasks": ["direct_prop_cross_multiply_rounding", "direct_prop_fuel_distance", "direct_prop_unit_conversion_and_graph"],
+      "trigger_condition": "abs(submitted_val - (x1 * y1 / x2)) <= 0.05",
+      "feedback": "Check your proportion setup! Make sure both fractions keep the same quantity on top and the same quantity at the bottom before cross-multiplying."
+    },
+    {
+      "trap_id": "mixed_litres_and_ml",
+      "applies_to_tasks": ["direct_prop_unit_conversion_and_graph"],
+      "trigger_condition": "abs(submitted_cost_2 - (ml_2 * cost_1 / litres_1)) <= 1.0",
+      "feedback": "Always convert volumes to the same unit first! Convert litres to millilitres (multiply by 1 000) before setting up your direct proportion."
+    },
+    {
+      "trap_id": "intermediate_rounding_drift",
+      "applies_to_tasks": ["direct_prop_cross_multiply_rounding"],
+      "trigger_condition": "abs(submitted_y2 - round(round(y1 / x1, 2) * x2, 2)) < 0.01 and abs(submitted_y2 - round(y2_exact, 2)) >= 0.02",
+      "feedback": "You rounded k too early! When calculating the cost with Method B (cross-multiplication) or keeping full calculator precision until the last step, you avoid rounding drift."
+    }
+  ],
+  "prerequisite_ids": ["gr9_rat_001", "gr9_rat_002"],
+  "fire_credit_weights": {
+    "gr9_rat_001": 0.25,
+    "gr9_rat_002": 0.25
+  },
+  "is_diagnostic_anchor": true
+}

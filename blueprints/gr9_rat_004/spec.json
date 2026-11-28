@@ -1,0 +1,183 @@
+{
+  "node_id": "gr9_rat_004",
+  "title": "Indirect (Inverse) Proportion and the Constant Product",
+  "grade": 9,
+  "term": 1,
+  "topic": "Ratio, Rate and Proportion",
+  "generator_module": "generators.grade9.indirect_proportion",
+  "working_mode": "multi_part_scenario",
+  "mastery_streak_required": 3,
+  "streak_reset_policy": "soft_decrement",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "difficulty_ladder": {
+    "scenario_1_standard": {
+      "tasks": [
+        {
+          "task_id": "indirect_prop_table_k_and_missing",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "x1": {"choices": [2, 3, 4]},
+            "y1": {"choices": [12, 16, 18, 20, 24]},
+            "k": {"derived": "x1 * y1"},
+            "x2": {"derived": "x1 * 2"},
+            "x3": {"derived": "x1 * 4"},
+            "a": {"derived": "k // x2"},
+            "b": {"derived": "k // x3"},
+            "constraints": ["(x1 * y1) % (x1 * 4) == 0"]
+          },
+          "prompt_template": "In an indirect proportion, when $x = [[x1]]$, $y = [[y1]]$. (a) Calculate the constant product $k = xy$. (b) Find $y$ when $x = [[x2]]$. (c) Find $y$ when $x = [[x3]]$.",
+          "target_answer": ["[[k]]", "[[a]]", "[[b]]"],
+          "variable_ledger_template": [
+            "x1 = [[x1]], y1 = [[y1]]",
+            "k = ?",
+            "y when x = [[x2]] -> ?",
+            "y when x = [[x3]] -> ?"
+          ],
+          "solution_steps_template": [
+            "(a) $k = x \\times y$",
+            "$k = [[x1]] \\times [[y1]]$",
+            "$k = [[k]]$",
+            "(b) $[[x2]] \\times a = [[k]]$",
+            "$a = \\frac{[[k]]}{[[x2]]}$",
+            "$a = [[a]]$",
+            "(c) $[[x3]] \\times b = [[k]]$",
+            "$b = \\frac{[[k]]}{[[x3]]}$",
+            "$b = [[b]]$"
+          ]
+        },
+        {
+          "task_id": "indirect_prop_workers_and_days",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "w1": {"min": 6, "max": 18, "step": 2},
+            "d1": {"min": 20, "max": 60, "step": 5},
+            "w2": {"min": 10, "max": 36, "step": 5},
+            "k": {"derived": "w1 * d1"},
+            "d2": {"derived": "k // w2"},
+            "constraints": ["w1 != w2", "(w1 * d1) % w2 == 0"]
+          },
+          "prompt_template": "A team of $[[w1]]$ workers takes $[[d1]]$ days to complete a building project. Working at the same pace, how many days will $[[w2]]$ workers take?",
+          "target_answer": "[[d2]]",
+          "variable_ledger_template": [
+            "Workers 1 = [[w1]]",
+            "Days 1 = [[d1]]",
+            "Workers 2 = [[w2]]",
+            "Days 2 = ?"
+          ],
+          "solution_steps_template": [
+            "More workers take fewer days, so use indirect proportion: $x_1 y_1 = x_2 y_2$.",
+            "$[[w1]] \\times [[d1]] = [[w2]] \\times x$",
+            "$[[k]] = [[w2]]x$",
+            "$x = \\frac{[[k]]}{[[w2]]}$",
+            "$x = [[d2]]\\text{ days}$"
+          ]
+        }
+      ]
+    },
+    "scenario_2_fractional_or_rounding": {
+      "tasks": [
+        {
+          "task_id": "indirect_prop_speed_and_decimal_time",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "numeric_rounded",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "s1": {"choices": [60, 75, 80, 90, 100]},
+            "t1": {"choices": [2.5, 3.5, 4.5]},
+            "t1_sa": {"derived": "format_sa_decimal(t1, 1)"},
+            "dist": {"derived": "int(round(s1 * t1))"},
+            "s2": {"choices": [75, 90, 100, 120]},
+            "t2": {"derived": "round(dist / s2, 2)"},
+            "t2_sa": {"derived": "format_sa_decimal(t2, 2).rstrip('0').rstrip(',')"},
+            "constraints": ["s1 != s2", "(dist * 100) % s2 == 0"]
+          },
+          "prompt_template": "A bus travelling at an average speed of $[[s1]]\\text{ km/h}$ takes $[[t1_sa]]\\text{ hours}$ to complete a journey. (a) Calculate the constant product (the total distance in $\\text{km}$). (b) How many hours would the journey take at an average speed of $[[s2]]\\text{ km/h}$?",
+          "target_answer": ["[[dist]]", "[[t2_sa]]"],
+          "variable_ledger_template": [
+            "Speed 1 = [[s1]] km/h",
+            "Time 1 = [[t1_sa]] h",
+            "Constant product (Distance) = ?",
+            "Speed 2 = [[s2]] km/h",
+            "Time 2 = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $k = [[s1]] \\times [[t1_sa]]$",
+            "$k = [[dist]]\\text{ km}$",
+            "(b) $[[s2]] \\times x = [[dist]]$",
+            "$x = \\frac{[[dist]]}{[[s2]]}$",
+            "$x = [[t2_sa]]\\text{ hours}$"
+          ]
+        }
+      ]
+    },
+    "scenario_3_exam_twist": {
+      "tasks": [
+        {
+          "task_id": "indirect_prop_decimal_pressure_and_graph",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "per_task",
+          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "parameters": {
+            "v1": {"choices": [0.4, 0.5, 0.6, 0.8]},
+            "p1": {"choices": [200, 240, 300, 360]},
+            "v2": {"choices": [1.2, 1.5, 1.6, 2.4]},
+            "v1_sa": {"derived": "format_sa_decimal(v1, 1)"},
+            "v2_sa": {"derived": "format_sa_decimal(v2, 1)"},
+            "k": {"derived": "int(round(v1 * p1))"},
+            "p2": {"derived": "round(k / v2, 2)"},
+            "p2_sa": {"derived": "format_sa_decimal(p2, 2).rstrip('0').rstrip(',')"},
+            "constraints": ["v1 < v2", "int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0"]
+          },
+          "prompt_template": "For a gas at constant temperature, volume ($\\text{m}^3$) and pressure ($\\text{kPa}$) are inversely proportional. When the volume is $[[v1_sa]]\\text{ m}^3$, the pressure is $[[p1]]\\text{ kPa}$. (a) Find the constant product $k$. (b) Calculate the pressure in $\\text{kPa}$ when the volume increases to $[[v2_sa]]\\text{ m}^3$. (c) Name the shape of the graph representing this relationship.",
+          "target_answer": ["[[k]]", "[[p2_sa]]", "Hyperbola"],
+          "variable_ledger_template": [
+            "Volume 1 = [[v1_sa]] m^3",
+            "Pressure 1 = [[p1]] kPa",
+            "Constant product k = ?",
+            "Volume 2 = [[v2_sa]] m^3",
+            "Pressure 2 = ?"
+          ],
+          "solution_steps_template": [
+            "(a) $k = [[v1_sa]] \\times [[p1]]$",
+            "$k = [[k]]$",
+            "(b) $[[v2_sa]] \\times x = [[k]]$",
+            "$x = \\frac{[[k]]}{[[v2_sa]]}$",
+            "$x = [[p2_sa]]\\text{ kPa}$",
+            "(c) The graph of an indirect proportion is a hyperbola."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_direct_proportion_instead_of_indirect",
+      "applies_to_tasks": ["indirect_prop_workers_and_days", "indirect_prop_speed_and_decimal_time", "indirect_prop_decimal_pressure_and_graph"],
+      "trigger_condition": "abs(submitted_val - (w2 * d1 / w1)) <= 0.05 or abs(submitted_val - (s2 * t1 / s1)) <= 0.05",
+      "feedback": "Wait! Check the direction of change: when one quantity increases here, the other must decrease. Do not cross-multiply as in direct proportion; use the constant product x1 * y1 = x2 * y2."
+    },
+    {
+      "trap_id": "used_quotient_for_k",
+      "applies_to_tasks": ["indirect_prop_table_k_and_missing", "indirect_prop_speed_and_decimal_time", "indirect_prop_decimal_pressure_and_graph"],
+      "trigger_condition": "submitted_k == y1 / x1 or submitted_k == x1 / y1",
+      "feedback": "Remember the difference between direct and indirect proportion: k = y / x is for direct proportion, whereas indirect proportion has a constant product k = x * y."
+    },
+    {
+      "trap_id": "named_graph_straight_line",
+      "applies_to_tasks": ["indirect_prop_decimal_pressure_and_graph"],
+      "trigger_condition": "submitted_graph.lower() == 'straight line'",
+      "feedback": "A straight line is the graph of a direct proportion! An indirect (inverse) proportion forms a curved graph called a hyperbola."
+    }
+  ],
+  "prerequisite_ids": ["gr9_rat_003"],
+  "fire_credit_weights": {
+    "gr9_rat_003": 0.35
+  },
+  "is_diagnostic_anchor": false
+}

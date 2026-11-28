@@ -1,0 +1,152 @@
+{
+  "node_id": "gr9_num_002",
+  "title": "Bounding Irrational Surds Between Consecutive Integers",
+  "grade": 9,
+  "term": 1,
+  "topic": "The Real Number System",
+  "generator_module": "generators.grade9.surd_bounding",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "bound_small_square_root",
+          "ui_input_type": "two_box_bounds",
+          "grading_mode": "integer_bounds",
+          "rounding": null,
+          "parameters": {
+            "k": {"min": 1, "max": 6, "step": 1},
+            "n": {"min": 2, "max": 48, "step": 1},
+            "low_sq": {"derived": "k * k"},
+            "high_sq": {"derived": "(k + 1) * (k + 1)"},
+            "k_next": {"derived": "k + 1"},
+            "constraints": ["k * k < n", "n < (k + 1) * (k + 1)"]
+          },
+          "prompt_template": "Between which two consecutive integers does $\\sqrt{[[n]]}$ lie? Enter the lower and upper integers.",
+          "target_answer": ["[[k]]", "[[k_next]]"],
+          "solution_steps_template": [
+            "Find the nearest perfect squares below and above $[[n]]$, which are $[[low_sq]]$ and $[[high_sq]]$.",
+            "Write the square root inequality: $\\sqrt{[[low_sq]]} < \\sqrt{[[n]]} < \\sqrt{[[high_sq]]}$.",
+            "Simplify the perfect squares: $[[k]] < \\sqrt{[[n]]} < [[k_next]]$.",
+            "Therefore, $\\sqrt{[[n]]}$ lies between $[[k]]$ and $[[k_next]]$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "bound_medium_square_root",
+          "ui_input_type": "two_box_bounds",
+          "grading_mode": "integer_bounds",
+          "rounding": null,
+          "parameters": {
+            "k": {"min": 7, "max": 11, "step": 1},
+            "n": {"min": 50, "max": 143, "step": 1},
+            "low_sq": {"derived": "k * k"},
+            "high_sq": {"derived": "(k + 1) * (k + 1)"},
+            "k_next": {"derived": "k + 1"},
+            "constraints": ["k * k < n", "n < (k + 1) * (k + 1)"]
+          },
+          "prompt_template": "Determine the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",
+          "target_answer": ["[[k]]", "[[k_next]]"],
+          "solution_steps_template": [
+            "Identify the nearest perfect squares around $[[n]]$:",
+            "$[[k]]^2 = [[low_sq]]$",
+            "$[[k_next]]^2 = [[high_sq]]$",
+            "Write the inequality with square roots: $\\sqrt{[[low_sq]]} < \\sqrt{[[n]]} < \\sqrt{[[high_sq]]}$.",
+            "Simplify the outer square roots: $[[k]] < \\sqrt{[[n]]} < [[k_next]]$.",
+            "Therefore, $\\sqrt{[[n]]}$ lies between $[[k]]$ and $[[k_next]]$."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "bound_near_boundary_surd",
+          "ui_input_type": "two_box_bounds",
+          "grading_mode": "integer_bounds",
+          "rounding": null,
+          "parameters": {
+            "boundary": {"min": 3, "max": 13, "step": 1},
+            "offset": {"choices": [-2, -1, 1, 2]},
+            "n": {"derived": "boundary * boundary + offset"},
+            "k": {"derived": "boundary - 1 if offset < 0 else boundary"},
+            "k_next": {"derived": "k + 1"},
+            "low_sq": {"derived": "k * k"},
+            "high_sq": {"derived": "(k + 1) * (k + 1)"},
+            "constraints": ["not is_perfect_square(n)", "k * k < n", "n < (k + 1) * (k + 1)"]
+          },
+          "prompt_template": "Without using a calculator, find the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",
+          "target_answer": ["[[k]]", "[[k_next]]"],
+          "solution_steps_template": [
+            "Notice that $[[n]]$ sits very close to the perfect square $[[boundary]]^2$, so check both sides carefully.",
+            "The nearest perfect squares enclosing $[[n]]$ are $[[low_sq]]$ and $[[high_sq]]$.",
+            "$\\sqrt{[[low_sq]]} < \\sqrt{[[n]]} < \\sqrt{[[high_sq]]}$",
+            "$[[k]] < \\sqrt{[[n]]} < [[k_next]]$"
+          ]
+        },
+        {
+          "task_id": "select_correct_surd_inequality",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {"min": 3, "max": 10, "step": 1},
+            "n": {"min": 10, "max": 120, "step": 1},
+            "low_sq": {"derived": "k * k"},
+            "high_sq": {"derived": "(k + 1) * (k + 1)"},
+            "k_next": {"derived": "k + 1"},
+            "n_minus_1": {"derived": "n - 1"},
+            "n_plus_1": {"derived": "n + 1"},
+            "choices": [
+              "$[[k]] < \\sqrt{[[n]]} < [[k_next]]$",
+              "$[[low_sq]] < \\sqrt{[[n]]} < [[high_sq]]$",
+              "$[[n_minus_1]] < \\sqrt{[[n]]} < [[n_plus_1]]$",
+              "$[[k]] > \\sqrt{[[n]]} > [[k_next]]$"
+            ],
+            "constraints": ["k * k < n", "n < (k + 1) * (k + 1)"]
+          },
+          "prompt_template": "Which statement correctly shows the two consecutive integers between which $\\sqrt{[[n]]}$ lies?",
+          "target_answer": "$[[k]] < \\sqrt{[[n]]} < [[k_next]]$",
+          "solution_steps_template": [
+            "Bracket $[[n]]$ between the nearest perfect squares: $[[low_sq]] < [[n]] < [[high_sq]]$.",
+            "Take the square root of each part: $\\sqrt{[[low_sq]]} < \\sqrt{[[n]]} < \\sqrt{[[high_sq]]}$.",
+            "Simplify the perfect squares: $[[k]] < \\sqrt{[[n]]} < [[k_next]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "forgot_to_take_square_root",
+      "applies_to_tasks": ["bound_small_square_root", "bound_medium_square_root", "bound_near_boundary_surd", "select_correct_surd_inequality"],
+      "trigger_condition": "lower_bound == k*k and upper_bound == (k + 1)*(k + 1)",
+      "feedback": "You found the nearest perfect squares, which is Step 1! Now complete Step 3 by taking the square root of both outer numbers to get consecutive integers."
+    },
+    {
+      "trap_id": "bounded_radicand_directly",
+      "applies_to_tasks": ["bound_small_square_root", "bound_medium_square_root", "bound_near_boundary_surd", "select_correct_surd_inequality"],
+      "trigger_condition": "lower_bound == n - 1 and upper_bound == n + 1",
+      "feedback": "Careful: you bounded the number inside the root instead of the square root itself! Bracket the radicand between perfect squares first, then simplify their square roots."
+    },
+    {
+      "trap_id": "reversed_inequality_sign",
+      "applies_to_tasks": ["select_correct_surd_inequality"],
+      "trigger_condition": "selected_choice == f'${k} > \\\\sqrt{{{n}}} > {k_next}$'",
+      "feedback": "Check the direction of the inequality signs! Because the lower integer is smaller than the surd, use the less-than symbol (<) pointing towards the smaller number."
+    }
+  ],
+  "prerequisite_ids": ["gr9_num_001"],
+  "fire_credit_weights": {
+    "gr9_num_001": 0.25
+  },
+  "is_diagnostic_anchor": false
+}

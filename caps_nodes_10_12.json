@@ -1,0 +1,914 @@
+[
+    {
+        "id":  "gr10_alg_001",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Distinguish between rational and irrational numbers."
+    },
+    {
+        "id":  "gr10_alg_002",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Establish\r\nbetween which two consecutive integers a given simple surd lies."
+    },
+    {
+        "id":  "gr10_alg_003",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Round real\r\nnumbers to an appropriate degree of accuracy or specified number of decimal\r\nplaces."
+    },
+    {
+        "id":  "gr10_alg_004",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Multiply a binomial by a binomial or a binomial by a\r\ntrinomial."
+    },
+    {
+        "id":  "gr10_alg_005",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Factorise algebraic expressions by taking out a common\r\nfactor."
+    },
+    {
+        "id":  "gr10_alg_006",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Factorise expressions using the difference of two squares."
+    },
+    {
+        "id":  "gr10_alg_007",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Factorise quadratic trinomials with integer coefficients."
+    },
+    {
+        "id":  "gr10_alg_008",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Factorise\r\nfour-term algebraic expressions by grouping in pairs."
+    },
+    {
+        "id":  "gr10_alg_009",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Factorise the\r\nsum and difference of two cubes."
+    },
+    {
+        "id":  "gr10_alg_010",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Simplify algebraic fractions involving\r\nfactorization of quadratics and cubes in numerators and denominators."
+    },
+    {
+        "id":  "gr10_alg_011",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Add and\r\nsubtract algebraic fractions with binomial and trinomial denominators."
+    },
+    {
+        "id":  "gr10_alg_012",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Apply\r\nthe product rule and quotient rule of exponents with integer exponents."
+    },
+    {
+        "id":  "gr10_alg_013",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Apply\r\nthe power-of-a-power, power-of-a-product, and power-of-a-quotient rules of\r\nexponents."
+    },
+    {
+        "id":  "gr10_alg_014",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Apply the definitions of zero and negative exponents to\r\nsimplify algebraic expressions."
+    },
+    {
+        "id":  "gr10_alg_015",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Simplify exponential expressions\r\ncontaining rational exponents."
+    },
+    {
+        "id":  "gr10_alg_016",
+        "grade":  10,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve linear equations in one variable."
+    },
+    {
+        "id":  "gr10_pat_001",
+        "grade":  10,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Identify number patterns\r\nwith a constant first difference between consecutive terms."
+    },
+    {
+        "id":  "gr10_pat_002",
+        "grade":  10,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Determine the general term (nth term) of a linear number\r\npattern without formal arithmetic sequence formulas."
+    },
+    {
+        "id":  "gr10_fnc_001",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Understand the concept of a function as a relationship where\r\neach input has a unique output."
+    },
+    {
+        "id":  "gr10_fnc_002",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Convert flexibly between tabular,\r\ngraphical, verbal, and symbolic representations of functions."
+    },
+    {
+        "id":  "gr10_fnc_003",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Determine\r\nthe domain and range of linear, quadratic, hyperbolic, and exponential\r\nfunctions."
+    },
+    {
+        "id":  "gr10_fnc_004",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Determine the horizontal and vertical intercepts of linear,\r\nquadratic, hyperbolic, and exponential graphs."
+    },
+    {
+        "id":  "gr10_fnc_005",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Identify the turning point\r\nand axis of symmetry of the parabola defined by y = ax^2 + q."
+    },
+    {
+        "id":  "gr10_fnc_006",
+        "grade":  10,
+        "topic":  "Functions",
+        "micro_concept":  "Investigate\r\nand describe the effects of the parameter \u0027a\u0027 (vertical stretch/reflection) and\r\n\u0027q\u0027 (vertical shift) on y = ax + q."
+    },
+    {
+        "id":  "gr10_fin_001",
+        "grade":  10,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Calculate simple interest and\r\nfinal accumulated amount using A = P(1 + in)."
+    },
+    {
+        "id":  "gr10_fin_002",
+        "grade":  10,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Solve hire\r\npurchase loan problems using simple interest formulas."
+    },
+    {
+        "id":  "gr10_fin_003",
+        "grade":  10,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Calculate compound interest and compound growth using A = P(1\r\n+ i)^n."
+    },
+    {
+        "id":  "gr10_trg_001",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Define trigonometric ratios sin(theta),\r\ncos(theta), and tan(theta) in a right-angled triangle."
+    },
+    {
+        "id":  "gr10_trg_002",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Define\r\nreciprocal trigonometric ratios cosec(theta), sec(theta), and cot(theta) in a\r\nright-angled triangle."
+    },
+    {
+        "id":  "gr10_trg_003",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive and recall exact values of\r\ntrigonometric ratios for special angles 0, 30, 45, 60, and 90 degrees without a\r\ncalculator."
+    },
+    {
+        "id":  "gr10_trg_004",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Extend definitions of sin(theta), cos(theta), and tan(theta)\r\nto Cartesian coordinates and angles from 0 to 360 degrees."
+    },
+    {
+        "id":  "gr10_trg_005",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Use\r\nquadrant diagrams and the CAST rule to determine signs and values of\r\ntrigonometric ratios for angles in [0 deg, 360 deg]."
+    },
+    {
+        "id":  "gr10_trg_006",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Solve simple\r\ntrigonometric equations in one variable for angles between 0 and 90 degrees."
+    },
+    {
+        "id":  "gr10_trg_007",
+        "grade":  10,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Solve two-dimensional geometric problems and word problems using right-angled\r\ntriangle trigonometry."
+    },
+    {
+        "id":  "gr10_ana_001",
+        "grade":  10,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Derive and apply the distance formula\r\nbetween two points in the Cartesian plane."
+    },
+    {
+        "id":  "gr10_ana_002",
+        "grade":  10,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Derive and apply\r\nthe gradient formula for a line segment connecting two points."
+    },
+    {
+        "id":  "gr10_ana_003",
+        "grade":  10,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Apply gradient conditions to test whether two lines are parallel (m1 = m2) or\r\nperpendicular (m1 * m2 = -1)."
+    },
+    {
+        "id":  "gr10_ana_004",
+        "grade":  10,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Derive and apply the midpoint formula\r\nfor a line segment connecting two points."
+    },
+    {
+        "id":  "gr10_ana_005",
+        "grade":  10,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Apply analytical\r\nmethods to establish properties of geometric figures on the Cartesian plane."
+    },
+    {
+        "id":  "gr10_geo_001",
+        "grade":  10,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Revise lines, angles, parallel line angle\r\nrelationships, and conditions for triangle congruence and similarity."
+    },
+    {
+        "id":  "gr10_geo_002",
+        "grade":  10,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Investigate and apply the Midpoint Theorem in\r\ntriangles and its converse."
+    },
+    {
+        "id":  "gr10_geo_003",
+        "grade":  10,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Define special\r\nquadrilaterals: trapezium, parallelogram, rectangle, rhombus, square, and kite."
+    },
+    {
+        "id":  "gr10_geo_004",
+        "grade":  10,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Investigate and prove conjectures regarding the\r\nsides, opposite angles, and diagonals of parallelograms."
+    },
+    {
+        "id":  "gr10_geo_005",
+        "grade":  10,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Prove and apply geometric properties of rectangles, rhombi,\r\nsquares, kites, and trapeziums."
+    },
+    {
+        "id":  "gr10_sta_001",
+        "grade":  10,
+        "topic":  "Statistics",
+        "micro_concept":  "Calculate measures of central tendency\r\n(mean, median, mode) for ungrouped numerical data."
+    },
+    {
+        "id":  "gr10_sta_002",
+        "grade":  10,
+        "topic":  "Statistics",
+        "micro_concept":  "Determine estimated mean,\r\nmodal interval, and median interval for grouped numerical data defined by\r\ninequalities."
+    },
+    {
+        "id":  "gr10_sta_003",
+        "grade":  10,
+        "topic":  "Statistics",
+        "micro_concept":  "Determine range, quartiles, interquartile range (IQR), and\r\nsemi-interquartile range for ungrouped data."
+    },
+    {
+        "id":  "gr10_prb_001",
+        "grade":  10,
+        "topic":  "Probability",
+        "micro_concept":  "Compare experimental relative frequency with theoretical probability of an\r\noutcome."
+    },
+    {
+        "id":  "gr10_prb_002",
+        "grade":  10,
+        "topic":  "Probability",
+        "micro_concept":  "Represent sample spaces and compound events using two-event\r\nVenn diagrams."
+    },
+    {
+        "id":  "gr10_prb_003",
+        "grade":  10,
+        "topic":  "Probability",
+        "micro_concept":  "Identify mutually exclusive events and apply P(A and B) = 0\r\nand P(A or B) = P(A) + P(B)."
+    },
+    {
+        "id":  "gr10_prb_004",
+        "grade":  10,
+        "topic":  "Probability",
+        "micro_concept":  "Identify complementary events and apply P(not\r\nA) = 1 - P(A)."
+    },
+    {
+        "id":  "gr11_alg_001",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Recognize the existence of non-real numbers when\r\ntaking even roots of negative numbers."
+    },
+    {
+        "id":  "gr11_alg_002",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Apply laws of exponents to simplify\r\nexpressions and solve equations with rational exponents."
+    },
+    {
+        "id":  "gr11_alg_003",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Add,\r\nsubtract, multiply, and divide simple surd expressions."
+    },
+    {
+        "id":  "gr11_alg_004",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve simple\r\nradical equations containing surds in one variable and check for extraneous\r\nroots."
+    },
+    {
+        "id":  "gr11_alg_005",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve quadratic equations by completing the square."
+    },
+    {
+        "id":  "gr11_alg_006",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve\r\nquadratic equations using the quadratic formula."
+    },
+    {
+        "id":  "gr11_alg_007",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Determine and interpret the\r\nnature of roots of a quadratic equation using the discriminant."
+    },
+    {
+        "id":  "gr11_alg_008",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve\r\nquadratic inequalities in one variable and interpret solutions algebraically and\r\ngraphically."
+    },
+    {
+        "id":  "gr11_alg_009",
+        "grade":  11,
+        "topic":  "Algebra",
+        "micro_concept":  "Solve simultaneous equations in two unknowns where one\r\nequation is linear and the other is quadratic."
+    },
+    {
+        "id":  "gr11_pat_001",
+        "grade":  11,
+        "topic":  "Number Patterns, Sequences,\r\nSeries",
+        "micro_concept":  "Investigate number patterns having a constant second\r\ndifference between consecutive terms."
+    },
+    {
+        "id":  "gr11_pat_002",
+        "grade":  11,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Determine the\r\ngeneral term T_n = an^2 + bn + c of a quadratic number pattern."
+    },
+    {
+        "id":  "gr11_pat_003",
+        "grade":  11,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Calculate the value or term position of specific terms in a\r\nquadratic sequence."
+    },
+    {
+        "id":  "gr11_fnc_001",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Investigate and sketch the effect of the\r\nhorizontal translation parameter \u0027p\u0027 on the parabola y = a(x + p)^2 + q."
+    },
+    {
+        "id":  "gr11_fnc_002",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Determine turning points, axes of symmetry, domain, range, and intercepts of\r\nthe parabola y = a(x + p)^2 + q."
+    },
+    {
+        "id":  "gr11_fnc_003",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Investigate and sketch the effect of the\r\nparameter \u0027p\u0027 on the hyperbola y = a/(x + p) + q."
+    },
+    {
+        "id":  "gr11_fnc_004",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Determine vertical and\r\nhorizontal asymptotes, domain, range, and axes of symmetry of the hyperbola y =\r\na/(x + p) + q."
+    },
+    {
+        "id":  "gr11_fnc_005",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Investigate and sketch the effect of the parameter \u0027p\u0027 on the\r\nexponential graph y = ab^(x + p) + q."
+    },
+    {
+        "id":  "gr11_fnc_006",
+        "grade":  11,
+        "topic":  "Functions",
+        "micro_concept":  "Investigate numerically the average\r\ngradient between two points on a curve to build intuition for the gradient at a\r\npoint."
+    },
+    {
+        "id":  "gr11_fin_001",
+        "grade":  11,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Solve depreciation problems using\r\nthe straight-line decay formula A = P(1 - in)."
+    },
+    {
+        "id":  "gr11_fin_002",
+        "grade":  11,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Solve\r\ndepreciation problems using the reducing-balance decay formula A = P(1 - i)^n."
+    },
+    {
+        "id":  "gr11_fin_003",
+        "grade":  11,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Convert between nominal and effective annual interest rates\r\ncompounded over different compounding periods."
+    },
+    {
+        "id":  "gr11_fin_004",
+        "grade":  11,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Solve\r\ncompound interest problems involving changes in interest rates and interim\r\ndeposits or withdrawals using timelines."
+    },
+    {
+        "id":  "gr11_fin_005",
+        "grade":  11,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Construct and interpret timelines to solve compound interest problems involving multiple interest rate changes and interim deposits or withdrawals."
+    },
+    {
+        "id":  "gr11_trg_001",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive and apply the\r\nquotient identity tan(theta) = sin(theta)/cos(theta)."
+    },
+    {
+        "id":  "gr11_trg_002",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive\r\nand apply the square identity sin^2(theta) + cos^2(theta) = 1."
+    },
+    {
+        "id":  "gr11_trg_003",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Determine the values of a variable for which a trigonometric identity is\r\nundefined or holds."
+    },
+    {
+        "id":  "gr11_trg_004",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive and apply reduction formulae for angles\r\n(90 deg +- theta)."
+    },
+    {
+        "id":  "gr11_trg_005",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive and apply reduction formulae for angles\r\n(180 deg +- theta), (360 deg +- theta), and negative angles (-theta)."
+    },
+    {
+        "id":  "gr11_trg_006",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Determine the general solution of trigonometric equations."
+    },
+    {
+        "id":  "gr11_trg_007",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Determine specific solutions of trigonometric equations within given\r\nintervals."
+    },
+    {
+        "id":  "gr11_trg_008",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Prove the sine rule for acute and obtuse triangles and apply\r\nit to solve two-dimensional problems."
+    },
+    {
+        "id":  "gr11_trg_009",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Prove the cosine rule for acute and\r\nobtuse triangles and apply it to solve two-dimensional problems."
+    },
+    {
+        "id":  "gr11_trg_010",
+        "grade":  11,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Prove\r\nthe area rule Area = 1/2absin(C) and apply it to calculate triangle areas in two\r\ndimensions."
+    },
+    {
+        "id":  "gr11_ana_001",
+        "grade":  11,
+        "topic":  "Analytical\r\nGeometry",
+        "micro_concept":  "Determine the equation of a straight line passing\r\nthrough two given points."
+    },
+    {
+        "id":  "gr11_ana_002",
+        "grade":  11,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Determine the equation of a line\r\npassing through a given point and parallel or perpendicular to a given line."
+    },
+    {
+        "id":  "gr11_ana_003",
+        "grade":  11,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Derive and apply the relationship between the angle of\r\ninclination of a straight line and its gradient (m = tan(theta))."
+    },
+    {
+        "id":  "gr11_ana_004",
+        "grade":  11,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Calculate the angle between two intersecting straight lines using their angles\r\nof inclination."
+    },
+    {
+        "id":  "gr11_geo_001",
+        "grade":  11,
+        "topic":  "Euclidean\r\nGeometry and Measurement",
+        "micro_concept":  "Prove and apply the theorem: the\r\nline segment drawn from the centre of a circle perpendicular to a chord bisects\r\nthe chord."
+    },
+    {
+        "id":  "gr11_geo_002",
+        "grade":  11,
+        "topic":  "Euclidean Geometry\r\nand Measurement",
+        "micro_concept":  "Apply the converse: the line segment joining\r\nthe centre of a circle to the midpoint of a chord is perpendicular to the\r\nchord."
+    },
+    {
+        "id":  "gr11_geo_003",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Prove and apply the theorem: the angle subtended\r\nby an arc at the centre of a circle is double the angle subtended by the arc at\r\nthe circle."
+    },
+    {
+        "id":  "gr11_geo_004",
+        "grade":  11,
+        "topic":  "Euclidean\r\nGeometry and Measurement",
+        "micro_concept":  "Prove and apply the theorem: angles\r\nsubtended by a chord of a circle on the same side of the chord are equal."
+    },
+    {
+        "id":  "gr11_geo_005",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Apply the theorem: the angle subtended by a\r\ndiameter at any point on the circumference is a right angle (90 degrees)."
+    },
+    {
+        "id":  "gr11_geo_006",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Prove and apply the theorem: the opposite angles\r\nof a cyclic quadrilateral are supplementary."
+    },
+    {
+        "id":  "gr11_geo_007",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Apply the theorem: the exterior angle of a cyclic quadrilateral is equal to the\r\ninterior opposite angle."
+    },
+    {
+        "id":  "gr11_geo_008",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Apply conditions to\r\nprove that four points are concyclic or that a quadrilateral is cyclic."
+    },
+    {
+        "id":  "gr11_geo_009",
+        "grade":  11,
+        "topic":  "Euclidean Geometry and\r\nMeasurement",
+        "micro_concept":  "Prove and apply the theorem: two tangents drawn\r\nto a circle from the same point outside the circle are equal in length."
+    },
+    {
+        "id":  "gr11_sta_001",
+        "grade":  11,
+        "topic":  "Statistics",
+        "micro_concept":  "Construct, read, and\r\ninterpret histograms for continuous grouped data."
+    },
+    {
+        "id":  "gr11_sta_002",
+        "grade":  11,
+        "topic":  "Statistics",
+        "micro_concept":  "Construct, read, and\r\ninterpret frequency polygons."
+    },
+    {
+        "id":  "gr11_sta_003",
+        "grade":  11,
+        "topic":  "Statistics",
+        "micro_concept":  "Construct a cumulative frequency table and\r\nsketch an ogive (cumulative frequency curve)."
+    },
+    {
+        "id":  "gr11_sta_004",
+        "grade":  11,
+        "topic":  "Statistics",
+        "micro_concept":  "Estimate the median,\r\nquartiles, and percentiles from an ogive."
+    },
+    {
+        "id":  "gr11_prb_001",
+        "grade":  11,
+        "topic":  "Probability",
+        "micro_concept":  "Identify dependent and independent events and test\r\nindependence using P(A and B) = P(A) * P(B)."
+    },
+    {
+        "id":  "gr11_prb_002",
+        "grade":  11,
+        "topic":  "Probability",
+        "micro_concept":  "Construct and interpret\r\nVenn diagrams involving three events to solve probability problems."
+    },
+    {
+        "id":  "gr11_prb_003",
+        "grade":  11,
+        "topic":  "Probability",
+        "micro_concept":  "Use tree\r\ndiagrams to calculate probabilities for consecutive or simultaneous dependent\r\nand independent events."
+    },
+    {
+        "id":  "gr11_prb_004",
+        "grade":  11,
+        "topic":  "Probability",
+        "micro_concept":  "Use two-way contingency tables to model\r\ncompound events and test for independence."
+    },
+    {
+        "id":  "gr12_pat_001",
+        "grade":  12,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Identify arithmetic sequences and determine the nth term using\r\nT_n = a + (n - 1)d."
+    },
+    {
+        "id":  "gr12_pat_002",
+        "grade":  12,
+        "topic":  "Number\r\nPatterns, Sequences, Series",
+        "micro_concept":  "Derive the formula for the sum\r\nof the first n terms of an arithmetic series S_n = n/2[2a + (n - 1)d]."
+    },
+    {
+        "id":  "gr12_pat_003",
+        "grade":  12,
+        "topic":  "Number Patterns, Sequences,\r\nSeries",
+        "micro_concept":  "Apply arithmetic series sum formulae to solve\r\ncontextual and algebraic sequence problems."
+    },
+    {
+        "id":  "gr12_pat_004",
+        "grade":  12,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Identify geometric sequences and determine the nth term using T_n = ar^(n\r\n- 1)."
+    },
+    {
+        "id":  "gr12_pat_005",
+        "grade":  12,
+        "topic":  "Number Patterns,\r\nSequences, Series",
+        "micro_concept":  "Derive the formula for the sum of the\r\nfirst n terms of a geometric series S_n = a(r^n - 1)/(r - 1)."
+    },
+    {
+        "id":  "gr12_pat_006",
+        "grade":  12,
+        "topic":  "Number Patterns, Sequences, Series",
+        "micro_concept":  "Apply geometric series sum formulae to solve mathematical and\r\napplied problems."
+    },
+    {
+        "id":  "gr12_fnc_001",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Understand the formal definition of a function\r\nand identify one-to-one and many-to-one relations."
+    },
+    {
+        "id":  "gr12_fnc_002",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Determine the inverse of a\r\nlinear function and sketch the graph of the function and its inverse about y =\r\nx."
+    },
+    {
+        "id":  "gr12_fnc_003",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Determine the inverse of the quadratic function y = ax^2 and\r\nrestrict the domain so that the inverse is a function."
+    },
+    {
+        "id":  "gr12_fnc_004",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Define a\r\nlogarithm as the inverse of an exponential expression: y = log_b(x) \u003c=\u003e x = b^y\r\n(b \u003e 0, b != 1)."
+    },
+    {
+        "id":  "gr12_fnc_005",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Sketch and analyze the graph of y = log_b(x) for cases 0 \u003c b\r\n\u003c 1 and b \u003e 1."
+    },
+    {
+        "id":  "gr12_fnc_006",
+        "grade":  12,
+        "topic":  "Functions",
+        "micro_concept":  "Sketch the inverse pair y = b^x and y = log_b(x) on the same\r\naxes showing reflection about y = x."
+    },
+    {
+        "id":  "gr12_fin_001",
+        "grade":  12,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Use logarithms to\r\ncalculate the unknown time period \u0027n\u0027 in compound growth and decay formulae."
+    },
+    {
+        "id":  "gr12_fin_002",
+        "grade":  12,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Derive the future value annuity formula F = x[(1 + i)^n - 1] /\r\ni using the sum of a geometric series."
+    },
+    {
+        "id":  "gr12_fin_003",
+        "grade":  12,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Solve problems involving\r\nfuture value annuities, savings plans, and sinking funds."
+    },
+    {
+        "id":  "gr12_fin_004",
+        "grade":  12,
+        "topic":  "Finance, growth and decay",
+        "micro_concept":  "Derive the present value annuity formula P = x[1 - (1 +\r\ni)^(-n)] / i using the sum of a geometric series."
+    },
+    {
+        "id":  "gr12_trg_001",
+        "grade":  12,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Prove the compound angle identity\r\ncos(alpha - beta) = cos(alpha)cos(beta) + sin(alpha)sin(beta)."
+    },
+    {
+        "id":  "gr12_trg_002",
+        "grade":  12,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive\r\nand apply compound angle formulas for cos(alpha + beta), sin(alpha +- beta), and\r\ntan(alpha +- beta)."
+    },
+    {
+        "id":  "gr12_trg_003",
+        "grade":  12,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Derive and apply double angle formulas for\r\nsin(2alpha) and cos(2*alpha) in its three equivalent forms."
+    },
+    {
+        "id":  "gr12_trg_004",
+        "grade":  12,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Simplify\r\ntrigonometric expressions and prove identities using compound and double angle\r\nformulas."
+    },
+    {
+        "id":  "gr12_trg_005",
+        "grade":  12,
+        "topic":  "Trigonometry",
+        "micro_concept":  "Solve trigonometric equations involving compound and double\r\nangles."
+    },
+    {
+        "id":  "gr12_cal_001",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Understand the intuitive concept of a limit and evaluate\r\nlimits of rational expressions as h approaches 0."
+    },
+    {
+        "id":  "gr12_cal_002",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Define the\r\nderivative f\u0027(x) from first principles using the limit of the average gradient\r\nas h tends to 0."
+    },
+    {
+        "id":  "gr12_cal_003",
+        "grade":  12,
+        "topic":  "Differential\r\nCalculus",
+        "micro_concept":  "Differentiate functions f(x) = c, f(x) = ax, f(x) =\r\nax^2, f(x) = ax^3, and f(x) = a/x from first principles."
+    },
+    {
+        "id":  "gr12_cal_004",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Apply the power rule d/dx(x^n) = nx^(n - 1) for any real number n."
+    },
+    {
+        "id":  "gr12_cal_005",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Apply the sum, difference, and constant multiple differentiation rules."
+    },
+    {
+        "id":  "gr12_cal_006",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Determine the gradient of the tangent to a curve at a given\r\npoint."
+    },
+    {
+        "id":  "gr12_cal_007",
+        "grade":  12,
+        "topic":  "Differential\r\nCalculus",
+        "micro_concept":  "Determine the equation of the tangent line to a\r\ncurve at a specified point."
+    },
+    {
+        "id":  "gr12_cal_008",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Determine stationary points (turning\r\npoints) of a function and identify intervals of increase and decrease."
+    },
+    {
+        "id":  "gr12_cal_009",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Determine the second derivative f\u0027\u0027(x) and use it to analyze\r\nconcavity and points of inflection."
+    },
+    {
+        "id":  "gr12_cal_010",
+        "grade":  12,
+        "topic":  "Differential Calculus",
+        "micro_concept":  "Sketch the graph of a cubic\r\npolynomial function by finding intercepts, stationary points, and points of\r\ninflection."
+    },
+    {
+        "id":  "gr12_ana_001",
+        "grade":  12,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Determine and\r\napply the equation of a circle centred at the origin x^2 + y^2 = r^2."
+    },
+    {
+        "id":  "gr12_ana_002",
+        "grade":  12,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Determine and apply the equation of a circle with arbitrary\r\ncentre (x - a)^2 + (y - b)^2 = r^2."
+    },
+    {
+        "id":  "gr12_ana_003",
+        "grade":  12,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Complete the square on general\r\nquadratic second-degree equations to find the centre and radius of a circle."
+    },
+    {
+        "id":  "gr12_ana_004",
+        "grade":  12,
+        "topic":  "Analytical Geometry",
+        "micro_concept":  "Determine the equation of a tangent to a circle at a given\r\npoint using the radius-tangent perpendicularity property."
+    },
+    {
+        "id":  "gr12_geo_001",
+        "grade":  12,
+        "topic":  "Euclidean\r\nGeometry and Measurement",
+        "micro_concept":  "Prove the proportionality theorem:\r\na line drawn parallel to one side of a triangle divides the other two sides\r\nproportionally."
+    },
+    {
+        "id":  "gr12_geo_002",
+        "grade":  12,
+        "topic":  "Euclidean\r\nGeometry and Measurement",
+        "micro_concept":  "Apply the triangle proportionality\r\ntheorem and its converse to find unknown lengths in triangles."
+    },
+    {
+        "id":  "gr12_geo_003",
+        "grade":  12,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Prove the similarity theorem: if two triangles are\r\nequiangular, their corresponding sides are proportional."
+    },
+    {
+        "id":  "gr12_geo_004",
+        "grade":  12,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Apply similarity criteria (equiangular or sides in proportion)\r\nto solve unknown lengths and prove ratios."
+    },
+    {
+        "id":  "gr12_geo_005",
+        "grade":  12,
+        "topic":  "Euclidean Geometry and Measurement",
+        "micro_concept":  "Prove the Theorem of Pythagoras using similar triangles."
+    },
+    {
+        "id":  "gr12_sta_001",
+        "grade":  12,
+        "topic":  "Statistics",
+        "micro_concept":  "Represent bivariate\r\nnumerical data using a scatter plot and identify trends (linear, quadratic, or\r\nexponential)."
+    },
+    {
+        "id":  "gr12_sta_002",
+        "grade":  12,
+        "topic":  "Statistics",
+        "micro_concept":  "Calculate the least squares regression line y = a + bx using a\r\ncalculator."
+    },
+    {
+        "id":  "gr12_sta_003",
+        "grade":  12,
+        "topic":  "Statistics",
+        "micro_concept":  "Calculate and interpret the Pearson correlation coefficient\r\n\u0027r\u0027 to determine the strength and direction of linear association."
+    },
+    {
+        "id":  "gr12_sta_004",
+        "grade":  12,
+        "topic":  "Statistics",
+        "micro_concept":  "Use the\r\nleast squares regression line for interpolation and discuss the reliability of\r\nextrapolation."
+    },
+    {
+        "id":  "gr12_prb_001",
+        "grade":  12,
+        "topic":  "Probability",
+        "micro_concept":  "State and\r\napply the Fundamental Counting Principle to determine the number of outcomes for\r\nmulti-stage events."
+    },
+    {
+        "id":  "gr12_prb_002",
+        "grade":  12,
+        "topic":  "Probability",
+        "micro_concept":  "Apply the Fundamental Counting Principle to\r\narrangements of objects where repetitions are either allowed or not allowed."
+    },
+    {
+        "id":  "gr12_prb_003",
+        "grade":  12,
+        "topic":  "Probability",
+        "micro_concept":  "Solve permutation problems involving factorial notation n! and arrangements\r\nwith identical/repeated elements."
+    }
+]
