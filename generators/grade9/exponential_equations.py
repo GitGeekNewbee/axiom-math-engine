@@ -106,6 +106,11 @@ def _sample_task_params(
         rhs = base**exp_rhs
         lhs_exp = "x" if shift == 0 else (f"x + {shift}" if shift > 0 else f"x - {-shift}")
         x_val = exp_rhs - shift
+        target_steps = (
+            [f"{base}^x = {base}^{exp_rhs}", str(x_val)]
+            if shift == 0
+            else [f"{base}^({lhs_exp}) = {base}^{exp_rhs}", f"{lhs_exp} = {exp_rhs}", str(x_val)]
+        )
         return {
             "base": base,
             "exp_rhs": exp_rhs,
@@ -113,6 +118,7 @@ def _sample_task_params(
             "rhs": rhs,
             "lhs_exp": lhs_exp,
             "x_val": x_val,
+            "target_steps": target_steps,
         }
 
     if task_id == "exp_eq_fraction_negative_exponent":
@@ -152,6 +158,16 @@ def _sample_task_params(
         rhs = coeff * pow_val
         lhs_exp = "x" if shift == 0 else (f"x + {shift}" if shift > 0 else f"x - {-shift}")
         x_val = exp_rhs - shift
+        target_steps = (
+            [f"{base}^x = {pow_val}", f"{base}^x = {base}^{exp_rhs}", str(x_val)]
+            if shift == 0
+            else [
+                f"{base}^({lhs_exp}) = {pow_val}",
+                f"{base}^({lhs_exp}) = {base}^{exp_rhs}",
+                f"{lhs_exp} = {exp_rhs}",
+                str(x_val),
+            ]
+        )
         return {
             "coeff": coeff,
             "base": base,
@@ -161,6 +177,7 @@ def _sample_task_params(
             "rhs": rhs,
             "lhs_exp": lhs_exp,
             "x_val": x_val,
+            "target_steps": target_steps,
         }
 
     if task_id == "exp_eq_change_both_bases":
@@ -218,12 +235,11 @@ def _build_steps_and_targets(
             params["shift"],
             params["x_val"],
         )
-        targets = [
-            f"{base}^{{{lhs_exp}}} = {base}^{{{exp_rhs}}}",
-            f"{lhs_exp} = {exp_rhs}",
-            str(x_val),
-        ]
         if shift == 0:
+            targets = [
+                f"{base}^x = {base}^{exp_rhs}",
+                str(x_val),
+            ]
             steps = [
                 f"Prime factorise ${rhs}$ as ${base}^{{{exp_rhs}}}$:",
                 rf"${base}^{{x}} = {base}^{{{exp_rhs}}}$",
@@ -231,6 +247,11 @@ def _build_steps_and_targets(
                 rf"$x = {x_val}$",
             ]
         else:
+            targets = [
+                f"{base}^({lhs_exp}) = {base}^{exp_rhs}",
+                f"{lhs_exp} = {exp_rhs}",
+                str(x_val),
+            ]
             steps = [
                 f"Prime factorise ${rhs}$ as ${base}^{{{exp_rhs}}}$:",
                 rf"${base}^{{{lhs_exp}}} = {base}^{{{exp_rhs}}}$",
@@ -241,10 +262,9 @@ def _build_steps_and_targets(
         return prompt_sa, targets, steps, str(x_val), f"x = {x_val}", ledger
 
     if task_id == "exp_eq_fraction_negative_exponent":
-        base, k, neg_k = params["base"], params["k"], params["neg_k"]
+        base, neg_k = params["base"], params["neg_k"]
         targets = [
-            rf"{base}^{{x}} = \dfrac{{1}}{{{base}^{{{k}}}}}",
-            f"{base}^{{x}} = {base}^{{{neg_k}}}",
+            f"{base}^x = {base}^({neg_k})",
             str(neg_k),
         ]
         return prompt_sa, targets, fallback_steps, str(neg_k), f"x = {neg_k}", ledger
@@ -259,12 +279,12 @@ def _build_steps_and_targets(
             params["shift"],
             params["x_val"],
         )
-        targets = [
-            f"{base}^{{{lhs_exp}}} = {pow_val}",
-            f"{base}^{{{lhs_exp}}} = {base}^{{{exp_rhs}}}",
-            str(x_val),
-        ]
         if shift == 0:
+            targets = [
+                f"{base}^x = {pow_val}",
+                f"{base}^x = {base}^{exp_rhs}",
+                str(x_val),
+            ]
             steps = [
                 f"Divide both sides by the coefficient ${coeff}$ first:",
                 rf"${base}^{{x}} = {pow_val}$",
@@ -273,6 +293,12 @@ def _build_steps_and_targets(
                 rf"$x = {x_val}$",
             ]
         else:
+            targets = [
+                f"{base}^({lhs_exp}) = {pow_val}",
+                f"{base}^({lhs_exp}) = {base}^{exp_rhs}",
+                f"{lhs_exp} = {exp_rhs}",
+                str(x_val),
+            ]
             steps = [
                 f"Divide both sides by the coefficient ${coeff}$ first:",
                 rf"${base}^{{{lhs_exp}}} = {pow_val}$",
@@ -292,8 +318,8 @@ def _build_steps_and_targets(
             params["num"],
         )
         targets = [
-            f"({p}^{{2}})^{{{lhs_exp}}} = {p}^{{{rhs_exp}}}",
-            f"{p}^{{{expanded_exp}}} = {p}^{{{rhs_exp}}}",
+            f"({p}^2)^({lhs_exp}) = {p}^{rhs_exp}",
+            f"{p}^({expanded_exp}) = {p}^{rhs_exp}",
             f"{expanded_exp} = {rhs_exp}",
             f"{num}/2",
         ]
@@ -385,7 +411,11 @@ class ExponentialEquationsGenerator(QuestionGenerator):
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Drop the matching base ${base}$, equate ${params['lhs_exp']} = {exp_rhs}$, and solve for $x$.",
+                    hint_sa_latex=(
+                        f"Drop the matching base ${base}$ and equate the exponents directly to find $x$."
+                        if shift == 0
+                        else f"Drop the matching base ${base}$, equate ${params['lhs_exp']} = {exp_rhs}$, and solve for $x$."
+                    ),
                     expected_sub_answer_exprs=[final_ascii],
                 ),
             ]
@@ -408,12 +438,12 @@ class ExponentialEquationsGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"Write the denominator ${params['rhs_den']}$ as a power of ${base}$ first: ${base}^x = \\dfrac{{1}}{{{base}^k}}$.",
+                    hint_sa_latex=f"Rewrite $\\dfrac{{1}}{{{params['rhs_den']}}}$ with base ${base}$ using the negative exponent law ($\\dfrac{{1}}{{a^k}} = a^{{-k}}$).",
                     expected_sub_answer_exprs=[target_steps[0]],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Move ${base}^{{{k}}}$ to the numerator using a negative exponent (${base}^{{{neg_k}}}$) and equate exponents.",
+                    hint_sa_latex=f"Now both sides share base ${base}$. Equate the exponents directly to find $x$.",
                     expected_sub_answer_exprs=[final_ascii],
                 ),
             ]

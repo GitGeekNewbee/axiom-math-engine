@@ -352,7 +352,10 @@ def main() -> int:
         print(f"Directory not found: {root}")
         return 1
 
-    node_dirs = sorted(p for p in root.iterdir() if p.is_dir())
+    if (root / "spec.json").exists() or (root / "lesson.md").exists():
+        node_dirs = [root]
+    else:
+        node_dirs = sorted(p for p in root.iterdir() if p.is_dir())
     if not node_dirs:
         print(f"No node folders found inside {root}")
         return 1

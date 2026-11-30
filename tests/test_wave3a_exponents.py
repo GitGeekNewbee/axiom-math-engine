@@ -558,16 +558,41 @@ def test_gr9_exp_003_valid_variants_rejections_and_all_traps() -> None:
 
 
 def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
-    """gr9_exp_004 (Solving Exponential Equations): multi-line steps, variants, rejections, and all 2 trap_ids."""
+    """gr9_exp_004 (Solving Exponential Equations): dynamic 2/3/4-step multi-line grading, rejections, and all 2 trap_ids."""
     node_id = "gr9_exp_004"
     tested_traps: set[str] = set()
 
-    # 1. exp_eq_basic_or_linear_exponent
+    # 1a. exp_eq_basic_or_linear_exponent (shift == 0 -> strictly 2 steps; never duplicate x = ...)
+    b_bare = _find_bundle(
+        node_id,
+        "exp_eq_basic_or_linear_exponent",
+        predicate=lambda b: b.seed_parameters.get("shift") == 0,
+    )
+    assert b_bare.expected_arity == 2
+    assert len(b_bare.canonical_expr_strings) == 2
+    pb0 = b_bare.seed_parameters
+    b0, e0, rhs0, x0 = pb0["base"], pb0["exp_rhs"], pb0["rhs"], pb0["x_val"]
+    for valid in (
+        "\n".join([f"{b0}^x = {b0}^{e0}", f"x = {x0}"]),
+        "\n".join([f"{b0}^x = {b0}^{e0}", str(x0)]),
+        "; ".join([f"{b0}^{e0} = {b0}^x", f"{x0} = x"]),
+    ):
+        res = _grade_bundle(b_bare, valid)
+        assert res.is_correct, f"Expected 2-step bare equation {valid!r} to pass: {res.detail_message}"
+    # Must NOT require or accept duplicating x = val into a 3rd line
+    assert not _grade_bundle(b_bare, "\n".join([f"{b0}^x = {b0}^{e0}", f"x = {x0}", f"x = {x0}"])).is_correct
+    # Reject final answer only (1 line) and un-rewritten RHS prompt echo
+    assert not _grade_bundle(b_bare, f"x = {x0}").is_correct
+    assert not _grade_bundle(b_bare, "\n".join([f"{b0}^x = {rhs0}", f"x = {x0}"])).is_correct
+
+    # 1b. exp_eq_basic_or_linear_exponent (shift != 0 -> strictly 3 steps)
     b_lin = _find_bundle(
         node_id,
         "exp_eq_basic_or_linear_exponent",
         predicate=lambda b: b.seed_parameters.get("shift", 0) != 0,
     )
+    assert b_lin.expected_arity == 3
+    assert len(b_lin.canonical_expr_strings) == 3
     pl = b_lin.seed_parameters
     base, lhs_exp, exp_rhs, rhs, x_val = pl["base"], pl["lhs_exp"], pl["exp_rhs"], pl["rhs"], pl["x_val"]
     steps_bare = [f"{base}^({lhs_exp}) = {base}^{exp_rhs}", f"{lhs_exp} = {exp_rhs}", str(x_val)]
@@ -579,36 +604,44 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
         json.dumps(steps_swapped),
     ):
         res = _grade_bundle(b_lin, valid)
-        assert res.is_correct, f"Expected valid multi-line steps {valid!r} to pass: {res.detail_message}"
-    # Reject final answer only (missing intermediate working steps)
+        assert res.is_correct, f"Expected valid 3-step linear equation {valid!r} to pass: {res.detail_message}"
+    # Reject final answer only (missing intermediate working steps) and 2-step skipped middle line
     assert not _grade_bundle(b_lin, f"x = {x_val}").is_correct
+    assert not _grade_bundle(b_lin, "\n".join([steps_bare[0], f"x = {x_val}"])).is_correct
     # Reject un-rewritten RHS on step 1 (prompt echo: base^(lhs_exp) = rhs)
     assert not _grade_bundle(b_lin, "\n".join([f"{base}^({lhs_exp}) = {rhs}", f"{lhs_exp} = {exp_rhs}", str(x_val)])).is_correct
     # Reject wrong final value
     assert not _grade_bundle(b_lin, "\n".join([steps_bare[0], steps_bare[1], str(x_val + 1)])).is_correct
 
-    # 2. exp_eq_fraction_negative_exponent
+    # 2. exp_eq_fraction_negative_exponent (strictly 2 steps: base^x = base^(-k), x = -k)
     b_frac = _find_bundle(node_id, "exp_eq_fraction_negative_exponent")
+    assert b_frac.expected_arity == 2
+    assert len(b_frac.canonical_expr_strings) == 2
     pf = b_frac.seed_parameters
     fb_base, k, neg_k, rhs_den = pf["base"], pf["k"], pf["neg_k"], pf["rhs_den"]
-    valid_frac_steps = [
-        f"{fb_base}^x = 1/{fb_base}^{k}",
-        f"{fb_base}^x = {fb_base}^(-{k})",
-        f"x = {neg_k}",
-    ]
-    assert _grade_bundle(b_frac, "\n".join(valid_frac_steps)).is_correct
-    # Reject un-rewritten denominator on step 1 (1/rhs_den instead of 1/base^k)
+    for valid_frac_steps in (
+        [f"{fb_base}^x = {fb_base}^(-{k})", f"x = {neg_k}"],
+        [f"{fb_base}^x = {fb_base}^-{k}", f"x = {neg_k}"],
+        [f"{fb_base}^x = {fb_base}^{{{neg_k}}}", str(neg_k)],
+    ):
+        res = _grade_bundle(b_frac, "\n".join(valid_frac_steps))
+        assert res.is_correct, f"Expected 2-step fraction equation {valid_frac_steps!r} to pass: {res.detail_message}"
+    # Reject un-rewritten fraction (1/rhs_den) or positive-denominator fraction (1/base^k) without negative exponent
     assert not _grade_bundle(
         b_frac,
-        "\n".join([f"{fb_base}^x = 1/{rhs_den}", valid_frac_steps[1], valid_frac_steps[2]]),
+        "\n".join([f"{fb_base}^x = 1/{rhs_den}", f"x = {neg_k}"]),
     ).is_correct
-    # Reject repeating fraction instead of negative exponent on step 2
     assert not _grade_bundle(
         b_frac,
-        "\n".join([valid_frac_steps[0], valid_frac_steps[0], valid_frac_steps[2]]),
+        "\n".join([f"{fb_base}^x = 1/{fb_base}^{k}", f"x = {neg_k}"]),
+    ).is_correct
+    # Reject duplicating final line into 3 lines
+    assert not _grade_bundle(
+        b_frac,
+        "\n".join([f"{fb_base}^x = {fb_base}^(-{k})", f"x = {neg_k}", f"x = {neg_k}"]),
     ).is_correct
     # Trap: forgot_negative_exponent_on_fraction
-    wrong_pos_steps = "\n".join([valid_frac_steps[0], valid_frac_steps[1], f"x = {k}"])
+    wrong_pos_steps = "\n".join([f"{fb_base}^x = {fb_base}^{k}", f"x = {k}"])
     assert not _grade_bundle(b_frac, wrong_pos_steps).is_correct
     assert (
         evaluate_trap_diagnostics(
@@ -622,8 +655,13 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
     )
     tested_traps.add("forgot_negative_exponent_on_fraction")
 
-    # 3. exp_eq_with_coefficient
-    b_coeff = _find_bundle(node_id, "exp_eq_with_coefficient")
+    # 3a. exp_eq_with_coefficient (shift == 0 -> strictly 3 steps)
+    b_coeff = _find_bundle(
+        node_id,
+        "exp_eq_with_coefficient",
+        predicate=lambda b: b.seed_parameters.get("shift") == 0,
+    )
+    assert b_coeff.expected_arity == 3
     pc = b_coeff.seed_parameters
     coeff, cb, clhs, cexp, cpow, crhs, cx = (
         pc["coeff"],
@@ -635,8 +673,8 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
         pc["x_val"],
     )
     valid_coeff_steps = [
-        f"{cb}^({clhs}) = {cpow}",
-        f"{cb}^({clhs}) = {cb}^{cexp}",
+        f"{cb}^x = {cpow}",
+        f"{cb}^x = {cb}^{cexp}",
         f"x = {cx}",
     ]
     assert _grade_bundle(b_coeff, "\n".join(valid_coeff_steps)).is_correct
@@ -655,8 +693,30 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
     )
     tested_traps.add("multiplied_coefficient_into_base")
 
-    # 4. exp_eq_change_both_bases
+    # 3b. exp_eq_with_coefficient (shift != 0 -> strictly 4 steps)
+    b_coeff_shift = _find_bundle(
+        node_id,
+        "exp_eq_with_coefficient",
+        predicate=lambda b: b.seed_parameters.get("shift", 0) != 0,
+    )
+    assert b_coeff_shift.expected_arity == 4
+    pcs = b_coeff_shift.seed_parameters
+    valid_coeff_shift_steps = [
+        f"{pcs['base']}^({pcs['lhs_exp']}) = {pcs['pow_val']}",
+        f"{pcs['base']}^({pcs['lhs_exp']}) = {pcs['base']}^{pcs['exp_rhs']}",
+        f"{pcs['lhs_exp']} = {pcs['exp_rhs']}",
+        f"x = {pcs['x_val']}",
+    ]
+    assert _grade_bundle(b_coeff_shift, "\n".join(valid_coeff_shift_steps)).is_correct
+    # Reject skipping the linear exponent-equating step
+    assert not _grade_bundle(
+        b_coeff_shift,
+        "\n".join([valid_coeff_shift_steps[0], valid_coeff_shift_steps[1], valid_coeff_shift_steps[3]]),
+    ).is_correct
+
+    # 4. exp_eq_change_both_bases (4 steps)
     b_both = _find_bundle(node_id, "exp_eq_change_both_bases")
+    assert b_both.expected_arity == 4
     pb = b_both.seed_parameters
     p_prime, b_lhs_exp, expanded_exp, b_rhs_exp, num = (
         pb["p"],
@@ -798,3 +858,95 @@ async def test_wave3a_live_practice_submit_and_trap_feedback(
     )
     ok4 = await _submit(pid4, valid_lines)
     assert ok4["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
+
+    # 5. Inspector /answer returns exact 2-step vs 3-step lines on gr9_exp_004 and SA decimal commas on gr9_exp_001
+    r_exp1_ans = await async_client.get(
+        "/v1/practice/inspector/answer",
+        params={"problem_instance_id": str(pid1)},
+    )
+    assert r_exp1_ans.status_code == 200
+    exp1_ans = r_exp1_ans.json()
+    assert "," in exp1_ans["raw_input"] and "." not in exp1_ans["raw_input"]
+
+    r_bare = await async_client.get(
+        "/v1/practice/next",
+        params={"learner_id": str(learner_id), "node_id": "gr9_exp_004", "cognitive_level": 1, "seed": 1},
+    )
+    assert r_bare.status_code == 200
+    d_bare = r_bare.json()
+    assert d_bare["expected_arity"] == 2
+    r_bare_ans = await async_client.get(
+        "/v1/practice/inspector/answer",
+        params={"problem_instance_id": d_bare["problem_instance_id"]},
+    )
+    assert r_bare_ans.status_code == 200
+    bare_ans = r_bare_ans.json()
+    assert len(bare_ans["canonical_answers"]) == 2
+    assert len(bare_ans["raw_input"].splitlines()) == 2
+    ok_bare = await _submit(uuid.UUID(d_bare["problem_instance_id"]), bare_ans["raw_input"])
+    assert ok_bare["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
+
+    r_shift = await async_client.get(
+        "/v1/practice/next",
+        params={"learner_id": str(learner_id), "node_id": "gr9_exp_004", "cognitive_level": 1, "seed": 2},
+    )
+    assert r_shift.status_code == 200
+    d_shift = r_shift.json()
+    assert d_shift["expected_arity"] == 3
+    r_shift_ans = await async_client.get(
+        "/v1/practice/inspector/answer",
+        params={"problem_instance_id": d_shift["problem_instance_id"]},
+    )
+    assert r_shift_ans.status_code == 200
+    shift_ans = r_shift_ans.json()
+    assert len(shift_ans["canonical_answers"]) == 3
+    assert len(shift_ans["raw_input"].splitlines()) == 3
+    ok_shift = await _submit(uuid.UUID(d_shift["problem_instance_id"]), shift_ans["raw_input"])
+    assert ok_shift["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
+
+
+@pytest.mark.asyncio
+async def test_inspector_instant_master_all_compiled_grade9_blueprints(
+    async_client: AsyncClient,
+    caps_graph: ImmutableCAPSGraph,
+) -> None:
+    """Verify God Mode /v1/practice/inspector/master succeeds cleanly for all 20 compiled Grade 9 blueprints."""
+    inspector_learner_id = "00000000-0000-4000-8000-000000000099"
+    blueprint_ids = [bp.node.id for bp in caps_graph.all_blueprint_nodes]
+    assert len(blueprint_ids) == 20
+    assert "gr9_exp_001" in blueprint_ids and "gr9_exp_004" in blueprint_ids
+
+    for nid in blueprint_ids:
+        resp = await async_client.post(
+            "/v1/practice/inspector/master",
+            json={"learner_id": inspector_learner_id, "node_id": nid},
+        )
+        assert resp.status_code == 200, f"Instant Master failed for {nid}: {resp.text}"
+        body = resp.json()
+        assert body["node_id"] == nid
+        assert body["status"] == "MASTERED"
+
+    # Re-mastering an already mastered node must be idempotent
+    repeat = await async_client.post(
+        "/v1/practice/inspector/master",
+        json={"learner_id": inspector_learner_id, "node_id": "gr9_exp_004"},
+    )
+    assert repeat.status_code == 200
+    assert repeat.json()["status"] == "MASTERED"
+
+    # Dashboard reflects all 4 KPs mastered for every compiled blueprint node
+    dash_resp = await async_client.get(
+        "/v1/practice/dashboard",
+        params={"learner_id": inspector_learner_id},
+    )
+    assert dash_resp.status_code == 200
+    dash = dash_resp.json()
+    for nid in blueprint_ids:
+        policy = get_mastery_policy_for_node(nid)
+        assert policy is not None
+        expected_req = policy.mastery_streak_required
+        kp_passes = dash["kp_passes_by_node"].get(nid, {})
+        for kp in ("1", "2", "3", "4"):
+            assert kp_passes.get(kp) == expected_req, (
+                f"Expected {nid} KP {kp} to have {expected_req} passes after Instant Master, got {kp_passes}"
+            )

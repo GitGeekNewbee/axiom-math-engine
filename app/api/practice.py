@@ -2018,8 +2018,15 @@ async def get_inspector_canonical_answer(
             detail=f"Active problem session {problem_instance_id} not found",
         )
     sol_data = dict(session_row.canonical_solution_server_only or {})
-    canonical_answers = [str(x) for x in sol_data.get("canonical_expr_strings", [])]
     ui_input_type = str(sol_data.get("ui_input_type") or "math_input")
+    raw_canonical_answers = [str(x) for x in sol_data.get("canonical_expr_strings", [])]
+    if ui_input_type == "single_select_mcq":
+        canonical_answers = raw_canonical_answers
+    else:
+        canonical_answers = [
+            re.sub(r"(\d)\.(?=\d)", r"\1,", ans.replace("**", "^"))
+            for ans in raw_canonical_answers
+        ]
     correct_opt_id: str | None = sol_data.get("correct_option_id")
     mc_options: list[dict] = list(sol_data.get("mc_options") or [])
     correct_opt_label: str | None = None
@@ -2030,6 +2037,11 @@ async def get_inspector_canonical_answer(
                 break
     if ui_input_type == "single_select_mcq" and correct_opt_label:
         raw_input = correct_opt_label
+    elif ui_input_type == "multi_line_steps":
+        lines = [ans.strip() for ans in canonical_answers if ans.strip()]
+        if lines and "=" not in lines[-1]:
+            lines[-1] = f"x = {lines[-1]}"
+        raw_input = "\n".join(lines)
     else:
         raw_input = "; ".join(canonical_answers)
 
@@ -2092,7 +2104,21 @@ async def inspector_master_node(
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
 
-    node_state = states[payload.node_id]
+    node_state = states.get(payload.node_id)
+    if node_state is None:
+        node_state = LearnerNodeState(
+            learner_id=payload.learner_id,
+            node_id=payload.node_id,
+            status=NodeStatusEnum.UNLOCKED.value,
+            fsrs_stability=0.0,
+            fsrs_difficulty=5.0,
+            last_reviewed_at=None,
+            next_due_at=None,
+            implicit_credit_buffer=0.0,
+            consecutive_unassisted_passes=0,
+        )
+        db.add(node_state)
+        states[payload.node_id] = node_state
     policy = get_mastery_policy_for_node(payload.node_id)
     required = policy.mastery_streak_required if policy is not None else 3
     now = datetime.now(UTC)
@@ -2103,6 +2129,22 @@ async def inspector_master_node(
     )
     node_state.last_reviewed_at = now
     node_state.fsrs_stability = max(14.0, float(node_state.fsrs_stability or 0.0))
+
+    # Anchor synthetic passes strictly after any prior event timestamps for this node
+    # so chronological KP folding always sees the mastered streak even under clock skew.
+    max_ts_res = await db.execute(
+        select(func.max(FSRSReviewEvent.client_timestamp)).where(
+            FSRSReviewEvent.learner_id == payload.learner_id,
+            FSRSReviewEvent.node_id == payload.node_id,
+        )
+    )
+    max_existing_ts = max_ts_res.scalar_one_or_none()
+    base_ts = now
+    if max_existing_ts is not None:
+        if max_existing_ts.tzinfo is None:
+            max_existing_ts = max_existing_ts.replace(tzinfo=UTC)
+        if max_existing_ts >= base_ts:
+            base_ts = max_existing_ts + timedelta(seconds=1)
 
     # Record synthetic unassisted passes for any unmastered KPs so _load_kp_mastery
     # and the dashboard stay 100% consistent with MASTERED status.
@@ -2120,7 +2162,7 @@ async def inspector_master_node(
                     event_id=uuid.uuid4(),
                     learner_id=payload.learner_id,
                     node_id=payload.node_id,
-                    problem_instance_id=None,
+                    problem_instance_id=uuid.uuid4(),
                     cognitive_level=kp,
                     fsm_state=FSMStateEnum.COMPLETED.value,
                     raw_input="INSPECTOR_MASTER",
@@ -2128,7 +2170,7 @@ async def inspector_master_node(
                     fsrs_rating=3,
                     xp_awarded=0,
                     response_time_ms=100,
-                    client_timestamp=now + timedelta(milliseconds=kp * 10 + idx),
+                    client_timestamp=base_ts + timedelta(milliseconds=kp * 100 + idx),
                 )
             )
 

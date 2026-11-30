@@ -50,6 +50,9 @@
             "x_val": {
               "derived": "exp_rhs - shift"
             },
+            "target_steps": {
+              "derived": "[f'{base}^x = {base}^{exp_rhs}', str(x_val)] if shift == 0 else [f'{base}^({lhs_exp}) = {base}^{exp_rhs}', f'{lhs_exp} = {exp_rhs}', str(x_val)]"
+            },
             "constraints": [
               "(base != 2 or exp_rhs != 5 or shift != 0)",
               "(base != 3 or exp_rhs != 3 or shift != -1)",
@@ -57,11 +60,7 @@
             ]
           },
           "prompt_template": "Solve for $x$ step by step: $[[base]]^{[[lhs_exp]]} = [[rhs]]$",
-          "target_answer": [
-            "[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}",
-            "[[lhs_exp]] = [[exp_rhs]]",
-            "[[x_val]]"
-          ],
+          "target_answer": "[[target_steps]]",
           "solution_steps_template": [
             "Prime factorise $[[rhs]]$ as $[[base]]^{[[exp_rhs]]}$:",
             "$[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}$",
@@ -106,15 +105,13 @@
           },
           "prompt_template": "Solve for $x$ step by step: $[[base]]^x = \\frac{1}{[[rhs_den]]}$",
           "target_answer": [
-            "[[base]]^{x} = \\frac{1}{[[base]]^{[[k]]}}",
-            "[[base]]^{x} = [[base]]^{[[neg_k]]}",
+            "[[base]]^x = [[base]]^([[neg_k]])",
             "[[neg_k]]"
           ],
           "solution_steps_template": [
-            "Rewrite the denominator in exponential form:",
-            "$[[base]]^x = \\frac{1}{[[base]]^{[[k]]}}$",
-            "Use the negative exponent law:",
+            "Rewrite the denominator as a power of $[[base]]$ ($[[rhs_den]] = [[base]]^{[[k]]}$) and apply the negative exponent law:",
             "$[[base]]^x = [[base]]^{[[neg_k]]}$",
+            "Equate the exponents:",
             "$x = [[neg_k]]$"
           ]
         },
@@ -162,6 +159,9 @@
             "x_val": {
               "derived": "exp_rhs - shift"
             },
+            "target_steps": {
+              "derived": "[f'{base}^x = {pow_val}', f'{base}^x = {base}^{exp_rhs}', str(x_val)] if shift == 0 else [f'{base}^({lhs_exp}) = {pow_val}', f'{base}^({lhs_exp}) = {base}^{exp_rhs}', f'{lhs_exp} = {exp_rhs}', str(x_val)]"
+            },
             "constraints": [
               "coeff != base",
               "coeff != 2 or base != 3 or exp_rhs != 4 or shift != 0",
@@ -169,11 +169,7 @@
             ]
           },
           "prompt_template": "Solve for $x$ step by step: $[[coeff]] \\cdot [[base]]^{[[lhs_exp]]} = [[rhs]]$",
-          "target_answer": [
-            "[[base]]^{[[lhs_exp]]} = [[pow_val]]",
-            "[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}",
-            "[[x_val]]"
-          ],
+          "target_answer": "[[target_steps]]",
           "solution_steps_template": [
             "Divide both sides by the coefficient $[[coeff]]$ first:",
             "$[[base]]^{[[lhs_exp]]} = [[pow_val]]$",
@@ -239,10 +235,10 @@
           },
           "prompt_template": "Solve for $x$ step by step by changing both bases: $[[lhs_pow]]^{[[lhs_exp]]} = [[rhs]]$",
           "target_answer": [
-            "([[p]]^{2})^{[[lhs_exp]]} = [[p]]^{[[rhs_exp]]}",
-            "[[p]]^{[[expanded_exp]]} = [[p]]^{[[rhs_exp]]}",
+            "([[p]]^2)^([[lhs_exp]]) = [[p]]^[[rhs_exp]]",
+            "[[p]]^([[expanded_exp]]) = [[p]]^[[rhs_exp]]",
             "[[expanded_exp]] = [[rhs_exp]]",
-            "[[x_latex]]"
+            "[[num]]/2"
           ],
           "solution_steps_template": [
             "Rewrite both $[[lhs_pow]]$ and $[[rhs]]$ using prime base $[[p]]$:",
