@@ -1,0 +1,371 @@
+{
+  "node_id": "gr9_exp_002",
+  "title": "Laws of Exponents",
+  "grade": 9,
+  "term": 1,
+  "topic": "Exponents and Scientific Notation",
+  "generator_module": "generators.grade9.laws_of_exponents",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "symbolic_exact",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "law_product_numeric_base",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base": {
+              "choices": [
+                2,
+                3,
+                7
+              ]
+            },
+            "m": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "n": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "sum_exp": {
+              "derived": "m + n"
+            },
+            "constraints": []
+          },
+          "prompt_template": "Simplify and leave your answer in exponential form: $[[base]]^{[[m]]} \\times [[base]]^{[[n]]}$",
+          "target_answer": "[[base]]^{[[sum_exp]]}",
+          "solution_steps_template": [
+            "Keep the common base $[[base]]$ and add the exponents:",
+            "$[[base]]^{[[m]]} \\times [[base]]^{[[n]]} = [[base]]^{[[m]] + [[n]]}$",
+            "$[[base]]^{[[m]]} \\times [[base]]^{[[n]]} = [[base]]^{[[sum_exp]]}$"
+          ]
+        },
+        {
+          "task_id": "law_product_algebraic_coeff",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c1": {
+              "min": -6,
+              "max": 6,
+              "step": 1
+            },
+            "c2": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "m": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "n": {
+              "min": 1,
+              "max": 6,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "a",
+                "p"
+              ]
+            },
+            "prod_c": {
+              "derived": "c1 * c2"
+            },
+            "sum_exp": {
+              "derived": "m + n"
+            },
+            "constraints": [
+              "c1 not in [0, 1, -1]",
+              "c1 != 3 or c2 != 4"
+            ]
+          },
+          "prompt_template": "Simplify: $([[c1]][[var]]^{[[m]]})([[c2]][[var]]^{[[n]]})$",
+          "target_answer": "[[prod_c]][[var]]^{[[sum_exp]]}",
+          "solution_steps_template": [
+            "Multiply the coefficients and add the exponents of $[[var]]$:",
+            "$([[c1]][[var]]^{[[m]]})([[c2]][[var]]^{[[n]]}) = ([[c1]] \\times [[c2]])[[var]]^{[[m]] + [[n]]}$",
+            "$([[c1]][[var]]^{[[m]]})([[c2]][[var]]^{[[n]]}) = [[prod_c]][[var]]^{[[sum_exp]]}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "law_quotient_algebraic_fraction",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "d": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "num_c": {
+              "derived": "k * d"
+            },
+            "a1": {
+              "min": 5,
+              "max": 9,
+              "step": 1
+            },
+            "a2": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "b1": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "b2": {
+              "min": 6,
+              "max": 10,
+              "step": 1
+            },
+            "diff_a": {
+              "derived": "a1 - a2"
+            },
+            "diff_b": {
+              "derived": "b2 - b1"
+            },
+            "constraints": [
+              "k != 7"
+            ]
+          },
+          "prompt_template": "Simplify (writing all exponents positively): $\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}}$",
+          "target_answer": "\\frac{[[k]]a^{[[diff_a]]}}{b^{[[diff_b]]}}",
+          "solution_steps_template": [
+            "Divide $[[num_c]] \\div [[d]] = [[k]]$, subtract the $a$ exponents on top, and subtract the $b$ exponents at the bottom:",
+            "$\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}} = \\frac{[[k]]a^{[[a1]] - [[a2]]}}{b^{[[b2]] - [[b1]]}}$",
+            "$\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}} = \\frac{[[k]]a^{[[diff_a]]}}{b^{[[diff_b]]}}$"
+          ]
+        },
+        {
+          "task_id": "law_power_of_product",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {
+              "choices": [
+                -4,
+                -2,
+                2,
+                3,
+                4
+              ]
+            },
+            "m": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "n": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "p": {
+              "choices": [
+                2,
+                3
+              ]
+            },
+            "c_pow": {
+              "derived": "c ** p"
+            },
+            "pm": {
+              "derived": "p * m"
+            },
+            "pn": {
+              "derived": "p * n"
+            },
+            "constraints": [
+              "c != -3 or m != 5 or p != 2"
+            ]
+          },
+          "prompt_template": "Simplify: $([[c]]x^{[[m]]}y^{[[n]]})^{[[p]]}$",
+          "target_answer": "[[c_pow]]x^{[[pm]]}y^{[[pn]]}",
+          "solution_steps_template": [
+            "Raise every factor inside the bracket to the power $[[p]]$:",
+            "$([[c]]x^{[[m]]}y^{[[n]]})^{[[p]]} = ([[c]])^{[[p]]} x^{[[m]] \\times [[p]]} y^{[[n]] \\times [[p]]}$",
+            "$([[c]]x^{[[m]]}y^{[[n]]})^{[[p]]} = [[c_pow]]x^{[[pm]]}y^{[[pn]]}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "law_zero_exponent_coeff_trap",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {
+              "min": 4,
+              "max": 15,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y",
+                "m"
+              ]
+            },
+            "has_outer_brackets": {
+              "choices": [
+                true,
+                false
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'({c}{var})^0' if has_outer_brackets else f'{c}{var}^0'"
+            },
+            "result": {
+              "derived": "1 if has_outer_brackets else c"
+            },
+            "constraints": []
+          },
+          "prompt_template": "Simplify ($[[var]] \\neq 0$): $[[expr_latex]]$",
+          "target_answer": "[[result]]",
+          "solution_steps_template": [
+            "Check whether the exponent $0$ applies to the coefficient $[[c]]$ or only to $[[var]]$.",
+            "$[[expr_latex]] = [[result]]$"
+          ]
+        },
+        {
+          "task_id": "law_power_of_power_div_bodmas",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a1": {
+              "min": 4,
+              "max": 7,
+              "step": 1
+            },
+            "b1": {
+              "min": 3,
+              "max": 6,
+              "step": 1
+            },
+            "p1": {
+              "choices": [
+                3,
+                4
+              ]
+            },
+            "a2": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "b2": {
+              "min": 2,
+              "max": 3,
+              "step": 1
+            },
+            "p2": {
+              "choices": [
+                2
+              ]
+            },
+            "top_a": {
+              "derived": "a1 * p1"
+            },
+            "top_b": {
+              "derived": "b1 * p1"
+            },
+            "bot_a": {
+              "derived": "a2 * p2"
+            },
+            "bot_b": {
+              "derived": "b2 * p2"
+            },
+            "res_a": {
+              "derived": "a1 * p1 - a2 * p2"
+            },
+            "res_b": {
+              "derived": "b1 * p1 - b2 * p2"
+            },
+            "constraints": [
+              "a1 * p1 > a2 * p2",
+              "b1 * p1 > b2 * p2"
+            ]
+          },
+          "prompt_template": "Simplify: $(m^{[[a1]]}n^{[[b1]]})^{[[p1]]} \\div (m^{[[a2]]}n^{[[b2]]})^{[[p2]]}$",
+          "target_answer": "m^{[[res_a]]}n^{[[res_b]]}",
+          "solution_steps_template": [
+            "Multiply exponents on each power of a product first:",
+            "$(m^{[[a1]]}n^{[[b1]]})^{[[p1]]} \\div (m^{[[a2]]}n^{[[b2]]})^{[[p2]]} = \\frac{m^{[[top_a]]}n^{[[top_b]]}}{m^{[[bot_a]]}n^{[[bot_b]]}}$",
+            "$\\frac{m^{[[top_a]]}n^{[[top_b]]}}{m^{[[bot_a]]}n^{[[bot_b]]}} = m^{[[top_a]] - [[bot_a]]}n^{[[top_b]] - [[bot_b]]}$",
+            "$\\frac{m^{[[top_a]]}n^{[[top_b]]}}{m^{[[bot_a]]}n^{[[bot_b]]}} = m^{[[res_a]]}n^{[[res_b]]}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "multiplied_identical_bases",
+      "applies_to_tasks": [
+        "law_product_numeric_base"
+      ],
+      "trigger_condition": "submitted_expr == (base * base) ** sum_exp",
+      "feedback": "Do not multiply the bases together! When multiplying powers with the same base, keep the base unchanged and only add the exponents: a^m x a^n = a^(m+n)."
+    },
+    {
+      "trap_id": "added_exponents_on_power_of_power",
+      "applies_to_tasks": [
+        "law_power_of_product",
+        "law_power_of_power_div_bodmas"
+      ],
+      "trigger_condition": "submitted_expr == (c ** p) * (x ** (m + p)) * (y ** (n + p)) or submitted_expr == (m ** ((a1 + p1) - (a2 + p2))) * (n ** ((b1 + p1) - (b2 + p2)))",
+      "feedback": "When raising a power to a power, MULTIPLY the exponents rather than adding them: (a^m)^n = a^(m x n)."
+    },
+    {
+      "trap_id": "applied_zero_exponent_to_coefficient",
+      "applies_to_tasks": [
+        "law_zero_exponent_coeff_trap"
+      ],
+      "trigger_condition": "not has_outer_brackets and submitted_val == 1",
+      "feedback": "Watch the brackets! In c * x^0, the zero exponent only applies to x (giving 1), not to c. So c * x^0 = c x 1 = c."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_int_002"
+  ],
+  "fire_credit_weights": {
+    "gr9_int_002": 0.3
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "prerequisite_weights": {
+    "gr9_int_002": 0.5
+  },
+  "target_seconds_per_item": 35
+}

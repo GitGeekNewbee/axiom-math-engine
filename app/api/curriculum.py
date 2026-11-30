@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,8 +67,10 @@ class CompiledBlueprintSummary(BaseModel):
     review_reps_required: int
     is_diagnostic_anchor: bool
     prerequisite_ids: list[str]
+    prerequisite_weights: dict[str, float] = Field(default_factory=dict)
     fire_credit_weights: dict[str, float]
     unlocks: list[str]
+    target_seconds_per_item: float | None = None
     has_lesson_markdown: bool
 
 
@@ -89,8 +91,10 @@ class NodeLessonResponse(BaseModel):
     mastery_streak_required: int
     streak_reset_policy: str
     prerequisite_ids: list[str]
+    prerequisite_weights: dict[str, float] = Field(default_factory=dict)
     fire_credit_weights: dict[str, float]
     unlocks: list[str]
+    target_seconds_per_item: float | None = None
     lesson_markdown: str
 
 
@@ -114,8 +118,10 @@ async def list_compiled_blueprints(request: Request) -> BlueprintCatalogResponse
             review_reps_required=bp.review_reps_required,
             is_diagnostic_anchor=bp.is_diagnostic_anchor,
             prerequisite_ids=list(bp.prerequisite_ids),
+            prerequisite_weights=dict(bp.prerequisite_weights),
             fire_credit_weights=dict(bp.fire_credit_weights),
             unlocks=list(bp.unlocks),
+            target_seconds_per_item=bp.target_seconds_per_item,
             has_lesson_markdown=bool(bp.lesson_markdown),
         )
         for bp in graph.all_blueprint_nodes
@@ -150,8 +156,10 @@ async def get_node_lesson(node_id: str, request: Request) -> NodeLessonResponse:
         mastery_streak_required=bp.mastery_streak_required,
         streak_reset_policy=bp.streak_reset_policy,
         prerequisite_ids=list(bp.prerequisite_ids),
+        prerequisite_weights=dict(bp.prerequisite_weights),
         fire_credit_weights=dict(bp.fire_credit_weights),
         unlocks=list(bp.unlocks),
+        target_seconds_per_item=bp.target_seconds_per_item,
         lesson_markdown=bp.lesson_markdown,
     )
 

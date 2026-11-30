@@ -18,11 +18,22 @@
           "task_id": "fin_add_vat_15_percent",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "price_excl": {"min": 200, "max": 4500, "step": 50},
-            "price_incl": {"derived": "round(price_excl * 1.15, 2)"},
-            "price_incl_sa": {"derived": "format_sa_decimal(price_incl, 2)"},
+            "price_excl": {
+              "min": 200,
+              "max": 4500,
+              "step": 50
+            },
+            "price_incl": {
+              "derived": "round(price_excl * 1.15, 2)"
+            },
+            "price_incl_sa": {
+              "derived": "format_sa_decimal(price_incl, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "An item costs $\\text{R}[[price_excl]]$ excluding VAT. Calculate the price in Rands including $15\\%$ VAT.",
@@ -42,13 +53,34 @@
           "task_id": "fin_apply_percentage_discount",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "marked": {"min": 350, "max": 3200, "step": 50},
-            "disc": {"choices": [10, 12, 15, 20, 25]},
-            "factor_sa": {"derived": "format_sa_decimal(1 - disc / 100, 2)"},
-            "sale": {"derived": "round(marked * (1 - disc / 100), 2)"},
-            "sale_sa": {"derived": "format_sa_decimal(sale, 2)"},
+            "marked": {
+              "min": 350,
+              "max": 3200,
+              "step": 50
+            },
+            "disc": {
+              "choices": [
+                10,
+                12,
+                15,
+                20,
+                25
+              ]
+            },
+            "factor_sa": {
+              "derived": "format_sa_decimal(1 - disc / 100, 2)"
+            },
+            "sale": {
+              "derived": "round(marked * (1 - disc / 100), 2)"
+            },
+            "sale_sa": {
+              "derived": "format_sa_decimal(sale, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "A jacket marked at $\\text{R}[[marked]]$ is discounted by $[[disc]]\\%$. Calculate the new sale price in Rands.",
@@ -72,14 +104,43 @@
           "task_id": "fin_percentage_profit_or_loss",
           "ui_input_type": "math_input",
           "grading_mode": "numeric_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.01
+          },
           "parameters": {
-            "cp": {"min": 200, "max": 1200, "step": 50},
-            "pct": {"choices": [10, 15, 20, 25, 30, 35]},
-            "outcome": {"choices": ["profit", "loss"]},
-            "diff": {"derived": "int(round(cp * pct / 100))"},
-            "sp": {"derived": "cp + diff if outcome == 'profit' else cp - diff"},
-            "constraints": ["diff > 0", "sp > 0"]
+            "cp": {
+              "min": 200,
+              "max": 1200,
+              "step": 50
+            },
+            "pct": {
+              "choices": [
+                10,
+                15,
+                20,
+                25,
+                30,
+                35
+              ]
+            },
+            "outcome": {
+              "choices": [
+                "profit",
+                "loss"
+              ]
+            },
+            "diff": {
+              "derived": "(cp * pct) // 100"
+            },
+            "sp": {
+              "derived": "cp + diff if outcome == 'profit' else cp - diff"
+            },
+            "constraints": [
+              "diff > 0",
+              "sp > 0",
+              "(cp * pct) % 100 == 0"
+            ]
           },
           "prompt_template": "A shopkeeper buys goods for $\\text{R}[[cp]]$ and sells them for $\\text{R}[[sp]]$. Calculate the percentage [[outcome]].",
           "target_answer": "[[pct]]",
@@ -99,12 +160,25 @@
           "task_id": "fin_remove_vat_15_percent",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "price_excl": {"min": 1200, "max": 24000, "step": 200},
-            "price_incl": {"derived": "round(price_excl * 1.15, 2)"},
-            "price_incl_sa": {"derived": "format_sa_decimal(price_incl, 2).replace(',00', '')"},
-            "price_excl_sa": {"derived": "format_sa_decimal(price_excl, 2)"},
+            "price_excl": {
+              "min": 1200,
+              "max": 24000,
+              "step": 200
+            },
+            "price_incl": {
+              "derived": "round(price_excl * 1.15, 2)"
+            },
+            "price_incl_sa": {
+              "derived": "format_sa_decimal(price_incl, 2).replace(',00', '')"
+            },
+            "price_excl_sa": {
+              "derived": "format_sa_decimal(price_excl, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "A customer pays $\\text{R}[[price_incl_sa]]$ for an appliance, including $15\\%$ VAT. Calculate the price excluding VAT in Rands.",
@@ -128,12 +202,25 @@
           "task_id": "fin_remove_vat_trap_non_round",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "price_incl": {"min": 1450, "max": 28500, "step": 25},
-            "price_excl": {"derived": "round(price_incl / 1.15, 2)"},
-            "price_excl_sa": {"derived": "format_sa_decimal(price_excl, 2)"},
-            "constraints": ["price_incl % 23 != 0"]
+            "price_incl": {
+              "min": 1450,
+              "max": 28500,
+              "step": 25
+            },
+            "price_excl": {
+              "derived": "round(price_incl / 1.15, 2)"
+            },
+            "price_excl_sa": {
+              "derived": "format_sa_decimal(price_excl, 2)"
+            },
+            "constraints": [
+              "price_incl % 23 != 0"
+            ]
           },
           "prompt_template": "A television costs $\\text{R}[[price_incl]]$ including $15\\%$ VAT. Calculate the original price excluding VAT, rounded to two decimal places.",
           "target_answer": "[[price_excl_sa]]",
@@ -154,26 +241,39 @@
   "trap_diagnostics": [
     {
       "trap_id": "subtracted_15_percent_to_remove_vat",
-      "applies_to_tasks": ["fin_remove_vat_15_percent", "fin_remove_vat_trap_non_round"],
+      "applies_to_tasks": [
+        "fin_remove_vat_15_percent",
+        "fin_remove_vat_trap_non_round"
+      ],
       "trigger_condition": "abs(submitted_val - (price_incl * 0.85)) <= 0.10",
       "feedback": "Do not subtract 15% from the VAT-inclusive price! The VAT-inclusive price represents 115% of the original price, so divide by 1,15 instead of multiplying by 0,85."
     },
     {
       "trap_id": "multiplied_by_1_15_instead_of_dividing",
-      "applies_to_tasks": ["fin_remove_vat_15_percent", "fin_remove_vat_trap_non_round"],
+      "applies_to_tasks": [
+        "fin_remove_vat_15_percent",
+        "fin_remove_vat_trap_non_round"
+      ],
       "trigger_condition": "abs(submitted_val - (price_incl * 1.15)) <= 0.10",
       "feedback": "Check the direction! The price excluding VAT must be smaller than the price including VAT, so you should divide by 1,15 rather than multiply."
     },
     {
       "trap_id": "divided_profit_by_selling_price",
-      "applies_to_tasks": ["fin_percentage_profit_or_loss"],
+      "applies_to_tasks": [
+        "fin_percentage_profit_or_loss"
+      ],
       "trigger_condition": "abs(submitted_val - ((diff / sp) * 100)) <= 0.10",
       "feedback": "Percentage profit or loss is always calculated as a percentage of the Cost Price (CP), not the Selling Price (SP)!"
     }
   ],
-  "prerequisite_ids": ["gr9_rat_001"],
+  "prerequisite_ids": [
+    "gr9_rat_001"
+  ],
   "fire_credit_weights": {
     "gr9_rat_001": 0.25
   },
-  "is_diagnostic_anchor": true
+  "is_diagnostic_anchor": true,
+  "prerequisite_weights": {
+    "gr9_rat_001": 0.4
+  }
 }

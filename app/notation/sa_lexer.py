@@ -65,6 +65,8 @@ class _UnevaluatedSymPyBuilder(ast.NodeVisitor):
                 return sympy.pi
             if len(node.id) == 1 and node.id.isalpha():
                 return sympy.Symbol(node.id)
+            if len(node.id) == 2 and node.id[0].isupper() and node.id[1].isdigit():
+                return sympy.Symbol(node.id)
             raise ValueError(f"Unsupported identifier '{node.id}'. Use single-letter variables.")
 
         if isinstance(node, ast.UnaryOp):
@@ -119,14 +121,14 @@ class _UnevaluatedSymPyBuilder(ast.NodeVisitor):
 
 def _split_multi_variable_runs(segment: str) -> str:
     """Split adjacent single-letter variables like 'xy' or 'a^2b^3' into 'x*y' and 'a^2*b^3'."""
-    protected = re.sub(r"\bsqrt\b", "__SQRT__", segment, flags=re.IGNORECASE)
-    protected = re.sub(r"\bpi\b", "__PI__", protected)
+    protected = re.sub(r"\bsqrt\b", "\x000\x00", segment, flags=re.IGNORECASE)
+    protected = re.sub(r"\bpi\b", "\x001\x00", protected)
 
     # Split adjacent letters: ab -> a*b
     while re.search(r"([a-zA-Z])([a-zA-Z])", protected):
         protected = re.sub(r"([a-zA-Z])([a-zA-Z])", r"\1*\2", protected)
 
-    protected = protected.replace("__SQRT__", "sqrt").replace("__PI__", "pi")
+    protected = protected.replace("\x000\x00", "sqrt").replace("\x001\x00", "pi")
     return protected
 
 
@@ -149,7 +151,8 @@ def _normalize_single_segment(seg: str) -> str:
         prev = s
         s = _THOUSANDS_SPACE_RE.sub("", s)
 
-    # Convert decimal commas to decimal points for Python parsing
+    # Convert LaTeX decimal comma braces {,} and decimal commas to decimal points for Python parsing
+    s = s.replace("{,}", ",")
     s = _DECIMAL_COMMA_RE.sub(".", s)
 
     # Replace LaTeX / Unicode operators
@@ -210,6 +213,7 @@ def parse_sa_input(
     raw_input: str,
     expected_arity: int = 1,
     expect_integer: bool = False,
+    allow_decimal_point: bool = False,
 ) -> SAParseResult:
     """Parse raw student input according to South African CAPS conventions."""
     if not raw_input or not raw_input.strip():
@@ -218,7 +222,7 @@ def parse_sa_input(
     cleaned = raw_input.strip()
 
     # Stage 1 Format Intercept A: Decimal point used instead of South African decimal comma
-    if _DECIMAL_POINT_RE.search(cleaned):
+    if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):
         return SAParseResult(
             is_format_intercept=True,
             format_hint_message=(

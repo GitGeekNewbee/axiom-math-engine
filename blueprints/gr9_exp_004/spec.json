@@ -1,0 +1,287 @@
+{
+  "node_id": "gr9_exp_004",
+  "title": "Solving Exponential Equations",
+  "grade": 9,
+  "term": 1,
+  "topic": "Exponents and Scientific Notation",
+  "generator_module": "generators.grade9.exponential_equations",
+  "working_mode": "guided_steps",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "exp_eq_basic_or_linear_exponent",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base": {
+              "choices": [
+                2,
+                3,
+                5
+              ]
+            },
+            "exp_rhs": {
+              "min": 3,
+              "max": 5,
+              "step": 1
+            },
+            "shift": {
+              "choices": [
+                -2,
+                -1,
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "rhs": {
+              "derived": "base ** exp_rhs"
+            },
+            "lhs_exp": {
+              "derived": "'x' if shift == 0 else (f'x + {shift}' if shift > 0 else f'x - {-shift}')"
+            },
+            "x_val": {
+              "derived": "exp_rhs - shift"
+            },
+            "constraints": [
+              "(base != 2 or exp_rhs != 5 or shift != 0)",
+              "(base != 3 or exp_rhs != 3 or shift != -1)",
+              "rhs <= 243"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step: $[[base]]^{[[lhs_exp]]} = [[rhs]]$",
+          "target_answer": [
+            "[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}",
+            "[[lhs_exp]] = [[exp_rhs]]",
+            "[[x_val]]"
+          ],
+          "solution_steps_template": [
+            "Prime factorise $[[rhs]]$ as $[[base]]^{[[exp_rhs]]}$:",
+            "$[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}$",
+            "Equate the exponents:",
+            "$[[lhs_exp]] = [[exp_rhs]]$",
+            "$x = [[x_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "exp_eq_fraction_negative_exponent",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base": {
+              "choices": [
+                2,
+                3,
+                5,
+                7
+              ]
+            },
+            "k": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "rhs_den": {
+              "derived": "base ** k"
+            },
+            "neg_k": {
+              "derived": "-k"
+            },
+            "constraints": [
+              "base != 5 or k != 3",
+              "rhs_den <= 125"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step: $[[base]]^x = \\frac{1}{[[rhs_den]]}$",
+          "target_answer": [
+            "[[base]]^{x} = \\frac{1}{[[base]]^{[[k]]}}",
+            "[[base]]^{x} = [[base]]^{[[neg_k]]}",
+            "[[neg_k]]"
+          ],
+          "solution_steps_template": [
+            "Rewrite the denominator in exponential form:",
+            "$[[base]]^x = \\frac{1}{[[base]]^{[[k]]}}$",
+            "Use the negative exponent law:",
+            "$[[base]]^x = [[base]]^{[[neg_k]]}$",
+            "$x = [[neg_k]]$"
+          ]
+        },
+        {
+          "task_id": "exp_eq_with_coefficient",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "coeff": {
+              "choices": [
+                2,
+                3,
+                5
+              ]
+            },
+            "base": {
+              "choices": [
+                2,
+                3,
+                5
+              ]
+            },
+            "exp_rhs": {
+              "min": 3,
+              "max": 4,
+              "step": 1
+            },
+            "shift": {
+              "choices": [
+                0,
+                1,
+                -1
+              ]
+            },
+            "pow_val": {
+              "derived": "base ** exp_rhs"
+            },
+            "rhs": {
+              "derived": "coeff * (base ** exp_rhs)"
+            },
+            "lhs_exp": {
+              "derived": "'x' if shift == 0 else (f'x + {shift}' if shift > 0 else f'x - {-shift}')"
+            },
+            "x_val": {
+              "derived": "exp_rhs - shift"
+            },
+            "constraints": [
+              "coeff != base",
+              "coeff != 2 or base != 3 or exp_rhs != 4 or shift != 0",
+              "rhs <= 405"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step: $[[coeff]] \\cdot [[base]]^{[[lhs_exp]]} = [[rhs]]$",
+          "target_answer": [
+            "[[base]]^{[[lhs_exp]]} = [[pow_val]]",
+            "[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}",
+            "[[x_val]]"
+          ],
+          "solution_steps_template": [
+            "Divide both sides by the coefficient $[[coeff]]$ first:",
+            "$[[base]]^{[[lhs_exp]]} = [[pow_val]]$",
+            "Rewrite $[[pow_val]]$ with base $[[base]]$:",
+            "$[[base]]^{[[lhs_exp]]} = [[base]]^{[[exp_rhs]]}$",
+            "$x = [[x_val]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "exp_eq_change_both_bases",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [
+                2,
+                3,
+                5
+              ]
+            },
+            "lhs_pow": {
+              "derived": "p * p"
+            },
+            "rhs_exp": {
+              "choices": [
+                3,
+                5
+              ]
+            },
+            "shift": {
+              "choices": [
+                -2,
+                -1,
+                1,
+                2
+              ]
+            },
+            "rhs": {
+              "derived": "p ** rhs_exp"
+            },
+            "lhs_exp": {
+              "derived": "f'x + {shift}' if shift > 0 else f'x - {-shift}'"
+            },
+            "expanded_exp": {
+              "derived": "f'2x + {2 * shift}' if shift > 0 else f'2x - {2 * (-shift)}'"
+            },
+            "num": {
+              "derived": "rhs_exp - 2 * shift"
+            },
+            "x_latex": {
+              "derived": "f'\\\\frac{{{num}}}{{2}}' if num % 2 != 0 else f'{num // 2}'"
+            },
+            "constraints": [
+              "p != 2 or rhs_exp != 5 or shift != 1",
+              "rhs <= 125",
+              "num % 2 != 0"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step by changing both bases: $[[lhs_pow]]^{[[lhs_exp]]} = [[rhs]]$",
+          "target_answer": [
+            "([[p]]^{2})^{[[lhs_exp]]} = [[p]]^{[[rhs_exp]]}",
+            "[[p]]^{[[expanded_exp]]} = [[p]]^{[[rhs_exp]]}",
+            "[[expanded_exp]] = [[rhs_exp]]",
+            "[[x_latex]]"
+          ],
+          "solution_steps_template": [
+            "Rewrite both $[[lhs_pow]]$ and $[[rhs]]$ using prime base $[[p]]$:",
+            "$([[p]]^2)^{[[lhs_exp]]} = [[p]]^{[[rhs_exp]]}$",
+            "Multiply the exponents on the left:",
+            "$[[p]]^{[[expanded_exp]]} = [[p]]^{[[rhs_exp]]}$",
+            "Equate exponents and solve for $x$:",
+            "$[[expanded_exp]] = [[rhs_exp]]$",
+            "$x = [[x_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "multiplied_coefficient_into_base",
+      "applies_to_tasks": [
+        "exp_eq_with_coefficient"
+      ],
+      "trigger_condition": "first_step_contains(f'{coeff * base}^')",
+      "feedback": "Never multiply the coefficient into the exponential base! Always divide both sides by the coefficient first to isolate the power."
+    },
+    {
+      "trap_id": "forgot_negative_exponent_on_fraction",
+      "applies_to_tasks": [
+        "exp_eq_fraction_negative_exponent"
+      ],
+      "trigger_condition": "submitted_final == k",
+      "feedback": "Watch the fraction! Because the power is in the denominator (1 / base^k), rewriting it in the numerator requires a negative exponent: base^(-k), so x is negative."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_exp_003"
+  ],
+  "fire_credit_weights": {
+    "gr9_exp_003": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

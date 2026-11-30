@@ -16,6 +16,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import sympy
+
+from app.notation.sa_lexer import parse_sa_input
+
 _PLACEHOLDER_RE = re.compile(r"\[\[([a-zA-Z_]\w*)\]\]")
 _EXACT_SINGLE_PLACEHOLDER_RE = re.compile(r"^\[\[([a-zA-Z_]\w*)\]\]$")
 _INLINE_FRAC_RE = re.compile(r"(?<!\\)\\frac\{")
@@ -203,9 +207,56 @@ def load_curriculum_graph() -> dict[str, Any]:
     return json.loads(CURRICULUM_GRAPH_PATH.read_text(encoding="utf-8"))
 
 
+def validate_target_seconds_per_item(
+    value: Any,
+    *,
+    node_id: str = "<unknown>",
+    task_id: str | None = None,
+) -> float | None:
+    """Validate optional ``target_seconds_per_item`` automaticity metadata.
+
+    Returns ``None`` when omitted/``None`` (backward-compatible default for existing specs),
+    otherwise validates a finite positive ``int``/``float`` (excluding ``bool``) and returns ``float``.
+    """
+    if value is None:
+        return None
+    scope = f"{node_id}/{task_id}" if task_id else node_id
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(
+            f"[{scope}] Invalid target_seconds_per_item={value!r}: expected positive int or float."
+        )
+    seconds = float(value)
+    if not math.isfinite(seconds) or seconds <= 0.0:
+        raise ValueError(
+            f"[{scope}] Invalid target_seconds_per_item={value!r}: must be a finite number > 0."
+        )
+    return seconds
+
+
+def get_target_seconds_per_item(
+    spec: dict[str, Any],
+    task_id: str | None = None,
+) -> float | None:
+    """Resolve optional automaticity target (task-level override first, then top-level spec)."""
+    node_id = str(spec.get("node_id", "<unknown>"))
+    if task_id:
+        for tier_obj in (spec.get("difficulty_ladder") or {}).values():
+            for task in tier_obj.get("tasks") or []:
+                if task.get("task_id") == task_id and task.get("target_seconds_per_item") is not None:
+                    return validate_target_seconds_per_item(
+                        task.get("target_seconds_per_item"),
+                        node_id=node_id,
+                        task_id=task_id,
+                    )
+    return validate_target_seconds_per_item(
+        spec.get("target_seconds_per_item"),
+        node_id=node_id,
+    )
+
+
 @lru_cache(maxsize=64)
 def load_node_spec(node_id: str) -> dict[str, Any]:
-    """Load, validate locked mastery rules, and cache ``blueprints/<node_id>/spec.json``."""
+    """Load, validate locked mastery rules and optional automaticity metadata, and cache ``spec.json``."""
     spec_path = BLUEPRINTS_DIR / node_id / "spec.json"
     if not spec_path.exists():
         raise FileNotFoundError(f"Blueprint spec not found for node '{node_id}': {spec_path}")
@@ -216,6 +267,15 @@ def load_node_spec(node_id: str) -> dict[str, Any]:
         streak_reset_policy=str(spec["streak_reset_policy"]),
         node_id=node_id,
     )
+    validate_target_seconds_per_item(spec.get("target_seconds_per_item"), node_id=node_id)
+    for tier_obj in (spec.get("difficulty_ladder") or {}).values():
+        for task in tier_obj.get("tasks") or []:
+            if "target_seconds_per_item" in task:
+                validate_target_seconds_per_item(
+                    task.get("target_seconds_per_item"),
+                    node_id=node_id,
+                    task_id=str(task.get("task_id", "<missing>")),
+                )
     return spec
 
 
@@ -232,9 +292,69 @@ def load_lesson_markdown(node_id: str) -> str | None:
     return lesson_path.read_text(encoding="utf-8")
 
 
+_SCI_RAW_RE = re.compile(
+    r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*"
+    r"(?:\\times|\\cdot|[×⋅✕*]|(?<=\d)\s*[xX](?=\s*10))\s*"
+    r"10\s*(?:\^|\*\*)\s*(?:\{\s*([+-]?\d+)\s*\}|\(\s*([+-]?\d+)\s*\)|([+-]?\d+))\s*$"
+)
+_LEADING_EQ_VAR_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
+_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*[a-zA-Z]$")
+
+
+def parse_scientific_notation_raw(raw: str) -> tuple[float, int] | None:
+    """Structurally parse raw scientific notation ``a × 10^n`` without evaluating it.
+
+    Accepts SA decimal commas (``,`` or ``{,}``) and dots (``.``), ``\\times``, ``*``,
+    ``×``, ``\\cdot``, or ``x``, and exponents in ``^n``, ``^{n}``, ``^(n)``, or ``**n``.
+    Returns ``(mantissa_float, exponent_int)`` or ``None`` if not in ``a * 10^n`` form.
+    """
+    s = raw.strip()
+    s = re.sub(r"^\$+|\$+$", "", s).strip()
+    s = s.replace(r"\left(", "(").replace(r"\right)", ")")
+    s = s.replace(r"\left", "").replace(r"\right", "")
+    s = s.replace("{,}", ",").replace(r"\,", "").replace(r"\ ", "")
+    m = _SCI_RAW_RE.match(s)
+    if not m:
+        return None
+    mant_str = m.group(1).replace(",", ".")
+    exp_str = m.group(2) or m.group(3) or m.group(4)
+    if exp_str is None:
+        return None
+    try:
+        return float(mant_str), int(exp_str)
+    except ValueError:
+        return None
+
+
+def _split_raw_steps(raw_input: str) -> list[str]:
+    """Split a single or multi-line/semicolon/JSON-array submission into stripped lines."""
+    cleaned = raw_input.strip()
+    if not cleaned:
+        return []
+    if cleaned.startswith("[") and cleaned.endswith("]"):
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, list):
+                return [str(item).strip() for item in parsed if str(item).strip()]
+        except json.JSONDecodeError:
+            pass
+    if "\n" in cleaned:
+        return [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if ";" in cleaned:
+        return [seg.strip() for seg in cleaned.split(";") if seg.strip()]
+    return [cleaned]
+
+
 def _try_parse_float_part(raw: str) -> float | None:
     s = raw.strip()
     s = re.sub(r"^\$+|\$+$", "", s).strip()
+    m_lead = _LEADING_EQ_VAR_RE.match(s)
+    if m_lead:
+        s = m_lead.group(1).strip()
+    else:
+        m_trail = _TRAILING_EQ_VAR_RE.match(s)
+        if m_trail:
+            s = m_trail.group(1).strip()
     s = re.sub(
         r"^\s*(?:\\text\{\s*(?:R|USD|EUR|GBP)\s*\}|\\\$|R|\$|€|£|USD|EUR|GBP)\s*",
         "",
@@ -255,6 +375,41 @@ def _try_parse_float_part(raw: str) -> float | None:
     try:
         return float(s)
     except ValueError:
+        pass
+    # Handle fractions like "3/2" or "\\frac{3}{2}"
+    try:
+        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+        if not parsed.is_format_intercept and parsed.parsed_items:
+            expr = parsed.parsed_items[0]
+            if not expr.free_symbols:
+                return float(sympy.N(expr))
+    except Exception:
+        pass
+    return None
+
+
+def _try_parse_raw_sympy_expr(raw: str) -> sympy.Expr | None:
+    """Best-effort parse of a single expression into an UNEVALUATED SymPy AST."""
+    s = raw.strip()
+    if not s or "=" in s or ";" in s or "\n" in s:
+        return None
+    try:
+        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+        if not parsed.is_format_intercept and parsed.parsed_items:
+            return parsed.parsed_items[0]
+    except Exception:
+        return None
+    return None
+
+
+def _try_parse_sympy_expr(raw: str) -> sympy.Expr | None:
+    """Best-effort parse of a single expression into simplified SymPy for trap matching."""
+    raw_expr = _try_parse_raw_sympy_expr(raw)
+    if raw_expr is None:
+        return None
+    try:
+        return sympy.simplify(raw_expr)
+    except Exception:
         return None
 
 
@@ -288,9 +443,46 @@ def evaluate_trap_diagnostics(
 
     params = dict(seed_parameters or {})
     cleaned = raw_input.strip()
-    parts = [p.strip() for p in cleaned.split(";")] if ";" in cleaned else [cleaned]
+    parts = _split_raw_steps(cleaned) or [cleaned]
     part_floats = [_try_parse_float_part(p) for p in parts]
     first_float = part_floats[0] if part_floats else None
+    sci_parsed = parse_scientific_notation_raw(cleaned)
+    raw_sympy_expr = _try_parse_raw_sympy_expr(cleaned)
+    sympy_expr = _try_parse_sympy_expr(cleaned)
+
+    def _contains_non_prime_base(expr: Any = None) -> bool:
+        """Return True if the unevaluated submitted factorisation contains a non-prime base or 1."""
+        target = raw_sympy_expr if raw_sympy_expr is not None else expr
+        if target is None or not isinstance(target, sympy.Expr):
+            return False
+
+        def _flat_mul(node: sympy.Expr) -> list[sympy.Expr]:
+            if isinstance(node, sympy.Mul):
+                items: list[sympy.Expr] = []
+                for arg in node.args:
+                    items.extend(_flat_mul(arg))
+                return items
+            return [node]
+
+        for factor in _flat_mul(target):
+            if isinstance(factor, sympy.Integer):
+                if not sympy.isprime(int(factor)):
+                    return True
+            elif isinstance(factor, sympy.Pow):
+                base_node, exp_node = factor.args[0], factor.args[1]
+                if not (isinstance(base_node, sympy.Integer) and isinstance(exp_node, sympy.Integer)):
+                    return True
+                if not sympy.isprime(int(base_node)) or int(exp_node) < 1:
+                    return True
+            else:
+                return True
+        return False
+
+    def _first_step_contains(substr: str) -> bool:
+        if not parts:
+            return False
+        step0 = re.sub(r"^\$+|\$+$", "", parts[0]).replace("**", "^").replace(" ", "")
+        return substr.replace("**", "^").replace(" ", "") in step0
 
     def _pf(idx: int, default: float = float("nan")) -> float:
         if 0 <= idx < len(part_floats) and part_floats[idx] is not None:
@@ -308,11 +500,51 @@ def evaluate_trap_diagnostics(
         "int": int,
         "float": float,
         "len": len,
+        "sqrt": math.sqrt,
         "gcd": _flex_gcd,
         "lcm": _flex_lcm,
+        "first_step_contains": _first_step_contains,
+        "contains_non_prime_base": _contains_non_prime_base,
+        "product_equals_n": bool(
+            first_float is not None
+            and "n" in params
+            and isinstance(params["n"], (int, float))
+            and abs(first_float - float(params["n"])) < 1e-9
+        ),
         "task_id": task_id or params.get("task_id", ""),
+        # Fallback algebraic symbols (overridden below if present in seed_parameters)
+        "a": sympy.Symbol("a"),
+        "b": sympy.Symbol("b"),
+        "m": sympy.Symbol("m"),
+        "n": sympy.Symbol("n"),
+        "p": sympy.Symbol("p"),
+        "x": sympy.Symbol("x"),
+        "y": sympy.Symbol("y"),
     }
     ns.update(params)
+
+    # Convert single-letter variable parameter (e.g. var='x') to a SymPy Symbol for algebraic traps
+    if isinstance(ns.get("var"), str) and len(ns["var"]) == 1 and ns["var"].isalpha():
+        ns["var"] = sympy.Symbol(ns["var"])
+
+    # Scientific notation & exponent bindings
+    if sci_parsed is not None:
+        ns["submitted_mantissa"] = sci_parsed[0]
+        ns["submitted_exponent"] = sci_parsed[1]
+    else:
+        ns["submitted_mantissa"] = float("nan")
+        ns["submitted_exponent"] = float("nan")
+    if "expected_abs_exp" not in ns:
+        if "exp_n" in params and isinstance(params["exp_n"], (int, float)):
+            ns["expected_abs_exp"] = abs(int(params["exp_n"]))
+        elif "neg_n" in params and isinstance(params["neg_n"], (int, float)):
+            ns["expected_abs_exp"] = abs(int(params["neg_n"]))
+    ns["submitted_expr"] = sympy_expr
+    ns["submitted_final"] = (
+        float(part_floats[-1])
+        if part_floats and part_floats[-1] is not None
+        else float("nan")
+    )
 
     # Helpful parameter aliases referenced in trigger_condition expressions across multi-task specs
     if "original_value" not in ns:

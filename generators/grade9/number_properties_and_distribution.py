@@ -147,9 +147,12 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
         twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         required_form = RequiredASTForm.ANY_EQUIVALENT
+        expect_integer = False
         misconceptions: dict[str, str] = {}
 
         if task_id == "evaluate_identity_or_zero_rule":
+            required_form = RequiredASTForm.STANDARD_DECIMAL_OR_INT
+            expect_integer = True
             a = params["a"]
             rt = params["rule_type"]
             exp = params["expected"]
@@ -433,4 +436,5 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
             required_ast_form=required_form,
+            expect_integer=expect_integer,
         )

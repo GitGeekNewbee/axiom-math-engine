@@ -18,15 +18,38 @@
           "task_id": "fx_direct_quote_foreign_to_zar",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "currency": {"choices": ["USD", "EUR", "GBP"]},
-            "symbol": {"derived": "'$' if currency == 'USD' else ('€' if currency == 'EUR' else '£')"},
-            "rate": {"derived": "18.45 if currency == 'USD' else (20.15 if currency == 'EUR' else 23.60)"},
-            "rate_sa": {"derived": "format_sa_decimal(rate, 2)"},
-            "foreign_amt": {"min": 50, "max": 600, "step": 25},
-            "zar_amt": {"derived": "round(foreign_amt * rate, 2)"},
-            "zar_sa": {"derived": "format_sa_decimal(zar_amt, 2)"},
+            "currency": {
+              "choices": [
+                "USD",
+                "EUR",
+                "GBP"
+              ]
+            },
+            "symbol": {
+              "derived": "'$' if currency == 'USD' else ('€' if currency == 'EUR' else '£')"
+            },
+            "rate": {
+              "derived": "18.45 if currency == 'USD' else (20.15 if currency == 'EUR' else 23.60)"
+            },
+            "rate_sa": {
+              "derived": "format_sa_decimal(rate, 2)"
+            },
+            "foreign_amt": {
+              "min": 50,
+              "max": 600,
+              "step": 25
+            },
+            "zar_amt": {
+              "derived": "round(foreign_amt * rate, 2)"
+            },
+            "zar_sa": {
+              "derived": "format_sa_decimal(zar_amt, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "Given the exchange rate $[[symbol]]1 = \\text{R}[[rate_sa]]$, calculate the cost in Rands of an item priced at $[[symbol]][[foreign_amt]]$.",
@@ -46,13 +69,32 @@
           "task_id": "fx_inverse_quote_zar_to_foreign",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "rate_usd": {"choices": [0.054, 0.058, 0.064]},
-            "rate_sa": {"derived": "format_sa_decimal(rate_usd, 3)"},
-            "zar_amt": {"min": 2000, "max": 15000, "step": 500},
-            "usd_amt": {"derived": "round(zar_amt * rate_usd, 2)"},
-            "usd_sa": {"derived": "format_sa_decimal(usd_amt, 2)"},
+            "rate_usd": {
+              "choices": [
+                0.054,
+                0.058,
+                0.064
+              ]
+            },
+            "rate_sa": {
+              "derived": "format_sa_decimal(rate_usd, 3)"
+            },
+            "zar_amt": {
+              "min": 2000,
+              "max": 15000,
+              "step": 500
+            },
+            "usd_amt": {
+              "derived": "round(zar_amt * rate_usd, 2)"
+            },
+            "usd_sa": {
+              "derived": "format_sa_decimal(usd_amt, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "Given $\\text{R}1,00 = \\$[[rate_sa]]$, how many US Dollars (rounded to two decimal places) can you buy with $\\text{R}[[zar_amt]]$?",
@@ -76,15 +118,38 @@
           "task_id": "fx_direct_quote_zar_to_foreign_divide",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "currency": {"choices": ["USD", "EUR", "GBP"]},
-            "symbol": {"derived": "'$' if currency == 'USD' else ('€' if currency == 'EUR' else '£')"},
-            "rate": {"derived": "18.50 if currency == 'USD' else (20.10 if currency == 'EUR' else 23.50)"},
-            "rate_sa": {"derived": "format_sa_decimal(rate, 2)"},
-            "zar_amt": {"min": 5000, "max": 25000, "step": 500},
-            "foreign_amt": {"derived": "round(zar_amt / rate, 2)"},
-            "foreign_sa": {"derived": "format_sa_decimal(foreign_amt, 2)"},
+            "currency": {
+              "choices": [
+                "USD",
+                "EUR",
+                "GBP"
+              ]
+            },
+            "symbol": {
+              "derived": "'$' if currency == 'USD' else ('€' if currency == 'EUR' else '£')"
+            },
+            "rate": {
+              "derived": "18.50 if currency == 'USD' else (20.10 if currency == 'EUR' else 23.50)"
+            },
+            "rate_sa": {
+              "derived": "format_sa_decimal(rate, 2)"
+            },
+            "zar_amt": {
+              "min": 5000,
+              "max": 25000,
+              "step": 500
+            },
+            "foreign_amt": {
+              "derived": "round(zar_amt / rate, 2)"
+            },
+            "foreign_sa": {
+              "derived": "format_sa_decimal(foreign_amt, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "Given $[[symbol]]1 = \\text{R}[[rate_sa]]$, how many [[currency]] (rounded to two decimal places) can a tourist buy with $\\text{R}[[zar_amt]]$?",
@@ -104,13 +169,32 @@
           "task_id": "fx_inverse_quote_foreign_to_zar_divide",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "rate_usd": {"choices": [0.054, 0.056, 0.064]},
-            "rate_sa": {"derived": "format_sa_decimal(rate_usd, 3)"},
-            "usd_amt": {"min": 250, "max": 1200, "step": 50},
-            "zar_amt": {"derived": "round(usd_amt / rate_usd, 2)"},
-            "zar_sa": {"derived": "format_sa_decimal(zar_amt, 2)"},
+            "rate_usd": {
+              "choices": [
+                0.054,
+                0.056,
+                0.064
+              ]
+            },
+            "rate_sa": {
+              "derived": "format_sa_decimal(rate_usd, 3)"
+            },
+            "usd_amt": {
+              "min": 250,
+              "max": 1200,
+              "step": 50
+            },
+            "zar_amt": {
+              "derived": "round(usd_amt / rate_usd, 2)"
+            },
+            "zar_sa": {
+              "derived": "format_sa_decimal(zar_amt, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "Given $\\text{R}1,00 = \\$[[rate_sa]]$, calculate the Rand price of a television costing $\\$[[usd_amt]]$ (rounded to two decimal places).",
@@ -134,21 +218,62 @@
           "task_id": "fx_compare_two_foreign_prices_in_zar",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "gbp_rate": {"choices": [23.40, 23.60, 23.80]},
-            "usd_rate": {"choices": [18.45, 18.55, 18.75]},
-            "gbp_price": {"min": 40, "max": 85, "step": 5},
-            "usd_price": {"min": 52, "max": 115, "step": 3},
-            "gbp_rate_sa": {"derived": "format_sa_decimal(gbp_rate, 2)"},
-            "usd_rate_sa": {"derived": "format_sa_decimal(usd_rate, 2)"},
-            "gbp_zar": {"derived": "round(gbp_price * gbp_rate, 2)"},
-            "usd_zar": {"derived": "round(usd_price * usd_rate, 2)"},
-            "diff": {"derived": "round(abs(gbp_zar - usd_zar), 2)"},
-            "gbp_zar_sa": {"derived": "format_sa_decimal(gbp_zar, 2)"},
-            "usd_zar_sa": {"derived": "format_sa_decimal(usd_zar, 2)"},
-            "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
-            "constraints": ["abs(gbp_zar - usd_zar) >= 5.0"]
+            "gbp_rate": {
+              "choices": [
+                23.4,
+                23.6,
+                23.8
+              ]
+            },
+            "usd_rate": {
+              "choices": [
+                18.45,
+                18.55,
+                18.75
+              ]
+            },
+            "gbp_price": {
+              "min": 40,
+              "max": 85,
+              "step": 5
+            },
+            "usd_price": {
+              "min": 52,
+              "max": 115,
+              "step": 3
+            },
+            "gbp_rate_sa": {
+              "derived": "format_sa_decimal(gbp_rate, 2)"
+            },
+            "usd_rate_sa": {
+              "derived": "format_sa_decimal(usd_rate, 2)"
+            },
+            "gbp_zar": {
+              "derived": "round(gbp_price * gbp_rate, 2)"
+            },
+            "usd_zar": {
+              "derived": "round(usd_price * usd_rate, 2)"
+            },
+            "diff": {
+              "derived": "round(abs(gbp_zar - usd_zar), 2)"
+            },
+            "gbp_zar_sa": {
+              "derived": "format_sa_decimal(gbp_zar, 2)"
+            },
+            "usd_zar_sa": {
+              "derived": "format_sa_decimal(usd_zar, 2)"
+            },
+            "diff_sa": {
+              "derived": "format_sa_decimal(diff, 2)"
+            },
+            "constraints": [
+              "abs(gbp_zar - usd_zar) >= 5.0"
+            ]
           },
           "prompt_template": "A camera lens costs $£[[gbp_price]]$ in the UK or $\\$[[usd_price]]$ in the USA. Given $£1 = \\text{R}[[gbp_rate_sa]]$ and $\\$1 = \\text{R}[[usd_rate_sa]]$, calculate the absolute price difference between the two options in Rands.",
           "target_answer": "[[diff_sa]]",
@@ -171,26 +296,39 @@
   "trap_diagnostics": [
     {
       "trap_id": "multiplied_instead_of_dividing_fx",
-      "applies_to_tasks": ["fx_direct_quote_zar_to_foreign_divide", "fx_inverse_quote_foreign_to_zar_divide"],
+      "applies_to_tasks": [
+        "fx_direct_quote_zar_to_foreign_divide",
+        "fx_inverse_quote_foreign_to_zar_divide"
+      ],
       "trigger_condition": "(task_id == 'fx_direct_quote_zar_to_foreign_divide' and abs(submitted_val - round(zar_amt * rate, 2)) <= 1.0) or (task_id == 'fx_inverse_quote_foreign_to_zar_divide' and abs(submitted_val - round(usd_amt * rate_usd, 2)) <= 0.10)",
       "feedback": "Check the direction of your conversion! When converting towards the currency marked '1' (like R1 or $1), you must divide by the exchange rate, not multiply."
     },
     {
       "trap_id": "divided_instead_of_multiplying_fx",
-      "applies_to_tasks": ["fx_direct_quote_foreign_to_zar", "fx_inverse_quote_zar_to_foreign"],
+      "applies_to_tasks": [
+        "fx_direct_quote_foreign_to_zar",
+        "fx_inverse_quote_zar_to_foreign"
+      ],
       "trigger_condition": "(task_id == 'fx_direct_quote_foreign_to_zar' and abs(submitted_val - round(foreign_amt / rate, 2)) <= 0.10) or (task_id == 'fx_inverse_quote_zar_to_foreign' and abs(submitted_val - round(zar_amt / rate_usd, 2)) <= 10.0)",
       "feedback": "Check which side has the '1'! Because you are converting FROM the 1-unit side to the other currency, multiply by the exchange rate."
     },
     {
       "trap_id": "subtracted_raw_foreign_amounts",
-      "applies_to_tasks": ["fx_compare_two_foreign_prices_in_zar"],
+      "applies_to_tasks": [
+        "fx_compare_two_foreign_prices_in_zar"
+      ],
       "trigger_condition": "abs(submitted_val - abs(gbp_price - usd_price)) <= 0.05",
       "feedback": "You cannot subtract Pounds and Dollars directly! Convert both foreign prices into South African Rands first before finding the difference."
     }
   ],
-  "prerequisite_ids": ["gr9_rat_003"],
+  "prerequisite_ids": [
+    "gr9_rat_003"
+  ],
   "fire_credit_weights": {
     "gr9_rat_003": 0.35
   },
-  "is_diagnostic_anchor": false
+  "is_diagnostic_anchor": false,
+  "prerequisite_weights": {
+    "gr9_rat_003": 0.5
+  }
 }

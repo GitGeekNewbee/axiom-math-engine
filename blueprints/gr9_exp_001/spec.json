@@ -1,0 +1,329 @@
+{
+  "node_id": "gr9_exp_001",
+  "title": "Scientific Notation",
+  "grade": 9,
+  "term": 1,
+  "topic": "Exponents and Scientific Notation",
+  "generator_module": "generators.grade9.scientific_notation",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "std_to_sci_large",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "exp_n": {
+              "min": 4,
+              "max": 8,
+              "step": 1
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}'"
+            },
+            "std_latex": {
+              "derived": "format_sa_thousands((d1 * 10 + d2) * (10 ** (exp_n - 1)))"
+            },
+            "constraints": [
+              "(d1 * 10 + d2) not in [56, 45, 89]"
+            ]
+          },
+          "prompt_template": "Write $[[std_latex]]$ in scientific notation.",
+          "target_answer": "[[mantissa_sa]] \\times 10^{[[exp_n]]}",
+          "solution_steps_template": [
+            "Place the decimal comma after the first non-zero digit to get $[[mantissa_sa]]$.",
+            "Count the comma jumps from the end of $[[std_latex]]$ back to $[[mantissa_sa]]$ ($[[exp_n]]$ places).",
+            "$[[std_latex]] = [[mantissa_sa]] \\times 10^{[[exp_n]]}$"
+          ]
+        },
+        {
+          "task_id": "sci_to_std_large",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimal_places": 0,
+            "tolerance": 0.0
+          },
+          "parameters": {
+            "d1": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "exp_n": {
+              "min": 3,
+              "max": 6,
+              "step": 1
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}'"
+            },
+            "std_val": {
+              "derived": "(d1 * 10 + d2) * (10 ** (exp_n - 1))"
+            },
+            "std_latex": {
+              "derived": "format_sa_thousands(std_val)"
+            },
+            "constraints": [
+              "(d1 * 10 + d2) not in [56, 89]"
+            ]
+          },
+          "prompt_template": "Convert $[[mantissa_sa]] \\times 10^{[[exp_n]]}$ to standard notation.",
+          "target_answer": "[[std_val]]",
+          "solution_steps_template": [
+            "Move the decimal comma $[[exp_n]]$ places to the right.",
+            "$[[mantissa_sa]] \\times 10^{[[exp_n]]} = [[std_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "std_to_sci_small_decimal",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "neg_n": {
+              "min": 3,
+              "max": 7,
+              "step": 1
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}'"
+            },
+            "zero_pad": {
+              "derived": "'0' * (neg_n - 1)"
+            },
+            "std_latex": {
+              "derived": "f'0{{,}}{zero_pad}{d1}{d2}'"
+            },
+            "constraints": [
+              "(d1 * 10 + d2) not in [32, 45, 72]"
+            ]
+          },
+          "prompt_template": "Write $[[std_latex]]$ in scientific notation.",
+          "target_answer": "[[mantissa_sa]] \\times 10^{-[[neg_n]]}",
+          "solution_steps_template": [
+            "Move the decimal comma right until it sits after $[[d1]]$ to get $[[mantissa_sa]]$.",
+            "It moved $[[neg_n]]$ places, and since $[[std_latex]] < 1$, the exponent is negative.",
+            "$[[std_latex]] = [[mantissa_sa]] \\times 10^{-[[neg_n]]}$"
+          ]
+        },
+        {
+          "task_id": "sci_to_std_small_decimal",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimal_places": 8,
+            "tolerance": 1e-08
+          },
+          "parameters": {
+            "d1": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "neg_n": {
+              "min": 3,
+              "max": 6,
+              "step": 1
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}'"
+            },
+            "zero_pad": {
+              "derived": "'0' * (neg_n - 1)"
+            },
+            "std_sa": {
+              "derived": "f'0,{zero_pad}{d1}{d2}'"
+            },
+            "std_latex": {
+              "derived": "f'0{{,}}{zero_pad}{d1}{d2}'"
+            },
+            "constraints": [
+              "(d1 * 10 + d2) not in [45, 67]"
+            ]
+          },
+          "prompt_template": "Convert $[[mantissa_sa]] \\times 10^{-[[neg_n]]}$ to standard notation.",
+          "target_answer": "[[std_sa]]",
+          "solution_steps_template": [
+            "Because the exponent is $-[[neg_n]]$, move the decimal comma $[[neg_n]]$ places to the left.",
+            "$[[mantissa_sa]] \\times 10^{-[[neg_n]]} = [[std_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "std_to_sci_three_sig_figs_or_zero_exp",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 0,
+              "max": 9,
+              "step": 1
+            },
+            "d3": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "exp_n": {
+              "min": 5,
+              "max": 10,
+              "step": 1
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}{d3}'"
+            },
+            "std_latex": {
+              "derived": "format_sa_thousands((d1 * 100 + d2 * 10 + d3) * (10 ** (exp_n - 2)))"
+            },
+            "constraints": [
+              "(d1 * 100 + d2 * 10 + d3) not in [123, 501]"
+            ]
+          },
+          "prompt_template": "Write $[[std_latex]]$ in scientific notation.",
+          "target_answer": "[[mantissa_sa]] \\times 10^{[[exp_n]]}",
+          "solution_steps_template": [
+            "Ensure the mantissa lies in $[1; 10)$ by placing the comma after $[[d1]]$: $[[mantissa_sa]]$.",
+            "Count the total comma jumps from the end of $[[std_latex]]$ ($[[exp_n]]$ places).",
+            "$[[std_latex]] = [[mantissa_sa]] \\times 10^{[[exp_n]]}$"
+          ]
+        },
+        {
+          "task_id": "sci_fix_invalid_mantissa",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d2": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "exp_n": {
+              "min": 3,
+              "max": 7,
+              "step": 1
+            },
+            "bad_form": {
+              "choices": [
+                "tens_mantissa",
+                "zero_point_mantissa"
+              ]
+            },
+            "given_latex": {
+              "derived": "f'{d1}{d2} \\\\times 10^{{{exp_n - 1}}}' if bad_form == 'tens_mantissa' else f'0{{,}}{d1}{d2} \\\\times 10^{{{exp_n + 1}}}'"
+            },
+            "mantissa_sa": {
+              "derived": "f'{d1}{{,}}{d2}'"
+            },
+            "constraints": []
+          },
+          "prompt_template": "Rewrite $[[given_latex]]$ in proper scientific notation $a \\times 10^n$ with $1 \\le a < 10$.",
+          "target_answer": "[[mantissa_sa]] \\times 10^{[[exp_n]]}",
+          "solution_steps_template": [
+            "Adjust the mantissa so that $1 \\le a < 10$: $[[mantissa_sa]]$.",
+            "Update the power of $10$ by $+1$ or $-1$ to keep the value unchanged.",
+            "$[[given_latex]] = [[mantissa_sa]] \\times 10^{[[exp_n]]}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "mantissa_outside_one_to_ten",
+      "applies_to_tasks": [
+        "std_to_sci_large",
+        "std_to_sci_small_decimal",
+        "std_to_sci_three_sig_figs_or_zero_exp",
+        "sci_fix_invalid_mantissa"
+      ],
+      "trigger_condition": "submitted_mantissa < 1 or submitted_mantissa >= 10",
+      "feedback": "Check your mantissa! In scientific notation a x 10^n, the number a must be at least 1 and strictly less than 10 (only one non-zero digit before the comma)."
+    },
+    {
+      "trap_id": "wrong_exponent_sign_for_small_decimal",
+      "applies_to_tasks": [
+        "std_to_sci_small_decimal"
+      ],
+      "trigger_condition": "submitted_exponent == neg_n",
+      "feedback": "Check the exponent sign! Numbers smaller than 1 (starting with 0,...) always have a NEGATIVE exponent in scientific notation."
+    },
+    {
+      "trap_id": "off_by_one_comma_shift",
+      "applies_to_tasks": [
+        "std_to_sci_large",
+        "std_to_sci_small_decimal",
+        "std_to_sci_three_sig_figs_or_zero_exp"
+      ],
+      "trigger_condition": "abs(abs(submitted_exponent) - expected_abs_exp) == 1",
+      "feedback": "Off by one place! Remember to count the total number of places the decimal comma jumps, not just the number of zeros you see."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_int_002"
+  ],
+  "fire_credit_weights": {
+    "gr9_int_002": 0.2
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "prerequisite_weights": {
+    "gr9_int_002": 0.4
+  },
+  "target_seconds_per_item": 30
+}

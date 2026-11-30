@@ -14,7 +14,11 @@ from types import SimpleNamespace
 
 from app.adaptive.perseverance_fsm import get_mastery_policy_for_node
 from app.api.practice import match_student_misconception
-from app.generators.grading import GradingMode, grade_submission
+from app.generators.grading import (
+    GradingMode,
+    grade_submission,
+    validate_raw_symbolic_guards,
+)
 from app.generators.registry import generate_problem_for_node
 from app.generators.spec_engine import (
     evaluate_trap_diagnostics,
@@ -197,6 +201,16 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                     expected_arity=bundle.expected_arity,
                     expect_integer=bundle.expect_integer,
                 )
+                guard_err = validate_raw_symbolic_guards(
+                    user_readable_canonical,
+                    required_form=bundle.required_ast_form,
+                    task_id=bundle.task_id,
+                    parsed_exprs=user_parse.parsed_items or (),
+                )
+                assert guard_err is None, (
+                    f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
+                    f"failed raw structural guard: {guard_err.detail_message}"
+                )
                 outcome = verify_symbolic_equivalence(
                     user_exprs=user_parse.parsed_items or (),
                     target_exprs=target_exprs,
@@ -217,6 +231,18 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                         f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
                         f"collided with misconception_diagnostics: {false_positive_misc}"
                     )
+                if bundle.trap_diagnostics_spec:
+                    trap_hit = evaluate_trap_diagnostics(
+                        bundle.trap_diagnostics_spec,
+                        task_id=bundle.task_id,
+                        raw_input=user_readable_canonical,
+                        seed_parameters=bundle.seed_parameters,
+                        strict=True,
+                    )
+                    assert trap_hit is None, (
+                        f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
+                        f"triggered trap_diagnostics: {trap_hit}"
+                    )
             else:
                 canonical_joined = "; ".join(bundle.canonical_expr_strings)
                 outcome = grade_submission(
@@ -228,6 +254,8 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                     ui_input_type=ui_input_type,
                     correct_option_id=bundle.correct_option_id,
                     part_grading_modes=bundle.part_grading_modes,
+                    task_id=bundle.task_id,
+                    seed_parameters=bundle.seed_parameters,
                 )
                 assert outcome.is_correct, (
                     f"[{node_id} KP={kp} seed={seed} mode={grading_mode.value}] "
@@ -348,17 +376,42 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
     )
 
 
-if __name__ == "__main__":
-    args = sys.argv[1:]
-    if not args:
+def main(argv: list[str] | None = None) -> None:
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    seeds_per_kp = 50
+    filtered: list[str] = []
+    i = 0
+    while i < len(raw_args):
+        tok = raw_args[i]
+        if tok == "--seeds" and i + 1 < len(raw_args):
+            total_seeds = int(raw_args[i + 1])
+            seeds_per_kp = max(1, total_seeds // 4)
+            i += 2
+        elif tok.startswith("--seeds="):
+            total_seeds = int(tok.split("=", 1)[1])
+            seeds_per_kp = max(1, total_seeds // 4)
+            i += 1
+        else:
+            filtered.append(tok)
+            i += 1
+
+    if not filtered:
         targets = ["gr8_nor_008"]
-    elif args in (["--wave1"], ["--all"], ["--all-gr9"]):
+    elif filtered in (["--wave1"], ["--all"], ["--all-gr9"]):
         targets = sorted(load_curriculum_graph().get("nodes", {}).keys())
-    elif args == ["--wave2"]:
+    elif filtered == ["--wave2"]:
         targets = sorted(
             nid for nid in load_curriculum_graph().get("nodes", {}).keys() if nid.startswith("gr9_fin_")
         )
+    elif filtered == ["--wave3a"]:
+        targets = sorted(
+            nid for nid in load_curriculum_graph().get("nodes", {}).keys() if nid.startswith("gr9_exp_")
+        )
     else:
-        targets = args
+        targets = filtered
     for nid in targets:
-        verify_node(nid)
+        verify_node(nid, seeds_per_kp=seeds_per_kp)
+
+
+if __name__ == "__main__":
+    main()

@@ -20,13 +20,36 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "base": {"min": 2, "max": 12, "step": 1},
-            "cbase": {"min": 2, "max": 5, "step": 1},
-            "sq": {"derived": "base * base"},
-            "cb": {"derived": "cbase * cbase * cbase"},
-            "kind": {"choices": ["square", "cube", "sqrt", "cbrt"]},
-            "expr_latex": {"derived": "f'{base}^2' if kind == 'square' else (f'{cbase}^3' if kind == 'cube' else (f'\\\\sqrt{{{sq}}}' if kind == 'sqrt' else f'\\\\sqrt[3]{{{cb}}}'))"},
-            "result": {"derived": "sq if kind == 'square' else (cb if kind == 'cube' else (base if kind == 'sqrt' else cbase))"},
+            "base": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "cbase": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "sq": {
+              "derived": "base * base"
+            },
+            "cb": {
+              "derived": "cbase * cbase * cbase"
+            },
+            "kind": {
+              "choices": [
+                "square",
+                "cube",
+                "sqrt",
+                "cbrt"
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'{base}^2' if kind == 'square' else (f'{cbase}^3' if kind == 'cube' else (f'\\\\sqrt{{{sq}}}' if kind == 'sqrt' else f'\\\\sqrt[3]{{{cb}}}'))"
+            },
+            "result": {
+              "derived": "sq if kind == 'square' else (cb if kind == 'cube' else (base if kind == 'sqrt' else cbase))"
+            },
             "constraints": []
           },
           "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
@@ -42,11 +65,27 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "cbase": {"min": 2, "max": 5, "step": 1},
-            "cb": {"derived": "cbase * cbase * cbase"},
-            "kind": {"choices": ["neg_cube_brackets", "neg_cbrt", "double_neg_cbrt"]},
-            "expr_latex": {"derived": "f'(-{cbase})^3' if kind == 'neg_cube_brackets' else (f'\\\\sqrt[3]{{-{cb}}}' if kind == 'neg_cbrt' else f'-\\\\sqrt[3]{{-{cb}}}')"},
-            "result": {"derived": "-cb if kind == 'neg_cube_brackets' else (-cbase if kind == 'neg_cbrt' else cbase)"},
+            "cbase": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "cb": {
+              "derived": "cbase * cbase * cbase"
+            },
+            "kind": {
+              "choices": [
+                "neg_cube_brackets",
+                "neg_cbrt",
+                "double_neg_cbrt"
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'(-{cbase})^3' if kind == 'neg_cube_brackets' else (f'\\\\sqrt[3]{{-{cb}}}' if kind == 'neg_cbrt' else f'-\\\\sqrt[3]{{-{cb}}}')"
+            },
+            "result": {
+              "derived": "-cb if kind == 'neg_cube_brackets' else (-cbase if kind == 'neg_cbrt' else cbase)"
+            },
             "constraints": []
           },
           "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
@@ -66,11 +105,26 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "base": {"min": 2, "max": 9, "step": 1},
-            "has_brackets": {"choices": [true, false]},
-            "sq": {"derived": "base * base"},
-            "expr_latex": {"derived": "f'(-{base})^2' if has_brackets else f'-{base}^2'"},
-            "result": {"derived": "sq if has_brackets else -sq"},
+            "base": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "has_brackets": {
+              "choices": [
+                true,
+                false
+              ]
+            },
+            "sq": {
+              "derived": "base * base"
+            },
+            "expr_latex": {
+              "derived": "f'(-{base})^2' if has_brackets else f'-{base}^2'"
+            },
+            "result": {
+              "derived": "sq if has_brackets else -sq"
+            },
             "constraints": []
           },
           "prompt_template": "Evaluate carefully without a calculator: $[[expr_latex]]$",
@@ -86,11 +140,25 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 6, "step": 1},
-            "b": {"min": 1, "max": 4, "step": 1},
-            "sq_a": {"derived": "a * a"},
-            "cb_b": {"derived": "b * b * b"},
-            "result": {"derived": "a * a + b * b * b"},
+            "a": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 4,
+              "step": 1
+            },
+            "sq_a": {
+              "derived": "a * a"
+            },
+            "cb_b": {
+              "derived": "b * b * b"
+            },
+            "result": {
+              "derived": "a * a + b * b * b"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify without a calculator: $(-[[a]])^2 - (-[[b]])^3$",
@@ -114,14 +182,51 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "triple": {"choices": [[3, 4, 5], [6, 8, 10], [5, 12, 13]]},
-            "variant": {"choices": ["combined_sub", "split_sub", "combined_add", "split_add"]},
-            "a_sq": {"derived": "triple[0] ** 2"},
-            "b_sq": {"derived": "triple[1] ** 2"},
-            "c_sq": {"derived": "triple[2] ** 2"},
-            "expr_latex": {"derived": "f'\\\\sqrt{{{c_sq} - {b_sq}}}' if variant == 'combined_sub' else (f'\\\\sqrt{{{c_sq}}} - \\\\sqrt{{{b_sq}}}' if variant == 'split_sub' else (f'\\\\sqrt{{{b_sq} + {a_sq}}}' if variant == 'combined_add' else f'\\\\sqrt{{{b_sq}}} + \\\\sqrt{{{a_sq}}}'))"},
-            "inner_val": {"derived": "a_sq if variant == 'combined_sub' else c_sq"},
-            "result": {"derived": "triple[0] if variant == 'combined_sub' else (triple[2] - triple[1] if variant == 'split_sub' else (triple[2] if variant == 'combined_add' else triple[1] + triple[0]))"},
+            "triple": {
+              "choices": [
+                [
+                  3,
+                  4,
+                  5
+                ],
+                [
+                  6,
+                  8,
+                  10
+                ],
+                [
+                  5,
+                  12,
+                  13
+                ]
+              ]
+            },
+            "variant": {
+              "choices": [
+                "combined_sub",
+                "split_sub",
+                "combined_add",
+                "split_add"
+              ]
+            },
+            "a_sq": {
+              "derived": "triple[0] ** 2"
+            },
+            "b_sq": {
+              "derived": "triple[1] ** 2"
+            },
+            "c_sq": {
+              "derived": "triple[2] ** 2"
+            },
+            "expr_latex": {
+              "derived": "f'\\\\sqrt{{{c_sq} - {b_sq}}}' if variant == 'combined_sub' else (f'\\\\sqrt{{{c_sq}}} - \\\\sqrt{{{b_sq}}}' if variant == 'split_sub' else (f'\\\\sqrt{{{b_sq} + {a_sq}}}' if variant == 'combined_add' else f'\\\\sqrt{{{b_sq}}} + \\\\sqrt{{{a_sq}}}'))"
+            },
+            "inner_val": {
+              "derived": "a_sq if variant == 'combined_sub' else c_sq"
+            },
+            "result": {
+              "derived": "triple[0] if variant == 'combined_sub' else (triple[2] - triple[1] if variant == 'split_sub' else (triple[2] if variant == 'combined_add' else triple[1] + triple[0]))"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify without a calculator: $[[expr_latex]]$",
@@ -139,12 +244,32 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "root_val": {"min": 2, "max": 12, "step": 1},
-            "sq": {"derived": "root_val * root_val"},
-            "pos_type": {"choices": ["outside_minus", "inside_minus"]},
-            "expr_latex": {"derived": "f'-\\\\sqrt{{{sq}}}' if pos_type == 'outside_minus' else f'\\\\sqrt{{-{sq}}}'"},
-            "expected_choice": {"derived": "f'$-{root_val}$' if pos_type == 'outside_minus' else 'Non-Real'"},
-            "choices": ["$[[root_val]]$", "$- [[root_val]]$", "Non-Real", "$0$"],
+            "root_val": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "sq": {
+              "derived": "root_val * root_val"
+            },
+            "pos_type": {
+              "choices": [
+                "outside_minus",
+                "inside_minus"
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'-\\\\sqrt{{{sq}}}' if pos_type == 'outside_minus' else f'\\\\sqrt{{-{sq}}}'"
+            },
+            "expected_choice": {
+              "derived": "f'$-{root_val}$' if pos_type == 'outside_minus' else 'Non-Real'"
+            },
+            "choices": [
+              "$[[root_val]]$",
+              "$- [[root_val]]$",
+              "Non-Real",
+              "$0$"
+            ],
             "constraints": []
           },
           "prompt_template": "Evaluate or classify $[[expr_latex]]$ without a calculator.",
@@ -161,27 +286,40 @@
   "trap_diagnostics": [
     {
       "trap_id": "ignored_missing_brackets_on_even_power",
-      "applies_to_tasks": ["eval_bracket_vs_no_bracket_square"],
+      "applies_to_tasks": [
+        "eval_bracket_vs_no_bracket_square"
+      ],
       "trigger_condition": "(not has_brackets and submitted_val == sq) or (has_brackets and submitted_val == -sq)",
       "feedback": "Watch the brackets! (-a)^2 means (-a) x (-a) = +a^2, whereas -a^2 has no brackets, so only a is squared while the minus sign stays in front: -(a x a) = -a^2."
     },
     {
       "trap_id": "split_root_across_addition_or_subtraction",
-      "applies_to_tasks": ["eval_combined_vs_split_pythagorean_root"],
+      "applies_to_tasks": [
+        "eval_combined_vs_split_pythagorean_root"
+      ],
       "trigger_condition": "(variant == 'combined_sub' and submitted_val == triple[2] - triple[1]) or (variant == 'combined_add' and submitted_val == triple[1] + triple[0])",
       "feedback": "Never split a square root across + or -! A root sign holds addition and subtraction together, so you must simplify inside the root first before taking the square root."
     },
     {
       "trap_id": "confused_minus_inside_and_outside_sqrt",
-      "applies_to_tasks": ["contrast_neg_outside_vs_inside_sqrt"],
+      "applies_to_tasks": [
+        "contrast_neg_outside_vs_inside_sqrt"
+      ],
       "trigger_condition": "(pos_type == 'outside_minus' and submitted_choice == 'Non-Real') or (pos_type == 'inside_minus' and submitted_choice == f'$-{root_val}$')",
       "feedback": "Check where the minus sign sits! -sqrt(a) is a real negative number, whereas sqrt(-a) has a negative inside an even root and is Non-Real."
     }
   ],
-  "prerequisite_ids": ["gr9_int_001", "gr9_num_002"],
+  "prerequisite_ids": [
+    "gr9_int_001",
+    "gr9_num_002"
+  ],
   "fire_credit_weights": {
     "gr9_int_001": 0.3,
     "gr9_num_002": 0.2
   },
-  "is_diagnostic_anchor": true
+  "is_diagnostic_anchor": true,
+  "prerequisite_weights": {
+    "gr9_int_001": 1.0,
+    "gr9_num_002": 0.4
+  }
 }

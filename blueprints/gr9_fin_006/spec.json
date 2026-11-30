@@ -18,25 +18,73 @@
           "task_id": "fin_budget_income_expenses_surplus",
           "ui_input_type": "multi_part_inputs",
           "grading_mode": "per_task",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "salary": {"min": 14000, "max": 24000, "step": 500},
-            "side_inc": {"min": 1000, "max": 3500, "step": 500},
-            "rent": {"min": 5500, "max": 8500, "step": 250},
-            "food": {"min": 3500, "max": 5500, "step": 250},
-            "transport": {"min": 1500, "max": 3000, "step": 250},
-            "utilities": {"min": 1200, "max": 2200, "step": 100},
-            "tot_inc": {"derived": "salary + side_inc"},
-            "tot_exp": {"derived": "rent + food + transport + utilities"},
-            "diff": {"derived": "abs(tot_inc - tot_exp)"},
-            "status": {"derived": "'Surplus' if tot_inc >= tot_exp else 'Deficit'"},
-            "tot_inc_sa": {"derived": "format_sa_decimal(tot_inc, 2)"},
-            "tot_exp_sa": {"derived": "format_sa_decimal(tot_exp, 2)"},
-            "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
-            "constraints": ["tot_inc != tot_exp"]
+            "salary": {
+              "min": 14000,
+              "max": 24000,
+              "step": 500
+            },
+            "side_inc": {
+              "min": 1000,
+              "max": 3500,
+              "step": 500
+            },
+            "rent": {
+              "min": 5500,
+              "max": 8500,
+              "step": 250
+            },
+            "food": {
+              "min": 3500,
+              "max": 5500,
+              "step": 250
+            },
+            "transport": {
+              "min": 1500,
+              "max": 3000,
+              "step": 250
+            },
+            "utilities": {
+              "min": 1200,
+              "max": 2200,
+              "step": 100
+            },
+            "tot_inc": {
+              "derived": "salary + side_inc"
+            },
+            "tot_exp": {
+              "derived": "rent + food + transport + utilities"
+            },
+            "diff": {
+              "derived": "abs(tot_inc - tot_exp)"
+            },
+            "status": {
+              "derived": "'Surplus' if tot_inc >= tot_exp else 'Deficit'"
+            },
+            "tot_inc_sa": {
+              "derived": "format_sa_decimal(tot_inc, 2)"
+            },
+            "tot_exp_sa": {
+              "derived": "format_sa_decimal(tot_exp, 2)"
+            },
+            "diff_sa": {
+              "derived": "format_sa_decimal(diff, 2)"
+            },
+            "constraints": [
+              "tot_inc != tot_exp"
+            ]
           },
           "prompt_template": "Sipho earns a monthly salary of $\\text{R}[[salary]]$ and $\\text{R}[[side_inc]]$ from weekend work. His monthly expenses are: Rent $\\text{R}[[rent]]$, Groceries $\\text{R}[[food]]$, Transport $\\text{R}[[transport]]$, and Electricity and Water $\\text{R}[[utilities]]$. Calculate: (a) his total monthly income in Rands, (b) his total monthly expenses in Rands, (c) the Rand difference between income and expenses, and (d) state whether this is a Surplus or a Deficit.",
-          "target_answer": ["[[tot_inc_sa]]", "[[tot_exp_sa]]", "[[diff_sa]]", "[[status]]"],
+          "target_answer": [
+            "[[tot_inc_sa]]",
+            "[[tot_exp_sa]]",
+            "[[diff_sa]]",
+            "[[status]]"
+          ],
           "variable_ledger_template": [
             "Income = R[[salary]] + R[[side_inc]]",
             "Expenses = R[[rent]] + R[[food]] + R[[transport]] + R[[utilities]]",
@@ -59,23 +107,61 @@
           "task_id": "fin_inflation_compound_projection",
           "ui_input_type": "multi_part_inputs",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "p_cents": {"min": 1650, "max": 8500, "step": 250},
-            "p_sa": {"derived": "format_sa_decimal(p_cents / 100, 2)"},
-            "r": {"choices": [5.5, 6, 6.5, 7, 7.5]},
-            "r_sa": {"derived": "format_sa_decimal(r, 1).replace(',0', '')"},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 3).rstrip('0').rstrip(',')"},
-            "n": {"min": 3, "max": 6, "step": 1},
-            "future_a": {"derived": "round((p_cents / 100) * ((1 + i_dec) ** n), 2)"},
-            "increase_amt": {"derived": "round(future_a - (p_cents / 100), 2)"},
-            "future_a_sa": {"derived": "format_sa_decimal(future_a, 2)"},
-            "increase_amt_sa": {"derived": "format_sa_decimal(increase_amt, 2)"},
+            "p_cents": {
+              "min": 1650,
+              "max": 8500,
+              "step": 250
+            },
+            "p_sa": {
+              "derived": "format_sa_decimal(p_cents / 100, 2)"
+            },
+            "r": {
+              "choices": [
+                5.5,
+                6,
+                6.5,
+                7,
+                7.5
+              ]
+            },
+            "r_sa": {
+              "derived": "format_sa_decimal(r, 1).replace(',0', '')"
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 3).rstrip('0').rstrip(',')"
+            },
+            "n": {
+              "min": 3,
+              "max": 6,
+              "step": 1
+            },
+            "future_a": {
+              "derived": "round((p_cents / 100) * ((1 + i_dec) ** n), 2)"
+            },
+            "increase_amt": {
+              "derived": "round(future_a - (p_cents / 100), 2)"
+            },
+            "future_a_sa": {
+              "derived": "format_sa_decimal(future_a, 2)"
+            },
+            "increase_amt_sa": {
+              "derived": "format_sa_decimal(increase_amt, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "A basket of groceries currently costs $\\text{R}[[p_sa]]$. Assuming an average annual inflation rate of $[[r_sa]]\\%$ p.a.: (a) Calculate what the same basket will cost in $[[n]]$ years' time (in Rands, rounded to two decimal places). (b) By how many Rands will the price have increased?",
-          "target_answer": ["[[future_a_sa]]", "[[increase_amt_sa]]"],
+          "target_answer": [
+            "[[future_a_sa]]",
+            "[[increase_amt_sa]]"
+          ],
           "variable_ledger_template": [
             "Current Price (P) = R[[p_sa]]",
             "Inflation rate (i) = [[i_sa]]",
@@ -99,32 +185,100 @@
           "task_id": "fin_combined_fx_discount_vat_hp",
           "ui_input_type": "multi_part_inputs",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "usd_price": {"min": 300, "max": 650, "step": 50},
-            "fx_rate": {"choices": [18.2, 18.5, 18.8]},
-            "fx_rate_sa": {"derived": "format_sa_decimal(fx_rate, 2)"},
-            "disc_pct": {"choices": [10, 15, 20]},
-            "dep_pct": {"choices": [10, 15, 20]},
-            "hp_r": {"choices": [12, 14, 15]},
-            "years": {"choices": [2, 3]},
-            "months": {"derived": "years * 12"},
-            "base_zar": {"derived": "round(usd_price * fx_rate, 2)"},
-            "disc_zar": {"derived": "round(base_zar * (1 - disc_pct / 100), 2)"},
-            "cash_vat": {"derived": "round(disc_zar * 1.15, 2)"},
-            "deposit": {"derived": "round(cash_vat * dep_pct / 100, 2)"},
-            "bal_p": {"derived": "round(cash_vat - deposit, 2)"},
-            "i_hp": {"derived": "hp_r / 100"},
-            "i_hp_sa": {"derived": "format_sa_decimal(i_hp, 2)"},
-            "final_a": {"derived": "round(bal_p * (1 + i_hp * years), 2)"},
-            "monthly": {"derived": "round(final_a / months, 2)"},
-            "base_zar_sa": {"derived": "format_sa_decimal(base_zar, 2)"},
-            "cash_vat_sa": {"derived": "format_sa_decimal(cash_vat, 2)"},
-            "monthly_sa": {"derived": "format_sa_decimal(monthly, 2)"},
+            "usd_price": {
+              "min": 300,
+              "max": 650,
+              "step": 50
+            },
+            "fx_rate": {
+              "choices": [
+                18.2,
+                18.5,
+                18.8
+              ]
+            },
+            "fx_rate_sa": {
+              "derived": "format_sa_decimal(fx_rate, 2)"
+            },
+            "disc_pct": {
+              "choices": [
+                10,
+                15,
+                20
+              ]
+            },
+            "dep_pct": {
+              "choices": [
+                10,
+                15,
+                20
+              ]
+            },
+            "hp_r": {
+              "choices": [
+                12,
+                14,
+                15
+              ]
+            },
+            "years": {
+              "choices": [
+                2,
+                3
+              ]
+            },
+            "months": {
+              "derived": "years * 12"
+            },
+            "base_zar": {
+              "derived": "round(usd_price * fx_rate, 2)"
+            },
+            "disc_zar": {
+              "derived": "round(base_zar * (1 - disc_pct / 100), 2)"
+            },
+            "cash_vat": {
+              "derived": "round(disc_zar * 1.15, 2)"
+            },
+            "deposit": {
+              "derived": "round(cash_vat * dep_pct / 100, 2)"
+            },
+            "bal_p": {
+              "derived": "round(cash_vat - deposit, 2)"
+            },
+            "i_hp": {
+              "derived": "hp_r / 100"
+            },
+            "i_hp_sa": {
+              "derived": "format_sa_decimal(i_hp, 2)"
+            },
+            "final_a": {
+              "derived": "round(bal_p * (1 + i_hp * years), 2)"
+            },
+            "monthly": {
+              "derived": "round(final_a / months, 2)"
+            },
+            "base_zar_sa": {
+              "derived": "format_sa_decimal(base_zar, 2)"
+            },
+            "cash_vat_sa": {
+              "derived": "format_sa_decimal(cash_vat, 2)"
+            },
+            "monthly_sa": {
+              "derived": "format_sa_decimal(monthly, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "A tablet costs $\\$[[usd_price]]$ before discount and VAT, at an exchange rate of $\\$1 = \\text{R}[[fx_rate_sa]]$. A buyer receives a $[[disc_pct]]\\%$ discount and then pays $15\\%$ VAT. (a) Convert $\\$[[usd_price]]$ to Rands. (b) Calculate the discounted Rand cash price including $15\\%$ VAT. (c) If the buyer pays a $[[dep_pct]]\\%$ deposit on this VAT-inclusive cash price and finances the balance over $[[years]]$ years at $[[hp_r]]\\%$ p.a. simple interest, calculate the monthly instalment in Rands.",
-          "target_answer": ["[[base_zar_sa]]", "[[cash_vat_sa]]", "[[monthly_sa]]"],
+          "target_answer": [
+            "[[base_zar_sa]]",
+            "[[cash_vat_sa]]",
+            "[[monthly_sa]]"
+          ],
           "variable_ledger_template": [
             "USD price = $[[usd_price]], Rate = R[[fx_rate_sa]]",
             "Discount = [[disc_pct]]%, VAT = 15%",
@@ -145,28 +299,43 @@
   "trap_diagnostics": [
     {
       "trap_id": "used_simple_interest_for_inflation",
-      "applies_to_tasks": ["fin_inflation_compound_projection"],
+      "applies_to_tasks": [
+        "fin_inflation_compound_projection"
+      ],
       "trigger_condition": "abs(submitted_future_a - round((p_cents / 100) * (1 + i_dec * n), 2)) <= 0.05",
       "feedback": "Inflation compounds year on year! Always use the compound growth formula A = P(1 + i)^n instead of simple interest A = P(1 + in)."
     },
     {
       "trap_id": "added_discount_and_vat_percentages_linearly",
-      "applies_to_tasks": ["fin_combined_fx_discount_vat_hp"],
+      "applies_to_tasks": [
+        "fin_combined_fx_discount_vat_hp"
+      ],
       "trigger_condition": "abs(submitted_cash_vat - round(base_zar * (1 + (15 - disc_pct) / 100), 2)) <= 0.10",
       "feedback": "Do not combine discount and VAT by subtracting percentages! Apply the discount multiplier first, and then multiply that discounted price by 1,15 for 15% VAT."
     },
     {
       "trap_id": "swapped_surplus_and_deficit_label",
-      "applies_to_tasks": ["fin_budget_income_expenses_surplus"],
+      "applies_to_tasks": [
+        "fin_budget_income_expenses_surplus"
+      ],
       "trigger_condition": "(tot_inc > tot_exp and submitted_status == 'Deficit') or (tot_inc < tot_exp and submitted_status == 'Surplus')",
       "feedback": "Check which is larger: when Total Income is greater than Total Expenses, it is a Surplus; when Total Expenses exceed Total Income, it is a Deficit."
     }
   ],
-  "prerequisite_ids": ["gr9_fin_003", "gr9_fin_004", "gr9_fin_005"],
+  "prerequisite_ids": [
+    "gr9_fin_003",
+    "gr9_fin_004",
+    "gr9_fin_005"
+  ],
   "fire_credit_weights": {
     "gr9_fin_003": 0.2,
     "gr9_fin_004": 0.25,
     "gr9_fin_005": 0.2
   },
-  "is_diagnostic_anchor": true
+  "is_diagnostic_anchor": true,
+  "prerequisite_weights": {
+    "gr9_fin_003": 0.4,
+    "gr9_fin_004": 0.45,
+    "gr9_fin_005": 0.35
+  }
 }

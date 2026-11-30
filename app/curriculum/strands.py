@@ -181,7 +181,7 @@ def classify_macro_strand(
     prefix = extract_topic_prefix(node_id)
     text_lower = f"{topic} {micro_concept}".lower()
 
-    if prefix == "alg":
+    if prefix in {"alg", "exp"}:
         return MacroStrandEnum.NUMBERS_ALGEBRA
     if prefix in {"pat", "fnc", "cal"}:
         return MacroStrandEnum.FUNCTIONS_PATTERNS_CALCULUS

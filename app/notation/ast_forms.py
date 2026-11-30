@@ -18,6 +18,17 @@ class RequiredASTForm(StrEnum):
     POSITIVE_EXPONENTS_ONLY = "POSITIVE_EXPONENTS_ONLY"
     SCIENTIFIC_NOTATION = "SCIENTIFIC_NOTATION"
     STANDARD_DECIMAL_OR_INT = "STANDARD_DECIMAL_OR_INT"
+    PRIME_FACTORISATION = "PRIME_FACTORISATION"
+
+
+def _flatten_add_terms(expr: sympy.Expr) -> list[sympy.Expr]:
+    """Recursively flatten nested unevaluated sympy.Add trees into a flat list of additive terms."""
+    if isinstance(expr, sympy.Add):
+        terms: list[sympy.Expr] = []
+        for arg in expr.args:
+            terms.extend(_flatten_add_terms(arg))
+        return terms
+    return [expr]
 
 
 def _flatten_mul_factors(expr: sympy.Expr) -> list[sympy.Expr]:
@@ -141,6 +152,21 @@ def validate_ast_form(
             if isinstance(sub, sympy.Pow) and isinstance(sub.args[0], sympy.Add):
                 if sub.args[0].free_symbols and int(sub.args[1]) >= 2:
                     return False, "Expression must be fully expanded (expand powers of sums)."
+        # Also verify like terms have been collected (e.g. reject '4 + (y + 11)' or '4 + y + 11')
+        flat_terms = _flatten_add_terms(expr)
+        seen_term_sigs: set[sympy.Expr] = set()
+        for term in flat_terms:
+            if not term.free_symbols:
+                sig: sympy.Expr = sympy.Integer(1)
+            else:
+                expanded_t = sympy.expand(term)
+                if isinstance(expanded_t, sympy.Add):
+                    return False, "Expression must be fully expanded (remove brackets)."
+                _, rest = expanded_t.as_coeff_mul()
+                sig = sympy.Mul(*rest)
+            if sig in seen_term_sigs:
+                return False, "Collect all like terms in your simplified expression."
+            seen_term_sigs.add(sig)
         return True, None
 
     if required_form == RequiredASTForm.SIMPLIFIED_RATIONAL:
@@ -300,6 +326,57 @@ def validate_ast_form(
                 False,
                 "Write your answer as an ordinary number (decimal or whole number), fully evaluated.",
             )
+        return True, None
+
+    if required_form == RequiredASTForm.PRIME_FACTORISATION:
+        if not isinstance(expr, (sympy.Mul, sympy.Pow)):
+            return (
+                False,
+                "Write the number as a product of its prime factors in exponential form (e.g. 2^2 * 3 * 5), not as a single composite integer.",
+            )
+        flat_factors = _flatten_mul_factors(expr)
+        seen_primes: set[int] = set()
+        for factor in flat_factors:
+            if isinstance(factor, sympy.Integer):
+                base_val = int(factor)
+                if not sympy.isprime(base_val):
+                    return (
+                        False,
+                        "In prime factorisation, every base must be a prime number (2, 3, 5, 7, 11, 13, ...). Break down any composite bases further, and never include 1 as a prime factor.",
+                    )
+            elif isinstance(factor, sympy.Pow):
+                base_node, exp_node = factor.args[0], factor.args[1]
+                if not (
+                    isinstance(base_node, sympy.Integer)
+                    and isinstance(exp_node, sympy.Integer)
+                ):
+                    return (
+                        False,
+                        "Write each prime factor as a prime number or a prime raised to a positive whole-number exponent.",
+                    )
+                base_val = int(base_node)
+                exp_val = int(exp_node)
+                if not sympy.isprime(base_val):
+                    return (
+                        False,
+                        "In prime factorisation, every base must be a prime number (2, 3, 5, 7, 11, 13, ...). Break down any composite bases further, and never include 1 as a prime factor.",
+                    )
+                if exp_val < 1:
+                    return (
+                        False,
+                        "Use positive whole-number exponents in your prime factorisation.",
+                    )
+            else:
+                return (
+                    False,
+                    "Write the number as a product of its prime factors in exponential form (e.g. 2^2 * 3 * 5).",
+                )
+            if base_val in seen_primes:
+                return (
+                    False,
+                    "Group repeated prime factors using exponents (exponential form, e.g. write 3^2 instead of 3 * 3).",
+                )
+            seen_primes.add(base_val)
         return True, None
 
     return True, None

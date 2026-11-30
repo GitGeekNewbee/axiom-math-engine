@@ -18,16 +18,47 @@
           "task_id": "si_find_final_amount_a",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "p": {"min": 2000, "max": 50000, "step": 1000},
-            "r": {"choices": [6, 7.5, 8, 9, 10, 11, 12]},
-            "n": {"min": 2, "max": 7, "step": 1},
-            "r_sa": {"derived": "format_sa_decimal(r, 1).replace(',0', '')"},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 3).rstrip('0').rstrip(',')"},
-            "a_val": {"derived": "round(p * (1 + i_dec * n), 2)"},
-            "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
+            "p": {
+              "min": 2000,
+              "max": 50000,
+              "step": 1000
+            },
+            "r": {
+              "choices": [
+                6,
+                7.5,
+                8,
+                9,
+                10,
+                11,
+                12
+              ]
+            },
+            "n": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "r_sa": {
+              "derived": "format_sa_decimal(r, 1).replace(',0', '')"
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 3).rstrip('0').rstrip(',')"
+            },
+            "a_val": {
+              "derived": "round(p * (1 + i_dec * n), 2)"
+            },
+            "a_sa": {
+              "derived": "format_sa_decimal(a_val, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "You invest $\\text{R}[[p]]$ for $[[n]]$ years at $[[r_sa]]\\%$ per annum simple interest. Calculate the final accumulated amount in Rands.",
@@ -48,13 +79,32 @@
           "task_id": "si_find_interest_only",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "p": {"min": 2000, "max": 18000, "step": 500},
-            "r": {"min": 5, "max": 14, "step": 1},
-            "t": {"min": 2, "max": 6, "step": 1},
-            "si_val": {"derived": "round((p * r * t) / 100, 2)"},
-            "si_sa": {"derived": "format_sa_decimal(si_val, 2)"},
+            "p": {
+              "min": 2000,
+              "max": 18000,
+              "step": 500
+            },
+            "r": {
+              "min": 5,
+              "max": 14,
+              "step": 1
+            },
+            "t": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "si_val": {
+              "derived": "round((p * r * t) / 100, 2)"
+            },
+            "si_sa": {
+              "derived": "format_sa_decimal(si_val, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "A student invests $\\text{R}[[p]]$ in an account paying $[[r]]\\%$ simple interest per annum. Calculate only the total interest earned after $[[t]]$ years in Rands.",
@@ -79,17 +129,44 @@
           "task_id": "si_solve_for_rate_r",
           "ui_input_type": "math_input",
           "grading_mode": "numeric_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.01
+          },
           "parameters": {
-            "p": {"min": 3000, "max": 12000, "step": 500},
-            "r": {"min": 5, "max": 14, "step": 1},
-            "n": {"min": 3, "max": 6, "step": 1},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "a_val": {"derived": "int(round(p * (1 + i_dec * n)))"},
-            "ratio_sa": {"derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"},
-            "diff_sa": {"derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"},
-            "constraints": ["(p * r * n) % 100 == 0"]
+            "p": {
+              "min": 3000,
+              "max": 12000,
+              "step": 500
+            },
+            "r": {
+              "min": 5,
+              "max": 14,
+              "step": 1
+            },
+            "n": {
+              "min": 3,
+              "max": 6,
+              "step": 1
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 2)"
+            },
+            "a_val": {
+              "derived": "int(round(p * (1 + i_dec * n)))"
+            },
+            "ratio_sa": {
+              "derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"
+            },
+            "diff_sa": {
+              "derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
+            },
+            "constraints": [
+              "(p * r * n) % 100 == 0"
+            ]
           },
           "prompt_template": "Calculate the annual simple interest rate (as a percentage) if $\\text{R}[[p]]$ is invested for $[[n]]$ years and accumulates to $\\text{R}[[a_val]]$.",
           "target_answer": "[[r]]",
@@ -113,17 +190,47 @@
           "task_id": "si_solve_for_time_n",
           "ui_input_type": "math_input",
           "grading_mode": "numeric_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.01},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.01
+          },
           "parameters": {
-            "p": {"min": 4000, "max": 15000, "step": 1000},
-            "r": {"choices": [8, 10, 12, 15]},
-            "n": {"min": 2, "max": 7, "step": 1},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "a_val": {"derived": "int(round(p * (1 + i_dec * n)))"},
-            "ratio_sa": {"derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"},
-            "diff_sa": {"derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"},
-            "constraints": ["(p * r * n) % 100 == 0"]
+            "p": {
+              "min": 4000,
+              "max": 15000,
+              "step": 1000
+            },
+            "r": {
+              "choices": [
+                8,
+                10,
+                12,
+                15
+              ]
+            },
+            "n": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 2)"
+            },
+            "a_val": {
+              "derived": "int(round(p * (1 + i_dec * n)))"
+            },
+            "ratio_sa": {
+              "derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"
+            },
+            "diff_sa": {
+              "derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
+            },
+            "constraints": [
+              "(p * r * n) % 100 == 0"
+            ]
           },
           "prompt_template": "How many years will it take $\\text{R}[[p]]$ to accumulate to $\\text{R}[[a_val]]$ at $[[r]]\\%$ per annum simple interest?",
           "target_answer": "[[n]]",
@@ -145,17 +252,47 @@
           "task_id": "si_solve_for_principal_p",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "p": {"min": 3000, "max": 20000, "step": 500},
-            "r": {"choices": [6, 8, 10, 12]},
-            "n": {"min": 3, "max": 5, "step": 1},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "factor_sa": {"derived": "format_sa_decimal(1 + i_dec * n, 2)"},
-            "a_val": {"derived": "int(round(p * (1 + i_dec * n)))"},
-            "p_sa": {"derived": "format_sa_decimal(p, 2)"},
-            "constraints": ["(p * r * n) % 100 == 0"]
+            "p": {
+              "min": 3000,
+              "max": 20000,
+              "step": 500
+            },
+            "r": {
+              "choices": [
+                6,
+                8,
+                10,
+                12
+              ]
+            },
+            "n": {
+              "min": 3,
+              "max": 5,
+              "step": 1
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 2)"
+            },
+            "factor_sa": {
+              "derived": "format_sa_decimal(1 + i_dec * n, 2)"
+            },
+            "a_val": {
+              "derived": "int(round(p * (1 + i_dec * n)))"
+            },
+            "p_sa": {
+              "derived": "format_sa_decimal(p, 2)"
+            },
+            "constraints": [
+              "(p * r * n) % 100 == 0"
+            ]
           },
           "prompt_template": "What principal amount in Rands must be invested at $[[r]]\\%$ per annum simple interest for $[[n]]$ years to accumulate to $\\text{R}[[a_val]]$?",
           "target_answer": "[[p_sa]]",
@@ -181,18 +318,57 @@
           "task_id": "si_months_to_years_trap",
           "ui_input_type": "math_input",
           "grading_mode": "currency_rounded",
-          "rounding": {"decimal_places": 2, "tolerance": 0.02},
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.02
+          },
           "parameters": {
-            "p": {"min": 1200, "max": 6000, "step": 150},
-            "r": {"choices": [10.5, 12.25, 15.25, 16.5]},
-            "yrs": {"min": 2, "max": 4, "step": 1},
-            "mths": {"choices": [2, 3, 4, 6, 8, 9]},
-            "r_sa": {"derived": "format_sa_decimal(r, 2).rstrip('0').rstrip(',')"},
-            "i_dec": {"derived": "r / 100"},
-            "i_sa": {"derived": "format_sa_decimal(i_dec, 4).rstrip('0').rstrip(',')"},
-            "n_exact": {"derived": "yrs + mths / 12"},
-            "a_val": {"derived": "round(p * (1 + i_dec * n_exact), 2)"},
-            "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
+            "p": {
+              "min": 1200,
+              "max": 6000,
+              "step": 150
+            },
+            "r": {
+              "choices": [
+                10.5,
+                12.25,
+                15.25,
+                16.5
+              ]
+            },
+            "yrs": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "mths": {
+              "choices": [
+                2,
+                3,
+                4,
+                6,
+                8,
+                9
+              ]
+            },
+            "r_sa": {
+              "derived": "format_sa_decimal(r, 2).rstrip('0').rstrip(',')"
+            },
+            "i_dec": {
+              "derived": "r / 100"
+            },
+            "i_sa": {
+              "derived": "format_sa_decimal(i_dec, 4).rstrip('0').rstrip(',')"
+            },
+            "n_exact": {
+              "derived": "yrs + mths / 12"
+            },
+            "a_val": {
+              "derived": "round(p * (1 + i_dec * n_exact), 2)"
+            },
+            "a_sa": {
+              "derived": "format_sa_decimal(a_val, 2)"
+            },
             "constraints": []
           },
           "prompt_template": "Calculate the final amount in Rands if $\\text{R}[[p]]$ is invested at $[[r_sa]]\\%$ per annum simple interest for $[[yrs]]$ years and $[[mths]]$ months. Round to two decimal places.",
@@ -216,26 +392,38 @@
   "trap_diagnostics": [
     {
       "trap_id": "forgot_percent_to_decimal_in_a_formula",
-      "applies_to_tasks": ["si_find_final_amount_a"],
+      "applies_to_tasks": [
+        "si_find_final_amount_a"
+      ],
       "trigger_condition": "abs(submitted_val - p * (1 + r * n)) <= 1.0",
       "feedback": "Always convert the percentage rate r into a decimal (i = r / 100) before substituting into A = P(1 + in)!"
     },
     {
       "trap_id": "returned_a_instead_of_si_or_vice_versa",
-      "applies_to_tasks": ["si_find_final_amount_a", "si_find_interest_only"],
+      "applies_to_tasks": [
+        "si_find_final_amount_a",
+        "si_find_interest_only"
+      ],
       "trigger_condition": "(task_id == 'si_find_interest_only' and abs(submitted_val - (p + si_val)) <= 0.05) or (task_id == 'si_find_final_amount_a' and abs(submitted_val - (a_val - p)) <= 0.05)",
       "feedback": "Check whether the question asked for the interest only (SI) or the final accumulated amount (A = P + SI)!"
     },
     {
       "trap_id": "decimal_months_used_instead_of_twelfths",
-      "applies_to_tasks": ["si_months_to_years_trap"],
+      "applies_to_tasks": [
+        "si_months_to_years_trap"
+      ],
       "trigger_condition": "abs(submitted_val - round(p * (1 + i_dec * (yrs + mths / 10)), 2)) <= 0.05",
       "feedback": "Remember that there are 12 months in a year, not 10! Convert months to years using fractions of 12 (months / 12)."
     }
   ],
-  "prerequisite_ids": ["gr9_fin_001"],
+  "prerequisite_ids": [
+    "gr9_fin_001"
+  ],
   "fire_credit_weights": {
     "gr9_fin_001": 0.25
   },
-  "is_diagnostic_anchor": true
+  "is_diagnostic_anchor": true,
+  "prerequisite_weights": {
+    "gr9_fin_001": 0.5
+  }
 }

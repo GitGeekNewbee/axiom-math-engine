@@ -32,6 +32,12 @@ _RULE_SUMMARY = (
 )
 
 _NON_ROUND_VAT_PRICES = [p for p in range(1450, 28501, 25) if p % 23 != 0]
+_PCT_PROFIT_LOSS_COMBOS = [
+    (cp, pct)
+    for cp in range(200, 1201, 50)
+    for pct in (10, 15, 20, 25, 30, 35)
+    if (cp * pct) % 100 == 0
+]
 
 
 def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
@@ -58,10 +64,9 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "fin_percentage_profit_or_loss":
-        cp = rng.randrange(200, 1201, 50)
-        pct = rng.choice([10, 15, 20, 25, 30, 35])
+        cp, pct = rng.choice(_PCT_PROFIT_LOSS_COMBOS)
         outcome = rng.choice(["profit", "loss"])
-        diff = int(round(cp * pct / 100))
+        diff = (cp * pct) // 100
         sp = cp + diff if outcome == "profit" else cp - diff
         return {"cp": cp, "pct": pct, "outcome": outcome, "diff": diff, "sp": sp}
 

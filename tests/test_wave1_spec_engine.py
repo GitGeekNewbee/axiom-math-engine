@@ -1,4 +1,4 @@
-"""Unit & integration tests for all 16 Wave 1 + Wave 2 blueprints, grading modes, and live trap_diagnostics."""
+"""Unit & integration tests for compiled blueprint nodes (Wave 1 + Wave 2 + Wave 3A), grading modes, and live trap_diagnostics."""
 
 from __future__ import annotations
 
@@ -135,10 +135,11 @@ def test_locked_mastery_rules_enforced_for_all_16_nodes() -> None:
 def test_all_16_wave1_and_wave2_nodes_wired_into_graph_and_generators(
     caps_graph: ImmutableCAPSGraph,
 ) -> None:
-    """Confirm every one of the 16 compiled blueprints is loaded in the graph with lesson.md, prereqs, and FIRe weights."""
+    """Confirm every compiled blueprint (20+: Wave 1, Wave 2, Wave 3A) is loaded in the graph with lesson.md, prereqs, and FIRe weights."""
     compiled = load_curriculum_graph()
-    assert compiled["node_count"] == 16
-    assert caps_graph.blueprint_node_count == 16
+    assert compiled["node_count"] >= 20
+    assert len(compiled["nodes"]) == compiled["node_count"]
+    assert caps_graph.blueprint_node_count == compiled["node_count"]
 
     for node_id, meta in compiled["nodes"].items():
         spec = load_node_spec(node_id)
@@ -163,12 +164,13 @@ async def test_curriculum_blueprint_endpoints_and_live_trap_diagnostics_feedback
     async_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
-    """Verify curriculum endpoints serve all 16 blueprints + lesson.md, and /v1/practice/submit returns exact spec trap feedback."""
-    # 1. Curriculum blueprints catalog endpoint serves all 16 nodes
+    """Verify curriculum endpoints serve all compiled blueprints + lesson.md, and /v1/practice/submit returns exact spec trap feedback."""
+    # 1. Curriculum blueprints catalog endpoint serves all 20+ nodes
     cat_resp = await async_client.get("/v1/curriculum/blueprints")
     assert cat_resp.status_code == 200
     cat_data = cat_resp.json()
-    assert cat_data["node_count"] == 16
+    assert cat_data["node_count"] >= 20
+    assert len(cat_data["nodes"]) == cat_data["node_count"]
     assert all(item["has_lesson_markdown"] for item in cat_data["nodes"])
 
     # 2. Individual lesson endpoint serves full lesson.md, prerequisites, and fire_credit_weights

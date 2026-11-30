@@ -43,6 +43,7 @@ class ImmutableCAPSGraph:
                 edge.target_id,
                 edge_type=edge.edge_type,
                 implicit_weight=edge.implicit_weight,
+                weight=edge.implicit_weight,
             )
 
         self._graph: nx.DiGraph = nx.freeze(dg)
@@ -73,6 +74,7 @@ class ImmutableCAPSGraph:
                     edge.target_id,
                     edge_type=edge.edge_type,
                     implicit_weight=edge.implicit_weight,
+                    weight=edge.implicit_weight,
                 )
         self._blueprint_graph: nx.DiGraph = nx.freeze(bp_dg)
         self._blueprint_topo_order: tuple[str, ...] = (
@@ -131,6 +133,67 @@ class ImmutableCAPSGraph:
         """Return explicit FIRe credit weights for a blueprint node (empty dict for legacy nodes)."""
         bp = self._blueprint_records.get(node_id)
         return dict(bp.fire_credit_weights) if bp is not None else {}
+
+    def get_edge_weight(self, prerequisite_id: str, target_id: str) -> float:
+        """Return the FIRe encompassing weight in [0.0, 1.0] for edge (prerequisite_id -> target_id)."""
+        active_graph = (
+            self._blueprint_graph if target_id in self._blueprint_records else self._graph
+        )
+        if active_graph.has_edge(prerequisite_id, target_id):
+            edge_data = active_graph.edges[prerequisite_id, target_id]
+            return float(edge_data.get("weight", edge_data.get("implicit_weight", 1.0)))
+        bp = self._blueprint_records.get(target_id)
+        if bp is not None and prerequisite_id in bp.prerequisite_ids:
+            return float(bp.prerequisite_weights.get(prerequisite_id, 1.0))
+        raise KeyError(f"Curriculum edge ({prerequisite_id} -> {target_id}) not found")
+
+    def get_prerequisite_weights(self, node_id: str) -> dict[str, float]:
+        """Return mapping of direct prerequisite_id -> edge weight in [0.0, 1.0] for node_id."""
+        return {
+            pid: self.get_edge_weight(pid, node_id)
+            for pid in self.get_prerequisites(node_id)
+        }
+
+    def get_fire_ancestor_credits(
+        self,
+        node_id: str,
+        gamma: float = 0.5,
+        max_hops: int = 3,
+    ) -> dict[str, float]:
+        """Return weighted FIRe credit per ancestor within 1..max_hops (max over directed paths).
+
+        Each directed path of length d with edge weights w_1..w_d contributes
+        ``(gamma ** d) * (w_1 * ... * w_d)``.
+        """
+        active_graph = (
+            self._blueprint_graph if node_id in self._blueprint_records else self._graph
+        )
+        if node_id not in active_graph or max_hops <= 0:
+            return {}
+
+        credits: dict[str, float] = {}
+        stack: list[tuple[str, int, float, frozenset[str]]] = [
+            (node_id, 0, 1.0, frozenset({node_id}))
+        ]
+
+        while stack:
+            current_id, depth, cum_weight, path_seen = stack.pop()
+            if depth >= max_hops:
+                continue
+            for prereq_id in active_graph.predecessors(current_id):
+                if prereq_id in path_seen:
+                    continue
+                edge_data = active_graph.edges[prereq_id, current_id]
+                edge_w = float(edge_data.get("weight", edge_data.get("implicit_weight", 1.0)))
+                next_depth = depth + 1
+                next_weight = cum_weight * edge_w
+                cand_credit = float((gamma**next_depth) * next_weight)
+                if cand_credit > credits.get(prereq_id, -1.0):
+                    credits[prereq_id] = cand_credit
+                if next_depth < max_hops and next_weight > 0.0:
+                    stack.append((prereq_id, next_depth, next_weight, path_seen | {prereq_id}))
+
+        return credits
 
     def has_node(self, node_id: str) -> bool:
         """Return True if node_id exists in the 605-node catalog or compiled blueprint graph."""

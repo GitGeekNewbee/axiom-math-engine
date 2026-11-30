@@ -20,10 +20,24 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 95, "step": 1},
-            "rule_type": {"choices": ["plus_zero", "times_one", "times_zero"]},
-            "expr_latex": {"derived": "f'{a} + 0' if rule_type == 'plus_zero' else (f'{a} \\\\times 1' if rule_type == 'times_one' else f'{a} \\\\times 0')"},
-            "expected": {"derived": "a if rule_type in ['plus_zero', 'times_one'] else 0"},
+            "a": {
+              "min": 2,
+              "max": 95,
+              "step": 1
+            },
+            "rule_type": {
+              "choices": [
+                "plus_zero",
+                "times_one",
+                "times_zero"
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'{a} + 0' if rule_type == 'plus_zero' else (f'{a} \\\\times 1' if rule_type == 'times_one' else f'{a} \\\\times 0')"
+            },
+            "expected": {
+              "derived": "a if rule_type in ['plus_zero', 'times_one'] else 0"
+            },
             "constraints": []
           },
           "prompt_template": "Evaluate: $[[expr_latex]]$",
@@ -39,13 +53,43 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 12, "step": 1},
-            "b": {"min": 2, "max": 12, "step": 1},
-            "c": {"min": 2, "max": 12, "step": 1},
-            "target_property": {"choices": ["Commutative Property", "Associative Property", "Distributive Property", "Identity Element for Addition"]},
-            "statement_latex": {"derived": "f'{a} + {b} = {b} + {a}' if target_property == 'Commutative Property' else (f'({a} + {b}) + {c} = {a} + ({b} + {c})' if target_property == 'Associative Property' else (f'{a}({b} + {c}) = {a}({b}) + {a}({c})' if target_property == 'Distributive Property' else f'{a} + 0 = {a}'))"},
-            "choices": ["Commutative Property", "Associative Property", "Distributive Property", "Identity Element for Addition"],
-            "constraints": ["a != b", "b != c", "a != c"]
+            "a": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "b": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "c": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "target_property": {
+              "choices": [
+                "Commutative Property",
+                "Associative Property",
+                "Distributive Property",
+                "Identity Element for Addition"
+              ]
+            },
+            "statement_latex": {
+              "derived": "f'{a} + {b} = {b} + {a}' if target_property == 'Commutative Property' else (f'({a} + {b}) + {c} = {a} + ({b} + {c})' if target_property == 'Associative Property' else (f'{a}({b} + {c}) = {a}({b}) + {a}({c})' if target_property == 'Distributive Property' else f'{a} + 0 = {a}'))"
+            },
+            "choices": [
+              "Commutative Property",
+              "Associative Property",
+              "Distributive Property",
+              "Identity Element for Addition"
+            ],
+            "constraints": [
+              "a != b",
+              "b != c",
+              "a != c"
+            ]
           },
           "prompt_template": "Which number property is illustrated by $[[statement_latex]]$?",
           "target_answer": "[[target_property]]",
@@ -60,10 +104,27 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 9, "step": 1},
-            "b": {"min": 1, "max": 12, "step": 1},
-            "var": {"choices": ["x", "y", "m", "p"]},
-            "prod": {"derived": "a * b"},
+            "a": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 12,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y",
+                "m",
+                "p"
+              ]
+            },
+            "prod": {
+              "derived": "a * b"
+            },
             "constraints": []
           },
           "prompt_template": "Expand using the distributive property: $[[a]]([[var]] + [[b]])$",
@@ -84,11 +145,30 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 9, "step": 1},
-            "b": {"min": 1, "max": 12, "step": 1},
-            "var": {"choices": ["x", "y", "a", "k"]},
-            "prod": {"derived": "a * b"},
-            "constraints": ["var != 'a' or a != 1"]
+            "a": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 12,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y",
+                "a",
+                "k"
+              ]
+            },
+            "prod": {
+              "derived": "a * b"
+            },
+            "constraints": [
+              "var != 'a' or a != 1"
+            ]
           },
           "prompt_template": "Expand using the distributive property: $([[var]] + [[b]])[[a]]$",
           "target_answer": "[[a]][[var]] + [[prod]]",
@@ -104,12 +184,34 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 7, "step": 1},
-            "b": {"min": 1, "max": 9, "step": 1},
-            "c": {"min": 1, "max": 15, "step": 1},
-            "var": {"choices": ["x", "y", "n"]},
-            "ab": {"derived": "a * b"},
-            "const_sum": {"derived": "a * b + c"},
+            "a": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "c": {
+              "min": 1,
+              "max": 15,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y",
+                "n"
+              ]
+            },
+            "ab": {
+              "derived": "a * b"
+            },
+            "const_sum": {
+              "derived": "a * b + c"
+            },
             "constraints": []
           },
           "prompt_template": "Expand and simplify: $[[a]]([[var]] + [[b]]) + [[c]]$",
@@ -131,10 +233,26 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 12, "step": 1},
-            "b": {"min": 1, "max": 12, "step": 1},
-            "var": {"choices": ["x", "y", "m"]},
-            "const_sum": {"derived": "a + b"},
+            "a": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 12,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y",
+                "m"
+              ]
+            },
+            "const_sum": {
+              "derived": "a + b"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify carefully: $[[a]] + ([[var]] + [[b]])$",
@@ -151,11 +269,29 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 25, "step": 1},
-            "form": {"choices": ["zero_over_a", "a_over_zero"]},
-            "expr_latex": {"derived": "f'\\\\frac{{0}}{{{a}}}' if form == 'zero_over_a' else f'\\\\frac{{{a}}}{{0}}'"},
-            "expected_choice": {"derived": "'$0$' if form == 'zero_over_a' else 'Undefined'"},
-            "choices": ["$0$", "$[[a]]$", "Undefined", "$1$"],
+            "a": {
+              "min": 2,
+              "max": 25,
+              "step": 1
+            },
+            "form": {
+              "choices": [
+                "zero_over_a",
+                "a_over_zero"
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'\\\\frac{{0}}{{{a}}}' if form == 'zero_over_a' else f'\\\\frac{{{a}}}{{0}}'"
+            },
+            "expected_choice": {
+              "derived": "'$0$' if form == 'zero_over_a' else 'Undefined'"
+            },
+            "choices": [
+              "$0$",
+              "$[[a]]$",
+              "Undefined",
+              "$1$"
+            ],
             "constraints": []
           },
           "prompt_template": "Evaluate $[[expr_latex]]$.",
@@ -171,12 +307,33 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 8, "step": 1},
-            "coeff": {"min": 2, "max": 5, "step": 1},
-            "b": {"min": 1, "max": 9, "step": 1},
-            "var": {"choices": ["x", "y"]},
-            "first_coeff": {"derived": "a * coeff"},
-            "second_const": {"derived": "a * b"},
+            "a": {
+              "min": 2,
+              "max": 8,
+              "step": 1
+            },
+            "coeff": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "b": {
+              "min": 1,
+              "max": 9,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "y"
+              ]
+            },
+            "first_coeff": {
+              "derived": "a * coeff"
+            },
+            "second_const": {
+              "derived": "a * b"
+            },
             "constraints": []
           },
           "prompt_template": "Expand and simplify: $[[a]]([[coeff]][[var]] + [[b]])$",
@@ -193,26 +350,39 @@
   "trap_diagnostics": [
     {
       "trap_id": "distributed_across_plus_sign",
-      "applies_to_tasks": ["simplify_addition_outside_bracket"],
+      "applies_to_tasks": [
+        "simplify_addition_outside_bracket"
+      ],
       "trigger_condition": "submitted_expr == a * var + a * b",
       "feedback": "Check the sign in front of the bracket! In a + (x + b), there is a '+' sign between a and the bracket, so you are adding, not multiplying by a."
     },
     {
       "trap_id": "dropped_second_term_distribution",
-      "applies_to_tasks": ["expand_left_distribution", "expand_right_distribution", "expand_coefficient_inside_bracket"],
-      "trigger_condition": "submitted_expr == a * coeff * var + b (or a * var + b)",
+      "applies_to_tasks": [
+        "expand_left_distribution",
+        "expand_right_distribution",
+        "expand_coefficient_inside_bracket"
+      ],
+      "trigger_condition": "(task_id == 'expand_coefficient_inside_bracket' and submitted_expr == a * coeff * var + b) or (task_id != 'expand_coefficient_inside_bracket' and submitted_expr == a * var + b)",
       "feedback": "You multiplied the first term inside the bracket, but forgot to multiply the second term! Multiply every term inside the bracket by the number outside."
     },
     {
       "trap_id": "zero_identity_confusion",
-      "applies_to_tasks": ["evaluate_identity_or_zero_rule"],
+      "applies_to_tasks": [
+        "evaluate_identity_or_zero_rule"
+      ],
       "trigger_condition": "(rule_type == 'plus_zero' and submitted_expr == 0) or (rule_type == 'times_zero' and submitted_expr == a)",
       "feedback": "Check the operation sign! Adding 0 keeps a number the same (a + 0 = a), while multiplying by 0 always produces 0 (a x 0 = 0)."
     }
   ],
-  "prerequisite_ids": ["gr9_num_001"],
+  "prerequisite_ids": [
+    "gr9_num_001"
+  ],
   "fire_credit_weights": {
     "gr9_num_001": 0.2
   },
-  "is_diagnostic_anchor": false
+  "is_diagnostic_anchor": false,
+  "prerequisite_weights": {
+    "gr9_num_001": 0.4
+  }
 }

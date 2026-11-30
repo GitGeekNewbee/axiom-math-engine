@@ -101,7 +101,7 @@ def propagate_fire_implicit_credit(
     ancestor_states: dict[str, LearnerNodeState],
     review_time: datetime,
 ) -> list[LearnerNodeState]:
-    """Propagate fractional implicit repetition credit (0.5^d) backward with a 24-hour stability gate."""
+    """Propagate weighted fractional implicit repetition credit (gamma^d * prod(w)) with a 24h gate."""
     review_time_utc = _ensure_utc(review_time)
     settings = get_settings()
     gamma = settings.fire_decay_gamma
@@ -109,16 +109,19 @@ def propagate_fire_implicit_credit(
     alpha = settings.fire_damping_alpha
     min_elapsed = timedelta(hours=settings.fire_min_elapsed_hours)
 
-    ancestors_by_hop = graph.get_ancestors_within_hops(target_node_id, max_hops=max_hops)
+    ancestor_credits = graph.get_fire_ancestor_credits(
+        target_node_id, gamma=gamma, max_hops=max_hops
+    )
     updated_ancestors: list[LearnerNodeState] = []
 
-    for anc_id, hop_dist in ancestors_by_hop.items():
+    for anc_id, credit in ancestor_credits.items():
+        if credit <= 0.0:
+            continue
         anc_state = ancestor_states.get(anc_id)
         if anc_state is None:
             continue
 
-        credit = float(gamma**hop_dist)
-        anc_state.implicit_credit_buffer = (anc_state.implicit_credit_buffer or 0.0) + credit
+        anc_state.implicit_credit_buffer = (anc_state.implicit_credit_buffer or 0.0) + float(credit)
 
         if anc_state.last_reviewed_at is not None:
             anc_last_utc = _ensure_utc(anc_state.last_reviewed_at)

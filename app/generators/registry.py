@@ -1,7 +1,7 @@
 """Zero-fallback three-tier generator registry mapping all 605 CAPS node IDs to QuestionGenerator instances."""
 
-from collections.abc import Callable
 import importlib
+from collections.abc import Callable
 
 from app.curriculum.loader import NodeRecord
 from app.curriculum.strands import extract_topic_prefix
@@ -85,11 +85,11 @@ def register_prefix_generator(
 def get_generator_for_node(node: NodeRecord) -> QuestionGenerator:
     """Resolve a QuestionGenerator strictly via Tier 1 (node_id), Tier 2 (proof modality), or Tier 3 (prefix)."""
     # Ensure template modules are imported and registered
-    import app.generators.algebraic.templates  # noqa: F401
-    import app.generators.algebraic.exponents_prototype  # noqa: F401
     import app.generators.algebraic.exponents_gr8_core  # noqa: F401
     import app.generators.algebraic.exponents_gr9_laws  # noqa: F401
+    import app.generators.algebraic.exponents_prototype  # noqa: F401
     import app.generators.algebraic.exponents_scientific  # noqa: F401
+    import app.generators.algebraic.templates  # noqa: F401
     import app.generators.geometry_proofs.templates  # noqa: F401
     import app.generators.visual.templates  # noqa: F401
 

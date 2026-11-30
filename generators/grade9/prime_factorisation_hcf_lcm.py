@@ -20,6 +20,7 @@ from app.generators.spec_engine import (
     max_prime_factor,
     v2,
 )
+from app.notation.ast_forms import RequiredASTForm
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -183,8 +184,10 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
 
         misconceptions: dict[str, str] = {}
         expect_integer = False
+        required_form = RequiredASTForm.ANY_EQUIVALENT
 
         if task_id == "prime_factorise_exponential":
+            required_form = RequiredASTForm.PRIME_FACTORISATION
             e2, e3, e5, e7, n = params["e2"], params["e3"], params["e5"], params["e7"], params["n"]
             canonical_ascii = params["expected_ascii"]
             target_list = [canonical_ascii]
@@ -226,6 +229,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
                 )
 
         elif task_id == "prime_factorise_with_larger_primes":
+            required_form = RequiredASTForm.PRIME_FACTORISATION
             p1, p2, p3, n = params["p1"], params["p2"], params["p3"], params["n"]
             canonical_ascii = f"{p1} * {p2} * {p3}"
             target_list = [canonical_ascii]
@@ -428,5 +432,6 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             worked_example=worked_example,
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
+            required_ast_form=required_form,
             expect_integer=expect_integer,
         )

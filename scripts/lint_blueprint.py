@@ -6,6 +6,7 @@ Run from repo root:
 """
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -189,6 +190,13 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
     if spec.get("calculator_policy") not in VALID_CALCULATOR_POLICIES:
         errors.append(f"spec.json: Invalid calculator_policy '{spec.get('calculator_policy')}'.")
 
+    if "target_seconds_per_item" in spec and spec["target_seconds_per_item"] is not None:
+        tsi = spec["target_seconds_per_item"]
+        if isinstance(tsi, bool) or not isinstance(tsi, (int, float)) or not math.isfinite(float(tsi)) or float(tsi) <= 0:
+            errors.append(
+                f"spec.json: target_seconds_per_item must be a positive number (or null), got {tsi!r}."
+            )
+
     prereqs = spec.get("prerequisite_ids", [])
     weights = spec.get("fire_credit_weights", {})
     if not isinstance(prereqs, list) or not isinstance(weights, dict):
@@ -203,6 +211,56 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
                 errors.append(
                     f"spec.json: fire_credit_weights['{pid}'] = {weight} should be between 0.05 and 0.6."
                 )
+
+        if "prerequisite_weights" in spec and spec["prerequisite_weights"] is not None:
+            pw = spec["prerequisite_weights"]
+            if not isinstance(pw, dict):
+                errors.append("spec.json: prerequisite_weights must be a dict mapping prerequisite_id -> weight.")
+            else:
+                prereq_set = set(prereqs)
+                for pid, edge_w in pw.items():
+                    if pid not in prereq_set:
+                        errors.append(
+                            f"spec.json: prerequisite_weights['{pid}'] references unknown prerequisite not in prerequisite_ids."
+                        )
+                    elif (
+                        isinstance(edge_w, bool)
+                        or not isinstance(edge_w, (int, float))
+                        or not math.isfinite(float(edge_w))
+                        or not (0.0 <= float(edge_w) <= 1.0)
+                    ):
+                        errors.append(
+                            f"spec.json: prerequisite_weights['{pid}'] = {edge_w!r} must be a number in [0.0, 1.0]."
+                        )
+
+        if "prerequisite_edges" in spec and spec["prerequisite_edges"] is not None:
+            pe = spec["prerequisite_edges"]
+            if not isinstance(pe, list):
+                errors.append("spec.json: prerequisite_edges must be a list of edge objects.")
+            else:
+                prereq_set = set(prereqs)
+                for entry in pe:
+                    if not isinstance(entry, dict) or "prerequisite_id" not in entry:
+                        errors.append(
+                            "spec.json: prerequisite_edges entries must be objects with 'prerequisite_id'."
+                        )
+                        continue
+                    pid = entry["prerequisite_id"]
+                    if pid not in prereq_set:
+                        errors.append(
+                            f"spec.json: prerequisite_edges entry '{pid}' is not in prerequisite_ids."
+                        )
+                    if "weight" in entry and entry["weight"] is not None:
+                        edge_w = entry["weight"]
+                        if (
+                            isinstance(edge_w, bool)
+                            or not isinstance(edge_w, (int, float))
+                            or not math.isfinite(float(edge_w))
+                            or not (0.0 <= float(edge_w) <= 1.0)
+                        ):
+                            errors.append(
+                                f"spec.json: prerequisite_edges['{pid}'].weight = {edge_w!r} must be in [0.0, 1.0]."
+                            )
 
     ladder = spec.get("difficulty_ladder", {})
     seen_task_ids: set[str] = set()
@@ -229,6 +287,18 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
 
             if "target_answer" not in task:
                 errors.append(f"spec.json [{tid}]: Missing explicit 'target_answer' field.")
+
+            if "target_seconds_per_item" in task and task["target_seconds_per_item"] is not None:
+                task_tsi = task["target_seconds_per_item"]
+                if (
+                    isinstance(task_tsi, bool)
+                    or not isinstance(task_tsi, (int, float))
+                    or not math.isfinite(float(task_tsi))
+                    or float(task_tsi) <= 0
+                ):
+                    errors.append(
+                        f"spec.json [{tid}]: target_seconds_per_item must be a positive number (or null), got {task_tsi!r}."
+                    )
 
             prompt = task.get("prompt_template", "")
             if not prompt:

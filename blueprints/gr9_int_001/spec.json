@@ -20,12 +20,33 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 24, "step": 1},
-            "b": {"min": 2, "max": 12, "step": 1},
-            "op": {"choices": ["add_two_neg", "sub_neg", "mul_two_neg", "div_diff_sign"]},
-            "div_num": {"derived": "a * b"},
-            "expr_latex": {"derived": "f'(-{a}) + (-{b})' if op == 'add_two_neg' else (f'{a} - (-{b})' if op == 'sub_neg' else (f'(-{a}) \\\\times (-{b})' if op == 'mul_two_neg' else f'-{div_num} \\\\div {b}'))"},
-            "result": {"derived": "-(a + b) if op == 'add_two_neg' else (a + b if op == 'sub_neg' else (a * b if op == 'mul_two_neg' else -a))"},
+            "a": {
+              "min": 2,
+              "max": 24,
+              "step": 1
+            },
+            "b": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "op": {
+              "choices": [
+                "add_two_neg",
+                "sub_neg",
+                "mul_two_neg",
+                "div_diff_sign"
+              ]
+            },
+            "div_num": {
+              "derived": "a * b"
+            },
+            "expr_latex": {
+              "derived": "f'(-{a}) + (-{b})' if op == 'add_two_neg' else (f'{a} - (-{b})' if op == 'sub_neg' else (f'(-{a}) \\\\times (-{b})' if op == 'mul_two_neg' else f'-{div_num} \\\\div {b}'))"
+            },
+            "result": {
+              "derived": "-(a + b) if op == 'add_two_neg' else (a + b if op == 'sub_neg' else (a * b if op == 'mul_two_neg' else -a))"
+            },
             "constraints": []
           },
           "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
@@ -41,12 +62,30 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": -15, "max": -3, "step": 1},
-            "b": {"min": 2, "max": 12, "step": 1},
-            "c": {"min": 14, "max": 25, "step": 1},
-            "diff": {"derived": "b - c"},
-            "result": {"derived": "a * (b - c)"},
-            "constraints": ["b < c"]
+            "a": {
+              "min": -15,
+              "max": -3,
+              "step": 1
+            },
+            "b": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "c": {
+              "min": 14,
+              "max": 25,
+              "step": 1
+            },
+            "diff": {
+              "derived": "b - c"
+            },
+            "result": {
+              "derived": "a * (b - c)"
+            },
+            "constraints": [
+              "b < c"
+            ]
           },
           "prompt_template": "Simplify without a calculator: $[[a]]([[b]] - [[c]])$",
           "target_answer": "[[result]]",
@@ -67,14 +106,38 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 2, "max": 9, "step": 1},
-            "b": {"min": 2, "max": 8, "step": 1},
-            "c": {"min": 2, "max": 9, "step": 1},
-            "d": {"min": 2, "max": 6, "step": 1},
-            "div_num": {"derived": "c * d"},
-            "p1": {"derived": "-a * b"},
-            "p2": {"derived": "-d"},
-            "result": {"derived": "-a * b + (-d)"},
+            "a": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "b": {
+              "min": 2,
+              "max": 8,
+              "step": 1
+            },
+            "c": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "d": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "div_num": {
+              "derived": "c * d"
+            },
+            "p1": {
+              "derived": "-a * b"
+            },
+            "p2": {
+              "derived": "-d"
+            },
+            "result": {
+              "derived": "-a * b + (-d)"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify without a calculator: $-[[a]] \\times [[b]] + (-[[div_num]]) \\div [[c]]$",
@@ -92,13 +155,35 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 3, "max": 12, "step": 1},
-            "b": {"min": 4, "max": 15, "step": 1},
-            "d": {"min": 2, "max": 6, "step": 1},
-            "q": {"min": 2, "max": 6, "step": 1},
-            "c": {"derived": "d * q"},
-            "sum_ab": {"derived": "a + b"},
-            "result": {"derived": "a + b - q"},
+            "a": {
+              "min": 3,
+              "max": 12,
+              "step": 1
+            },
+            "b": {
+              "min": 4,
+              "max": 15,
+              "step": 1
+            },
+            "d": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "q": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "c": {
+              "derived": "d * q"
+            },
+            "sum_ab": {
+              "derived": "a + b"
+            },
+            "result": {
+              "derived": "a + b - q"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify without a calculator: $[[a]] - (-[[b]]) + [[c]] \\div (-[[d]])$",
@@ -120,15 +205,41 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "a": {"min": 3, "max": 12, "step": 1},
-            "b": {"min": 2, "max": 5, "step": 1},
-            "m": {"min": 7, "max": 12, "step": 1},
-            "n": {"min": 2, "max": 5, "step": 1},
-            "diff": {"derived": "m - n"},
-            "sq": {"derived": "(m - n) ** 2"},
-            "prod": {"derived": "b * ((m - n) ** 2)"},
-            "result": {"derived": "a + b * ((m - n) ** 2)"},
-            "constraints": ["m > n"]
+            "a": {
+              "min": 3,
+              "max": 12,
+              "step": 1
+            },
+            "b": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "m": {
+              "min": 7,
+              "max": 12,
+              "step": 1
+            },
+            "n": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "diff": {
+              "derived": "m - n"
+            },
+            "sq": {
+              "derived": "(m - n) ** 2"
+            },
+            "prod": {
+              "derived": "b * ((m - n) ** 2)"
+            },
+            "result": {
+              "derived": "a + b * ((m - n) ** 2)"
+            },
+            "constraints": [
+              "m > n"
+            ]
           },
           "prompt_template": "Simplify using BODMAS without a calculator: $[[a]] + [[b]]([[m]] - [[n]])^2$",
           "target_answer": "[[result]]",
@@ -146,16 +257,48 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "k1": {"min": 4, "max": 12, "step": 1},
-            "k2": {"min": 2, "max": 8, "step": 1},
-            "k3": {"min": 2, "max": 6, "step": 1},
-            "b1": {"min": -8, "max": -2, "step": 1},
-            "b2": {"min": -9, "max": -3, "step": 1},
-            "b3": {"min": -7, "max": -2, "step": 1},
-            "t1": {"derived": "k1 * b1"},
-            "t2": {"derived": "-k2 * b2"},
-            "t3": {"derived": "-k3 * b3"},
-            "result": {"derived": "k1 * b1 - k2 * b2 - k3 * b3"},
+            "k1": {
+              "min": 4,
+              "max": 12,
+              "step": 1
+            },
+            "k2": {
+              "min": 2,
+              "max": 8,
+              "step": 1
+            },
+            "k3": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "b1": {
+              "min": -8,
+              "max": -2,
+              "step": 1
+            },
+            "b2": {
+              "min": -9,
+              "max": -3,
+              "step": 1
+            },
+            "b3": {
+              "min": -7,
+              "max": -2,
+              "step": 1
+            },
+            "t1": {
+              "derived": "k1 * b1"
+            },
+            "t2": {
+              "derived": "-k2 * b2"
+            },
+            "t3": {
+              "derived": "-k3 * b3"
+            },
+            "result": {
+              "derived": "k1 * b1 - k2 * b2 - k3 * b3"
+            },
             "constraints": []
           },
           "prompt_template": "Simplify without a calculator: $[[k1]]([[b1]]) - [[k2]]([[b2]]) - [[k3]]([[b3]])$",
@@ -174,26 +317,37 @@
   "trap_diagnostics": [
     {
       "trap_id": "two_negatives_added_made_positive",
-      "applies_to_tasks": ["int_add_subtract_or_mul_div_two_terms"],
+      "applies_to_tasks": [
+        "int_add_subtract_or_mul_div_two_terms"
+      ],
       "trigger_condition": "op == 'add_two_neg' and submitted_val == a + b",
       "feedback": "Be careful: 'two negatives make a positive' only applies to multiplication or division (or subtracting a negative)! When adding two negative numbers, the answer stays negative."
     },
     {
       "trap_id": "added_before_multiplying_in_bodmas",
-      "applies_to_tasks": ["bodmas_add_before_mul_and_power_trap"],
+      "applies_to_tasks": [
+        "bodmas_add_before_mul_and_power_trap"
+      ],
       "trigger_condition": "submitted_val == (a + b) * ((m - n) ** 2)",
       "feedback": "Check BODMAS! Never add a + b before multiplying b by the squared bracket. Calculate the bracket and exponent first, multiply by b, and only add a at the very end."
     },
     {
       "trap_id": "dropped_negative_sign_before_bracket",
-      "applies_to_tasks": ["bodmas_three_bracket_negative_terms"],
+      "applies_to_tasks": [
+        "bodmas_three_bracket_negative_terms"
+      ],
       "trigger_condition": "submitted_val == (k1 * b1) + (k2 * b2) + (k3 * b3)",
       "feedback": "Watch the minus signs directly in front of the brackets! Subtracting a negative product turns into addition: (-k) x (-b) = +kb."
     }
   ],
-  "prerequisite_ids": ["gr9_num_003"],
+  "prerequisite_ids": [
+    "gr9_num_003"
+  ],
   "fire_credit_weights": {
     "gr9_num_003": 0.2
   },
-  "is_diagnostic_anchor": true
+  "is_diagnostic_anchor": true,
+  "prerequisite_weights": {
+    "gr9_num_003": 0.45
+  }
 }

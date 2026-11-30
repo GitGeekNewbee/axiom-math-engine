@@ -1196,7 +1196,7 @@ class AlgebraFETPrefixGenerator(QuestionGenerator):
                 socratic_steps=[
                     SocraticStepServerOnly(
                         step_index=0,
-                        hint_sa_latex=rf"Socratic Hint 1: Apply $x^a \cdot x^b = x^{{a + b}}$ and $\frac{{x^m}}{{x^n}} = x^{{m - n}}$.",
+                        hint_sa_latex=r"Socratic Hint 1: Apply $x^a \cdot x^b = x^{a + b}$ and $\frac{x^m}{x^n} = x^{m - n}$.",
                         expected_sub_answer_exprs=[canonical_str],
                     ),
                     SocraticStepServerOnly(

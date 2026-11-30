@@ -1,7 +1,8 @@
 """Curriculum JSON validator, set-union edge merger, and PostgreSQL seeder."""
 
 import json
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,38 @@ class NodeRecord:
     assessment_modality: AssessmentModalityEnum
 
 
+def validate_edge_weight(value: Any, *, context: str = "<edge>") -> float:
+    """Validate an optional FIRe prerequisite edge weight in [0.0, 1.0] (default 1.0)."""
+    if value is None:
+        return 1.0
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise CurriculumIntegrityError(
+            f"Invalid edge weight for {context}: expected float in [0.0, 1.0], got {value!r}"
+        )
+    weight = float(value)
+    if not math.isfinite(weight) or not (0.0 <= weight <= 1.0):
+        raise CurriculumIntegrityError(
+            f"Edge weight out of range for {context}: {weight!r} must be within [0.0, 1.0]"
+        )
+    return weight
+
+
+def _validate_optional_target_seconds(value: Any, *, context: str) -> float | None:
+    """Validate optional positive target_seconds_per_item metadata (default None)."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise CurriculumIntegrityError(
+            f"Invalid target_seconds_per_item for {context}: expected positive number, got {value!r}"
+        )
+    seconds = float(value)
+    if not math.isfinite(seconds) or seconds <= 0.0:
+        raise CurriculumIntegrityError(
+            f"Invalid target_seconds_per_item for {context}: {seconds!r} must be > 0"
+        )
+    return seconds
+
+
 @dataclass(frozen=True, slots=True)
 class EdgeRecord:
     """Validated immutable directed curriculum edge record (prerequisite_id -> target_id)."""
@@ -51,7 +84,19 @@ class EdgeRecord:
     prerequisite_id: str
     target_id: str
     edge_type: EdgeTypeEnum
-    implicit_weight: float = 0.5
+    implicit_weight: float = 1.0
+
+    def __post_init__(self) -> None:
+        validated = validate_edge_weight(
+            self.implicit_weight,
+            context=f"{self.prerequisite_id}->{self.target_id}",
+        )
+        object.__setattr__(self, "implicit_weight", validated)
+
+    @property
+    def weight(self) -> float:
+        """Canonical FIRe prerequisite edge weight in [0.0, 1.0]."""
+        return self.implicit_weight
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +117,8 @@ class BlueprintNodeRecord:
     fire_credit_weights: dict[str, float]
     unlocks: tuple[str, ...]
     lesson_markdown: str | None = None
+    prerequisite_weights: dict[str, float] = field(default_factory=dict)
+    target_seconds_per_item: float | None = None
 
 
 NODE_SEED_FILES: tuple[str, ...] = (
@@ -122,22 +169,66 @@ def _read_json_list(path: Path) -> list[dict[str, Any]]:
     return data
 
 
+def _parse_seed_item_prereq_weights(
+    item: dict[str, Any], target_id: str
+) -> list[tuple[str, float]]:
+    """Parse prerequisite IDs and optional [0.0, 1.0] weights (default 1.0) from a seed edge item."""
+    explicit_weights: dict[str, float] = {}
+    raw_pw = item.get("prerequisite_weights")
+    if isinstance(raw_pw, dict):
+        for k, v in raw_pw.items():
+            pid = str(k).strip()
+            explicit_weights[pid] = validate_edge_weight(v, context=f"{pid}->{target_id}")
+
+    raw_pe = item.get("prerequisite_edges")
+    if isinstance(raw_pe, list):
+        for entry in raw_pe:
+            if isinstance(entry, dict):
+                pid = str(entry.get("prerequisite_id", entry.get("id", ""))).strip()
+                if pid:
+                    explicit_weights[pid] = validate_edge_weight(
+                        entry.get("weight", 1.0),
+                        context=f"{pid}->{target_id}",
+                    )
+
+    parsed: list[tuple[str, float]] = []
+    seen: set[str] = set()
+    for prereq in item.get("prerequisite_ids", []):
+        if isinstance(prereq, dict):
+            pid = str(prereq.get("prerequisite_id", prereq.get("id", ""))).strip()
+            weight = validate_edge_weight(
+                prereq.get("weight", explicit_weights.get(pid, 1.0)),
+                context=f"{pid}->{target_id}",
+            )
+        else:
+            pid = str(prereq).strip()
+            weight = explicit_weights.get(pid, 1.0)
+        if pid and pid not in seen:
+            seen.add(pid)
+            parsed.append((pid, weight))
+
+    for pid, weight in explicit_weights.items():
+        if pid not in seen:
+            seen.add(pid)
+            parsed.append((pid, weight))
+    return parsed
+
+
 def load_and_validate_seed_files(
     data_dir: Path,
 ) -> tuple[list[NodeRecord], list[EdgeRecord]]:
     """Load the 8 CAPS JSON seed files, enforce the 605-node contract, and validate the DAG."""
     # 1. Collect the 605 canonical target_id keys from the 3 intra-phase edge files
     canonical_target_ids: set[str] = set()
-    edge_map: dict[tuple[str, str], EdgeTypeEnum] = {}
+    edge_map: dict[tuple[str, str], tuple[EdgeTypeEnum, float]] = {}
 
     for edge_filename in INTRA_PHASE_EDGE_FILES:
         entries = _read_json_list(data_dir / edge_filename)
         for item in entries:
             target_id = str(item["target_id"]).strip()
             canonical_target_ids.add(target_id)
-            for prereq in item.get("prerequisite_ids", []):
-                prereq_id = str(prereq).strip()
-                edge_map[(prereq_id, target_id)] = EdgeTypeEnum.INTRA_PHASE
+            for prereq_id, weight in _parse_seed_item_prereq_weights(item, target_id):
+                edge_map[(prereq_id, target_id)] = (EdgeTypeEnum.INTRA_PHASE, weight)
 
     if len(canonical_target_ids) != 605:
         raise CurriculumIntegrityError(
@@ -150,13 +241,12 @@ def load_and_validate_seed_files(
         entries = _read_json_list(data_dir / bridge_filename)
         for item in entries:
             target_id = str(item["target_id"]).strip()
-            for prereq in item.get("prerequisite_ids", []):
-                prereq_id = str(prereq).strip()
-                edge_map[(prereq_id, target_id)] = EdgeTypeEnum.BRIDGE
+            for prereq_id, weight in _parse_seed_item_prereq_weights(item, target_id):
+                edge_map[(prereq_id, target_id)] = (EdgeTypeEnum.BRIDGE, weight)
 
     # 3. Inject the 5 canonical supplemental continuity edges
     for prereq_id, target_id, edge_type in CANONICAL_SUPPLEMENTAL_EDGES:
-        edge_map[(prereq_id, target_id)] = edge_type
+        edge_map[(prereq_id, target_id)] = (edge_type, 1.0)
 
     # 4. Load raw node metadata and filter strictly to the 605 canonical target IDs
     raw_nodes_by_id: dict[str, dict[str, Any]] = dict(FALLBACK_CANONICAL_NODES)
@@ -201,9 +291,9 @@ def load_and_validate_seed_files(
             prerequisite_id=u,
             target_id=v,
             edge_type=etype,
-            implicit_weight=0.5,
+            implicit_weight=weight,
         )
-        for (u, v), etype in sorted(edge_map.items())
+        for (u, v), (etype, weight) in sorted(edge_map.items())
     ]
 
     # 5. Validate NetworkX DiGraph invariants
@@ -254,7 +344,7 @@ def _classify_blueprint_strand(node_id: str, topic: str) -> MacroStrandEnum:
     prefix = node_id.split("_")[1].lower()
     if prefix == "fin" or "financial" in topic.lower():
         return MacroStrandEnum.FINANCE
-    if prefix in {"num", "rat", "int", "alg"}:
+    if prefix in {"num", "rat", "int", "alg", "exp"}:
         return MacroStrandEnum.NUMBERS_ALGEBRA
     return classify_macro_strand(node_id, 9, topic, topic)
 
@@ -276,6 +366,18 @@ def load_compiled_blueprints(
     payload = json.loads(graph_path.read_text(encoding="utf-8"))
     raw_nodes: dict[str, dict[str, Any]] = payload.get("nodes", {})
 
+    top_level_edge_weights: dict[tuple[str, str], float] = {}
+    for raw_edge in payload.get("edges") or []:
+        if not isinstance(raw_edge, dict):
+            continue
+        u = str(raw_edge.get("prerequisite_id", "")).strip()
+        v = str(raw_edge.get("target_id", "")).strip()
+        if u and v:
+            top_level_edge_weights[(u, v)] = validate_edge_weight(
+                raw_edge.get("weight", 1.0),
+                context=f"{u}->{v}",
+            )
+
     blueprint_records: list[BlueprintNodeRecord] = []
     blueprint_edges: list[EdgeRecord] = []
 
@@ -286,6 +388,38 @@ def load_compiled_blueprints(
         prereqs = tuple(str(p) for p in meta.get("prerequisite_ids", []))
         weights = {str(k): float(v) for k, v in (meta.get("fire_credit_weights") or {}).items()}
         unlocks = tuple(str(u) for u in meta.get("unlocks", []))
+
+        node_edge_weights: dict[str, float] = {}
+        raw_pw = meta.get("prerequisite_weights")
+        if isinstance(raw_pw, dict):
+            for k, v in raw_pw.items():
+                pid = str(k).strip()
+                node_edge_weights[pid] = validate_edge_weight(v, context=f"{pid}->{node_id}")
+
+        raw_pe = meta.get("prerequisite_edges")
+        if isinstance(raw_pe, list):
+            for entry in raw_pe:
+                if isinstance(entry, dict):
+                    pid = str(entry.get("prerequisite_id", entry.get("id", ""))).strip()
+                    if pid:
+                        node_edge_weights[pid] = validate_edge_weight(
+                            entry.get("weight", 1.0),
+                            context=f"{pid}->{node_id}",
+                        )
+
+        resolved_prereq_weights: dict[str, float] = {}
+        for pid in prereqs:
+            if pid in node_edge_weights:
+                resolved_prereq_weights[pid] = node_edge_weights[pid]
+            elif (pid, node_id) in top_level_edge_weights:
+                resolved_prereq_weights[pid] = top_level_edge_weights[(pid, node_id)]
+            else:
+                resolved_prereq_weights[pid] = 1.0
+
+        target_seconds = _validate_optional_target_seconds(
+            meta.get("target_seconds_per_item"),
+            context=node_id,
+        )
 
         lesson_path = base_dir / "blueprints" / node_id / "lesson.md"
         lesson_md = lesson_path.read_text(encoding="utf-8") if lesson_path.exists() else None
@@ -316,6 +450,8 @@ def load_compiled_blueprints(
                 fire_credit_weights=weights,
                 unlocks=unlocks,
                 lesson_markdown=lesson_md,
+                prerequisite_weights=resolved_prereq_weights,
+                target_seconds_per_item=target_seconds,
             )
         )
         for pid in prereqs:
@@ -325,7 +461,7 @@ def load_compiled_blueprints(
                         prerequisite_id=pid,
                         target_id=node_id,
                         edge_type=EdgeTypeEnum.INTRA_PHASE,
-                        implicit_weight=weights.get(pid, 0.25),
+                        implicit_weight=resolved_prereq_weights.get(pid, 1.0),
                     )
                 )
 

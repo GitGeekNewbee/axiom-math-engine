@@ -1,5 +1,6 @@
 """Practice routing (/v1/practice/next), submission grading (/v1/practice/submit), and Learner Dashboard (/v1/practice/dashboard)."""
 
+import logging
 import re
 import uuid
 from collections.abc import Iterable
@@ -7,7 +8,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import sympy
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,7 +53,12 @@ from app.generators.geometry_proofs.templates import (
     grade_proof_line,
     render_single_line_proof_step,
 )
-from app.generators.grading import GradingMode, grade_submission
+from app.generators.grading import (
+    GradingMode,
+    grade_submission,
+    normalize_scientific_input,
+    validate_raw_symbolic_guards,
+)
 from app.generators.registry import generate_problem_for_node
 from app.generators.spec_engine import evaluate_trap_diagnostics
 from app.generators.sympy_pool import verify_symbolic_equivalence
@@ -60,6 +66,7 @@ from app.notation.ast_forms import RequiredASTForm
 from app.notation.sa_lexer import parse_sa_input
 
 router = APIRouter(prefix="/v1/practice", tags=["practice"])
+logger = logging.getLogger(__name__)
 
 INSPECTOR_UUID_PREFIX = "00000000-0000-4000-8000-"
 _LEADING_VAR_EQ_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
@@ -82,10 +89,10 @@ EXPONENTS_SPINE_NODE_IDS: tuple[str, ...] = (
 # Scientific-notation diagnostics (e.g. "recount how many places the comma moved")
 # must only ever fire on these nodes, never on algebraic exponent nodes.
 SCI_NOTATION_NODE_IDS: frozenset[str] = frozenset(
-    {"gr8_nor_012", "gr9_nor_009", "gr9_nor_010"}
+    {"gr8_nor_012", "gr9_nor_009", "gr9_nor_010", "gr9_exp_001"}
 )
 EXPONENTIAL_EQUATION_NODE_IDS: frozenset[str] = frozenset(
-    {"gr8_pfa_009", "gr9_pfa_014"}
+    {"gr8_pfa_009", "gr9_pfa_014", "gr9_exp_004"}
 )
 # Sent in the existing optional ``reason_code`` field when a hint was revealed
 # before a correct answer, so the server can treat the pass as assisted.
@@ -607,9 +614,16 @@ class PracticeSubmitRequest(BaseModel):
     problem_instance_id: uuid.UUID
     raw_input: str
     reason_code: str | None = None
-    response_time_ms: int
+    response_time_ms: int | None = Field(default=None, ge=0)
     event_id: uuid.UUID
     client_timestamp: datetime
+
+    @field_validator("response_time_ms", mode="before")
+    @classmethod
+    def _reject_bool_response_time(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("response_time_ms must be a non-negative integer, not a boolean")
+        return value
 
 
 class PracticeSubmitResponse(BaseModel):
@@ -888,7 +902,7 @@ def match_student_misconception(
 
     for key_str, msg in misconception_map.items():
         try:
-            key_parse = parse_sa_input(key_str, expected_arity=1)
+            key_parse = parse_sa_input(key_str, expected_arity=1, allow_decimal_point=True)
             if key_parse.parsed_items and key_parse.parsed_items[0] == user_expr:
                 return msg
         except Exception:
@@ -1461,6 +1475,8 @@ async def submit_practice_attempt(
             ui_input_type=ui_input_type_str,
             correct_option_id=correct_option_id,
             part_grading_modes=part_grading_modes,
+            task_id=sol_data.get("task_id"),
+            seed_parameters=session_row.seed_parameters,
         )
         if spec_outcome.is_correct:
             eval_status = EvaluationStatusEnum.CORRECT
@@ -1538,17 +1554,21 @@ async def submit_practice_attempt(
                     outcome.detail_message or "Incorrect proof statement or reason."
                 )
     else:
+        is_spec_node = sol_data.get("task_id") is not None
         cleaned_input = payload.raw_input.strip()
         if expected_arity == 1:
             m_eq = _LEADING_VAR_EQ_RE.match(cleaned_input)
             if m_eq:
                 cleaned_input = m_eq.group(1).strip()
+        if required_form == RequiredASTForm.SCIENTIFIC_NOTATION:
+            cleaned_input = normalize_scientific_input(cleaned_input)
 
         try:
             parse_res = parse_sa_input(
                 cleaned_input,
                 expected_arity=expected_arity,
                 expect_integer=expect_integer,
+                allow_decimal_point=is_spec_node,
             )
         except ValueError as exc:
             parse_res = None
@@ -1565,11 +1585,20 @@ async def submit_practice_attempt(
                 )
             else:
                 user_items = parse_res.parsed_items or ()
-                outcome = verify_symbolic_equivalence(
-                    user_exprs=user_items,
-                    target_exprs=target_exprs,
+                guard_outcome = validate_raw_symbolic_guards(
+                    cleaned_input,
                     required_form=required_form,
+                    task_id=sol_data.get("task_id"),
+                    parsed_exprs=user_items,
                 )
+                if guard_outcome is not None:
+                    outcome = guard_outcome
+                else:
+                    outcome = verify_symbolic_equivalence(
+                        user_exprs=user_items,
+                        target_exprs=target_exprs,
+                        required_form=required_form,
+                    )
                 if outcome.is_correct:
                     eval_status = EvaluationStatusEnum.CORRECT
                     feedback_msg = "Correct!"
@@ -1754,6 +1783,29 @@ async def submit_practice_attempt(
         and prior_error_count == 0
     )
 
+    persisted_response_time_ms = (
+        int(payload.response_time_ms) if payload.response_time_ms is not None else 0
+    )
+    bp_record = (
+        graph.get_blueprint_node(session_row.node_id)
+        if graph.has_blueprint_node(session_row.node_id)
+        else None
+    )
+    target_seconds_per_item = (
+        bp_record.target_seconds_per_item if bp_record is not None else None
+    )
+    logger.info(
+        "practice_submit_telemetry event_id=%s learner_id=%s node_id=%s cognitive_level=%s "
+        "evaluation_status=%s response_time_ms=%s target_seconds_per_item=%s",
+        payload.event_id,
+        payload.learner_id,
+        session_row.node_id,
+        session_row.cognitive_level,
+        eval_status.value,
+        payload.response_time_ms,
+        target_seconds_per_item,
+    )
+
     review_event = FSRSReviewEvent(
         event_id=payload.event_id,
         learner_id=payload.learner_id,
@@ -1765,7 +1817,7 @@ async def submit_practice_attempt(
         evaluation_status=eval_status.value,
         fsrs_rating=fsm_result.fsrs_rating,
         xp_awarded=fsm_result.xp_awarded,
-        response_time_ms=payload.response_time_ms,
+        response_time_ms=persisted_response_time_ms,
         client_timestamp=review_time,
     )
     db.add(review_event)

@@ -26,7 +26,6 @@ from app.generators.registry import register_node_generator
 from app.notation.ast_forms import RequiredASTForm
 from app.notation.sa_formatter import sympy_to_sa_latex
 
-
 # ===========================================================================
 # NODE 1: gr8_nor_009 — Quotient Rule of Exponents (a^m / a^n = a^(m-n), m > n)
 # ===========================================================================
@@ -1059,7 +1058,7 @@ class Grade8ExponentsZeroRuleGenerator(QuestionGenerator):
             misconceptions = {
                 "0": f"Any non-zero base raised to the power of $0$ equals $1$, not $0$ $({b}^0 = 1)$.",
                 str(b): f"An exponent of $1$ gives ${b}^1 = {b}$, whereas an exponent of $0$ gives ${b}^0 = 1$.",
-                "-1": f"Raising a positive number to the power of $0$ always gives $+1$.",
+                "-1": "Raising a positive number to the power of $0$ always gives $+1$.",
             }
         else:
             abs_c = rng.randint(2, 8)
@@ -1068,7 +1067,7 @@ class Grade8ExponentsZeroRuleGenerator(QuestionGenerator):
             prompt_math = rf"\left({c}{var_name}^{{{m}}}\right)^0"
             distractors_latex = ["0", "-1", f"{c}"] if c < 0 else ["0", f"{c}", "-1"]
             misconceptions = {
-                "0": rf"Any non-zero expression raised to the power of $0$ equals $1$, not $0$.",
+                "0": r"Any non-zero expression raised to the power of $0$ equals $1$, not $0$.",
                 "-1": (
                     rf"Because the negative sign is **inside** the brackets in $\left({c}{var_name}^{{{m}}}\right)^0$, "
                     rf"the entire bracketed base is raised to the power of $0$, which equals $+1$ (not $-1$)."
@@ -1078,7 +1077,7 @@ class Grade8ExponentsZeroRuleGenerator(QuestionGenerator):
                     rf"the exponent $0$ applies to ${c}$ as well, making the entire expression equal to $1$."
                 ),
                 str(c * (v**m)): (
-                    rf"An exponent of $0$ on the bracket turns the entire non-zero base into $1$."
+                    r"An exponent of $0$ on the bracket turns the entire non-zero base into $1$."
                 ),
             }
 

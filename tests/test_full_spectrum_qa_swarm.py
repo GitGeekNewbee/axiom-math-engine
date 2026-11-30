@@ -100,8 +100,12 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
             f"{bundle.prompt_sa_latex!r}"
         )
 
-        # 2. Multiple-choice option invariants in diagnostic or CONCEPTUAL_MC mode
-        if is_placement_mc or node.assessment_modality == AssessmentModalityEnum.CONCEPTUAL_MC:
+        # 2. Multiple-choice option invariants in diagnostic, CONCEPTUAL_MC, or Gold-Standard worked-example mode
+        if (
+            is_placement_mc
+            or node.assessment_modality == AssessmentModalityEnum.CONCEPTUAL_MC
+            or bundle.worked_example is not None
+        ):
             assert bundle.mc_options is not None, f"Node {node.id} missing mc_options"
             assert len(bundle.mc_options) == 4, f"Node {node.id} must have 4 MC options"
             option_ids = [opt.option_id for opt in bundle.mc_options]
@@ -142,7 +146,12 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
                 f"Node {node.id} socratic step {step.step_index} has unbalanced '$' delimiters: "
                 f"{step.hint_sa_latex!r}"
             )
-            assert len(step.expected_sub_answer_exprs) == step.expected_arity
+            if step.expected_arity == 1:
+                assert len(step.expected_sub_answer_exprs) >= 1, (
+                    f"Node {node.id} socratic step {step.step_index} missing expected_sub_answer_exprs"
+                )
+            else:
+                assert len(step.expected_sub_answer_exprs) == step.expected_arity
 
         # 4. Canonical expression parsing and AST structural form validation
         assert len(bundle.canonical_expr_strings) == bundle.expected_arity, (

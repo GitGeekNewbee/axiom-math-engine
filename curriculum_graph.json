@@ -1,7 +1,241 @@
 {
-  "schema_version": "2.0",
-  "node_count": 16,
+  "schema_version": "2.1",
+  "node_count": 20,
+  "edge_count": 23,
+  "edges": [
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_exp_001",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_exp_002",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_exp_003",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_exp_003",
+      "target_id": "gr9_exp_004",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_rat_001",
+      "target_id": "gr9_fin_001",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_fin_001",
+      "target_id": "gr9_fin_002",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_fin_002",
+      "target_id": "gr9_fin_003",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_fin_002",
+      "target_id": "gr9_fin_004",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_rat_003",
+      "target_id": "gr9_fin_005",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_fin_003",
+      "target_id": "gr9_fin_006",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_fin_004",
+      "target_id": "gr9_fin_006",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_fin_005",
+      "target_id": "gr9_fin_006",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_num_003",
+      "target_id": "gr9_int_001",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_int_001",
+      "target_id": "gr9_int_002",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_num_002",
+      "target_id": "gr9_int_002",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_num_001",
+      "target_id": "gr9_num_002",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_num_001",
+      "target_id": "gr9_num_003",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_num_001",
+      "target_id": "gr9_num_004",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_num_004",
+      "target_id": "gr9_rat_001",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_rat_001",
+      "target_id": "gr9_rat_002",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_rat_001",
+      "target_id": "gr9_rat_003",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_rat_002",
+      "target_id": "gr9_rat_003",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_rat_003",
+      "target_id": "gr9_rat_004",
+      "weight": 1.0
+    }
+  ],
   "nodes": {
+    "gr9_exp_001": {
+      "node_id": "gr9_exp_001",
+      "title": "Scientific Notation",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.scientific_notation",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 30,
+      "prerequisite_ids": [
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_exp_002": {
+      "node_id": "gr9_exp_002",
+      "title": "Laws of Exponents",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.laws_of_exponents",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 35,
+      "prerequisite_ids": [
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.3
+      },
+      "unlocks": [
+        "gr9_exp_003"
+      ]
+    },
+    "gr9_exp_003": {
+      "node_id": "gr9_exp_003",
+      "title": "Negative Exponents and Roots of Powers",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.negative_exponents_and_roots",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 45,
+      "prerequisite_ids": [
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_exp_002": 0.4
+      },
+      "unlocks": [
+        "gr9_exp_004"
+      ]
+    },
+    "gr9_exp_004": {
+      "node_id": "gr9_exp_004",
+      "title": "Solving Exponential Equations",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.exponential_equations",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "prerequisite_ids": [
+        "gr9_exp_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_exp_003",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_exp_003": 0.35
+      },
+      "unlocks": []
+    },
     "gr9_fin_001": {
       "node_id": "gr9_fin_001",
       "title": "Profit, Loss, Discount and VAT",
@@ -15,8 +249,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_rat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 0.4
+        }
       ],
       "fire_credit_weights": {
         "gr9_rat_001": 0.25
@@ -38,8 +279,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_fin_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_001",
+          "weight": 0.5
+        }
       ],
       "fire_credit_weights": {
         "gr9_fin_001": 0.25
@@ -62,8 +310,15 @@
       "streak_reset_policy": "soft_decrement",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_fin_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_002",
+          "weight": 1.0
+        }
       ],
       "fire_credit_weights": {
         "gr9_fin_002": 0.4
@@ -85,8 +340,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_fin_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_002",
+          "weight": 1.0
+        }
       ],
       "fire_credit_weights": {
         "gr9_fin_002": 0.3
@@ -108,8 +370,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_rat_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_003",
+          "weight": 0.5
+        }
       ],
       "fire_credit_weights": {
         "gr9_rat_003": 0.35
@@ -131,10 +400,25 @@
       "streak_reset_policy": "soft_decrement",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_fin_003",
         "gr9_fin_004",
         "gr9_fin_005"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_003",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_fin_004",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_fin_005",
+          "weight": 0.35
+        }
       ],
       "fire_credit_weights": {
         "gr9_fin_003": 0.2,
@@ -156,8 +440,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_num_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_003",
+          "weight": 0.45
+        }
       ],
       "fire_credit_weights": {
         "gr9_num_003": 0.2
@@ -179,15 +470,29 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_int_001",
         "gr9_num_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_num_002",
+          "weight": 0.4
+        }
       ],
       "fire_credit_weights": {
         "gr9_int_001": 0.3,
         "gr9_num_002": 0.2
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_exp_001",
+        "gr9_exp_002"
+      ]
     },
     "gr9_num_001": {
       "node_id": "gr9_num_001",
@@ -202,7 +507,9 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [],
+      "prerequisite_edges": [],
       "fire_credit_weights": {},
       "unlocks": [
         "gr9_num_002",
@@ -223,8 +530,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.5
+        }
       ],
       "fire_credit_weights": {
         "gr9_num_001": 0.25
@@ -246,8 +560,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.4
+        }
       ],
       "fire_credit_weights": {
         "gr9_num_001": 0.2
@@ -269,8 +590,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.35
+        }
       ],
       "fire_credit_weights": {
         "gr9_num_001": 0.15
@@ -292,8 +620,15 @@
       "streak_reset_policy": "hard_reset",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_num_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_004",
+          "weight": 0.45
+        }
       ],
       "fire_credit_weights": {
         "gr9_num_004": 0.35
@@ -317,8 +652,15 @@
       "streak_reset_policy": "soft_decrement",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_rat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 1.0
+        }
       ],
       "fire_credit_weights": {
         "gr9_rat_001": 0.25
@@ -340,9 +682,20 @@
       "streak_reset_policy": "soft_decrement",
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_rat_001",
         "gr9_rat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_rat_002",
+          "weight": 0.5
+        }
       ],
       "fire_credit_weights": {
         "gr9_rat_001": 0.25,
@@ -366,8 +719,15 @@
       "streak_reset_policy": "soft_decrement",
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
       "prerequisite_ids": [
         "gr9_rat_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_003",
+          "weight": 1.0
+        }
       ],
       "fire_credit_weights": {
         "gr9_rat_003": 0.35

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
 from app.curriculum.loader import NodeRecord
@@ -45,12 +46,20 @@ _WORKER_COMBOS = [
     if w1 != w2 and (w1 * d1) % w2 == 0
 ]
 
+def _format_exact_sa(val: Decimal) -> str:
+    """Format a Decimal with SA decimal comma, stripping insignificant trailing fractional zeros."""
+    normalized = val.normalize()
+    if normalized == normalized.to_integral_value():
+        return str(int(normalized))
+    return format(normalized, "f").replace(".", ",")
+
+
 _SPEED_TIME_COMBOS = [
     (s1, t1, s2)
     for s1 in (60, 75, 80, 90, 100)
     for t1 in (2.5, 3.5, 4.5)
     for s2 in (75, 90, 100, 120)
-    if s1 != s2 and (int(round(s1 * t1)) * 100) % s2 == 0
+    if s1 != s2 and (Decimal(s1) * Decimal(str(t1)) * Decimal(1000)) % Decimal(s2) == 0
 ]
 
 _PRESSURE_COMBOS = [
@@ -85,15 +94,23 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
 
     if task_id == "indirect_prop_speed_and_decimal_time":
         s1, t1, s2 = rng.choice(_SPEED_TIME_COMBOS)
+        t1_dec = Decimal(str(t1))
         t1_sa = format_sa_decimal(t1, 1)
-        dist = int(round(s1 * t1))
-        t2 = round(dist / s2, 2)
-        t2_sa = format_sa_decimal(t2, 2).rstrip("0").rstrip(",")
+        dist_dec = Decimal(s1) * t1_dec
+        dist: int | float = (
+            int(dist_dec) if dist_dec == dist_dec.to_integral_value() else float(dist_dec)
+        )
+        dist_sa = _format_exact_sa(dist_dec)
+        t2_exact = dist_dec / Decimal(s2)
+        t2_rounded = t2_exact.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        t2 = float(t2_rounded)
+        t2_sa = _format_exact_sa(t2_rounded)
         return {
             "s1": s1,
             "t1": t1,
             "t1_sa": t1_sa,
             "dist": dist,
+            "dist_sa": dist_sa,
             "s2": s2,
             "t2": t2,
             "t2_sa": t2_sa,
@@ -225,19 +242,29 @@ class IndirectProportionGenerator(QuestionGenerator):
             ]
 
         elif task_id == "indirect_prop_speed_and_decimal_time":
-            s1, t1, t1_sa, dist, s2, t2_sa = (
+            s1, t1, t1_sa, dist, dist_sa, s2, t2_sa = (
                 params["s1"],
                 params["t1"],
                 params["t1_sa"],
                 params["dist"],
+                params["dist_sa"],
                 params["s2"],
                 params["t2_sa"],
             )
-            canonical_joined = f"{dist}; {t2_sa}"
-            direct_t2 = format_sa_decimal(round((s2 * t1) / s1, 2), 2).rstrip("0").rstrip(",")
-            w_direct = f"{dist}; {direct_t2}"
-            w_quot = f"{format_sa_decimal(round(s1 / t1, 2), 2)}; {t2_sa}"
-            w_inv = f"{dist}; {format_sa_decimal(round(s2 / dist, 2), 2)}"
+            canonical_joined = f"{dist_sa}; {t2_sa}"
+            direct_t2_dec = (Decimal(s2) * Decimal(str(t1)) / Decimal(s1)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            direct_t2 = _format_exact_sa(direct_t2_dec)
+            w_direct = f"{dist_sa}; {direct_t2}"
+            quot_dec = (Decimal(s1) / Decimal(str(t1))).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            w_quot = f"{format_sa_decimal(float(quot_dec), 2)}; {t2_sa}"
+            inv_dec = (Decimal(s2) / Decimal(str(dist))).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            w_inv = f"{dist_sa}; {format_sa_decimal(float(inv_dec), 2)}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_direct, w_quot, w_inv], rng)
             misconceptions[w_direct] = (
                 "Wait! Travelling faster takes less time, so speed and time are in indirect proportion. "
@@ -247,16 +274,16 @@ class IndirectProportionGenerator(QuestionGenerator):
                 "Remember the constant product for indirect proportion is $k = x \\times y$ (speed multiplied by time), not speed divided by time."
             )
             twin_faded = r"$\text{(a) Distance (km); (b) Time (h)} = \square$"
-            twin_ans = f"{twin_params['dist']}; {twin_params['t2_sa']}"
+            twin_ans = f"{twin_params['dist_sa']}; {twin_params['t2_sa']}"
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
                     hint_sa_latex=f"Calculate the constant product (distance): ${s1} \\times {t1_sa}$.",
-                    expected_sub_answer_exprs=[str(dist)],
+                    expected_sub_answer_exprs=[dist_sa],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Divide the total distance ${dist}\\text{{ km}}$ by ${s2}\\text{{ km/h}}$ to find the new time.",
+                    hint_sa_latex=f"Divide the total distance ${dist_sa}\\text{{ km}}$ by ${s2}\\text{{ km/h}}$ to find the new time.",
                     expected_sub_answer_exprs=[canonical_joined],
                 ),
             ]

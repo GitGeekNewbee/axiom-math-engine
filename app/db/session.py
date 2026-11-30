@@ -1,6 +1,7 @@
 ﻿"""Async SQLAlchemy 2.0 database engine and session management."""
 
 from collections.abc import AsyncIterator
+
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,

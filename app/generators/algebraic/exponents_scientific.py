@@ -317,8 +317,8 @@ class Grade8ScientificLargeGenerator(_RetryingGenerator):
             big = a_int * 10**n
             unnorm = str(a_int * 10)
             first_msg = (
-                f"You moved the comma one place too few. Count every place from the end of the "
-                f"number to just after the first digit."
+                "You moved the comma one place too few. Count every place from the end of the "
+                "number to just after the first digit."
             )
         canonical = _sci_s(a, n)
         distractors: list[_Distractor] = [

@@ -19,11 +19,56 @@ from collections.abc import Callable, Sequence
 from enum import StrEnum
 from typing import Any
 
+import sympy
+
+from app.generators.spec_engine import parse_scientific_notation_raw
 from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence
-from app.notation.ast_forms import RequiredASTForm
+from app.notation.ast_forms import RequiredASTForm, validate_ast_form
 from app.notation.sa_lexer import parse_sa_input
 
 _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
+_RAW_NEGATIVE_EXPONENT_RE = re.compile(r"(?:\^|\*\*)\s*(?:\{\s*-|\(\s*-|-)")
+_LEADING_EQ_VAR_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
+_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*[a-zA-Z]$")
+_SCI_NOTATION_TASKS = frozenset(
+    {
+        "std_to_sci_large",
+        "std_to_sci_small_decimal",
+        "std_to_sci_three_sig_figs_or_zero_exp",
+        "sci_fix_invalid_mantissa",
+    }
+)
+_STD_NOTATION_TASKS = frozenset(
+    {
+        "sci_to_std_large",
+        "sci_to_std_small_decimal",
+    }
+)
+_POS_EXP_ONLY_TASKS = frozenset(
+    {
+        "neg_exp_coeff_and_reciprocal",
+        "neg_exp_fraction_flip",
+        "neg_exp_product_simplify",
+        "neg_exp_quotient_sign_trap",
+    }
+)
+_PRIME_FACTORISATION_TASKS = frozenset(
+    {
+        "prime_factorise_exponential",
+        "prime_factorise_with_larger_primes",
+    }
+)
+_STANDARD_INT_EVAL_TASKS = frozenset(
+    {
+        "evaluate_identity_or_zero_rule",
+    }
+)
+_EXPANDED_COLLECT_TASKS = frozenset(
+    {
+        "simplify_addition_outside_bracket",
+    }
+)
+_SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
     r"\s*(?:%|km/h|km|kpa|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|m\\ell|\\ell|rands|rand|usd|eur|gbp)\s*$",
     flags=re.IGNORECASE,
@@ -183,6 +228,394 @@ def _is_plain_text_or_inequality_target(target: str) -> bool:
     return any(w.lower() not in {"sqrt", "pi"} for w in words)
 
 
+def normalize_scientific_input(raw: str) -> str:
+    """Normalize plain ``a x 10^n`` shorthand into ``a * 10^n`` for scientific notation tasks."""
+    return _SCI_X_TIMES_RE.sub(" * ", raw)
+
+
+def validate_raw_symbolic_guards(
+    raw_input: str,
+    *,
+    required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+    task_id: str | None = None,
+    parsed_exprs: Sequence[sympy.Expr] | None = None,
+) -> GradingOutcome | None:
+    """Run structural raw-input guards BEFORE SymPy equivalence.
+
+    Returns a failing ``GradingOutcome`` if a guard rejects the input, or ``None`` if allowed.
+    """
+    cleaned = raw_input.strip()
+    cleaned_no_dollars = re.sub(r"^\$+|\$+$", "", cleaned).strip()
+
+    # Guard 1 (gr9_exp_001): Structurally validate a x 10^n with 1 <= |a| < 10 BEFORE SymPy equivalence.
+    if required_form == RequiredASTForm.SCIENTIFIC_NOTATION or task_id in _SCI_NOTATION_TASKS:
+        sci_parts = parse_scientific_notation_raw(cleaned_no_dollars)
+        if sci_parts is None:
+            return GradingOutcome(
+                is_correct=False,
+                reason="FORM_MISMATCH",
+                detail_message=(
+                    "Write your answer in scientific notation (a × 10^n with 1 digit from 1 to 9 before the comma)."
+                ),
+            )
+        mantissa, _ = sci_parts
+        if not (1.0 <= abs(mantissa) < 10.0):
+            return GradingOutcome(
+                is_correct=False,
+                reason="FORM_MISMATCH",
+                detail_message=(
+                    "Check your mantissa! In scientific notation a × 10^n, "
+                    "the number a must satisfy 1 ≤ |a| < 10."
+                ),
+            )
+
+    # Guard 2 (gr9_exp_002): Require exponential form (base^exp) on law_product_numeric_base.
+    if task_id == "law_product_numeric_base":
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if not exprs or len(exprs) != 1:
+            return GradingOutcome(
+                is_correct=False,
+                reason="FORM_MISMATCH",
+                detail_message="Leave your answer in exponential form (base^exponent).",
+            )
+        u_expr = exprs[0]
+        if not (
+            isinstance(u_expr, sympy.Pow)
+            and isinstance(u_expr.args[0], sympy.Integer)
+            and isinstance(u_expr.args[1], sympy.Integer)
+            and int(u_expr.args[1]) >= 2
+        ):
+            return GradingOutcome(
+                is_correct=False,
+                reason="FORM_MISMATCH",
+                detail_message=(
+                    "Leave your answer as a single power in exponential form (base^exponent), "
+                    "not as a fully evaluated whole number or unsimplified product."
+                ),
+            )
+
+    # Guard 3 (gr9_exp_003): Reject any raw answer still containing a negative exponent (^- or ^{-).
+    if required_form == RequiredASTForm.POSITIVE_EXPONENTS_ONLY or task_id in _POS_EXP_ONLY_TASKS:
+        if _RAW_NEGATIVE_EXPONENT_RE.search(cleaned_no_dollars):
+            return GradingOutcome(
+                is_correct=False,
+                reason="FORM_MISMATCH",
+                detail_message=(
+                    "Write your final answer with positive exponents only (no negative exponents remaining)."
+                ),
+            )
+
+    # Guard 4 (gr9_num_004): Strict prime-factorisation AST guard (reject raw composites and '1 * n').
+    if required_form == RequiredASTForm.PRIME_FACTORISATION or task_id in _PRIME_FACTORISATION_TASKS:
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if exprs and len(exprs) == 1:
+            ok, msg = validate_ast_form(exprs[0], RequiredASTForm.PRIME_FACTORISATION)
+            if not ok:
+                return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
+
+    # Guard 5 (gr9_num_003): Reject unsimplified echo inputs on evaluate_identity_or_zero_rule (e.g. '62 * 1').
+    if required_form == RequiredASTForm.STANDARD_DECIMAL_OR_INT or task_id in _STANDARD_INT_EVAL_TASKS:
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if exprs and len(exprs) == 1:
+            ok, msg = validate_ast_form(exprs[0], RequiredASTForm.STANDARD_DECIMAL_OR_INT)
+            if not ok:
+                return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
+
+    # Guard 6 (gr9_num_003): Reject unsimplified / uncollected like terms (e.g. '4 + (y + 11)').
+    if task_id in _EXPANDED_COLLECT_TASKS:
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if exprs and len(exprs) == 1:
+            ok, msg = validate_ast_form(exprs[0], RequiredASTForm.EXPANDED_POLYNOMIAL)
+            if not ok:
+                return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
+
+    return None
+
+
+def _split_multi_line_steps(raw_input: str | Sequence[str]) -> list[str]:
+    """Split a multi-line guided-steps response (list, JSON array, newlines, or semicolons)."""
+    if not isinstance(raw_input, str):
+        return [str(item).strip() for item in raw_input if str(item).strip()]
+    cleaned = raw_input.strip()
+    if not cleaned:
+        return []
+    if cleaned.startswith("[") and cleaned.endswith("]"):
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, list):
+                return [str(item).strip() for item in parsed if str(item).strip()]
+        except json.JSONDecodeError:
+            pass
+    if "\n" in cleaned:
+        return [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if ";" in cleaned:
+        return [seg.strip() for seg in cleaned.split(";") if seg.strip()]
+    return [cleaned]
+
+
+def _has_pow_in_denominator(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` represents a fraction with an exponential power in its denominator."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1] == -1:
+            inner = sub.args[0]
+            if isinstance(inner, sympy.Pow) and inner.args[1] != -1:
+                return True
+            if any(
+                isinstance(child, sympy.Pow) and child.args[1] != -1
+                for child in sympy.preorder_traversal(inner)
+            ):
+                return True
+    return False
+
+
+def _has_direct_neg_exponent(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` is a power with a negative integer exponent (e.g. 5^(-3), not 1/5^3)."""
+    return (
+        isinstance(expr, sympy.Pow)
+        and isinstance(expr.args[1], sympy.Integer)
+        and int(expr.args[1]) < 0
+        and not _has_pow_in_denominator(expr)
+    )
+
+
+def _has_pos_int_power(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` is a numeric base raised to an integer power >= 2 (e.g. 2^4)."""
+    return (
+        isinstance(expr, sympy.Pow)
+        and isinstance(expr.args[0], sympy.Integer)
+        and isinstance(expr.args[1], sympy.Integer)
+        and int(expr.args[1]) >= 2
+    )
+
+
+def _extract_numeric_base(expr: sympy.Expr) -> int | None:
+    """Return the innermost numeric base of a Pow or nested Pow (e.g. (2^2)^(x+1) -> 2)."""
+    cur = expr
+    while isinstance(cur, sympy.Pow):
+        cur = cur.args[0]
+    if isinstance(cur, sympy.Integer):
+        return int(cur)
+    return None
+
+
+def _has_exponential_pow(expr: sympy.Expr, raw: str) -> bool:
+    """Return True if ``expr`` contains an exponential power, ignoring plain numeric division ``a / b``."""
+    has_raw_neg_exp = bool(_RAW_NEGATIVE_EXPONENT_RE.search(raw))
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow):
+            # Division like '375/3' parses as Mul(375, Pow(3, -1)) with no negative exponent syntax.
+            if sub.args[1] == -1 and not has_raw_neg_exp and not sub.args[0].free_symbols:
+                continue
+            return True
+    return False
+
+
+def _side_matches_structural_step(
+    user_expr: sympy.Expr,
+    target_expr: sympy.Expr,
+    *,
+    user_raw: str,
+    target_raw: str,
+) -> tuple[bool, str | None]:
+    """Validate both structural progress and symbolic equivalence for one side of an equation step."""
+    # 1. Target has exponential power in denominator (e.g. 1 / 5^3): reject 1/125 or 5^-3
+    if _has_pow_in_denominator(target_expr):
+        if not _has_pow_in_denominator(user_expr):
+            return False, "Rewrite the denominator in exponential form (e.g. 1 / base^k)."
+    # 2. Target has direct negative exponent (e.g. 5^-3): reject fraction 1/5^3 or 1/125
+    elif _has_direct_neg_exponent(target_expr):
+        if _has_pow_in_denominator(user_expr) or not _RAW_NEGATIVE_EXPONENT_RE.search(user_raw):
+            return False, "Use the negative exponent law to write the power with a negative exponent (base^(-k))."
+    # 3. Target is a numeric power (e.g. 2^4): reject unevaluated plain integer (16)
+    elif _has_pos_int_power(target_expr):
+        if not _has_pos_int_power(user_expr):
+            return False, "Write the number in exponential form using the common prime base."
+    # 4. Target is a power with variable exponent (e.g. (2^2)^(x+1) or 2^(2x+2) or 3^(x+1))
+    elif isinstance(target_expr, sympy.Pow):
+        if not isinstance(user_expr, sympy.Pow):
+            return False, "Isolate the single exponential term on this side."
+        t_base = _extract_numeric_base(target_expr)
+        u_base = _extract_numeric_base(user_expr)
+        if t_base is not None and u_base is not None and u_base != t_base:
+            return False, f"Rewrite the base using prime base {t_base}."
+        # If target is already simplified (not nested Pow(Pow(...))) and user still has nested Pow, allow only if target is nested
+        if not isinstance(target_expr.args[0], sympy.Pow) and isinstance(user_expr.args[0], sympy.Pow):
+            return False, "Multiply the exponents together to remove the outer brackets."
+    # 5. Target has NO exponential Pow (e.g. equating exponents: x + 1 = 4, or isolated RHS integer 81 or 375/3)
+    elif not _has_exponential_pow(target_expr, target_raw):
+        if _has_exponential_pow(user_expr, user_raw):
+            return False, "Drop the equal bases and equate only the exponents."
+
+    if user_expr == target_expr:
+        return True, None
+
+    eq_check = verify_symbolic_equivalence(
+        user_exprs=(user_expr,),
+        target_exprs=(target_expr,),
+        required_form=RequiredASTForm.ANY_EQUIVALENT,
+        timeout_ms=2000,
+    )
+    if not eq_check.is_correct:
+        return False, "This side is not mathematically equivalent to the expected step."
+    return True, None
+
+
+def grade_multi_line_steps(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+) -> GradingOutcome:
+    """Grade guided multi-line equation steps with step-level validation and flexible final line."""
+    user_steps = _split_multi_line_steps(raw_input)
+    if not user_steps:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+
+    total_steps = len(target_answers)
+
+    # Validate each provided step against its target step so early mistakes give immediate step-level feedback
+    # (and allow trap_diagnostics like multiplied_coefficient_into_base to fire even on partial submissions).
+    check_count = min(len(user_steps), total_steps)
+    for idx in range(check_count):
+        step_num = idx + 1
+        u_line = re.sub(r"^\$+|\$+$", "", user_steps[idx]).strip()
+        t_line = re.sub(r"^\$+|\$+$", "", target_answers[idx]).strip()
+        is_final_step = idx == total_steps - 1
+
+        if not is_final_step and "=" in t_line:
+            u_sides = [s.strip() for s in u_line.split("=")]
+            t_sides = [s.strip() for s in t_line.split("=")]
+            if len(u_sides) != 2 or not u_sides[0] or not u_sides[1]:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Write this step as an equation with one '=' sign (left side = right side).",
+                )
+            try:
+                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=True)
+                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=True)
+                t_lhs_p = parse_sa_input(t_sides[0], expected_arity=1, allow_decimal_point=True)
+                t_rhs_p = parse_sa_input(t_sides[1], expected_arity=1, allow_decimal_point=True)
+            except ValueError:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Check your mathematical syntax on both sides of '='.",
+                )
+            if (
+                not u_lhs_p.parsed_items
+                or not u_rhs_p.parsed_items
+                or not t_lhs_p.parsed_items
+                or not t_rhs_p.parsed_items
+            ):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Could not parse this equation step.",
+                )
+            u_lhs, u_rhs = u_lhs_p.parsed_items[0], u_rhs_p.parsed_items[0]
+            t_lhs, t_rhs = t_lhs_p.parsed_items[0], t_rhs_p.parsed_items[0]
+
+            ok_l, msg_l = _side_matches_structural_step(
+                u_lhs, t_lhs, user_raw=u_sides[0], target_raw=t_sides[0]
+            )
+            ok_r, msg_r = _side_matches_structural_step(
+                u_rhs, t_rhs, user_raw=u_sides[1], target_raw=t_sides[1]
+            )
+            if not (ok_l and ok_r):
+                # Also accept swapped equation sides (RHS = LHS)
+                sw_l, _ = _side_matches_structural_step(
+                    u_lhs, t_rhs, user_raw=u_sides[0], target_raw=t_sides[1]
+                )
+                sw_r, _ = _side_matches_structural_step(
+                    u_rhs, t_lhs, user_raw=u_sides[1], target_raw=t_sides[0]
+                )
+                if not (sw_l and sw_r):
+                    detail = msg_l if not ok_l else msg_r
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: {detail or 'Check this intermediate equation step.'}",
+                    )
+        else:
+            # Final line: accept BOTH explicit "x = <val>" (or "<val> = x") AND bare "<val>"
+            # including equivalent fractions and decimals (e.g. 3/2, 1,5, 1.5).
+            u_val_str = u_line
+            m_lead = _LEADING_EQ_VAR_RE.match(u_val_str)
+            if m_lead:
+                u_val_str = m_lead.group(1).strip()
+            else:
+                m_trail = _TRAILING_EQ_VAR_RE.match(u_val_str)
+                if m_trail:
+                    u_val_str = m_trail.group(1).strip()
+
+            t_val_str = t_line
+            mt_lead = _LEADING_EQ_VAR_RE.match(t_val_str)
+            if mt_lead:
+                t_val_str = mt_lead.group(1).strip()
+
+            try:
+                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=True)
+                t_final_p = parse_sa_input(t_val_str, expected_arity=1, allow_decimal_point=True)
+            except ValueError:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num} (Final Answer): Could not parse your final value for x.",
+                )
+            if not u_final_p.parsed_items or not t_final_p.parsed_items:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num} (Final Answer): Enter a valid value for x (e.g. x = 3/2 or 1,5).",
+                )
+            if u_final_p.parsed_items == t_final_p.parsed_items:
+                continue
+            final_check = verify_symbolic_equivalence(
+                user_exprs=u_final_p.parsed_items,
+                target_exprs=t_final_p.parsed_items,
+                required_form=RequiredASTForm.ANY_EQUIVALENT,
+                timeout_ms=2000,
+            )
+            if not final_check.is_correct:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num} (Final Answer): Check your final value for x.",
+                )
+
+    if len(user_steps) != total_steps:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"Expected {total_steps} steps (one per line), got {len(user_steps)}.",
+        )
+
+    return GradingOutcome(True, "MATCH")
+
+
 def grade_symbolic_exact(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
@@ -192,11 +625,16 @@ def grade_symbolic_exact(
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
-    """Grade symbolic math equivalence (via ``sympy_pool``) or exact MCQ choice matching."""
-    _ = rounding, part_grading_modes
+    """Grade symbolic math equivalence (via ``sympy_pool``), multi-line steps, or MCQ choices."""
+    _ = rounding, part_grading_modes, seed_parameters
     if not target_answers:
         return GradingOutcome(False, "VALUE_MISMATCH", "No target answer configured.")
+
+    if ui_input_type == "multi_line_steps":
+        return grade_multi_line_steps(raw_input, target_answers)
 
     # Single-select MCQ or conceptual/inequality label check
     if ui_input_type == "single_select_mcq" or (
@@ -215,9 +653,23 @@ def grade_symbolic_exact(
         )
 
     user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+    if required_form == RequiredASTForm.SCIENTIFIC_NOTATION or task_id in _SCI_NOTATION_TASKS:
+        user_str = normalize_scientific_input(user_str)
+
+    # Run structural raw-input guards BEFORE SymPy equivalence
+    guard_err = validate_raw_symbolic_guards(
+        user_str,
+        required_form=required_form,
+        task_id=task_id,
+    )
+    if guard_err is not None:
+        return guard_err
+
     expected_arity = len(target_answers)
     try:
-        user_parse = parse_sa_input(user_str, expected_arity=expected_arity)
+        user_parse = parse_sa_input(
+            user_str, expected_arity=expected_arity, allow_decimal_point=True
+        )
     except ValueError as exc:
         return GradingOutcome(False, "VALUE_MISMATCH", str(exc))
 
@@ -229,7 +681,9 @@ def grade_symbolic_exact(
         )
 
     try:
-        target_parse = parse_sa_input("; ".join(target_answers), expected_arity=expected_arity)
+        target_parse = parse_sa_input(
+            "; ".join(target_answers), expected_arity=expected_arity, allow_decimal_point=True
+        )
     except ValueError as exc:
         return GradingOutcome(False, "VALUE_MISMATCH", f"Invalid canonical target: {exc}")
 
@@ -249,9 +703,11 @@ def grade_numeric_rounded(
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Grade one or more South African numeric values within configured rounding tolerance."""
-    _ = required_form, ui_input_type, correct_option_id, part_grading_modes
+    _ = ui_input_type, correct_option_id, part_grading_modes, seed_parameters
     tol = float((rounding or {}).get("tolerance", 0.01)) + 1e-9
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):
@@ -260,7 +716,17 @@ def grade_numeric_rounded(
             "FORMAT_INTERCEPT",
             f"Expected {len(target_answers)} value(s) separated by a semicolon (;), got {len(parts)}.",
         )
+    require_plain_standard = (
+        required_form == RequiredASTForm.STANDARD_DECIMAL_OR_INT
+        or task_id in _STD_NOTATION_TASKS
+    )
     for u_part, t_part in zip(parts, target_answers, strict=True):
+        if require_plain_standard and re.search(r"(\^|\*\*|\\times|\\cdot|[×*])", u_part):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                "Write your answer as an ordinary number in standard notation, not in scientific notation.",
+            )
         u_val, err = _parse_sa_numeric_scalar(u_part, allow_currency_prefix=False)
         if err is not None:
             return err
@@ -285,6 +751,7 @@ def grade_currency_rounded(
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade South African Rand currency values (optional 'R' prefix) within tolerance."""
     _ = required_form, ui_input_type, correct_option_id, part_grading_modes
@@ -339,6 +806,7 @@ def grade_ratio_exact(
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade simplified whole-number ratios ``a:b`` (or ``a:b:c``), rejecting unreduced ratios."""
     _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes
@@ -412,6 +880,7 @@ def grade_set_classification(
     ui_input_type: str = "multi_select_chips",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade multi-select number-system classification chips via exact set equality."""
     _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes
@@ -472,6 +941,7 @@ def grade_integer_bounds(
     ui_input_type: str = "two_box_bounds",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade two consecutive integer bounds ``[lower, upper]`` for irrational surds."""
     _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes
@@ -525,8 +995,13 @@ def grade_per_task(
     ui_input_type: str = "multi_part_inputs",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
+    if ui_input_type == "multi_line_steps":
+        return grade_multi_line_steps(raw_input, target_answers)
+
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):
         return GradingOutcome(
@@ -560,6 +1035,8 @@ def grade_per_task(
             ),
             correct_option_id=correct_option_id if len(target_answers) == 1 else None,
             part_grading_modes=None,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
         )
         if not outcome.is_correct:
             prefix = f"Part ({chr(96 + idx)}): " if len(target_answers) > 1 else ""
@@ -594,6 +1071,8 @@ def grade_submission(
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
     part_grading_modes: Sequence[str] | None = None,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Dispatch grading to the registered handler for ``grading_mode``."""
     mode = grading_mode if isinstance(grading_mode, GradingMode) else GradingMode(grading_mode)
@@ -606,4 +1085,6 @@ def grade_submission(
         ui_input_type=ui_input_type,
         correct_option_id=correct_option_id,
         part_grading_modes=part_grading_modes,
+        task_id=task_id,
+        seed_parameters=seed_parameters,
     )

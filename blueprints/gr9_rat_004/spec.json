@@ -91,14 +91,15 @@
             "s1": {"choices": [60, 75, 80, 90, 100]},
             "t1": {"choices": [2.5, 3.5, 4.5]},
             "t1_sa": {"derived": "format_sa_decimal(t1, 1)"},
-            "dist": {"derived": "int(round(s1 * t1))"},
+            "dist": {"derived": "s1 * t1"},
+            "dist_sa": {"derived": "format_sa_decimal(dist, 2).rstrip('0').rstrip(',')"},
             "s2": {"choices": [75, 90, 100, 120]},
             "t2": {"derived": "round(dist / s2, 2)"},
             "t2_sa": {"derived": "format_sa_decimal(t2, 2).rstrip('0').rstrip(',')"},
-            "constraints": ["s1 != s2", "(dist * 100) % s2 == 0"]
+            "constraints": ["s1 != s2", "(Decimal(s1) * Decimal(str(t1)) * 1000) % s2 == 0"]
           },
           "prompt_template": "A bus travelling at an average speed of $[[s1]]\\text{ km/h}$ takes $[[t1_sa]]\\text{ hours}$ to complete a journey. (a) Calculate the constant product (the total distance in $\\text{km}$). (b) How many hours would the journey take at an average speed of $[[s2]]\\text{ km/h}$?",
-          "target_answer": ["[[dist]]", "[[t2_sa]]"],
+          "target_answer": ["[[dist_sa]]", "[[t2_sa]]"],
           "variable_ledger_template": [
             "Speed 1 = [[s1]] km/h",
             "Time 1 = [[t1_sa]] h",
@@ -108,9 +109,9 @@
           ],
           "solution_steps_template": [
             "(a) $k = [[s1]] \\times [[t1_sa]]$",
-            "$k = [[dist]]\\text{ km}$",
-            "(b) $[[s2]] \\times x = [[dist]]$",
-            "$x = \\frac{[[dist]]}{[[s2]]}$",
+            "$k = [[dist_sa]]\\text{ km}$",
+            "(b) $[[s2]] \\times x = [[dist_sa]]$",
+            "$x = \\frac{[[dist_sa]]}{[[s2]]}$",
             "$x = [[t2_sa]]\\text{ hours}$"
           ]
         }

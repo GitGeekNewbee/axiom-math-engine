@@ -250,7 +250,7 @@ class Grade9NegativeExponentGenerator(_RetryingGenerator):
         b, m = rng.choice([(b, m) for b in (2, 3, 4, 5, 10) for m in (2, 3, 4, 5) if b**m <= 125])
         v = b**m
         distractors: list[_Distractor] = [
-            (f"-{v}", f"-{v}", f"You made the answer negative. A negative exponent gives a reciprocal, not a negative number."),
+            (f"-{v}", f"-{v}", "You made the answer negative. A negative exponent gives a reciprocal, not a negative number."),
             (f"-{b * m}", f"-{b * m}", f"You multiplied the base by the exponent (${b} \\times {m}$). The exponent tells you how many times ${b}$ is a factor."),
             (f"{v}", f"{v}", f"You evaluated ${b}^{{{m}}}$ and ignored the negative sign. The reciprocal of that value is needed."),
         ]
@@ -406,7 +406,7 @@ class Grade9GeneralExponentLawsGenerator(_RetryingGenerator):
         n = m + rng.randint(2, 5)
         d = n - m
         distractors: list[_Distractor] = [
-            (f"{var}^{{{d}}}", f"{var}**{d}", f"You subtracted in the wrong order. The larger exponent is in the denominator, so the power stays in the denominator."),
+            (f"{var}^{{{d}}}", f"{var}**{d}", "You subtracted in the wrong order. The larger exponent is in the denominator, so the power stays in the denominator."),
             (f"{var}^{{{m + n}}}", f"{var}**{m + n}", "You added the exponents. When dividing powers with the same base, subtract them."),
             (_dfrac("1", f"{var}^{{{m + n}}}"), f"1/({var}**{m + n})", "You added the exponents and moved the power to the denominator. Subtract the exponents instead."),
         ]
@@ -447,7 +447,7 @@ class Grade9GeneralExponentLawsGenerator(_RetryingGenerator):
             (_mono_latex(prod, f(prod, m1 + m2, n1 + n2)), _mono_student(prod, f(prod, m1 + m2, n1 + n2)),
              "You added the magnitudes of the exponents. Add the signed exponents: a negative exponent reduces the total."),
             (_mono_latex(total, f(total, a, b)), _mono_student(total, f(total, a, b)),
-             f"You added the coefficients. When multiplying monomials, multiply the coefficients."),
+             "You added the coefficients. When multiplying monomials, multiply the coefficients."),
             (_mono_latex(prod, f(prod, -a, -b)), _mono_student(prod, f(prod, -a, -b)),
              "Check the order of subtraction: add the signed exponents of each variable."),
         ]
@@ -781,7 +781,7 @@ class Grade9ExponentialEquationsGenerator(_RetryingGenerator):
             sol = 1 - k
             prompt = rf"Solve for $x$: ${b**2}^{{x - 1}} = {_dfrac('1', f'{b}^{{{2 * k}}}')}$"
             wrongs = [(-k, "You forgot to add 1 after dividing: $x - 1 = " + str(-k) + "$."),
-                      (k + 1, f"You lost the negative sign of the reciprocal exponent."),
+                      (k + 1, "You lost the negative sign of the reciprocal exponent."),
                       (1 - 2 * k, f"You forgot to divide by 2 after equating the exponents ($2(x - 1) = -{2 * k}$).")]
             hint1 = rf"Now $({b}^2)^{{x - 1}} = {b}^{{2(x - 1)}}$. Equate the exponents: $2(x - 1) = -{2 * k}$."
             variant = "RECIPROCAL"

@@ -191,7 +191,7 @@ class CurriculumEdge(Base):
             name="ck_curriculum_edges_edge_type",
         ),
         CheckConstraint(
-            "implicit_weight > 0.0 AND implicit_weight <= 1.0",
+            "implicit_weight >= 0.0 AND implicit_weight <= 1.0",
             name="ck_curriculum_edges_implicit_weight",
         ),
         CheckConstraint(
@@ -211,7 +211,7 @@ class CurriculumEdge(Base):
         primary_key=True,
     )
     edge_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    implicit_weight: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
+    implicit_weight: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
 
 
 class LearnerStrandOverride(Base):

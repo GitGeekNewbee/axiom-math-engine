@@ -1,0 +1,368 @@
+{
+  "node_id": "gr9_exp_003",
+  "title": "Negative Exponents and Roots of Powers",
+  "grade": 9,
+  "term": 1,
+  "topic": "Exponents and Scientific Notation",
+  "generator_module": "generators.grade9.negative_exponents_and_roots",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "symbolic_exact",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "neg_exp_coeff_and_reciprocal",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "n": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "var": {
+              "choices": [
+                "x",
+                "a",
+                "y"
+              ]
+            },
+            "in_denom": {
+              "choices": [
+                true,
+                false
+              ]
+            },
+            "expr_latex": {
+              "derived": "f'\\\\frac{{{c}}}{{{var}^{{-{n}}}}}' if in_denom else f'{c}{var}^{{-{n}}}'"
+            },
+            "expected": {
+              "derived": "f'{c}{var}^{{{n}}}' if in_denom else f'\\\\frac{{{c}}}{{{var}^{{{n}}}}}'"
+            },
+            "constraints": [
+              "c != 2 or n != 3"
+            ]
+          },
+          "prompt_template": "Rewrite with positive exponents only: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Keep the coefficient $[[c]]$ in place because its exponent is $+1$, and move only $[[var]]$ to make its exponent positive.",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "neg_exp_fraction_flip",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "num": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "den": {
+              "min": 3,
+              "max": 7,
+              "step": 1
+            },
+            "n": {
+              "choices": [
+                2,
+                3
+              ]
+            },
+            "top_pow": {
+              "derived": "den ** n"
+            },
+            "bot_pow": {
+              "derived": "num ** n"
+            },
+            "constraints": [
+              "gcd(num, den) == 1",
+              "num != 2 or den != 3 or n != 2"
+            ]
+          },
+          "prompt_template": "Evaluate and write with positive exponents: $\\left(\\frac{[[num]]}{[[den]]}\\right)^{-[[n]]}$",
+          "target_answer": "\\frac{[[top_pow]]}{[[bot_pow]]}",
+          "solution_steps_template": [
+            "Take the reciprocal of the fraction to make the exponent positive:",
+            "$\\left(\\frac{[[num]]}{[[den]]}\\right)^{-[[n]]} = \\left(\\frac{[[den]]}{[[num]]}\\right)^{[[n]]}$",
+            "$\\left(\\frac{[[den]]}{[[num]]}\\right)^{[[n]]} = \\frac{[[top_pow]]}{[[bot_pow]]}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "neg_exp_product_simplify",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c1": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "c2": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "a1": {
+              "min": -5,
+              "max": -2,
+              "step": 1
+            },
+            "a2": {
+              "min": 4,
+              "max": 7,
+              "step": 1
+            },
+            "b1": {
+              "min": 2,
+              "max": 4,
+              "step": 1
+            },
+            "b2": {
+              "min": -8,
+              "max": -5,
+              "step": 1
+            },
+            "prod_c": {
+              "derived": "c1 * c2"
+            },
+            "exp_a": {
+              "derived": "a1 + a2"
+            },
+            "exp_b": {
+              "derived": "b1 + b2"
+            },
+            "pos_b": {
+              "derived": "-(b1 + b2)"
+            },
+            "constraints": [
+              "a1 + a2 > 0",
+              "b1 + b2 < 0",
+              "c1 != 2 or c2 != 3"
+            ]
+          },
+          "prompt_template": "Simplify and write your answer with positive exponents: $[[c1]]a^{[[a1]]}b^{[[b1]]} \\times [[c2]]a^{[[a2]]}b^{[[b2]]}$",
+          "target_answer": "\\frac{[[prod_c]]a^{[[exp_a]]}}{b^{[[pos_b]]}}",
+          "solution_steps_template": [
+            "Multiply coefficients and add exponents on matching bases:",
+            "$[[c1]]a^{[[a1]]}b^{[[b1]]} \\times [[c2]]a^{[[a2]]}b^{[[b2]]} = [[prod_c]]a^{[[exp_a]]}b^{[[exp_b]]}$",
+            "Move $b^{[[exp_b]]}$ to the denominator to make its exponent positive:",
+            "$[[prod_c]]a^{[[exp_a]]}b^{[[exp_b]]} = \\frac{[[prod_c]]a^{[[exp_a]]}}{b^{[[pos_b]]}}$"
+          ]
+        },
+        {
+          "task_id": "root_of_algebraic_powers",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "idx": {
+              "choices": [
+                2,
+                3
+              ]
+            },
+            "coeff_root": {
+              "min": 2,
+              "max": 9,
+              "step": 1
+            },
+            "k1": {
+              "min": 2,
+              "max": 12,
+              "step": 1
+            },
+            "k2": {
+              "min": 3,
+              "max": 16,
+              "step": 1
+            },
+            "coeff_rad": {
+              "derived": "coeff_root ** idx"
+            },
+            "m1": {
+              "derived": "k1 * idx"
+            },
+            "m2": {
+              "derived": "k2 * idx"
+            },
+            "root_prefix": {
+              "derived": "'\\\\sqrt' if idx == 2 else '\\\\sqrt[3]'"
+            },
+            "constraints": [
+              "coeff_root != 6 or k1 != 1 or k2 != 25",
+              "idx == 2 or coeff_root <= 5"
+            ]
+          },
+          "prompt_template": "Simplify (assuming $x > 0, y > 0$): $[[root_prefix]]{[[coeff_rad]]x^{[[m1]]}y^{[[m2]]}}$",
+          "target_answer": "[[coeff_root]]x^{[[k1]]}y^{[[k2]]}",
+          "solution_steps_template": [
+            "Take the root of the coefficient $[[coeff_rad]]$ and divide each exponent by $[[idx]]$:",
+            "$[[root_prefix]]{[[coeff_rad]]x^{[[m1]]}y^{[[m2]]}} = [[coeff_root]] x^{[[m1]] \\div [[idx]]} y^{[[m2]] \\div [[idx]]}$",
+            "$[[root_prefix]]{[[coeff_rad]]x^{[[m1]]}y^{[[m2]]}} = [[coeff_root]]x^{[[k1]]}y^{[[k2]]}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "neg_exp_quotient_sign_trap",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "d": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "num_c": {
+              "derived": "k * d"
+            },
+            "x_top": {
+              "min": -4,
+              "max": -1,
+              "step": 1
+            },
+            "x_bot": {
+              "min": 1,
+              "max": 3,
+              "step": 1
+            },
+            "y_top": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "y_bot": {
+              "min": -4,
+              "max": -1,
+              "step": 1
+            },
+            "exp_x": {
+              "derived": "x_top - x_bot"
+            },
+            "pos_x": {
+              "derived": "x_bot - x_top"
+            },
+            "exp_y": {
+              "derived": "y_top - y_bot"
+            },
+            "constraints": [
+              "k != 4 or d != 6"
+            ]
+          },
+          "prompt_template": "Simplify and express with positive exponents only: $\\frac{[[num_c]]x^{[[x_top]]}y^{[[y_top]]}}{[[d]]x^{[[x_bot]]}y^{[[y_bot]]}}$",
+          "target_answer": "\\frac{[[k]]y^{[[exp_y]]}}{x^{[[pos_x]]}}",
+          "solution_steps_template": [
+            "Divide $[[num_c]] \\div [[d]] = [[k]]$ and subtract each bottom exponent from its top exponent:",
+            "$\\frac{[[num_c]]x^{[[x_top]]}y^{[[y_top]]}}{[[d]]x^{[[x_bot]]}y^{[[y_bot]]}} = [[k]]x^{[[x_top]] - [[x_bot]]}y^{[[y_top]] - ([[y_bot]])}$",
+            "$[[k]]x^{[[x_top]] - [[x_bot]]}y^{[[y_top]] - ([[y_bot]])} = [[k]]x^{[[exp_x]]}y^{[[exp_y]]}$",
+            "$[[k]]x^{[[exp_x]]}y^{[[exp_y]]} = \\frac{[[k]]y^{[[exp_y]]}}{x^{[[pos_x]]}}$"
+          ]
+        },
+        {
+          "task_id": "sqrt_square_exponent_trap",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k_sq_exp": {
+              "choices": [
+                4,
+                9,
+                16,
+                25,
+                36
+              ]
+            },
+            "c_root": {
+              "choices": [
+                4,
+                5,
+                7,
+                8,
+                9
+              ]
+            },
+            "c_sq": {
+              "derived": "c_root * c_root"
+            },
+            "half_exp": {
+              "derived": "k_sq_exp // 2"
+            },
+            "var": {
+              "choices": [
+                "x",
+                "m"
+              ]
+            },
+            "constraints": [
+              "k_sq_exp % 2 == 0"
+            ]
+          },
+          "prompt_template": "Simplify (assuming $[[var]] > 0$): $\\sqrt{[[c_sq]][[var]]^{[[k_sq_exp]]}}$",
+          "target_answer": "[[c_root]][[var]]^{[[half_exp]]}",
+          "solution_steps_template": [
+            "Take the square root of the coefficient $[[c_sq]]$, and DIVIDE the exponent $[[k_sq_exp]]$ by $2$:",
+            "$\\sqrt{[[c_sq]][[var]]^{[[k_sq_exp]]}} = [[c_root]][[var]]^{[[k_sq_exp]] \\div 2}$",
+            "$\\sqrt{[[c_sq]][[var]]^{[[k_sq_exp]]}} = [[c_root]][[var]]^{[[half_exp]]}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "moved_coefficient_with_negative_exponent",
+      "applies_to_tasks": [
+        "neg_exp_coeff_and_reciprocal",
+        "neg_exp_product_simplify",
+        "neg_exp_quotient_sign_trap"
+      ],
+      "trigger_condition": "(task_id == 'neg_exp_coeff_and_reciprocal' and not in_denom and submitted_expr == 1 / (c * (var ** n))) or (task_id == 'neg_exp_product_simplify' and submitted_expr == (a ** exp_a) / (prod_c * (b ** pos_b)))",
+      "feedback": "Do not move the number coefficient with the variable! Only the base that directly carries a negative exponent moves across the fraction line."
+    },
+    {
+      "trap_id": "took_sqrt_of_exponent_instead_of_dividing",
+      "applies_to_tasks": [
+        "sqrt_square_exponent_trap",
+        "root_of_algebraic_powers"
+      ],
+      "trigger_condition": "task_id == 'sqrt_square_exponent_trap' and submitted_expr == c_root * (var ** int(sqrt(k_sq_exp)))",
+      "feedback": "Careful! Do not take the square root of the exponent itself. Take the square root of the coefficient, and DIVIDE the exponent by 2: sqrt(x^m) = x^(m / 2)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_exp_002"
+  ],
+  "fire_credit_weights": {
+    "gr9_exp_002": 0.4
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 45
+}

@@ -109,10 +109,13 @@ async def _run_seeder(
     )
     phase_counts = Counter(n.phase.value for n in merged_nodes)
     strand_counts = Counter(n.macro_strand.value for n in merged_nodes)
+    partial_weight_edges = sum(1 for e in merged_edges if e.implicit_weight < 1.0)
+    full_weight_edges = len(merged_edges) - partial_weight_edges
 
     print(
         f"Validated {len(nodes)} CAPS nodes + {len(bp_records)} compiled blueprint nodes "
-        f"({len(merged_nodes)} total) and {len(merged_edges)} directed edges."
+        f"({len(merged_nodes)} total) and {len(merged_edges)} directed edges "
+        f"({full_weight_edges} full weight=1.0, {partial_weight_edges} partial weight<1.0)."
     )
     print(f"Phase breakdown: {dict(phase_counts)}")
     print(f"Macro-strand breakdown: {dict(strand_counts)}")
