@@ -1,0 +1,168 @@
+{
+  "node_id": "gr9_pat_001",
+  "title": "Extending and Classifying Number Patterns",
+  "grade": 9,
+  "term": 1,
+  "topic": "Numeric and Geometric Patterns",
+  "generator_module": "generators.grade9.patterns_classify",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pat_extend_linear",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "t1": {"min": -12, "max": 15, "step": 1},
+            "d": {"choices": [-7, -6, -4, -3, -2, 2, 3, 4, 6, 7, 8]},
+            "t2": {"derived": "t1 + d"},
+            "t3": {"derived": "t1 + 2 * d"},
+            "t4": {"derived": "t1 + 3 * d"},
+            "t5": {"derived": "t1 + 4 * d"},
+            "constraints": ["t1 != 4 or d != 5", "t1 != -5 or d != -3"]
+          },
+          "prompt_template": "Find the next term in the linear sequence: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[t5]]",
+          "solution_steps_template": [
+            "Find the constant difference $d = T_2 - T_1$:",
+            "$d = [[t2]] - ([[t1]])$",
+            "$d = [[d]]$",
+            "Add $[[d]]$ to the fourth term:",
+            "$T_5 = [[t4]] + ([[d]])$",
+            "$T_5 = [[t5]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pat_extend_geometric",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "variant": {"choices": ["int_ratio", "unit_frac_ratio"]},
+            "a_int": {"choices": [2, 3, 4, 5]},
+            "r_int": {"choices": [2, 3, 4]},
+            "r_den": {"choices": [2, 3, 4]},
+            "k": {"choices": [1, 2]},
+            "t1": {"derived": "a_int if variant == 'int_ratio' else k * (r_den ** 4)"},
+            "t2": {"derived": "t1 * r_int if variant == 'int_ratio' else t1 // r_den"},
+            "t3": {"derived": "t2 * r_int if variant == 'int_ratio' else t2 // r_den"},
+            "t4": {"derived": "t3 * r_int if variant == 'int_ratio' else t3 // r_den"},
+            "t5": {"derived": "t4 * r_int if variant == 'int_ratio' else t4 // r_den"},
+            "r_latex": {"derived": "str(r_int) if variant == 'int_ratio' else f'\\\\frac{{1}}{{{r_den}}}'"},
+            "constraints": ["variant != 'int_ratio' or (a_int != 2 or r_int != 3)", "variant != 'unit_frac_ratio' or (t1 != 81 or r_den != 3)"]
+          },
+          "prompt_template": "Find the next term in the geometric sequence: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[t5]]",
+          "solution_steps_template": [
+            "Find the constant ratio $r = \\frac{T_2}{T_1}$:",
+            "$r = \\frac{[[t2]]}{[[t1]]}$",
+            "$r = [[r_latex]]$",
+            "Multiply the fourth term by $r$:",
+            "$T_5 = [[t4]] \\times [[r_latex]]$",
+            "$T_5 = [[t5]]$"
+          ]
+        },
+        {
+          "task_id": "pat_classify_sequence_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "seq_type": {"choices": ["Constant difference", "Constant ratio", "Neither"]},
+            "seq_str": {"derived": "'7; 12; 17; 22' if seq_type == 'Constant difference' else ('3; 12; 48; 192' if seq_type == 'Constant ratio' else '1; 4; 9; 16')"},
+            "choices": ["Constant difference", "Constant ratio", "Neither", "Both constant difference and constant ratio"],
+            "constraints": []
+          },
+          "prompt_template": "How should the sequence $[[seq_str]]; \\dots$ be classified?",
+          "target_answer": "[[seq_type]]",
+          "solution_steps_template": [
+            "Test whether consecutive differences $T_2 - T_1$ and $T_3 - T_2$ are equal, or whether ratios $\\frac{T_2}{T_1}$ and $\\frac{T_3}{T_2}$ are equal.",
+            "This sequence has: [[seq_type]]."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "pat_extend_fibonacci_style",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "t1": {"min": 1, "max": 6, "step": 1},
+            "t2": {"min": 3, "max": 9, "step": 1},
+            "t3": {"derived": "t1 + t2"},
+            "t4": {"derived": "t2 + t3"},
+            "t5": {"derived": "t3 + t4"},
+            "t6": {"derived": "t4 + t5"},
+            "constraints": ["t1 != t2", "t1 != 2 or t2 != 5"]
+          },
+          "prompt_template": "Analyse the pattern and find the next term: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$",
+          "target_answer": "[[t6]]",
+          "solution_steps_template": [
+            "Check the pattern: each term is the sum of the two terms before it ($[[t1]] + [[t2]] = [[t3]]$).",
+            "$T_6 = [[t4]] + [[t5]]$",
+            "$T_6 = [[t6]]$"
+          ]
+        },
+        {
+          "task_id": "pat_extend_increasing_difference",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "t1": {"min": 1, "max": 8, "step": 1},
+            "d1": {"min": 2, "max": 5, "step": 1},
+            "inc": {"choices": [2, 3]},
+            "t2": {"derived": "t1 + d1"},
+            "t3": {"derived": "t1 + 2 * d1 + inc"},
+            "t4": {"derived": "t1 + 3 * d1 + 3 * inc"},
+            "d_next": {"derived": "d1 + 3 * inc"},
+            "t5": {"derived": "t4 + d_next"},
+            "constraints": ["t1 != 2 or d1 != 4 or inc != 2"]
+          },
+          "prompt_template": "Find the next term in this non-linear pattern: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[t5]]",
+          "solution_steps_template": [
+            "Look at the first differences: they increase by $[[inc]]$ each step.",
+            "The next difference is $[[d_next]]$.",
+            "$T_5 = [[t4]] + [[d_next]]$",
+            "$T_5 = [[t5]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "subtracted_backwards_t1_minus_t2",
+      "applies_to_tasks": ["pat_extend_linear"],
+      "trigger_condition": "submitted_val == t4 - d",
+      "feedback": "Check the direction of your difference! Always calculate d = T_2 - T_1 (second term minus first term), then add d to T_4."
+    },
+    {
+      "trap_id": "treated_nonlinear_as_linear",
+      "applies_to_tasks": ["pat_extend_geometric", "pat_extend_fibonacci_style", "pat_extend_increasing_difference"],
+      "trigger_condition": "submitted_val == t4 + (t2 - t1)",
+      "feedback": "Always check more than one pair! The difference T_2 - T_1 is not constant across the whole sequence, so test for a constant ratio or a growing difference."
+    }
+  ],
+  "prerequisite_ids": ["gr8_pfa_001"],
+  "fire_credit_weights": {
+    "gr8_pfa_001": 0.25
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 35
+}

@@ -391,6 +391,8 @@ def main(argv: list[str] | None = None) -> None:
             total_seeds = int(tok.split("=", 1)[1])
             seeds_per_kp = max(1, total_seeds // 4)
             i += 1
+        elif tok == "--nodes":
+            i += 1
         else:
             filtered.append(tok)
             i += 1

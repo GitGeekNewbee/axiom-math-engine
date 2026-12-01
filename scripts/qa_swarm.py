@@ -101,7 +101,7 @@ STREAK_UNIQUENESS_WINDOW = 5
 BLIND_SOLVER_SAMPLE_COUNT = 12
 LEARNER_PROMPT_SAMPLE_COUNT = 6
 
-_LEADING_VAR_EQ_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
+_LEADING_VAR_EQ_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
 _LATEX_FRAC_RE = re.compile(
     r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
 )
@@ -839,6 +839,10 @@ def _build_trap_eval_ns(bundle: GeneratedProblemBundle) -> dict[str, Any]:
             ns["inputs"] = in_vals
     if "asked_metric" not in ns and task_id:
         ns["asked_metric"] = "HCF" if "hcf" in task_id else ("LCM" if "lcm" in task_id else "")
+    if "a" not in params and "t1" in params and "r_den" in params:
+        ns["a"] = params["t1"]
+    if "r" not in params and "r_den" in params:
+        ns["r"] = sympy.Rational(1, int(params["r_den"]))
 
     return ns
 
@@ -870,9 +874,11 @@ _SUBMISSION_VARS = frozenset(
         "submitted_graph",
         "submitted_status",
         "submitted_a",
+        "submitted_c",
         "lower_bound",
         "upper_bound",
         "first_step_contains",
+        "is_linear_in_x",
     }
 )
 
@@ -959,6 +965,7 @@ def _part_index_for_var(var_name: str, task_id: str | None) -> int | None:
         "submitted_graph": -1,
         "submitted_status": -1,
         "submitted_final": -1,
+        "submitted_c": 1,
     }
     return mapping.get(var_name)
 
@@ -1022,6 +1029,24 @@ def synthesize_trap_inputs_for_bundle(
                     first_step_sub = str(_eval_ast_expr(sc.args[0], ns))
                 except Exception:
                     pass
+                continue
+
+            # Pattern A2: is_linear_in_x(submitted_expr)
+            if (
+                isinstance(sc, ast.Call)
+                and isinstance(sc.func, ast.Name)
+                and sc.func.id == "is_linear_in_x"
+            ):
+                y1_v = params.get("y1", 3)
+                y2_v = params.get("y2", 6)
+                m_lin = int(y2_v) - int(y1_v)
+                c_lin = int(y1_v) - m_lin
+                lin_cand = (
+                    f"{m_lin}*x + {c_lin}"
+                    if c_lin > 0
+                    else (f"{m_lin}*x - {-c_lin}" if c_lin < 0 else f"{m_lin}*x")
+                )
+                candidates.append(lin_cand)
                 continue
 
             if not isinstance(sc, ast.Compare) or len(sc.ops) != 1 or len(sc.comparators) != 1:
@@ -1478,6 +1503,15 @@ class _SimGraph:
         _ = node_id, max_hops
         return {}
 
+    def get_fire_ancestor_credits(
+        self,
+        node_id: str,
+        gamma: float = 0.5,
+        max_hops: int = 3,
+    ) -> dict[str, float]:
+        _ = node_id, gamma, max_hops
+        return {}
+
     def get_prerequisites(self, node_id: str) -> list[str]:
         _ = node_id
         return []
@@ -1896,6 +1930,12 @@ def run_agent2_seed_diversity_and_width(
 # ---------------------------------------------------------------------------
 
 
+FALLBACK_MODEL_CHAIN: tuple[str, ...] = (
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+)
+
+
 async def _call_gemini_structured(
     client: genai.Client,
     *,
@@ -1905,59 +1945,88 @@ async def _call_gemini_structured(
     model: str = MODEL_NAME,
     max_attempts: int = 8,
 ) -> BaseModel:
-    """Call Gemini with structured JSON output and resilient retry on 429/503."""
+    """Call Gemini with structured JSON output, resilient retry, and automatic 429 model fallback."""
+    models_to_try: list[str] = [model]
+    for fb_model in FALLBACK_MODEL_CHAIN:
+        if fb_model not in models_to_try:
+            models_to_try.append(fb_model)
+
     last_exc: Exception | None = None
-    for attempt in range(1, max_attempts + 1):
-        try:
-            config = types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                response_mime_type="application/json",
-                response_schema=response_schema,
-                temperature=0.1,
-            )
-            response = await asyncio.to_thread(
-                client.models.generate_content,
-                model=model,
-                contents=user_prompt,
-                config=config,
-            )
-            raw_text = response.text or ""
-            return response_schema.model_validate_json(raw_text)
-        except Exception as exc:
-            last_exc = exc
-            err_s = str(exc)
-            retryable = any(
-                code in err_s
-                for code in (
-                    "503",
-                    "504",
-                    "429",
-                    "UNAVAILABLE",
-                    "DEADLINE_EXCEEDED",
-                    "RESOURCE_EXHAUSTED",
-                    "timeout",
-                    "Timeout",
-                    "500",
+    for m_idx, current_model in enumerate(models_to_try):
+        next_model = models_to_try[m_idx + 1] if m_idx + 1 < len(models_to_try) else None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                config = types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    response_mime_type="application/json",
+                    response_schema=response_schema,
+                    temperature=0.1,
                 )
-            )
-            if not retryable or attempt == max_attempts:
-                raise
-            # Respect server-suggested retryDelay when present, capped at 65s
-            m_delay = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", err_s)
-            if m_delay:
-                raw_delay = float(m_delay.group(1))
-                if raw_delay > 300:
-                    # Daily quota exhausted — fail fast rather than sleeping for hours
-                    raise RuntimeError(f"Daily quota exceeded for {model}: {err_s[:300]}") from exc
-                wait_s = min(65.0, raw_delay + 2.0)
-            else:
-                wait_s = min(65.0, (2.2 ** attempt) + (attempt * 1.5))
-            print(
-                f"  [retry {attempt}/{max_attempts}] {model} transient error ({err_s[:180]}...); "
-                f"sleeping {wait_s:.1f}s",
-                flush=True,
-            )
-            await asyncio.sleep(wait_s)
+                response = await asyncio.to_thread(
+                    client.models.generate_content,
+                    model=current_model,
+                    contents=user_prompt,
+                    config=config,
+                )
+                raw_text = response.text or ""
+                return response_schema.model_validate_json(raw_text)
+            except Exception as exc:
+                last_exc = exc
+                err_s = str(exc)
+                is_quota_429 = "429" in err_s or "RESOURCE_EXHAUSTED" in err_s
+                retryable = is_quota_429 or any(
+                    code in err_s
+                    for code in (
+                        "503",
+                        "504",
+                        "UNAVAILABLE",
+                        "DEADLINE_EXCEEDED",
+                        "timeout",
+                        "Timeout",
+                        "500",
+                    )
+                )
+                m_delay = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", err_s)
+                raw_delay = float(m_delay.group(1)) if m_delay else None
+                is_daily_quota = is_quota_429 and (
+                    (raw_delay is not None and raw_delay > 300)
+                    or "per day" in err_s.lower()
+                    or "perday" in err_s.lower()
+                )
+
+                if is_daily_quota:
+                    if next_model is not None:
+                        print(
+                            f"  [FALLBACK] {current_model} hit 429 RESOURCE_EXHAUSTED daily quota; "
+                            f"switching to {next_model}.",
+                            flush=True,
+                        )
+                        break
+                    raise RuntimeError(
+                        f"Daily quota exceeded for {current_model}: {err_s[:300]}"
+                    ) from exc
+
+                if not retryable or attempt == max_attempts:
+                    if is_quota_429 and next_model is not None:
+                        print(
+                            f"  [FALLBACK] {current_model} exhausted retries on 429 RESOURCE_EXHAUSTED; "
+                            f"switching to {next_model}.",
+                            flush=True,
+                        )
+                        break
+                    raise
+
+                # Respect server-suggested retryDelay when present, capped at 65s
+                if raw_delay is not None:
+                    wait_s = min(65.0, raw_delay + 2.0)
+                else:
+                    wait_s = min(65.0, (2.2 ** attempt) + (attempt * 1.5))
+                print(
+                    f"  [retry {attempt}/{max_attempts}] {current_model} transient error ({err_s[:180]}...); "
+                    f"sleeping {wait_s:.1f}s",
+                    flush=True,
+                )
+                await asyncio.sleep(wait_s)
     assert last_exc is not None
     raise last_exc
 

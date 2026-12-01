@@ -1,0 +1,439 @@
+"""Standalone micro-generator for gr9_pat_002: Finding the General Term (T_n = dn + c)."""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from app.curriculum.loader import NodeRecord
+from app.generators.base import (
+    GeneratedProblemBundle,
+    QuestionGenerator,
+    SocraticStepServerOnly,
+)
+from app.generators.registry import register_node_generator
+from app.generators.spec_engine import load_node_spec
+from app.notation.ast_forms import RequiredASTForm
+from generators.grade9._common import (
+    build_mc_options,
+    build_spec_bundle,
+    build_worked_example_from_steps,
+    make_rng,
+    render_spec_templates,
+)
+
+NODE_ID = "gr9_pat_002"
+
+_RULE_SUMMARY = (
+    "**Linear General Term ($T_n = dn + c$):**\n"
+    "1. Find the constant difference: $d = T_2 - T_1$.\n"
+    "2. Substitute $T_1$ and $n = 1$ into $T_n = dn + c$ to solve for $c$ (never just copy $T_1$ as $c$!).\n"
+    "3. Write $T_n = dn + c$. To find $T_k$, substitute $n = k$; to find which term equals $k$, set $k = dn + c$ and solve for $n$."
+)
+
+_TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
+    1: [
+        ("lin_pat_find_tn_positive_d", "pos_c"),
+        ("lin_pat_find_tn_positive_d", "neg_c"),
+    ],
+    2: [
+        ("lin_pat_find_tn_negative_values", "neg_d"),
+        ("lin_pat_evaluate_high_term", None),
+        ("lin_pat_find_tn_negative_values", "neg_t1"),
+        ("lin_pat_evaluate_high_term", None),
+    ],
+    3: [
+        ("lin_pat_solve_for_n", "pos_c"),
+        ("lin_pat_solve_for_n", "neg_c"),
+    ],
+    4: [
+        ("lin_pat_solve_for_n", "pos_c"),
+        ("lin_pat_find_tn_negative_values", "neg_d"),
+        ("lin_pat_evaluate_high_term", None),
+        ("lin_pat_solve_for_n", "neg_c"),
+        ("lin_pat_find_tn_positive_d", "neg_c"),
+        ("lin_pat_find_tn_negative_values", "neg_t1"),
+    ],
+}
+
+
+def _select_cycled_slot(
+    cognitive_level: int,
+    seed: int | None,
+    rng: random.Random,
+) -> tuple[str, str | None]:
+    lvl = max(1, min(4, int(cognitive_level)))
+    slots = _TIER_SLOTS[lvl]
+    if seed is None:
+        return rng.choice(slots)
+    return slots[(seed - 1) % len(slots)]
+
+
+def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
+    for tier in spec["difficulty_ladder"].values():
+        for task in tier["tasks"]:
+            if task["task_id"] == task_id:
+                return task
+    raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
+
+
+def _pick_from_pool(pool: list[Any], seed: int | None, rng: random.Random, salt: int) -> Any:
+    if seed is None:
+        return rng.choice(pool)
+    order = list(pool)
+    random.Random(f"{NODE_ID}:pool:{salt}").shuffle(order)
+    return order[(seed - 1) % len(order)]
+
+
+def _format_rule_rhs(d: int, c: int) -> str:
+    if c > 0:
+        return f"{d}n + {c}"
+    if c < 0:
+        return f"{d}n - {-c}"
+    return f"{d}n"
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    seed: int | None = None,
+    sub_variant: str | None = None,
+) -> dict[str, Any]:
+    if task_id == "lin_pat_find_tn_positive_d":
+        c_pool = [1, 2, 3, 4, 5, 6, 7] if sub_variant == "pos_c" else (
+            [-6, -5, -4, -3, -2, -1] if sub_variant == "neg_c" else [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]
+        )
+        valid = [
+            (d, c)
+            for d in range(2, 9)
+            for c in c_pool
+            if (d != 4 or c not in (1, -1))
+        ]
+        d, c = _pick_from_pool(valid, seed, rng, salt=11 if sub_variant == "pos_c" else 13)
+        return {
+            "d": d,
+            "c": c,
+            "t1": d + c,
+            "t2": 2 * d + c,
+            "t3": 3 * d + c,
+            "t4": 4 * d + c,
+            "rule_rhs": _format_rule_rhs(d, c),
+        }
+
+    if task_id == "lin_pat_find_tn_negative_values":
+        if sub_variant == "neg_d":
+            d_pool = [-7, -6, -5, -4, -3, -2]
+        elif sub_variant == "neg_t1":
+            d_pool = [3, 4, 5, 6]
+        else:
+            d_pool = [-7, -6, -5, -4, -3, -2, 3, 4, 5, 6]
+        valid = [
+            (d, c)
+            for d in d_pool
+            for c in range(-9, 9)
+            if c != 0 and (d < 0 or (d + c) < 0) and (d != -3 or c != -2) and (d != 4 or c not in (1, -1))
+        ]
+        d, c = _pick_from_pool(valid, seed, rng, salt=21 if sub_variant == "neg_d" else 23)
+        return {
+            "d": d,
+            "c": c,
+            "t1": d + c,
+            "t2": 2 * d + c,
+            "t3": 3 * d + c,
+            "t4": 4 * d + c,
+            "rule_rhs": _format_rule_rhs(d, c),
+        }
+
+    if task_id == "lin_pat_evaluate_high_term":
+        valid = [
+            (d, c, k)
+            for d in (-5, -4, -3, -2, 3, 4, 5, 6)
+            for c in (-5, -3, -2, -1, 1, 2, 4, 5)
+            for k in (40, 50, 60, 75, 90)
+            if (d != -3 or c != -2)
+            and (d != 4 or c not in (1, -1))
+            and (k - c) % d == 0  # ensures trap value (k - c)/d is a clean exact integer
+        ]
+        d, c, k = _pick_from_pool(valid, seed, rng, salt=31)
+        return {
+            "d": d,
+            "c": c,
+            "k": k,
+            "t1": d + c,
+            "t2": 2 * d + c,
+            "t3": 3 * d + c,
+            "t4": 4 * d + c,
+            "tk": d * k + c,
+            "rule_rhs": _format_rule_rhs(d, c),
+        }
+
+    if task_id == "lin_pat_solve_for_n":
+        c_pool = [1, 2, 3, 5] if sub_variant == "pos_c" else (
+            [-5, -4, -3, -2, -1] if sub_variant == "neg_c" else [-5, -4, -3, -2, -1, 1, 2, 3, 5]
+        )
+        valid = [
+            (d, c, k_pos)
+            for d in range(3, 8)
+            for c in c_pool
+            for k_pos in range(14, 46)
+            if (d != 4 or c not in (1, -1))
+        ]
+        d, c, k_pos = _pick_from_pool(valid, seed, rng, salt=41 if sub_variant == "pos_c" else 43)
+        tk = d * k_pos + c
+        return {
+            "d": d,
+            "c": c,
+            "k_pos": k_pos,
+            "t1": d + c,
+            "t2": 2 * d + c,
+            "t3": 3 * d + c,
+            "t4": 4 * d + c,
+            "tk": tk,
+            "dn_rhs": d * k_pos,
+            "rule_rhs": _format_rule_rhs(d, c),
+        }
+
+    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _clean_render(task: dict[str, Any], params: dict[str, Any]) -> tuple[str, list[str], list[str], list[str] | None]:
+    prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+    task_id = task["task_id"]
+    if task_id in ("lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values"):
+        t1, t2, d, c, rule_rhs = params["t1"], params["t2"], params["d"], params["c"], params["rule_rhs"]
+        t1_sub = f"({t1})" if t1 < 0 else str(t1)
+        steps_sa = [
+            f"Step 1: Find the constant difference $d = {t2} - {t1_sub}$:",
+            f"$d = {d}$",
+            f"Step 2: Substitute the first term (${t1}$) and position $1$ into $T_n = dn + c$:",
+            f"${t1} = {d}(1) + c$",
+            f"$c = {c}$",
+            "Step 3: Write the general rule:",
+            f"$T_n = {rule_rhs}$",
+        ]
+    elif task_id == "lin_pat_evaluate_high_term":
+        d, c, k, tk, rule_rhs = params["d"], params["c"], params["k"], params["tk"], params["rule_rhs"]
+        c_op = f"+ {c}" if c > 0 else f"- {-c}"
+        steps_sa = [
+            f"First find $T_n = {rule_rhs}$.",
+            f"Substitute $n = {k}$:",
+            f"$T_{{{k}}} = {d}({k}) {c_op}$",
+            f"$T_{{{k}}} = {d * k} {c_op}$",
+            f"$T_{{{k}}} = {tk}$",
+        ]
+    return prompt_sa, target_list, steps_sa, ledger
+
+
+@register_node_generator(NODE_ID)
+class LinearPatternsGenerator(QuestionGenerator):
+    """Atomic micro-generator for gr9_pat_002 matching blueprints/gr9_pat_002/spec.json."""
+
+    def generate(
+        self,
+        node: NodeRecord,
+        cognitive_level: int = 2,
+        seed: int | None = None,
+        is_placement_mc: bool = False,
+    ) -> GeneratedProblemBundle:
+        spec = load_node_spec(NODE_ID)
+        rng = make_rng(NODE_ID, cognitive_level, seed)
+        task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
+        task = _find_task_by_id(spec, task_id)
+
+        params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
+        prompt_sa, target_list, steps_sa, ledger = _clean_render(task, params)
+
+        # Anti-spoiler twin worked example
+        lvl = max(1, min(4, int(cognitive_level)))
+        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
+            (task_id, sub_variant)
+        ]
+        twin_slot = alt_slots[0]
+        twin_task = _find_task_by_id(spec, twin_slot[0])
+        twin_seed = (seed + 29) if seed is not None else None
+        twin_params = _sample_task_params(
+            twin_slot[0],
+            make_rng(NODE_ID, cognitive_level, seed, salt=733),
+            seed=twin_seed,
+            sub_variant=twin_slot[1],
+        )
+        for retry in range(1, 15):
+            if twin_params != params:
+                break
+            twin_params = _sample_task_params(
+                twin_slot[0],
+                make_rng(NODE_ID, cognitive_level, seed, salt=733 + retry),
+                seed=(seed + 29 + retry) if seed is not None else None,
+                sub_variant=twin_slot[1],
+            )
+        twin_prompt, twin_target, twin_steps, _ = _clean_render(twin_task, twin_params)
+
+        misconceptions: dict[str, str] = {}
+        required_form = RequiredASTForm.ANY_EQUIVALENT
+        expect_integer = False
+
+        if task_id in ("lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values"):
+            d, c, t1, rule_rhs = params["d"], params["c"], params["t1"], params["rule_rhs"]
+            w_t1_rule = _format_rule_rhs(d, t1)
+            w_neg_d_rule = _format_rule_rhs(-d, c)
+            w_flip_c_rule = _format_rule_rhs(d, -c)
+            mc_options, correct_opt = build_mc_options(
+                f"T_n = {rule_rhs}",
+                [
+                    f"T_n = {w_t1_rule}",
+                    f"T_n = {w_neg_d_rule}",
+                    f"T_n = {w_flip_c_rule}",
+                    f"T_n = {d}n",
+                ],
+                rng,
+                wrap_math=True,
+            )
+            misconceptions[f"d = {d}; c = {t1}; {w_t1_rule}"] = (
+                "Do not put T_1 directly as c! Substitute n = 1 and T_1 into T_n = dn + c, and subtract d from T_1 to solve for c."
+            )
+            misconceptions[f"d = {-d}; c = {c}; {w_neg_d_rule}"] = (
+                f"Check the sign of $d = T_2 - T_1 = {params['t2']} - ({t1}) = {d}$."
+            )
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Step 1: Find the constant difference $d = T_2 - T_1 = {params['t2']} - ({t1})$.",
+                    expected_sub_answer_exprs=[f"d = {d}"],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Step 2: Solve ${t1} = {d}(1) + c$ for $c$, then write $T_n = dn + c$.",
+                    expected_sub_answer_exprs=[rule_rhs],
+                ),
+            ]
+
+        elif task_id == "lin_pat_evaluate_high_term":
+            required_form = RequiredASTForm.STANDARD_DECIMAL_OR_INT
+            expect_integer = True
+            d, c, k, tk = params["d"], params["c"], params["k"], params["tk"]
+            w_confused = (k - c) // d
+            w_used_t1 = d * k + params["t1"]
+            w_no_c = d * k
+            w_sign_c = d * k - c
+            mc_options, correct_opt = build_mc_options(
+                str(tk),
+                [str(w_confused), str(w_used_t1), str(w_no_c), str(w_sign_c)],
+                rng,
+                wrap_math=True,
+            )
+            misconceptions[str(w_confused)] = (
+                "Check whether you were given the position n or the term value T_n! To find T_k, substitute n = k; to find which term equals k, set T_n = k and solve for n."
+            )
+            misconceptions[str(w_used_t1)] = (
+                f"Do not use $T_1 = {params['t1']}$ as $c$! First solve ${params['t1']} = {d}(1) + c$ to get $c = {c}$."
+            )
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"First determine the general rule $T_n = dn + c$ from ${params['t1']}; {params['t2']}; {params['t3']}; {params['t4']}$.",
+                    expected_sub_answer_exprs=[params["rule_rhs"]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Substitute $n = {k}$ into $T_n = {params['rule_rhs']}$ to evaluate $T_{{{k}}}$.",
+                    expected_sub_answer_exprs=[str(tk)],
+                ),
+            ]
+
+        elif task_id == "lin_pat_solve_for_n":
+            d, c, k_pos, tk, dn_rhs = (
+                params["d"],
+                params["c"],
+                params["k_pos"],
+                params["tk"],
+                params["dn_rhs"],
+            )
+            w_sub_as_n = d * tk + c
+            w_wrong_sign_c = (tk + c) // d if (tk + c) % d == 0 else k_pos + 2
+            if w_wrong_sign_c == k_pos:
+                w_wrong_sign_c = k_pos + 2
+            mc_options, correct_opt = build_mc_options(
+                f"n = {k_pos}",
+                [f"n = {w_sub_as_n}", f"n = {w_wrong_sign_c}", f"n = {k_pos + 1}", f"n = {k_pos - 1}"],
+                rng,
+                wrap_math=True,
+            )
+            misconceptions[str(w_sub_as_n)] = (
+                "Check whether you were given the position n or the term value T_n! To find T_k, substitute n = k; to find which term equals k, set T_n = k and solve for n."
+            )
+            misconceptions[f"n = {k_pos + 1}"] = (
+                f"Check your inverse operation when isolating ${d}n = {dn_rhs}$ and dividing by ${d}$."
+            )
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Find $T_n = {params['rule_rhs']}$ and set it equal to ${tk}$: ${tk} = {params['rule_rhs']}$.",
+                    expected_sub_answer_exprs=[target_list[0]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Isolate ${d}n = {dn_rhs}$, then divide both sides by ${d}$ to solve for $n$.",
+                    expected_sub_answer_exprs=[f"n = {k_pos}"],
+                ),
+            ]
+        else:
+            raise ValueError(f"Unhandled task_id '{task_id}'")
+
+        canonical_joined = "; ".join(target_list)
+        misconceptions.pop(canonical_joined, None)
+        for c_str in target_list:
+            misconceptions.pop(c_str, None)
+        for step in socratic_steps:
+            for sub in step.expected_sub_answer_exprs:
+                if sub not in target_list and sub in misconceptions:
+                    del misconceptions[sub]
+        if len(misconceptions) < 2 and expect_integer:
+            ans_int = int(target_list[0])
+            forbidden = set(target_list) | {
+                sub for st in socratic_steps for sub in st.expected_sub_answer_exprs
+            }
+            for delta in (3, -3, 5, -5, 7):
+                cand = str(ans_int + delta)
+                if cand not in forbidden and cand not in misconceptions:
+                    misconceptions[cand] = "Check both d and c by testing your rule against T_1 and T_2."
+                    if len(misconceptions) >= 2:
+                        break
+
+        if twin_slot[0] in ("lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values"):
+            twin_faded = r"$T_n = \square$"
+            twin_ans = twin_params["rule_rhs"]
+        elif twin_slot[0] == "lin_pat_evaluate_high_term":
+            twin_faded = rf"$T_{{{twin_params['k']}}} = \square$"
+            twin_ans = str(twin_params["tk"])
+        else:
+            twin_faded = r"$n = \square$"
+            twin_ans = str(twin_params["k_pos"])
+
+        worked_example = build_worked_example_from_steps(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=twin_prompt,
+            solution_steps=twin_steps[:-1] if len(twin_steps) > 1 else twin_steps,
+            faded_step_prompt_latex=twin_faded,
+            faded_step_canonical_answer=twin_ans,
+            notebook_title=spec["title"],
+        )
+
+        return build_spec_bundle(
+            node_id=NODE_ID,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            task=task,
+            params=params,
+            prompt_sa_latex=prompt_sa,
+            canonical_expr_strings=target_list,
+            solution_steps_sa_latex=steps_sa,
+            variable_ledger=ledger,
+            mc_options=mc_options,
+            correct_option_id=correct_opt,
+            worked_example=worked_example,
+            misconception_diagnostics=misconceptions,
+            socratic_steps=socratic_steps,
+            required_ast_form=required_form,
+            expect_integer=expect_integer,
+        )

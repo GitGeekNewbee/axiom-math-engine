@@ -28,8 +28,14 @@ from app.notation.sa_lexer import parse_sa_input
 
 _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
 _RAW_NEGATIVE_EXPONENT_RE = re.compile(r"(?:\^|\*\*)\s*(?:\{\s*-|\(\s*-|-)")
-_LEADING_EQ_VAR_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
-_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*[a-zA-Z]$")
+_LEADING_EQ_VAR_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
+_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])$")
+_GEOM_RULE_TASKS = frozenset(
+    {
+        "geom_find_general_rule",
+        "geom_unit_fraction_general_term",
+    }
+)
 _SCI_NOTATION_TASKS = frozenset(
     {
         "std_to_sci_large",
@@ -353,6 +359,103 @@ def validate_raw_symbolic_guards(
             if not ok:
                 return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
 
+    # Guard 7 (gr9_pat_003): Strict AST echo/simplification guard on geometric general rules a * r^(n - 1).
+    if task_id in _GEOM_RULE_TASKS:
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if exprs and len(exprs) == 1:
+            u_expr = exprs[0]
+            # Reject top-level additive echoes like 'a * r^(n - 1) + 0'
+            if isinstance(u_expr, sympy.Add):
+                return GradingOutcome(
+                    is_correct=False,
+                    reason="FORM_MISMATCH",
+                    detail_message="Write the geometric general term cleanly in the form a * r^(n - 1).",
+                )
+            # Inspect every Pow and Mul in the unevaluated AST for unsimplified echoes
+            has_n_pow = False
+            for sub in sympy.preorder_traversal(u_expr):
+                if isinstance(sub, sympy.Pow):
+                    base_arg, exp_arg = sub.args[0], sub.args[1]
+                    if exp_arg.free_symbols:
+                        has_n_pow = True
+                        # Reject unreduced numeric fractions inside the ratio base, e.g. (8/4)^(n-1) or (16/64)^(n-1)
+                        if isinstance(base_arg, sympy.Mul):
+                            b_nums: list[int] = []
+                            b_dens: list[int] = []
+                            for bf in base_arg.args:
+                                if isinstance(bf, sympy.Integer):
+                                    b_nums.append(int(bf))
+                                elif (
+                                    isinstance(bf, sympy.Pow)
+                                    and bf.args[1] == -1
+                                    and isinstance(bf.args[0], sympy.Integer)
+                                ):
+                                    b_dens.append(int(bf.args[0]))
+                                else:
+                                    return GradingOutcome(
+                                        is_correct=False,
+                                        reason="FORM_MISMATCH",
+                                        detail_message="Simplify the constant ratio r completely before raising it to (n - 1).",
+                                    )
+                            if len(b_nums) != 1 or len(b_dens) != 1 or b_dens[0] <= 1 or math.gcd(abs(b_nums[0]), abs(b_dens[0])) > 1:
+                                return GradingOutcome(
+                                    is_correct=False,
+                                    reason="FORM_MISMATCH",
+                                    detail_message="Simplify the constant ratio r to lowest terms before writing r^(n - 1).",
+                                )
+                        elif isinstance(base_arg, (sympy.Add, sympy.Pow)):
+                            return GradingOutcome(
+                                is_correct=False,
+                                reason="FORM_MISMATCH",
+                                detail_message="Simplify the constant ratio r before writing r^(n - 1).",
+                            )
+                        # Reject unsimplified constant arithmetic in the exponent (e.g. n - 2 + 1)
+                        if isinstance(exp_arg, sympy.Add):
+                            const_terms = [t for t in exp_arg.args if not t.free_symbols]
+                            if len(const_terms) > 1 or any(t == 0 for t in const_terms):
+                                return GradingOutcome(
+                                    is_correct=False,
+                                    reason="FORM_MISMATCH",
+                                    detail_message="Simplify the exponent expression (use n - 1).",
+                                )
+                    elif exp_arg != -1:
+                        # Reject unsimplified numeric power factor outside the n-power, e.g. 2^2 * 2^(n-1)
+                        return GradingOutcome(
+                            is_correct=False,
+                            reason="FORM_MISMATCH",
+                            detail_message="Simplify numeric factors cleanly in the form a * r^(n - 1).",
+                        )
+            if not has_n_pow:
+                return GradingOutcome(
+                    is_correct=False,
+                    reason="FORM_MISMATCH",
+                    detail_message="Write the geometric general term using an exponent in n: a * r^(n - 1).",
+                )
+            # Reject top-level Mul with trivial '* 1', multiple integer coefficients, or division outside the base (e.g. a * r^n / r)
+            if isinstance(u_expr, sympy.Mul):
+                flat: list[sympy.Expr] = []
+                stack = [u_expr]
+                while stack:
+                    cur = stack.pop()
+                    if isinstance(cur, sympy.Mul):
+                        stack.extend(cur.args)
+                    else:
+                        flat.append(cur)
+                int_factors = [f for f in flat if isinstance(f, sympy.Integer)]
+                inv_factors = [f for f in flat if isinstance(f, sympy.Pow) and f.args[1] == -1]
+                if len(int_factors) > 1 or any(int(f) == 1 for f in int_factors) or inv_factors:
+                    return GradingOutcome(
+                        is_correct=False,
+                        reason="FORM_MISMATCH",
+                        detail_message="Write the general term cleanly as a * r^(n - 1) without extra unsimplified factors or division.",
+                    )
+
     return None
 
 
@@ -484,9 +587,84 @@ def _side_matches_structural_step(
     return True, None
 
 
+def _matches_inverse_first_step(
+    u_lhs: sympy.Expr,
+    u_rhs: sympy.Expr,
+    *,
+    target_answers: Sequence[str],
+    seed_parameters: dict[str, Any] | None = None,
+) -> bool:
+    """Allow Step 1 of ``fnc_find_input_inverse_steps`` to show the first inverse-operation line.
+
+    Accepts equations like ``2x = 18 - 4`` (or ``18 - 4 = 2x`` / ``3x = 16 + 5``) where one side
+    equals ``m*x`` and the other side is an unsimplified additive expression (``sympy.Add``)
+    with no free symbols that evaluates to ``y_val - c`` (``mx_val``). Rejects already-simplified
+    Step 2 echoes like ``2x = 14``.
+    """
+    m_expr: sympy.Expr | None = None
+    expected_const: sympy.Expr | None = None
+
+    if seed_parameters and all(k in seed_parameters for k in ("m", "c", "y_val")):
+        try:
+            m_val = sympy.Integer(int(seed_parameters["m"]))
+            c_val = sympy.Integer(int(seed_parameters["c"]))
+            y_val = sympy.Integer(int(seed_parameters["y_val"]))
+            m_expr = m_val * sympy.Symbol("x")
+            expected_const = y_val - c_val
+        except Exception:
+            m_expr = None
+            expected_const = None
+
+    if (m_expr is None or expected_const is None) and len(target_answers) >= 2 and "=" in target_answers[1]:
+        step2_sides = [s.strip() for s in re.sub(r"^\$+|\$+$", "", target_answers[1]).split("=")]
+        if len(step2_sides) == 2:
+            try:
+                p0 = parse_sa_input(step2_sides[0], expected_arity=1, allow_decimal_point=True)
+                p1 = parse_sa_input(step2_sides[1], expected_arity=1, allow_decimal_point=True)
+                if p0.parsed_items and p1.parsed_items:
+                    e0, e1 = p0.parsed_items[0], p1.parsed_items[0]
+                    if e0.free_symbols and not e1.free_symbols:
+                        m_expr, expected_const = e0, e1
+                    elif e1.free_symbols and not e0.free_symbols:
+                        m_expr, expected_const = e1, e0
+            except ValueError:
+                pass
+
+    if m_expr is None or expected_const is None:
+        return False
+
+    def _pair_matches(var_side: sympy.Expr, const_side: sympy.Expr) -> bool:
+        # Require an unsimplified additive inverse-operation expression (e.g. 18 - 4, 16 + 5),
+        # never a plain integer echo of Step 2 (e.g. 14).
+        if not isinstance(const_side, sympy.Add) or const_side.free_symbols:
+            return False
+        if not var_side.free_symbols:
+            return False
+        var_check = verify_symbolic_equivalence(
+            user_exprs=(var_side,),
+            target_exprs=(m_expr,),
+            required_form=RequiredASTForm.ANY_EQUIVALENT,
+            timeout_ms=2000,
+        )
+        if not var_check.is_correct:
+            return False
+        const_check = verify_symbolic_equivalence(
+            user_exprs=(const_side,),
+            target_exprs=(expected_const,),
+            required_form=RequiredASTForm.ANY_EQUIVALENT,
+            timeout_ms=2000,
+        )
+        return const_check.is_correct
+
+    return _pair_matches(u_lhs, u_rhs) or _pair_matches(u_rhs, u_lhs)
+
+
 def grade_multi_line_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
+    *,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Grade guided multi-line equation steps with step-level validation and flexible final line."""
     user_steps = _split_multi_line_steps(raw_input)
@@ -505,8 +683,59 @@ def grade_multi_line_steps(
         is_final_step = idx == total_steps - 1
 
         if not is_final_step and "=" in t_line:
-            u_sides = [s.strip() for s in u_line.split("=")]
             t_sides = [s.strip() for s in t_line.split("=")]
+            try:
+                t_lhs_p = parse_sa_input(t_sides[0], expected_arity=1, allow_decimal_point=True)
+                t_rhs_p = parse_sa_input(t_sides[1], expected_arity=1, allow_decimal_point=True)
+            except ValueError:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Invalid target equation step.",
+                )
+            if not t_lhs_p.parsed_items or not t_rhs_p.parsed_items:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Could not parse target equation step.",
+                )
+            t_lhs, t_rhs = t_lhs_p.parsed_items[0], t_rhs_p.parsed_items[0]
+
+            # For simple parameter-assignment steps like "d = 4" or "c = -2", accept BOTH "d = 4" and bare "4".
+            is_simple_var_assignment = isinstance(t_lhs, sympy.Symbol) and not t_rhs.free_symbols
+            if "=" not in u_line and is_simple_var_assignment:
+                try:
+                    u_val_p = parse_sa_input(u_line, expected_arity=1, allow_decimal_point=True)
+                except ValueError:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: Enter a valid value for {t_sides[0]}.",
+                    )
+                if not u_val_p.parsed_items:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: Enter a valid value for {t_sides[0]}.",
+                    )
+                u_val_expr = u_val_p.parsed_items[0]
+                if u_val_expr == t_rhs:
+                    continue
+                val_check = verify_symbolic_equivalence(
+                    user_exprs=(u_val_expr,),
+                    target_exprs=(t_rhs,),
+                    required_form=RequiredASTForm.ANY_EQUIVALENT,
+                    timeout_ms=2000,
+                )
+                if not val_check.is_correct:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: Check your value for {t_sides[0]}.",
+                    )
+                continue
+
+            u_sides = [s.strip() for s in u_line.split("=")]
             if len(u_sides) != 2 or not u_sides[0] or not u_sides[1]:
                 return GradingOutcome(
                     False,
@@ -516,27 +745,19 @@ def grade_multi_line_steps(
             try:
                 u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=True)
                 u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=True)
-                t_lhs_p = parse_sa_input(t_sides[0], expected_arity=1, allow_decimal_point=True)
-                t_rhs_p = parse_sa_input(t_sides[1], expected_arity=1, allow_decimal_point=True)
             except ValueError:
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
                     f"Step {step_num}: Check your mathematical syntax on both sides of '='.",
                 )
-            if (
-                not u_lhs_p.parsed_items
-                or not u_rhs_p.parsed_items
-                or not t_lhs_p.parsed_items
-                or not t_rhs_p.parsed_items
-            ):
+            if not u_lhs_p.parsed_items or not u_rhs_p.parsed_items:
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
                     f"Step {step_num}: Could not parse this equation step.",
                 )
             u_lhs, u_rhs = u_lhs_p.parsed_items[0], u_rhs_p.parsed_items[0]
-            t_lhs, t_rhs = t_lhs_p.parsed_items[0], t_rhs_p.parsed_items[0]
 
             ok_l, msg_l = _side_matches_structural_step(
                 u_lhs, t_lhs, user_raw=u_sides[0], target_raw=t_sides[0]
@@ -553,6 +774,15 @@ def grade_multi_line_steps(
                     u_rhs, t_lhs, user_raw=u_sides[1], target_raw=t_sides[0]
                 )
                 if not (sw_l and sw_r):
+                    # For fnc_find_input_inverse_steps Step 1, also accept the valid first inverse-operation line
+                    # (e.g. '2x = 18 - 4' or '18 - 4 = 2x') alongside direct substitution ('18 = 2x + 4').
+                    if idx == 0 and task_id == "fnc_find_input_inverse_steps" and _matches_inverse_first_step(
+                        u_lhs,
+                        u_rhs,
+                        target_answers=target_answers,
+                        seed_parameters=seed_parameters,
+                    ):
+                        continue
                     detail = msg_l if not ok_l else msg_r
                     return GradingOutcome(
                         False,
@@ -634,7 +864,12 @@ def grade_symbolic_exact(
         return GradingOutcome(False, "VALUE_MISMATCH", "No target answer configured.")
 
     if ui_input_type == "multi_line_steps":
-        return grade_multi_line_steps(raw_input, target_answers)
+        return grade_multi_line_steps(
+            raw_input,
+            target_answers,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
+        )
 
     # Single-select MCQ or conceptual/inequality label check
     if ui_input_type == "single_select_mcq" or (
@@ -653,6 +888,17 @@ def grade_symbolic_exact(
         )
 
     user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+    expected_arity = len(target_answers)
+    if expected_arity == 1 and "=" not in target_answers[0]:
+        u_stripped = re.sub(r"^\$+|\$+$", "", user_str.strip()).strip()
+        m_lead = _LEADING_EQ_VAR_RE.match(u_stripped)
+        if m_lead:
+            user_str = m_lead.group(1).strip()
+        else:
+            m_trail = _TRAILING_EQ_VAR_RE.match(u_stripped)
+            if m_trail:
+                user_str = m_trail.group(1).strip()
+
     if required_form == RequiredASTForm.SCIENTIFIC_NOTATION or task_id in _SCI_NOTATION_TASKS:
         user_str = normalize_scientific_input(user_str)
 
@@ -664,8 +910,6 @@ def grade_symbolic_exact(
     )
     if guard_err is not None:
         return guard_err
-
-    expected_arity = len(target_answers)
     try:
         user_parse = parse_sa_input(
             user_str, expected_arity=expected_arity, allow_decimal_point=True
@@ -1000,7 +1244,12 @@ def grade_per_task(
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
     if ui_input_type == "multi_line_steps":
-        return grade_multi_line_steps(raw_input, target_answers)
+        return grade_multi_line_steps(
+            raw_input,
+            target_answers,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
+        )
 
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):

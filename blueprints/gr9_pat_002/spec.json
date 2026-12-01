@@ -1,0 +1,168 @@
+{
+  "node_id": "gr9_pat_002",
+  "title": "Finding the General Term (T_n = dn + c)",
+  "grade": 9,
+  "term": 1,
+  "topic": "Numeric and Geometric Patterns",
+  "generator_module": "generators.grade9.linear_patterns",
+  "working_mode": "guided_steps",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "lin_pat_find_tn_positive_d",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"min": 2, "max": 8, "step": 1},
+            "c": {"choices": [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
+            "constraints": ["d != 4 or c not in [1, -1]"]
+          },
+          "prompt_template": "Find the general term $T_n = dn + c$ for the sequence $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$ Enter $d = \\dots$, $c = \\dots$, and the expression for $T_n$.",
+          "target_answer": [
+            "d = [[d]]",
+            "c = [[c]]",
+            "[[rule_rhs]]"
+          ],
+          "solution_steps_template": [
+            "Step 1: Find the constant difference $d = [[t2]] - ([[t1]])$:",
+            "$d = [[d]]$",
+            "Step 2: Substitute the first term ($[[t1]]$) and position $1$ into $T_n = dn + c$:",
+            "$[[t1]] = [[d]](1) + c$",
+            "$c = [[c]]$",
+            "Step 3: Write the general rule:",
+            "$T_n = [[rule_rhs]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "lin_pat_find_tn_negative_values",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [-7, -6, -5, -4, -3, -2, 3, 4, 5, 6]},
+            "c": {"min": -9, "max": 8, "step": 1},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else (f'{d}n - {-c}' if c < 0 else f'{d}n')"},
+            "constraints": ["c != 0", "d < 0 or t1 < 0", "d != -3 or c != -2"]
+          },
+          "prompt_template": "Find the general term $T_n = dn + c$ for the sequence $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$ Enter $d = \\dots$, $c = \\dots$, and the expression for $T_n$.",
+          "target_answer": [
+            "d = [[d]]",
+            "c = [[c]]",
+            "[[rule_rhs]]"
+          ],
+          "solution_steps_template": [
+            "Step 1: $d = [[t2]] - ([[t1]])$",
+            "$d = [[d]]$",
+            "Step 2: $[[t1]] = [[d]](1) + c$",
+            "$c = [[c]]$",
+            "Step 3: $T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "lin_pat_evaluate_high_term",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [-5, -4, -3, -2, 3, 4, 5, 6]},
+            "c": {"choices": [-5, -3, -2, -1, 1, 2, 4, 5]},
+            "k": {"choices": [40, 50, 60, 75, 90]},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "tk": {"derived": "d * k + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
+            "constraints": ["d != -3 or c != -2"]
+          },
+          "prompt_template": "Consider the linear pattern $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$ Determine the value of the $[[k]]^{\\text{th}}$ term ($T_{[[k]]}$).",
+          "target_answer": "[[tk]]",
+          "solution_steps_template": [
+            "First find $T_n = [[rule_rhs]]$.",
+            "Substitute $n = [[k]]$:",
+            "$T_{[[k]]} = [[d]]([[k]]) + ([[c]])$",
+            "$T_{[[k]]} = [[tk]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "lin_pat_solve_for_n",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"min": 3, "max": 7, "step": 1},
+            "c": {"choices": [-5, -4, -3, -2, -1, 1, 2, 3, 5]},
+            "k_pos": {"min": 14, "max": 45, "step": 1},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "tk": {"derived": "d * k_pos + c"},
+            "dn_rhs": {"derived": "d * k_pos"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
+            "constraints": ["d != 4 or c != -1 or k_pos != 30"]
+          },
+          "prompt_template": "In the sequence $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$, which term ($n$) is equal to $[[tk]]$? Show your equation steps.",
+          "target_answer": [
+            "[[tk]] = [[rule_rhs]]",
+            "[[d]]n = [[dn_rhs]]",
+            "n = [[k_pos]]"
+          ],
+          "solution_steps_template": [
+            "Find the general rule $T_n = [[rule_rhs]]$.",
+            "Set the general term equal to $[[tk]]$:",
+            "$[[tk]] = [[rule_rhs]]$",
+            "Isolate $[[d]]n$:",
+            "$[[d]]n = [[dn_rhs]]$",
+            "Divide by $[[d]]$:",
+            "$n = [[k_pos]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_t1_as_constant_c",
+      "applies_to_tasks": ["lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values"],
+      "trigger_condition": "submitted_c == t1",
+      "feedback": "Do not put T_1 directly as c! Substitute n = 1 and T_1 into T_n = dn + c, and subtract d from T_1 to solve for c."
+    },
+    {
+      "trap_id": "confused_term_value_and_position_n",
+      "applies_to_tasks": ["lin_pat_evaluate_high_term", "lin_pat_solve_for_n"],
+      "trigger_condition": "(task_id == 'lin_pat_solve_for_n' and submitted_final == (d * tk + c)) or (task_id == 'lin_pat_evaluate_high_term' and submitted_val == ((k - c) / d))",
+      "feedback": "Check whether you were given the position n or the term value T_n! To find T_k, substitute n = k; to find which term equals k, set T_n = k and solve for n."
+    }
+  ],
+  "prerequisite_ids": ["gr9_pat_001"],
+  "fire_credit_weights": {
+    "gr9_pat_001": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 55
+}

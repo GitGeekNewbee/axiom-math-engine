@@ -297,8 +297,8 @@ _SCI_RAW_RE = re.compile(
     r"(?:\\times|\\cdot|[×⋅✕*]|(?<=\d)\s*[xX](?=\s*10))\s*"
     r"10\s*(?:\^|\*\*)\s*(?:\{\s*([+-]?\d+)\s*\}|\(\s*([+-]?\d+)\s*\)|([+-]?\d+))\s*$"
 )
-_LEADING_EQ_VAR_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
-_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*[a-zA-Z]$")
+_LEADING_EQ_VAR_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
+_TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])$")
 
 
 def parse_scientific_notation_raw(raw: str) -> tuple[float, int] | None:
@@ -388,11 +388,70 @@ def _try_parse_float_part(raw: str) -> float | None:
     return None
 
 
+class _SympyEquivProxy:
+    """Wrapper around a SymPy expression whose ``==`` checks mathematical equivalence."""
+
+    __slots__ = ("expr",)
+
+    def __init__(self, expr: sympy.Expr) -> None:
+        self.expr = expr
+
+    def __eq__(self, other: object) -> bool:
+        if other is None:
+            return False
+        if isinstance(other, _SympyEquivProxy):
+            other_expr = other.expr
+        elif isinstance(other, sympy.Basic):
+            other_expr = other
+        elif isinstance(other, (int, float)):
+            if isinstance(other, float) and not math.isfinite(other):
+                return False
+            other_expr = sympy.nsimplify(other)
+        else:
+            return False
+        if self.expr == other_expr:
+            return True
+        try:
+            return bool(sympy.simplify(sympy.expand(self.expr - other_expr)) == 0)
+        except Exception:
+            return False
+
+    def __repr__(self) -> str:
+        return repr(self.expr)
+
+
+def _is_linear_in_x(expr: Any) -> bool:
+    """Return True iff ``expr`` is a degree-1 polynomial solely in ``x``."""
+    raw = expr.expr if isinstance(expr, _SympyEquivProxy) else expr
+    if raw is None or not isinstance(raw, sympy.Expr):
+        return False
+    x_sym = sympy.Symbol("x")
+    if x_sym not in raw.free_symbols or (raw.free_symbols - {x_sym}):
+        return False
+    try:
+        poly = sympy.Poly(sympy.expand(raw), x_sym)
+        return poly.degree() == 1
+    except Exception:
+        return False
+
+
 def _try_parse_raw_sympy_expr(raw: str) -> sympy.Expr | None:
     """Best-effort parse of a single expression into an UNEVALUATED SymPy AST."""
-    s = raw.strip()
-    if not s or "=" in s or ";" in s or "\n" in s:
+    s = re.sub(r"^\$+|\$+$", "", raw.strip()).strip()
+    if not s or ";" in s or "\n" in s:
         return None
+    if "=" in s:
+        m_lead = _LEADING_EQ_VAR_RE.match(s)
+        if m_lead:
+            s = m_lead.group(1).strip()
+        else:
+            m_trail = _TRAILING_EQ_VAR_RE.match(s)
+            if m_trail:
+                s = m_trail.group(1).strip()
+            else:
+                return None
+        if "=" in s:
+            return None
     try:
         parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
         if not parsed.is_format_intercept and parsed.parsed_items:
@@ -505,6 +564,7 @@ def evaluate_trap_diagnostics(
         "lcm": _flex_lcm,
         "first_step_contains": _first_step_contains,
         "contains_non_prime_base": _contains_non_prime_base,
+        "is_linear_in_x": _is_linear_in_x,
         "product_equals_n": bool(
             first_float is not None
             and "n" in params
@@ -539,12 +599,23 @@ def evaluate_trap_diagnostics(
             ns["expected_abs_exp"] = abs(int(params["exp_n"]))
         elif "neg_n" in params and isinstance(params["neg_n"], (int, float)):
             ns["expected_abs_exp"] = abs(int(params["neg_n"]))
-    ns["submitted_expr"] = sympy_expr
+    ns["submitted_expr"] = _SympyEquivProxy(sympy_expr) if sympy_expr is not None else None
     ns["submitted_final"] = (
         float(part_floats[-1])
         if part_floats and part_floats[-1] is not None
         else float("nan")
     )
+    ns["submitted_c"] = (
+        float(part_floats[1])
+        if len(part_floats) > 1 and part_floats[1] is not None
+        else float("nan")
+    )
+
+    # Geometric unit-fraction aliases (geom_unit_fraction_general_term uses t1, r_den)
+    if "a" not in params and "t1" in params and "r_den" in params:
+        ns["a"] = params["t1"]
+    if "r" not in params and "r_den" in params:
+        ns["r"] = sympy.Rational(1, int(params["r_den"]))
 
     # Helpful parameter aliases referenced in trigger_condition expressions across multi-task specs
     if "original_value" not in ns:

@@ -910,10 +910,10 @@ async def test_inspector_instant_master_all_compiled_grade9_blueprints(
     async_client: AsyncClient,
     caps_graph: ImmutableCAPSGraph,
 ) -> None:
-    """Verify God Mode /v1/practice/inspector/master succeeds cleanly for all 20 compiled Grade 9 blueprints."""
+    """Verify God Mode /v1/practice/inspector/master succeeds cleanly for all compiled Grade 9 blueprints."""
     inspector_learner_id = "00000000-0000-4000-8000-000000000099"
     blueprint_ids = [bp.node.id for bp in caps_graph.all_blueprint_nodes]
-    assert len(blueprint_ids) == 20
+    assert len(blueprint_ids) >= 20
     assert "gr9_exp_001" in blueprint_ids and "gr9_exp_004" in blueprint_ids
 
     for nid in blueprint_ids:

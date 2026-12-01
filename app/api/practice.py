@@ -69,7 +69,7 @@ router = APIRouter(prefix="/v1/practice", tags=["practice"])
 logger = logging.getLogger(__name__)
 
 INSPECTOR_UUID_PREFIX = "00000000-0000-4000-8000-"
-_LEADING_VAR_EQ_RE = re.compile(r"^[a-zA-Z]\s*=\s*(.+)$")
+_LEADING_VAR_EQ_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
 SAST_TZ = timezone(timedelta(hours=2))
 
 EXPONENTS_SPINE_NODE_IDS: tuple[str, ...] = (

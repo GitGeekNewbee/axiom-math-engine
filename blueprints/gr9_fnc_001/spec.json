@@ -1,0 +1,130 @@
+{
+  "node_id": "gr9_fnc_001",
+  "title": "Functions: Inputs, Outputs, Domain and Range",
+  "grade": 9,
+  "term": 1,
+  "topic": "Functions and Relationships",
+  "generator_module": "generators.grade9.functions_io",
+  "working_mode": "guided_steps",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "fnc_eval_linear_neg_input",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "m": {"choices": [-5, -4, -3, -2, 2, 3, 4, 5]},
+            "c": {"choices": [-7, -5, -4, -3, -2, 1, 2, 3, 4, 6, 7]},
+            "x_in": {"min": -6, "max": -1, "step": 1},
+            "y_out": {"derived": "m * x_in + c"},
+            "rule_rhs": {"derived": "f'{m}x + {c}' if c > 0 else f'{m}x - {-c}'"},
+            "mx_val": {"derived": "m * x_in"},
+            "constraints": ["m != -2 or c != 3", "m != 5 or c != 3 or x_in != -2"]
+          },
+          "prompt_template": "Given the function rule $y = [[rule_rhs]]$, calculate the output $y$ (in the Range) when the input is $x = [[x_in]]$.",
+          "target_answer": "[[y_out]]",
+          "solution_steps_template": [
+            "Substitute $x = [[x_in]]$ inside brackets:",
+            "$y = [[m]]([[x_in]]) + ([[c]])$",
+            "$y = [[mx_val]] + ([[c]])$",
+            "$y = [[y_out]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "fnc_find_input_inverse_steps",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "m": {"choices": [2, 3, 4, 5, 6]},
+            "c": {"choices": [-8, -6, -5, -4, -3, 2, 3, 4, 5, 7]},
+            "x_sol": {"min": -6, "max": 8, "step": 1},
+            "y_val": {"derived": "m * x_sol + c"},
+            "mx_val": {"derived": "m * x_sol"},
+            "rule_rhs": {"derived": "f'{m}x + {c}' if c > 0 else f'{m}x - {-c}'"},
+            "constraints": ["x_sol != 0", "m != 3 or c != -5 or x_sol != 7"]
+          },
+          "prompt_template": "For the rule $y = [[rule_rhs]]$, use inverse operations step by step to find the input $x$ when the output is $y = [[y_val]]$.",
+          "target_answer": [
+            "[[y_val]] = [[rule_rhs]]",
+            "[[m]]x = [[mx_val]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Substitute $y = [[y_val]]$ into the equation:",
+            "$[[y_val]] = [[rule_rhs]]$",
+            "Isolate $[[m]]x$:",
+            "$[[m]]x = [[mx_val]]$",
+            "Divide both sides by $[[m]]$:",
+            "$x = [[x_sol]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "fnc_eval_quadratic_neg_input",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [1, 2, 3]},
+            "c": {"choices": [-7, -5, -4, -3, -2, 2, 3, 4, 5]},
+            "x_in": {"min": -5, "max": -2, "step": 1},
+            "x_sq": {"derived": "x_in * x_in"},
+            "ax_sq": {"derived": "a * (x_in * x_in)"},
+            "y_out": {"derived": "a * (x_in * x_in) + c"},
+            "rule_rhs": {"derived": "('x^2' if a == 1 else f'{a}x^2') + (f' + {c}' if c > 0 else f' - {-c}')"},
+            "constraints": ["a != 1 or c != -4 or x_in != -3", "a != 2 or c != 1 or x_in != -3"]
+          },
+          "prompt_template": "Calculate the output $y$ for the rule $y = [[rule_rhs]]$ when the input is $x = [[x_in]]$.",
+          "target_answer": "[[y_out]]",
+          "solution_steps_template": [
+            "Place $x = [[x_in]]$ inside brackets before squaring:",
+            "$y = [[a]]([[x_in]])^2 + ([[c]])$",
+            "$y = [[a]]([[x_sq]]) + ([[c]])$",
+            "$y = [[ax_sq]] + ([[c]])$",
+            "$y = [[y_out]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_brackets_on_negative_square",
+      "applies_to_tasks": ["fnc_eval_quadratic_neg_input"],
+      "trigger_condition": "submitted_val == (-a * x_sq + c)",
+      "feedback": "Remember to put negative inputs inside brackets before squaring! (-x)^2 is positive, whereas -x^2 is negative."
+    },
+    {
+      "trap_id": "substituted_output_as_input",
+      "applies_to_tasks": ["fnc_find_input_inverse_steps"],
+      "trigger_condition": "submitted_final == (m * y_val + c)",
+      "feedback": "Careful: the given number is the output (y), not the input (x)! Substitute it for y and use inverse operations to solve backwards for x."
+    }
+  ],
+  "prerequisite_ids": ["gr9_int_002", "gr9_pat_002"],
+  "prerequisite_weights": {
+    "gr9_int_002": 0.45,
+    "gr9_pat_002": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_int_002": 0.25,
+    "gr9_pat_002": 0.2
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 45
+}

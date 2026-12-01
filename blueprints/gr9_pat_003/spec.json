@@ -1,0 +1,200 @@
+{
+  "node_id": "gr9_pat_003",
+  "title": "Geometric and Non-Linear Patterns",
+  "grade": 9,
+  "term": 1,
+  "topic": "Numeric and Geometric Patterns",
+  "generator_module": "generators.grade9.geometric_nonlinear_patterns",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "geom_find_general_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5, 7]},
+            "r": {"choices": [2, 3, 4]},
+            "t2": {"derived": "a * r"},
+            "t3": {"derived": "a * (r ** 2)"},
+            "t4": {"derived": "a * (r ** 3)"},
+            "constraints": ["a != 3 or r != 2"]
+          },
+          "prompt_template": "Write the general term $T_n = a \\cdot r^{n-1}$ (enter the right-hand side expression in $n$) for the geometric sequence: $[[a]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[a]] * [[r]]^(n - 1)",
+          "solution_steps_template": [
+            "Identify the first term $a = [[a]]$.",
+            "Find the constant ratio $r = \\frac{[[t2]]}{[[a]]}$:",
+            "$r = [[r]]$",
+            "$T_n = [[a]] \\cdot [[r]]^{n - 1}$"
+          ]
+        },
+        {
+          "task_id": "geom_evaluate_term_tk",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5]},
+            "r": {"choices": [2, 3]},
+            "k": {"choices": [5, 6]},
+            "k_minus_1": {"derived": "k - 1"},
+            "t2": {"derived": "a * r"},
+            "t3": {"derived": "a * (r ** 2)"},
+            "t4": {"derived": "a * (r ** 3)"},
+            "r_pow": {"derived": "r ** (k - 1)"},
+            "tk": {"derived": "a * (r ** (k - 1))"},
+            "constraints": ["a != 3 or r != 2 or k != 6", "tk <= 1215"]
+          },
+          "prompt_template": "Find the value of $T_{[[k]]}$ for the geometric sequence: $[[a]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[tk]]",
+          "solution_steps_template": [
+            "Write the general rule $T_n = [[a]] \\cdot [[r]]^{n - 1}$.",
+            "Substitute $n = [[k]]$:",
+            "$T_{[[k]]} = [[a]] \\cdot [[r]]^{[[k_minus_1]]}$",
+            "$T_{[[k]]} = [[a]] \\times [[r_pow]]$",
+            "$T_{[[k]]} = [[tk]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "figure_table_find_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 4, 5, 6]},
+            "c": {"choices": [-2, -1, 1, 2, 3]},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
+            "constraints": ["t1 > 0", "d != 3 or c != 1"]
+          },
+          "prompt_template": "The table shows a visual pattern:\n\n| Figure ($n$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Beads ($T_n$) | $[[t1]]$ | $[[t2]]$ | $[[t3]]$ | $[[t4]]$ |\n\nDetermine the expression for $T_n$ in terms of $n$.",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "Find the constant difference $d = [[t2]] - [[t1]]$:",
+            "$d = [[d]]$",
+            "Substitute the first term into $T_n = dn + c$:",
+            "$[[t1]] = [[d]](1) + c$",
+            "$c = [[c]]$",
+            "$T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "figure_table_find_figure_number",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 4, 5, 6]},
+            "c": {"choices": [-1, 1, 2, 3]},
+            "n_ans": {"min": 12, "max": 35, "step": 1},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "beads": {"derived": "d * n_ans + c"},
+            "dn_val": {"derived": "d * n_ans"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
+            "constraints": ["t1 > 0", "d != 3 or c != 1 or n_ans != 20"]
+          },
+          "prompt_template": "A visual pattern follows the table below:\n\n| Figure ($n$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Beads ($T_n$) | $[[t1]]$ | $[[t2]]$ | $[[t3]]$ | $[[t4]]$ |\n\nWhich figure number ($n$) has $[[beads]]$ beads?",
+          "target_answer": "[[n_ans]]",
+          "solution_steps_template": [
+            "Determine the rule $T_n = [[rule_rhs]]$.",
+            "$[[beads]] = [[rule_rhs]]$",
+            "$[[d]]n = [[dn_val]]$",
+            "$n = [[n_ans]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "shifted_square_find_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {"choices": [-3, -2, -1, 2, 3, 4, 5]},
+            "t1": {"derived": "1 + c"},
+            "t2": {"derived": "4 + c"},
+            "t3": {"derived": "9 + c"},
+            "t4": {"derived": "16 + c"},
+            "t5": {"derived": "25 + c"},
+            "rule_rhs": {"derived": "f'n^2 + {c}' if c > 0 else f'n^2 - {-c}'"},
+            "constraints": []
+          },
+          "prompt_template": "Find the general term $T_n$ (enter the expression in $n$) for the non-linear sequence: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "Compare each term to the square numbers $1; 4; 9; 16; 25$ ($n^2$).",
+            "Every term differs from $n^2$ by $[[c]]$.",
+            "$T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "geom_unit_fraction_general_term",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "r_den": {"choices": [2, 4, 5]},
+            "k": {"choices": [1, 2, 3]},
+            "t1": {"derived": "k * (r_den ** 3)"},
+            "t2": {"derived": "t1 // r_den"},
+            "t3": {"derived": "t2 // r_den"},
+            "t4": {"derived": "t3 // r_den"},
+            "constraints": []
+          },
+          "prompt_template": "Write the general term $T_n$ (in the form $a \\cdot r^{n-1}$) for the sequence: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; \\dots$",
+          "target_answer": "[[t1]] * (1/[[r_den]])^(n - 1)",
+          "solution_steps_template": [
+            "Identify $a = [[t1]]$.",
+            "Find the constant ratio $r = \\frac{[[t2]]}{[[t1]]}$:",
+            "$r = \\frac{1}{[[r_den]]}$",
+            "$T_n = [[t1]] \\cdot \\left(\\frac{1}{[[r_den]]}\\right)^{n - 1}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "multiplied_a_and_r_bases",
+      "applies_to_tasks": ["geom_find_general_rule", "geom_evaluate_term_tk"],
+      "trigger_condition": "submitted_expr == (a * r) ** (n - 1) or submitted_val == (a * r) ** (k - 1)",
+      "feedback": "Do not multiply a and r together! By BODMAS, the exponent (n - 1) applies only to r: T_n = a . r^(n-1)."
+    },
+    {
+      "trap_id": "used_exponent_n_instead_of_n_minus_1",
+      "applies_to_tasks": ["geom_find_general_rule", "geom_evaluate_term_tk", "geom_unit_fraction_general_term"],
+      "trigger_condition": "submitted_expr == a * (r ** n) or submitted_val == a * (r ** k)",
+      "feedback": "Check your exponent when n = 1! Because T_1 = a = a . r^0, the exponent on r must be (n - 1), not n."
+    }
+  ],
+  "prerequisite_ids": ["gr9_pat_002", "gr9_exp_001"],
+  "prerequisite_weights": {
+    "gr9_exp_001": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_pat_002": 0.25,
+    "gr9_exp_001": 0.2
+  },
+  "is_diagnostic_anchor": false,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

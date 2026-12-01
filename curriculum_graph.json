@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 20,
-  "edge_count": 23,
+  "node_count": 25,
+  "edge_count": 30,
   "edges": [
     {
       "prerequisite_id": "gr9_int_002",
@@ -64,6 +64,26 @@
       "weight": 0.35
     },
     {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_fnc_001",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_pat_002",
+      "target_id": "gr9_fnc_001",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_fnc_001",
+      "target_id": "gr9_fnc_002",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_pat_002",
+      "target_id": "gr9_fnc_002",
+      "weight": 0.5
+    },
+    {
       "prerequisite_id": "gr9_num_003",
       "target_id": "gr9_int_001",
       "weight": 0.45
@@ -92,6 +112,21 @@
       "prerequisite_id": "gr9_num_001",
       "target_id": "gr9_num_004",
       "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_pat_001",
+      "target_id": "gr9_pat_002",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_pat_002",
+      "target_id": "gr9_pat_003",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_exp_001",
+      "target_id": "gr9_pat_003",
+      "weight": 0.4
     },
     {
       "prerequisite_id": "gr9_num_004",
@@ -146,7 +181,9 @@
       "fire_credit_weights": {
         "gr9_int_002": 0.2
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_pat_003"
+      ]
     },
     "gr9_exp_002": {
       "node_id": "gr9_exp_002",
@@ -427,6 +464,76 @@
       },
       "unlocks": []
     },
+    "gr9_fnc_001": {
+      "node_id": "gr9_fnc_001",
+      "title": "Functions: Inputs, Outputs, Domain and Range",
+      "grade": 9,
+      "term": 1,
+      "topic": "Functions and Relationships",
+      "generator_module": "generators.grade9.functions_io",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 45,
+      "prerequisite_ids": [
+        "gr9_int_002",
+        "gr9_pat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.25,
+        "gr9_pat_002": 0.2
+      },
+      "unlocks": [
+        "gr9_fnc_002"
+      ]
+    },
+    "gr9_fnc_002": {
+      "node_id": "gr9_fnc_002",
+      "title": "Determining Algebraic Rules From Tables and Flow Diagrams",
+      "grade": 9,
+      "term": 1,
+      "topic": "Functions and Relationships",
+      "generator_module": "generators.grade9.functions_rules",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 55,
+      "prerequisite_ids": [
+        "gr9_fnc_001",
+        "gr9_pat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fnc_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fnc_001": 0.35,
+        "gr9_pat_002": 0.3
+      },
+      "unlocks": []
+    },
     "gr9_int_001": {
       "node_id": "gr9_int_001",
       "title": "Integer Operations and Order of Operations (BODMAS)",
@@ -491,7 +598,8 @@
       },
       "unlocks": [
         "gr9_exp_001",
-        "gr9_exp_002"
+        "gr9_exp_002",
+        "gr9_fnc_001"
       ]
     },
     "gr9_num_001": {
@@ -606,6 +714,102 @@
       "unlocks": [
         "gr9_rat_001"
       ]
+    },
+    "gr9_pat_001": {
+      "node_id": "gr9_pat_001",
+      "title": "Extending and Classifying Number Patterns",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.patterns_classify",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 35,
+      "prerequisite_ids": [
+        "gr8_pfa_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr8_pfa_001",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr8_pfa_001": 0.25
+      },
+      "unlocks": [
+        "gr9_pat_002"
+      ]
+    },
+    "gr9_pat_002": {
+      "node_id": "gr9_pat_002",
+      "title": "Finding the General Term (T_n = dn + c)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.linear_patterns",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 55,
+      "prerequisite_ids": [
+        "gr9_pat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pat_001",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pat_001": 0.35
+      },
+      "unlocks": [
+        "gr9_fnc_001",
+        "gr9_fnc_002",
+        "gr9_pat_003"
+      ]
+    },
+    "gr9_pat_003": {
+      "node_id": "gr9_pat_003",
+      "title": "Geometric and Non-Linear Patterns",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.geometric_nonlinear_patterns",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 60,
+      "prerequisite_ids": [
+        "gr9_pat_002",
+        "gr9_exp_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_exp_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pat_002": 0.25,
+        "gr9_exp_001": 0.2
+      },
+      "unlocks": []
     },
     "gr9_rat_001": {
       "node_id": "gr9_rat_001",

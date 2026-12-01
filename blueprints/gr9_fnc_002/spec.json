@@ -1,0 +1,126 @@
+{
+  "node_id": "gr9_fnc_002",
+  "title": "Determining Algebraic Rules From Tables and Flow Diagrams",
+  "grade": 9,
+  "term": 1,
+  "topic": "Functions and Relationships",
+  "generator_module": "generators.grade9.functions_rules",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "fnc_rule_from_positive_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "m": {"min": 2, "max": 7, "step": 1},
+            "c": {"choices": [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]},
+            "y1": {"derived": "m + c"},
+            "y2": {"derived": "2 * m + c"},
+            "y3": {"derived": "3 * m + c"},
+            "y4": {"derived": "4 * m + c"},
+            "rule_rhs": {"derived": "f'{m}x + {c}' if c > 0 else f'{m}x - {-c}'"},
+            "constraints": ["m != 3 or c != 2"]
+          },
+          "prompt_template": "Determine the algebraic rule (enter the expression in $x$ for $y = \\dots$) from the table:\n\n| Input ($x$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Output ($y$) | $[[y1]]$ | $[[y2]]$ | $[[y3]]$ | $[[y4]]$ |",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "Find the constant difference $m = [[y2]] - ([[y1]])$:",
+            "$m = [[m]]$",
+            "Substitute $(1; [[y1]])$ into $y = mx + c$:",
+            "$[[y1]] = [[m]](1) + c$",
+            "$c = [[c]]$",
+            "$y = [[rule_rhs]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "fnc_rule_from_negative_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "m": {"choices": [-6, -5, -4, -3, -2]},
+            "c": {"choices": [-7, -5, -4, -3, -2, -1, 1, 2, 4, 5, 6]},
+            "ym2": {"derived": "-2 * m + c"},
+            "ym1": {"derived": "-m + c"},
+            "y0": {"derived": "c"},
+            "y1": {"derived": "m + c"},
+            "y2": {"derived": "2 * m + c"},
+            "rule_rhs": {"derived": "f'{m}x + {c}' if c > 0 else f'{m}x - {-c}'"},
+            "constraints": ["m != -2 or c != 3"]
+          },
+          "prompt_template": "Determine the linear rule (enter the expression in $x$ for $y = \\dots$) from the table:\n\n| Input ($x$) | $-2$ | $-1$ | $0$ | $1$ | $2$ |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| Output ($y$) | $[[ym2]]$ | $[[ym1]]$ | $[[y0]]$ | $[[y1]]$ | $[[y2]]$ |",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "Find the constant change $m = [[ym1]] - ([[ym2]])$:",
+            "$m = [[m]]$",
+            "Read $c$ directly from the $x = 0$ column:",
+            "$c = [[y0]]$",
+            "$y = [[rule_rhs]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "fnc_rule_from_quadratic_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {"choices": [-5, -4, -3, -2, -1, 1, 3, 4, 5]},
+            "y1": {"derived": "1 + c"},
+            "y2": {"derived": "4 + c"},
+            "y3": {"derived": "9 + c"},
+            "y4": {"derived": "16 + c"},
+            "rule_rhs": {"derived": "f'x^2 + {c}' if c > 0 else f'x^2 - {-c}'"},
+            "constraints": []
+          },
+          "prompt_template": "Check the first differences carefully, then determine the algebraic rule (enter the expression in $x$ for $y = \\dots$) from the table:\n\n| Input ($x$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Output ($y$) | $[[y1]]$ | $[[y2]]$ | $[[y3]]$ | $[[y4]]$ |",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "The first differences are not constant, so the rule is non-linear.",
+            "Compare each output to $x^2$ ($1; 4; 9; 16$): each output shifts by $[[c]]$.",
+            "$y = [[rule_rhs]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_constant_c_in_rule",
+      "applies_to_tasks": ["fnc_rule_from_positive_table", "fnc_rule_from_negative_table"],
+      "trigger_condition": "submitted_expr == m * x",
+      "feedback": "You found the multiplier m, but forgot the constant c! Test your rule with x = 1 (or x = 0) and adjust by adding or subtracting c."
+    },
+    {
+      "trap_id": "forced_linear_rule_on_quadratic_table",
+      "applies_to_tasks": ["fnc_rule_from_quadratic_table"],
+      "trigger_condition": "is_linear_in_x(submitted_expr)",
+      "feedback": "Always check at least two differences! Because the differences between outputs are growing, this table is non-linear—compare the outputs to x^2 (1; 4; 9; 16)."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fnc_001", "gr9_pat_002"],
+  "prerequisite_weights": {
+    "gr9_pat_002": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_fnc_001": 0.35,
+    "gr9_pat_002": 0.3
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 55
+}
