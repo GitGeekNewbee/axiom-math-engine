@@ -15,5 +15,9 @@ assert _spec is not None and _spec.loader is not None
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 
+validate_worked_example_faded_step = _mod.validate_worked_example_faded_step
+verify_node = _mod.verify_node
+main = _mod.main
+
 if __name__ == "__main__":
-    _mod.main()
+    main()

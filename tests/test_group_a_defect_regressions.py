@@ -363,3 +363,92 @@ def test_gr9_exp_004_allows_unreduced_division_in_step_1_and_guards_powers() -> 
     )
     assert not undropped.is_correct
     assert "Drop the equal bases" in (undropped.detail_message or "")
+
+
+# ---------------------------------------------------------------------------
+# Defect 6: Deterministic Faded-Step Self-Verification Guardrail (Gate 2 + Gate 4)
+# ---------------------------------------------------------------------------
+
+
+def test_faded_step_guardrail_rejects_mismatched_worked_example_in_verify_node_and_qa_swarm() -> None:
+    """Deliberately mismatched faded steps fail both verify_node guardrail and qa_swarm Agent 1 (CRITICAL)."""
+    from app.generators.base import InteractiveWorkedExample, WorkedExampleStep
+    from scripts.qa_swarm import SampledBundle, run_agent1_adversarial_grader
+    from verify_node import validate_worked_example_faded_step
+
+    # 1. Stale 'Classification = \square' on linear next-term example (-9; -12; -15; -18 -> T_5 = -21)
+    stale_classif_we = InteractiveWorkedExample(
+        rule_summary_sa_latex="Test rule summary.",
+        example_prompt_sa_latex=r"Find the next term in the linear sequence: $-9; -12; -15; -18; \dots$",
+        modelled_steps=[
+            WorkedExampleStep(step_latex=r"$d = -3$", explanation_short="Calculate"),
+            WorkedExampleStep(step_latex=r"$T_5 = -18 - 3$", explanation_short="Calculate"),
+        ],
+        faded_step_prompt_latex=r"$\text{Classification} = \square$",
+        faded_step_canonical_answer="Constant difference",
+        notebook_title="Extending and Classifying Number Patterns",
+    )
+    errs_stale = validate_worked_example_faded_step(stale_classif_we, label="worked_example")
+    assert errs_stale, "Stale Classification label on next-term example must fail guardrail"
+    assert any("Classification" in e for e in errs_stale)
+
+    # 2. Matching prompt ($T_5 = \square$) but wrong canonical answer (-15 instead of -21)
+    wrong_val_we = stale_classif_we.model_copy(
+        update={
+            "faded_step_prompt_latex": r"$T_5 = \square$",
+            "faded_step_canonical_answer": "-15",
+        }
+    )
+    errs_val = validate_worked_example_faded_step(wrong_val_we, label="worked_example")
+    assert errs_val, "Wrong numeric canonical answer against final equation RHS must fail guardrail"
+
+    # 3. Empty canonical answer must fail guardrail
+    empty_ans_we = stale_classif_we.model_copy(
+        update={
+            "faded_step_prompt_latex": r"$T_5 = \square$",
+            "faded_step_canonical_answer": "   ",
+        }
+    )
+    errs_empty = validate_worked_example_faded_step(empty_ans_we, label="worked_example")
+    assert errs_empty, "Empty faded_step_canonical_answer must fail guardrail"
+
+    # 4. Contradictory prose final step (constant difference prose paired with Constant ratio answer)
+    bad_prose_we = InteractiveWorkedExample(
+        rule_summary_sa_latex="Test rule summary.",
+        example_prompt_sa_latex=r"How should the sequence $-6; -11; -16; -21; \dots$ be classified?",
+        modelled_steps=[
+            WorkedExampleStep(
+                step_latex=r"Consecutive differences are all equal: $d = -5$.",
+                explanation_short="Subtract",
+            )
+        ],
+        faded_step_prompt_latex=r"$\text{Classification} = \square$",
+        faded_step_canonical_answer="Constant ratio",
+        notebook_title="Extending and Classifying Number Patterns",
+    )
+    errs_prose = validate_worked_example_faded_step(bad_prose_we, label="worked_example")
+    assert errs_prose, "Contradictory prose final step must fail guardrail"
+
+    # 5. Control: valid next-term example passes cleanly
+    valid_we = stale_classif_we.model_copy(
+        update={
+            "faded_step_prompt_latex": r"$T_5 = \square$",
+            "faded_step_canonical_answer": "-21",
+        }
+    )
+    assert validate_worked_example_faded_step(valid_we, label="worked_example") == []
+
+    # 6. QA Swarm Agent 1 raises a CRITICAL 'faded_step_mismatch' defect on a corrupted bundle
+    spec = load_node_spec("gr9_pat_001")
+    good_bundle = _find_bundle("gr9_pat_001", "pat_extend_linear")
+    corrupted_bundle = good_bundle.model_copy(update={"worked_example": stale_classif_we})
+    by_task = {"pat_extend_linear": [SampledBundle(kp=1, seed=1, bundle=corrupted_bundle)]}
+    a1_res = run_agent1_adversarial_grader("gr9_pat_001", spec, by_task)
+    assert not a1_res.passed
+    faded_issues = [
+        it
+        for it in a1_res.issues
+        if it.category == "faded_step_mismatch" and it.severity == "critical"
+    ]
+    assert faded_issues, f"Expected CRITICAL faded_step_mismatch issue from Agent 1, got {a1_res.issues!r}"
+

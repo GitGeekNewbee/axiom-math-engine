@@ -599,10 +599,10 @@ class PatternsClassifyGenerator(QuestionGenerator):
             twin_steps_for_we = [twin_steps[0]]
         elif twin_slot[0] == "pat_extend_fibonacci_style":
             twin_faded = r"$T_6 = \square$"
-            twin_steps_for_we = twin_steps[:-1]
+            twin_steps_for_we = twin_steps
         else:
             twin_faded = r"$T_5 = \square$"
-            twin_steps_for_we = twin_steps[:-1]
+            twin_steps_for_we = twin_steps
 
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,

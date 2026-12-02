@@ -78,6 +78,8 @@ from app.notation.sa_lexer import parse_sa_input
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
+from app.api.practice import _notebook_extras
+from verify_node import validate_worked_example_faded_step
 
 from qa_schemas import (
     BlindSolveItem,
@@ -1219,6 +1221,8 @@ def run_agent1_adversarial_grader(
     # 1. Valid SA input variants (0 false negatives) & 2. Echo/False-Positive attacks (0 false positives)
     fn_reported_tasks: set[tuple[str, str]] = set()
     fp_reported_tasks: set[tuple[str, str]] = set()
+    faded_reported: set[tuple[str, str]] = set()
+    node_stub = SimpleNamespace(id=node_id)
 
     for tid in _all_spec_task_ids(spec):
         samples = by_task.get(tid, [])[:4]
@@ -1238,6 +1242,32 @@ def run_agent1_adversarial_grader(
                 )
             )
             continue
+
+        # 0. Faded-Step Self-Verification on both worked_example and twin_example across all sampled seeds/KPs
+        for sb_all in by_task.get(tid, []):
+            b_all = sb_all.bundle
+            twin_we = _notebook_extras(node_stub, b_all, sb_all.seed).get("twin_example")
+            for ex_kind, ex_obj in (("worked_example", b_all.worked_example), ("twin_example", twin_we)):
+                faded_errs = validate_worked_example_faded_step(ex_obj, label=ex_kind)
+                if faded_errs:
+                    res.passed = False
+                    dedup_key = (tid, f"{ex_kind}:{faded_errs[0][:80]}")
+                    if dedup_key not in faded_reported:
+                        faded_reported.add(dedup_key)
+                        res.issues.append(
+                            IssueItem(
+                                agent="Adversarial Grader",
+                                severity="critical",
+                                category="faded_step_mismatch",
+                                location=f"{tid} (KP={sb_all.kp}, seed={sb_all.seed}, {ex_kind})",
+                                summary="; ".join(faded_errs),
+                                fix_instruction=(
+                                    f"Fix {ex_kind} faded_step_prompt_latex / faded_step_canonical_answer "
+                                    f"in the generator for '{node_id}' so they strictly match the example's "
+                                    "prompt and final modelled step without stale labels or spoilers."
+                                ),
+                            )
+                        )
 
         for sb in samples:
             b = sb.bundle

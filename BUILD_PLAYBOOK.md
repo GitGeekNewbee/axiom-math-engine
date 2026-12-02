@@ -32,6 +32,10 @@
 - **Echo & Prime-Factorisation Structural Guards:** Enforce AST form guards (`STANDARD_DECIMAL_OR_INT`, `EXPANDED_POLYNOMIAL`, `PRIME_FACTORISATION`) so unsimplified echoes (e.g., `62 * 1`, `4 + (y + 11)`, or raw composites like `90`) are rejected with `FORM_MISMATCH`.
 - **Dynamic `multi_line_steps` & Unreduced Working:** Match required step counts to the true mathematical steps (e.g., 2 lines for $3^x = 243$, 3 lines for $2^{x+3} = 16$ or $3 \cdot 5^x = 375$ — never force a learner to duplicate a line). Allow valid unreduced numeric division (e.g., `5^x = 375/3`) in intermediate steps.
 - **SA Decimal Commas in Previews & God Mode:** Live Math Preview and God Mode `Auto-Fill Answer` must format decimals with South African commas (`{,}`), while grading leniently accepts either `,` or `.` from learners.
+- **Rule 10: Faded-Step Self-Verification:** Every `worked_example` and `twin_example` across all KPs and seeds must pass deterministic faded-step self-verification in both Gate 2 (`verify_node.py`) and Gate 4 Agent 1 (`scripts/qa_swarm.py`):
+  - `faded_step_prompt_latex` (ending in `= \square$`) and `faded_step_canonical_answer` must be non-empty and self-grade as `is_correct=True` under the faded-step grading logic.
+  - `faded_step_prompt_latex` must NEVER contain `"Classification"` unless `example_prompt_sa_latex` actually asks to classify a sequence or select number sets.
+  - `modelled_steps[-1]` must never spoil the canonical answer string, yet must mathematically agree with `faded_step_canonical_answer` (RHS SymPy/numeric equivalence on equations including SA decimal commas `,` / `{,}` / `.`, or prose consistency when the final step has no `=`). Any violation fails `verify_node.py` and raises a `CRITICAL` defect in Agent 1.
 
 ## 3. Context-Rot Protocol (When You Must Switch to a New Chat)
 

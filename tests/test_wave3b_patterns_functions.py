@@ -797,3 +797,49 @@ async def test_qa_swarm_429_daily_quota_automatic_model_fallback(capsys: pytest.
     assert "[FALLBACK] gemini-3.8-flash" in out and "switching to gemini-3.6-flash" in out
     assert "[FALLBACK] gemini-3.6-flash" in out and "switching to gemini-3.5-flash-lite" in out
 
+
+def test_gr9_pat_001_worked_and_twin_examples_faded_step_consistency() -> None:
+    """Regression: gr9_pat_001 worked_example & twin_example across KP 1..4 match their final modelled step."""
+    from app.api.practice import _notebook_extras
+    from verify_node import validate_worked_example_faded_step
+
+    node = SimpleNamespace(id="gr9_pat_001")
+    for kp in (1, 2, 3, 4):
+        for seed in range(1, 51):
+            bundle = generate_problem_for_node(
+                node, cognitive_level=kp, seed=seed, is_placement_mc=False
+            )
+            twin = _notebook_extras(node, bundle, seed).get("twin_example")
+            for kind, ex in (("worked_example", bundle.worked_example), ("twin_example", twin)):
+                assert ex is not None, f"KP={kp} seed={seed} missing {kind}"
+                errs = validate_worked_example_faded_step(ex, label=kind)
+                assert not errs, f"KP={kp} seed={seed} {kind} failed guardrail: {errs}"
+
+                is_classify = "classified" in ex.example_prompt_sa_latex.lower()
+                if is_classify:
+                    assert "Classification" in ex.faded_step_prompt_latex
+                    assert ex.faded_step_canonical_answer in {
+                        "Constant difference",
+                        "Constant ratio",
+                        "Neither",
+                    }
+                else:
+                    assert "Classification" not in ex.faded_step_prompt_latex, (
+                        f"KP={kp} seed={seed} {kind} leaked Classification on next-term prompt: "
+                        f"{ex.example_prompt_sa_latex!r} -> {ex.faded_step_prompt_latex!r}"
+                    )
+                    last_step = ex.modelled_steps[-1].step_latex
+                    assert last_step.startswith("$T_"), (
+                        f"KP={kp} seed={seed} {kind} dropped final T_n setup equation: {last_step!r}"
+                    )
+
+    # Pin the exact Gate 5 smoke-test example (KP=1 seed=1 twin_example: -9; -12; -15; -18 -> T_5 = -21)
+    b1 = generate_problem_for_node(node, cognitive_level=1, seed=1, is_placement_mc=False)
+    tw1 = _notebook_extras(node, b1, 1)["twin_example"]
+    assert tw1 is not None
+    assert "-9; -12; -15; -18" in tw1.example_prompt_sa_latex
+    assert tw1.faded_step_prompt_latex == r"$T_5 = \square$"
+    assert tw1.faded_step_canonical_answer == "-21"
+    assert tw1.modelled_steps[-1].step_latex == "$T_5 = -18 - 3$"
+
+

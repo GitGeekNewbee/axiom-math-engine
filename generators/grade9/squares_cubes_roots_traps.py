@@ -206,6 +206,11 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
             distractors = [c for c in all_choices if c != correct_label]
             mc_options, correct_opt = build_mc_options(correct_label, distractors, rng, wrap_math=False)
             if params["pos_type"] == "outside_minus":
+                steps_sa = [
+                    "The minus sign is outside the square root sign.",
+                    f"Evaluate $\\sqrt{{{params['sq']}}} = {rv}$ and keep the minus sign in front.",
+                    f"$-\\sqrt{{{params['sq']}}} = -{rv}$",
+                ]
                 misconceptions["Non-Real"] = (
                     "Check where the minus sign sits! $-\\sqrt{a}$ is a real negative number, "
                     "whereas $\\sqrt{-a}$ has a negative inside an even root and is Non-Real."
@@ -214,6 +219,11 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
                     f"Do not drop the minus sign in front of the square root: $-\\sqrt{{{params['sq']}}} = -{rv}$."
                 )
             else:
+                steps_sa = [
+                    "The minus sign is inside the square root sign.",
+                    f"No real number squared equals a negative number ($-{params['sq']}$).",
+                    f"$\\sqrt{{-{params['sq']}}}$ is Non-Real.",
+                ]
                 misconceptions[f"$-{rv}$"] = (
                     "Check where the minus sign sits! $-\\sqrt{a}$ is a real negative number, "
                     "whereas $\\sqrt{-a}$ has a negative inside an even root and is Non-Real."
@@ -221,6 +231,18 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
                 misconceptions[f"${rv}$"] = (
                     f"A square root of a negative number ($\\sqrt{{-{params['sq']}}}$) has no real value — it is Non-Real."
                 )
+            if twin_params["pos_type"] == "outside_minus":
+                twin_steps = [
+                    "The minus sign is outside the square root sign.",
+                    f"Evaluate $\\sqrt{{{twin_params['sq']}}} = {twin_params['root_val']}$ and keep the minus sign in front.",
+                    f"$-\\sqrt{{{twin_params['sq']}}} = -{twin_params['root_val']}$",
+                ]
+            else:
+                twin_steps = [
+                    "The minus sign is inside the square root sign.",
+                    f"No real number squared equals a negative number ($-{twin_params['sq']}$).",
+                    f"$\\sqrt{{-{twin_params['sq']}}}$ is Non-Real.",
+                ]
             twin_faded = f"${twin_params['expr_latex']} = \\square$"
             twin_ans = twin_params["expected_choice"]
             socratic_steps = [
