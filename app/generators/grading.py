@@ -23,7 +23,12 @@ import sympy
 
 from app.generators.spec_engine import parse_scientific_notation_raw
 from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence
-from app.notation.ast_forms import RequiredASTForm, validate_ast_form
+from app.notation.ast_forms import (
+    RequiredASTForm,
+    _flatten_add_terms,
+    _flatten_mul_factors,
+    validate_ast_form,
+)
 from app.notation.sa_lexer import parse_sa_input
 
 _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
@@ -73,6 +78,32 @@ _EXPANDED_COLLECT_TASKS = frozenset(
     {
         "simplify_addition_outside_bracket",
     }
+)
+_ALG_EXPANSION_STEP_TASKS = frozenset(
+    {
+        "alg_subtract_poly_from_poly",
+        "alg_combined_two_brackets_neg",
+        "foil_monic_binomials",
+        "foil_leading_coeff_binomials",
+        "foil_two_variable_binomials",
+        "double_distribution_binomial_trinomial",
+        "mixed_div_and_neg_distribution",
+    }
+)
+_ALG_NESTED_BRACKET_TASKS = frozenset(
+    {
+        "alg_nested_bracket_minus_trap",
+    }
+)
+_ALG_BUTTERFLY_SPLIT_TASKS = frozenset(
+    {
+        "div_binomial_by_monomial_self_cancel",
+        "div_trinomial_two_var_monomial",
+        "div_poly_leaving_positive_denom",
+    }
+)
+_ALG_MULTILINE_TASKS = (
+    _ALG_EXPANSION_STEP_TASKS | _ALG_NESTED_BRACKET_TASKS | _ALG_BUTTERFLY_SPLIT_TASKS
 )
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
@@ -221,6 +252,9 @@ def _is_plain_text_or_inequality_target(target: str) -> bool:
         "hyperbola",
         "surplus",
         "deficit",
+        "constant difference",
+        "constant ratio",
+        "neither",
         "option a (simple interest)",
         "option b (compound interest)",
         "commutative property",
@@ -229,8 +263,11 @@ def _is_plain_text_or_inequality_target(target: str) -> bool:
         "identity element for addition",
     }:
         return True
-    # Multi-word English text without math operators
-    words = re.findall(r"[A-Za-z]{2,}", re.sub(r"\\[a-zA-Z]+", "", stripped))
+    # Expressions with algebraic operators or coefficient-variable products (e.g. 8ab - 3a, 5a^2b + ab^2) are symbolic
+    if re.search(r"[\^\*\+/]|\\d?frac|\d[a-zA-Z]", stripped):
+        return False
+    # Multi-word English text without math operators (3+ letter words; avoids 2-letter products like 'ab' or 'xy')
+    words = re.findall(r"[A-Za-z]{3,}", re.sub(r"\\[a-zA-Z]+", "", stripped))
     return any(w.lower() not in {"sqrt", "pi"} for w in words)
 
 
@@ -659,6 +696,105 @@ def _matches_inverse_first_step(
     return _pair_matches(u_lhs, u_rhs) or _pair_matches(u_rhs, u_lhs)
 
 
+def _has_unexpanded_bracket_product(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` still contains unexpanded bracket products or powers of sums."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Mul):
+            if any(isinstance(arg, sympy.Add) and arg.free_symbols for arg in sub.args):
+                return True
+        if isinstance(sub, sympy.Pow) and isinstance(sub.args[0], sympy.Add):
+            if (
+                sub.args[0].free_symbols
+                and isinstance(sub.args[1], sympy.Integer)
+                and int(sub.args[1]) >= 2
+            ):
+                return True
+    return False
+
+
+def _has_unexpanded_nonunit_product(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` has an unsplit fraction or non-unit factor multiplying an algebraic sum.
+
+    Allows unary negation of a sum like ``-(4x^2 - 12x)`` (intermediate sign-distribution step),
+    while still rejecting unexpanded ``-4(x^2 - 3x)``, ``(x + 1)(x + 2)``, or ``(10x^3 - 6x^2)/(2x)``.
+    """
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Mul):
+            factors = _flatten_mul_factors(sub)
+            has_add = any(isinstance(f, sympy.Add) and f.free_symbols for f in factors)
+            if not has_add:
+                continue
+            other_factors = [f for f in factors if not (isinstance(f, sympy.Add) and f.free_symbols)]
+            if len([f for f in factors if isinstance(f, sympy.Add) and f.free_symbols]) >= 2:
+                return True
+            for of in other_factors:
+                if isinstance(of, sympy.Integer) and int(of) in (-1, 1):
+                    continue
+                return True
+        if isinstance(sub, sympy.Pow) and isinstance(sub.args[0], sympy.Add):
+            if (
+                sub.args[0].free_symbols
+                and isinstance(sub.args[1], sympy.Integer)
+                and int(sub.args[1]) >= 2
+            ):
+                return True
+    return False
+
+
+def _has_inner_negated_sum(expr: sympy.Expr) -> bool:
+    """Return True if an Add expression still contains an unexpanded negated binomial like -(x + c)."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Add):
+            for term in _flatten_add_terms(sub):
+                if isinstance(term, sympy.Mul):
+                    factors = _flatten_mul_factors(term)
+                    has_add = any(isinstance(f, sympy.Add) and f.free_symbols for f in factors)
+                    has_neg = any(isinstance(f, sympy.Integer) and int(f) < 0 for f in factors)
+                    if has_add and has_neg:
+                        return True
+    return False
+
+
+def _has_unreduced_monomial_fraction(expr: sympy.Expr) -> bool:
+    """Return True if any additive term contains an unreduced fraction (common numeric or variable factor)."""
+    for term in _flatten_add_terms(expr):
+        factors = _flatten_mul_factors(term)
+        has_denom = any(isinstance(f, sympy.Pow) and f.args[1] == -1 for f in factors)
+        if not has_denom:
+            continue
+        num_c = 1
+        den_c = 1
+        num_vars: set[sympy.Symbol] = set()
+        den_vars: set[sympy.Symbol] = set()
+        for f in factors:
+            if isinstance(f, sympy.Pow) and f.args[1] == -1:
+                inner = f.args[0]
+                if isinstance(inner, sympy.Integer):
+                    den_c *= int(inner)
+                elif isinstance(inner, sympy.Symbol):
+                    den_vars.add(inner)
+                elif isinstance(inner, sympy.Pow):
+                    if isinstance(inner.args[0], sympy.Integer) and isinstance(inner.args[1], sympy.Integer):
+                        den_c *= int(inner.args[0]) ** abs(int(inner.args[1]))
+                    else:
+                        den_vars.update(inner.free_symbols)
+                else:
+                    den_vars.update(inner.free_symbols)
+            elif isinstance(f, sympy.Integer):
+                num_c *= int(f)
+            elif isinstance(f, sympy.Symbol):
+                num_vars.add(f)
+            else:
+                num_vars.update(f.free_symbols)
+        if abs(den_c) > 1 and math.gcd(abs(num_c), abs(den_c)) > 1:
+            return True
+        if abs(den_c) == 1 and not den_vars:
+            return True
+        if num_vars & den_vars:
+            return True
+    return False
+
+
 def grade_multi_line_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
@@ -666,12 +802,13 @@ def grade_multi_line_steps(
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
-    """Grade guided multi-line equation steps with step-level validation and flexible final line."""
+    """Grade guided multi-line equation or algebraic simplification steps with step-level validation."""
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
 
     total_steps = len(target_answers)
+    is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
 
     # Validate each provided step against its target step so early mistakes give immediate step-level feedback
     # (and allow trap_diagnostics like multiplied_coefficient_into_base to fire even on partial submissions).
@@ -790,16 +927,27 @@ def grade_multi_line_steps(
                         f"Step {step_num}: {detail or 'Check this intermediate equation step.'}",
                     )
         else:
-            # Final line: accept BOTH explicit "x = <val>" (or "<val> = x") AND bare "<val>"
-            # including equivalent fractions and decimals (e.g. 3/2, 1,5, 1.5).
+            # Algebraic simplification step or final equation value line:
+            # Accept optional leading '=' (e.g. '= 3x^2 + 7x - 7'), optional 'var = <val>' / '<val> = var',
+            # and for algebraic multi-line tasks also accept valid identity lines 'LHS = RHS' where LHS is
+            # mathematically equivalent to the target and RHS satisfies the step's structural form.
             u_val_str = u_line
-            m_lead = _LEADING_EQ_VAR_RE.match(u_val_str)
-            if m_lead:
-                u_val_str = m_lead.group(1).strip()
+            alg_identity_lhs_str: str | None = None
+            if u_val_str.startswith("="):
+                u_val_str = u_val_str[1:].strip()
             else:
-                m_trail = _TRAILING_EQ_VAR_RE.match(u_val_str)
-                if m_trail:
-                    u_val_str = m_trail.group(1).strip()
+                m_lead = _LEADING_EQ_VAR_RE.match(u_val_str)
+                if m_lead:
+                    u_val_str = m_lead.group(1).strip()
+                else:
+                    m_trail = _TRAILING_EQ_VAR_RE.match(u_val_str)
+                    if m_trail:
+                        u_val_str = m_trail.group(1).strip()
+                    elif is_alg_multiline and "=" in u_val_str:
+                        eq_parts = [p.strip() for p in u_val_str.split("=")]
+                        if len(eq_parts) == 2 and eq_parts[0] and eq_parts[1]:
+                            alg_identity_lhs_str = eq_parts[0]
+                            u_val_str = eq_parts[1]
 
             t_val_str = t_line
             mt_lead = _LEADING_EQ_VAR_RE.match(t_val_str)
@@ -809,18 +957,131 @@ def grade_multi_line_steps(
             try:
                 u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=True)
                 t_final_p = parse_sa_input(t_val_str, expected_arity=1, allow_decimal_point=True)
+                alg_lhs_p = (
+                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=True)
+                    if alg_identity_lhs_str is not None
+                    else None
+                )
             except ValueError:
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
-                    f"Step {step_num} (Final Answer): Could not parse your final value for x.",
+                    (
+                        f"Step {step_num}: Could not parse your algebraic expression."
+                        if is_alg_multiline
+                        else f"Step {step_num} (Final Answer): Could not parse your final value for x."
+                    ),
                 )
             if not u_final_p.parsed_items or not t_final_p.parsed_items:
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
-                    f"Step {step_num} (Final Answer): Enter a valid value for x (e.g. x = 3/2 or 1,5).",
+                    (
+                        f"Step {step_num}: Enter a valid algebraic expression."
+                        if is_alg_multiline
+                        else f"Step {step_num} (Final Answer): Enter a valid value for x (e.g. x = 3/2 or 1,5)."
+                    ),
                 )
+            if alg_identity_lhs_str is not None:
+                if not alg_lhs_p or not alg_lhs_p.parsed_items:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: Could not parse the left-hand side of your simplification.",
+                    )
+                lhs_check = verify_symbolic_equivalence(
+                    user_exprs=alg_lhs_p.parsed_items,
+                    target_exprs=t_final_p.parsed_items,
+                    required_form=RequiredASTForm.ANY_EQUIVALENT,
+                    timeout_ms=2000,
+                )
+                if not lhs_check.is_correct:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        f"Step {step_num}: The left-hand side of '=' is not equivalent to the given expression.",
+                    )
+            u_expr = u_final_p.parsed_items[0]
+            t_expr = t_final_p.parsed_items[0]
+
+            if is_alg_multiline:
+                # Step-by-step progression checks for Wave 3C algebraic expressions
+                if not is_final_step:
+                    if task_id == "alg_subtract_poly_from_poly":
+                        # Prompt is in prose ("Subtract A from B"): accept BOTH the Switch Rule
+                        # setup '(B) - (A)' AND the bracket-removed line before collecting like terms.
+                        exp_ok, _ = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                        if exp_ok:
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Show the setup or expanded terms first, then collect like terms on the final line.",
+                            )
+                    elif task_id in _ALG_EXPANSION_STEP_TASKS:
+                        # Reject unexpanded prompt echoes (non-unit multiplier k*(...), binomial*(...), or unsplit fraction)
+                        # while accepting valid intermediate bracketed forms like '(4x + 8) - (6x - 18)'
+                        # alongside fully expanded uncollected forms like '4x + 8 - 6x + 18'.
+                        if _has_unexpanded_nonunit_product(u_expr):
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Expand all brackets before collecting like terms.",
+                            )
+                        exp_ok, _ = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                        if exp_ok and not _has_unreduced_monomial_fraction(u_expr):
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Show the uncollected expanded terms first, then collect like terms on the final line.",
+                            )
+                    elif task_id in _ALG_NESTED_BRACKET_TASKS:
+                        if _has_inner_negated_sum(u_expr):
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Simplify inside the brackets by distributing the minus sign first.",
+                            )
+                        exp_ok, _ = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                        if exp_ok:
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Show the intermediate step before writing the final expanded expression.",
+                            )
+                    elif task_id in _ALG_BUTTERFLY_SPLIT_TASKS:
+                        if not isinstance(u_expr, sympy.Add) or _has_unexpanded_bracket_product(u_expr):
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Split every numerator term into its own fraction over the monomial denominator.",
+                            )
+                        if not _has_unreduced_monomial_fraction(u_expr):
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Show the split fractions first, then simplify on the final line.",
+                            )
+                else:
+                    if task_id == "div_poly_leaving_positive_denom" and _RAW_NEGATIVE_EXPONENT_RE.search(u_val_str):
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            f"Step {step_num} (Final Answer): Leave all exponents positive (keep powers of x in the denominator).",
+                        )
+                    exp_ok, exp_msg = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                    if not exp_ok:
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            f"Step {step_num} (Final Answer): {exp_msg}",
+                        )
+                    if _has_unreduced_monomial_fraction(u_expr):
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            f"Step {step_num} (Final Answer): Simplify each fraction completely by dividing coefficients and cancelling common variables.",
+                        )
+
             if u_final_p.parsed_items == t_final_p.parsed_items:
                 continue
             final_check = verify_symbolic_equivalence(
@@ -833,7 +1094,11 @@ def grade_multi_line_steps(
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
-                    f"Step {step_num} (Final Answer): Check your final value for x.",
+                    (
+                        f"Step {step_num}: Check your algebraic simplification on this line."
+                        if is_alg_multiline
+                        else f"Step {step_num} (Final Answer): Check your final value for x."
+                    ),
                 )
 
     if len(user_steps) != total_steps:

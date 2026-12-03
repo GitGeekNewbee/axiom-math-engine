@@ -132,8 +132,12 @@ class SurdBoundingGenerator(QuestionGenerator):
                     "than the surd, use the less-than symbol ($<$) pointing towards the smaller number."
                 ),
             }
-            twin_faded_prompt = rf"$\text{{Correct inequality for }} \sqrt{{{twin_params['n']}}} = \square$"
+            twin_faded_prompt = rf"$\text{{Correct inequality for }} \sqrt{{{twin_params['n']}}}:\ \square$"
             twin_faded_ans = twin_target[0]
+            step_labels: list[str] | None = [
+                "Bracket between perfect squares",
+                "Take the square root of all parts",
+            ]
         else:
             canonical_pair = f"{k}; {k_next}"
             distractor_pairs = [
@@ -155,6 +159,7 @@ class SurdBoundingGenerator(QuestionGenerator):
             }
             twin_faded_prompt = rf"$\text{{Consecutive integer bounds for }} \sqrt{{{twin_params['n']}}} = \square$"
             twin_faded_ans = f"{twin_params['k']}; {twin_params['k_next']}"
+            step_labels = None
 
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
@@ -163,6 +168,7 @@ class SurdBoundingGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded_prompt,
             faded_step_canonical_answer=twin_faded_ans,
             notebook_title=spec["title"],
+            step_labels=step_labels,
         )
 
         socratic_steps = [

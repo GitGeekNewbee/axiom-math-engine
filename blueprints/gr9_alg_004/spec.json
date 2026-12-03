@@ -1,0 +1,214 @@
+{
+  "node_id": "gr9_alg_004",
+  "title": "Special Products: Squaring Binomials and Difference of Two Squares",
+  "grade": 9,
+  "term": 1,
+  "topic": "Algebraic Expressions",
+  "generator_module": "generators.grade9.special_products",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 40,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_004_sds",
+      "title": "Squaring a Binomial (Square-Double-Square)",
+      "worked_example": {
+        "prompt": "Expand $(3x - 2)^2$.",
+        "steps": [
+          "$(3x)^2 - 2(3x)(2) + (-2)^2$",
+          "$9x^2 - 12x + 4$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified trinomial:",
+          "expected_answer": "9x^2 - 12x + 4"
+        }
+      },
+      "twin_example": {
+        "prompt": "Expand $(2x + 3)^2$.",
+        "steps": [
+          "$(2x)^2 + 2(2x)(3) + 3^2$",
+          "$4x^2 + 12x + 9$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified trinomial:",
+          "expected_answer": "4x^2 + 12x + 9"
+        }
+      }
+    },
+    {
+      "kp_id": "kp_alg_004_neg_sq",
+      "title": "Negative Sign Outside a Squared Binomial",
+      "worked_example": {
+        "prompt": "Simplify $-(x - 5)^2$.",
+        "steps": [
+          "$-(x^2 - 10x + 25)$",
+          "$-x^2 + 10x - 25$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Expand $(x - 5)^2$ while keeping the outer minus sign and brackets:",
+          "expected_answer": "-(x^2 - 10x + 25)"
+        }
+      },
+      "twin_example": {
+        "prompt": "Simplify $-(x - 6)^2$.",
+        "steps": [
+          "$-(x^2 - 12x + 36)$",
+          "$-x^2 + 12x - 36$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Expand $(x - 6)^2$ while keeping the outer minus sign and brackets:",
+          "expected_answer": "-(x^2 - 12x + 36)"
+        }
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "spec_prod_square_monic",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [-9, -8, -7, -3, -2, 2, 3, 5, 6, 7, 8, 9]},
+            "mid": {"derived": "2 * a"},
+            "sq": {"derived": "a * a"},
+            "a_str": {"derived": "f'+ {a}' if a > 0 else f'- {-a}'"},
+            "mid_str": {"derived": "f'+ {mid}x' if mid > 0 else f'- {-mid}x'"},
+            "expected": {"derived": "f'x^2 {mid_str} + {sq}'"},
+            "constraints": ["a not in [4, -5, -6]"]
+          },
+          "prompt_template": "Expand using Square-Double-Square: $(x [[a_str]])^2$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Square $x$, double the product $[[a]]x$, and square $[[a]]$:",
+            "$(x [[a_str]])^2 = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "spec_prod_sum_diff_monic",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [3, 4, 5, 6, 8, 9, 10, 11]},
+            "sq": {"derived": "a * a"},
+            "constraints": ["a != 7", "a != 2"]
+          },
+          "prompt_template": "Expand the product of a sum and difference: $(x + [[a]])(x - [[a]])$",
+          "target_answer": "x^2 - [[sq]]",
+          "solution_steps_template": [
+            "Identical brackets with opposite signs give a Difference of Two Squares:",
+            "$(x + [[a]])(x - [[a]]) = x^2 - [[a]]^2$",
+            "$(x + [[a]])(x - [[a]]) = x^2 - [[sq]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "spec_prod_square_coeff",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5]},
+            "b": {"choices": [-5, -4, -3, -1, 1, 2, 4, 5]},
+            "a_sq": {"derived": "a * a"},
+            "mid": {"derived": "2 * a * b"},
+            "b_sq": {"derived": "b * b"},
+            "b_str": {"derived": "f'+ {b}' if b > 0 else f'- {-b}'"},
+            "mid_str": {"derived": "f'+ {mid}x' if mid > 0 else f'- {-mid}x'"},
+            "expected": {"derived": "f'{a_sq}x^2 {mid_str} + {b_sq}'"},
+            "constraints": ["(a != 3 or b != -2)", "(a != 2 or b != 3)"]
+          },
+          "prompt_template": "Expand and simplify: $([[a]]x [[b_str]])^2$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Square $[[a]]x$ to get $[[a_sq]]x^2$, double the product to get $[[mid]]x$, and square $[[b]]$ to get $+[[b_sq]]$:",
+            "$([[a]]x [[b_str]])^2 = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "spec_prod_sum_diff_two_var",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5, 6]},
+            "b": {"choices": [2, 3, 4, 5, 7]},
+            "a_sq": {"derived": "a * a"},
+            "b_sq": {"derived": "b * b"},
+            "constraints": ["a != b", "(a != 2 or b != 5)", "(a != 4 or b != 3)"]
+          },
+          "prompt_template": "Expand and simplify: $([[a]]a + [[b]]b)([[a]]a - [[b]]b)$",
+          "target_answer": "[[a_sq]]a^2 - [[b_sq]]b^2",
+          "solution_steps_template": [
+            "Square the first term and subtract the square of the second term:",
+            "$([[a]]a + [[b]]b)([[a]]a - [[b]]b) = ([[a]]a)^2 - ([[b]]b)^2$",
+            "$([[a]]a + [[b]]b)([[a]]a - [[b]]b) = [[a_sq]]a^2 - [[b_sq]]b^2$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "spec_prod_neg_outside_square",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 7, 8]},
+            "two_a": {"derived": "2 * a"},
+            "a_sq": {"derived": "a * a"},
+            "expected": {"derived": "f'-x^2 + {two_a}x - {a_sq}'"},
+            "constraints": ["a not in [5, 6]"]
+          },
+          "prompt_template": "Expand and simplify carefully (watch the outer minus sign): $-(x - [[a]])^2$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Expand $(x - [[a]])^2$ inside brackets first:",
+            "$-(x - [[a]])^2 = -(x^2 - [[two_a]]x + [[a_sq]])$",
+            "Distribute $-1$ to every term:",
+            "$-(x - [[a]])^2 = [[expected]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_middle_term_in_square",
+      "applies_to_tasks": ["spec_prod_square_monic", "spec_prod_square_coeff"],
+      "trigger_condition": "coeff_of_x(submitted_expr) == 0",
+      "feedback": "Do not drop the middle term! Squaring a binomial uses Square-Double-Square: (x + a)^2 = x^2 + 2ax + a^2, never x^2 + a^2."
+    },
+    {
+      "trap_id": "sign_error_on_neg_outside_square",
+      "applies_to_tasks": ["spec_prod_neg_outside_square"],
+      "trigger_condition": "submitted_expr == (x**2 - two_a * x + a_sq) or submitted_expr == (-x**2 - two_a * x + a_sq)",
+      "feedback": "By BODMAS, expand (x - a)^2 inside brackets first, then distribute the outer minus sign to flip ALL three signs: -(x^2 - 2ax + a^2) = -x^2 + 2ax - a^2."
+    }
+  ],
+  "prerequisite_ids": ["gr9_alg_003", "gr9_int_002"],
+  "prerequisite_weights": {
+    "gr9_alg_003": 0.8,
+    "gr9_int_002": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_alg_003": 0.45,
+    "gr9_int_002": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

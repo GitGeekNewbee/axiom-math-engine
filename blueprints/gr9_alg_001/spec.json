@@ -1,0 +1,427 @@
+{
+  "node_id": "gr9_alg_001",
+  "title": "Algebraic Language, Substitution and Like Terms",
+  "grade": 9,
+  "term": 1,
+  "topic": "Algebraic Expressions",
+  "generator_module": "generators.grade9.algebraic_language_like_terms",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 30,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_001_sub",
+      "title": "Bracketed Substitution With Negative Integers",
+      "worked_example": {
+        "prompt": "Evaluate $2x^2 - 10$ when $x = -4$.",
+        "steps": [
+          "$2(-4)^2 - 10$",
+          "$2(16) - 10$",
+          "$32 - 10$",
+          "$22$"
+        ],
+        "faded_step": {
+          "step_index": 2,
+          "prompt": "Simplify $2(16) - 10$ to one subtraction expression before the final answer:",
+          "expected_answer": "32 - 10"
+        }
+      },
+      "twin_example": {
+        "prompt": "Evaluate $3x^2 - 7$ when $x = -3$.",
+        "steps": [
+          "$3(-3)^2 - 7$",
+          "$3(9) - 7$",
+          "$27 - 7$",
+          "$20$"
+        ],
+        "faded_step": {
+          "step_index": 2,
+          "prompt": "Simplify $3(9) - 7$ to one subtraction expression before the final answer:",
+          "expected_answer": "27 - 7"
+        }
+      }
+    },
+    {
+      "kp_id": "kp_alg_001_like",
+      "title": "Collecting Like Terms With Commutative Products",
+      "worked_example": {
+        "prompt": "Simplify $10ab - 4a + 2ba - a$.",
+        "steps": [
+          "$10ab + 2ab - 4a - 1a$",
+          "$12ab - 5a$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified algebraic expression in alphabetical order:",
+          "expected_answer": "12ab - 5a"
+        }
+      },
+      "twin_example": {
+        "prompt": "Simplify $7xy - 3x + 4yx - x$.",
+        "steps": [
+          "$7xy + 4xy - 3x - 1x$",
+          "$11xy - 4x$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified algebraic expression in alphabetical order:",
+          "expected_answer": "11xy - 4x"
+        }
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "alg_identify_poly_feature",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [
+                -7,
+                -6,
+                -5,
+                -4,
+                -2,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "b": {
+              "choices": [
+                -9,
+                -7,
+                -4,
+                3,
+                4,
+                7,
+                8
+              ]
+            },
+            "c": {
+              "choices": [
+                -8,
+                -6,
+                -3,
+                3,
+                5,
+                7,
+                9
+              ]
+            },
+            "deg": {
+              "choices": [
+                3,
+                4,
+                5
+              ]
+            },
+            "ask": {
+              "choices": [
+                "lead_coeff",
+                "constant_term",
+                "degree"
+              ]
+            },
+            "b_term": {
+              "derived": "f'+ {b}x' if b > 0 else f'- {-b}x'"
+            },
+            "c_term": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "question_phrase": {
+              "derived": "'the coefficient of the first term' if ask == 'lead_coeff' else ('the constant term' if ask == 'constant_term' else 'the degree of the polynomial')"
+            },
+            "expected": {
+              "derived": "a if ask == 'lead_coeff' else (c if ask == 'constant_term' else deg)"
+            },
+            "constraints": [
+              "a != -3 or c != 2"
+            ]
+          },
+          "prompt_template": "In the polynomial $[[a]]x^{[[deg]]} [[b_term]] [[c_term]]$, state [[question_phrase]].",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Inspect each term in $[[a]]x^{[[deg]]} [[b_term]] [[c_term]]$, including its sign.",
+            "The required value is $[[expected]]$."
+          ]
+        },
+        {
+          "task_id": "alg_collect_like_terms_quad",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a1": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "a2": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "b1": {
+              "choices": [
+                -7,
+                -6,
+                -5,
+                -4,
+                -2
+              ]
+            },
+            "b2": {
+              "min": 4,
+              "max": 9,
+              "step": 1
+            },
+            "sum_a": {
+              "derived": "a1 + a2"
+            },
+            "sum_b": {
+              "derived": "b1 + b2"
+            },
+            "b1_str": {
+              "derived": "f'- {-b1}x'"
+            },
+            "res_b": {
+              "derived": "f'+ {sum_b}x' if sum_b > 1 else ('+ x' if sum_b == 1 else ('- x' if sum_b == -1 else f'- {-sum_b}x'))"
+            },
+            "expected": {
+              "derived": "f'{sum_a}x^2 {res_b}'"
+            },
+            "constraints": [
+              "sum_b != 0",
+              "a1 != 4 or a2 != 2 or b1 != -3"
+            ]
+          },
+          "prompt_template": "Simplify by collecting like terms in descending powers of $x$: $[[a1]]x^2 [[b1_str]] + [[a2]]x^2 + [[b2]]x$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Group the $x^2$ terms and the $x$ terms separately without changing exponents:",
+            "$[[a1]]x^2 + [[a2]]x^2 = [[sum_a]]x^2$",
+            "$[[b1]]x + [[b2]]x = [[sum_b]]x$",
+            "Simplified expression: $[[expected]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "alg_substitute_neg_quadratic",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "c": {
+              "choices": [
+                -12,
+                -9,
+                -8,
+                -5,
+                4,
+                6,
+                9
+              ]
+            },
+            "x_val": {
+              "choices": [
+                -5,
+                -4,
+                -3,
+                -2
+              ]
+            },
+            "x_sq": {
+              "derived": "x_val * x_val"
+            },
+            "ax_sq": {
+              "derived": "a * x_val * x_val"
+            },
+            "res": {
+              "derived": "a * x_val * x_val + c"
+            },
+            "c_str": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "constraints": [
+              "(a != 2 or c != -10 or x_val != -4)",
+              "(a != 3 or c != -7 or x_val != -3)"
+            ]
+          },
+          "prompt_template": "Evaluate $[[a]]x^2 [[c_str]]$ when $x = [[x_val]]$.",
+          "target_answer": "[[res]]",
+          "solution_steps_template": [
+            "Substitute $x = [[x_val]]$ inside brackets:",
+            "$[[a]]([[x_val]])^2 [[c_str]] = [[a]]([[x_sq]]) [[c_str]]$",
+            "$[[a]]([[x_sq]]) [[c_str]] = [[ax_sq]] [[c_str]]$",
+            "$[[ax_sq]] [[c_str]] = [[res]]$"
+          ]
+        },
+        {
+          "task_id": "alg_collect_commuted_variables",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p1": {
+              "min": 3,
+              "max": 9,
+              "step": 1
+            },
+            "p2": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "q1": {
+              "min": 2,
+              "max": 7,
+              "step": 1
+            },
+            "sum_p": {
+              "derived": "p1 + p2"
+            },
+            "sum_q": {
+              "derived": "q1 + 1"
+            },
+            "constraints": [
+              "(p1 != 10 or p2 != 2)",
+              "(p1 != 7 or p2 != 4)"
+            ]
+          },
+          "prompt_template": "Simplify and write variables in alphabetical order: $[[p1]]ab - [[q1]]a + [[p2]]ba - a$",
+          "target_answer": "[[sum_p]]ab - [[sum_q]]a",
+          "solution_steps_template": [
+            "Recognise that $[[p2]]ba = [[p2]]ab$.",
+            "Remember the invisible coefficient: $-a = -1a$.",
+            "$[[p1]]ab + [[p2]]ab = [[sum_p]]ab$",
+            "$- [[q1]]a - 1a = -[[sum_q]]a$",
+            "Final expression: $[[sum_p]]ab - [[sum_q]]a$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "alg_like_terms_exponent_trap",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c1": {
+              "min": 3,
+              "max": 8,
+              "step": 1
+            },
+            "c2": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "d1": {
+              "min": 2,
+              "max": 6,
+              "step": 1
+            },
+            "d2": {
+              "min": 2,
+              "max": 5,
+              "step": 1
+            },
+            "sum_c": {
+              "derived": "c1 + c2"
+            },
+            "diff_d": {
+              "derived": "d1 - d2"
+            },
+            "d_term": {
+              "derived": "f'+ {diff_d}ab^2' if diff_d > 1 else ('+ ab^2' if diff_d == 1 else ('- ab^2' if diff_d == -1 else f'- {-diff_d}ab^2'))"
+            },
+            "expected": {
+              "derived": "f'{sum_c}a^2b {d_term}'"
+            },
+            "constraints": [
+              "diff_d != 0"
+            ]
+          },
+          "prompt_template": "Simplify carefully (watch which terms are truly like terms): $[[c1]]a^2b + [[d1]]ab^2 + [[c2]]ba^2 - [[d2]]b^2a$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Rewrite the first product alphabetically: $[[c2]]ba^2 = [[c2]]a^2b$.",
+            "Rewrite the second product alphabetically: $-[[d2]]b^2a = -[[d2]]ab^2$.",
+            "Note that $a^2b$ and $ab^2$ are unlike terms because the exponents differ.",
+            "$[[c1]]a^2b + [[c2]]a^2b = [[sum_c]]a^2b$",
+            "$[[d1]]ab^2 - [[d2]]ab^2 = [[diff_d]]ab^2$",
+            "Final expression: $[[expected]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "added_exponents_on_like_terms",
+      "applies_to_tasks": [
+        "alg_collect_like_terms_quad",
+        "alg_collect_commuted_variables",
+        "alg_like_terms_exponent_trap"
+      ],
+      "trigger_condition": "submitted_has_higher_degree_than_target(submitted_expr, expected)",
+      "feedback": "Never add exponents when adding or subtracting like terms! For example, x + x = 2x (not x^2) and 4x^2 + 2x^2 = 6x^2 (not 6x^4)."
+    },
+    {
+      "trap_id": "combined_unlike_terms",
+      "applies_to_tasks": [
+        "alg_collect_commuted_variables",
+        "alg_like_terms_exponent_trap"
+      ],
+      "trigger_condition": "is_single_monomial(submitted_expr)",
+      "feedback": "Stop before combining unlike terms! Terms must share the exact same variables AND the exact same exponents on each letter to be added or subtracted."
+    },
+    {
+      "trap_id": "dropped_brackets_negative_substitution",
+      "applies_to_tasks": [
+        "alg_substitute_neg_quadratic"
+      ],
+      "trigger_condition": "submitted_val == (-a * x_sq + c)",
+      "feedback": "Put negative values inside brackets before squaring! (-x)^2 is always positive, whereas -x^2 leaves the negative sign outside the square."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_int_001",
+    "gr9_int_002",
+    "gr9_fnc_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_int_001": 0.4,
+    "gr9_int_002": 0.3,
+    "gr9_fnc_001": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_int_001": 0.25,
+    "gr9_int_002": 0.2,
+    "gr9_fnc_001": 0.2
+  },
+  "is_diagnostic_anchor": false
+}

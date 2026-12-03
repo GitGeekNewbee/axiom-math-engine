@@ -316,9 +316,9 @@ def validate_worked_example_faded_step(
     # 1. Non-empty & structural checks
     if not faded_prompt:
         errors.append(f"{label}: faded_step_prompt_latex is empty")
-    elif not faded_prompt.endswith(r"= \square$"):
+    elif not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
         errors.append(
-            f"{label}: faded_step_prompt_latex must end with '= \\square$': {faded_prompt!r}"
+            f"{label}: faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt!r}"
         )
     if not canonical:
         errors.append(f"{label}: faded_step_canonical_answer is empty")
@@ -371,7 +371,7 @@ def validate_worked_example_faded_step(
         )
 
     # 5. Mathematical consistency of faded_step_prompt_latex LHS (when LHS is a standalone math expr)
-    faded_lhs = re.sub(r"=\s*\\square\$?$", "", faded_prompt.strip("$")).strip()
+    faded_lhs = re.sub(r"(?:=|:\\)\s*\\square\$?$", "", faded_prompt.strip("$")).strip()
     faded_lhs_verified = False
     is_bare_var = bool(_BARE_TARGET_VAR_RE.fullmatch(faded_lhs))
     if (
@@ -615,6 +615,32 @@ def validate_worked_example_faded_step(
                     f"{label}: {faded_lhs} canonical {canonical!r} != {expected_val} for {prompt_nums}"
                 )
             return errors
+
+    # 7f2. Polynomial anatomy prose step (Leading coefficient / Constant term / Degree)
+    if (
+        norm_faded_lhs in (r"\textleadingcoefficient", r"\textconstantterm", r"\textdegree")
+        and re.fullmatch(r"-?\d+", canonical)
+    ):
+        poly_blocks = re.findall(r"\$([^$]+)\$", ex_prompt)
+        if poly_blocks:
+            e_poly = _parse_faded_sympy_expr(poly_blocks[0])
+            if e_poly is not None and e_poly.free_symbols:
+                x_sym = sorted(e_poly.free_symbols, key=lambda s: s.name)[0]
+                try:
+                    poly = sympy.Poly(sympy.expand(e_poly.doit()), x_sym)
+                    if norm_faded_lhs == r"\textleadingcoefficient":
+                        expected_feat = int(poly.LC())
+                    elif norm_faded_lhs == r"\textconstantterm":
+                        expected_feat = int(poly.eval(0))
+                    else:
+                        expected_feat = int(poly.degree())
+                    if int(canonical) != expected_feat:
+                        errors.append(
+                            f"{label}: {faded_lhs} canonical {canonical!r} != {expected_feat} for {poly_blocks[0]!r}"
+                        )
+                    return errors
+                except Exception:
+                    pass
 
     # 7g. Bare target variable ($x = \square$, $n = \square$, $T_n = \square$, $y = \square$)
     e_canon = _parse_faded_sympy_expr(canonical)
@@ -996,7 +1022,10 @@ def main(argv: list[str] | None = None) -> None:
             total_seeds = int(tok.split("=", 1)[1])
             seeds_per_kp = max(1, total_seeds // 4)
             i += 1
-        elif tok == "--nodes":
+        elif tok in ("--node", "--nodes"):
+            i += 1
+        elif tok.startswith("--node="):
+            filtered.append(tok.split("=", 1)[1])
             i += 1
         else:
             filtered.append(tok)
@@ -1019,6 +1048,12 @@ def main(argv: list[str] | None = None) -> None:
             nid
             for nid in load_curriculum_graph().get("nodes", {}).keys()
             if nid.startswith(("gr9_pat_", "gr9_fnc_"))
+        )
+    elif filtered == ["--wave3c"]:
+        targets = sorted(
+            nid
+            for nid in load_curriculum_graph().get("nodes", {}).keys()
+            if nid.startswith("gr9_alg_")
         )
     else:
         targets = filtered

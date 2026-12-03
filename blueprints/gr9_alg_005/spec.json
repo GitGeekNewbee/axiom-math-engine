@@ -1,0 +1,237 @@
+{
+  "node_id": "gr9_alg_005",
+  "title": "Dividing Polynomials by Monomials and Mixed Simplification",
+  "grade": 9,
+  "term": 1,
+  "topic": "Algebraic Expressions",
+  "generator_module": "generators.grade9.polynomial_division_mixed",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 45,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_005_butterfly",
+      "title": "Butterfly Split and Self-Cancellation",
+      "worked_example": {
+        "prompt": "Simplify $\\frac{9a^3 b^5 + 24a^2 b^8 - 3ab^3}{3ab^3}$.",
+        "steps": [
+          "$\\frac{9a^3 b^5}{3ab^3} + \\frac{24a^2 b^8}{3ab^3} - \\frac{3ab^3}{3ab^3}$",
+          "$3a^2 b^2 + 8ab^5 - 1$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified expression after dividing each term:",
+          "expected_answer": "3a^2b^2 + 8ab^5 - 1"
+        }
+      },
+      "twin_example": {
+        "prompt": "Simplify $\\frac{10a^4 b^3 - 15a^2 b^6 + 5ab^2}{5ab^2}$.",
+        "steps": [
+          "$\\frac{10a^4 b^3}{5ab^2} - \\frac{15a^2 b^6}{5ab^2} + \\frac{5ab^2}{5ab^2}$",
+          "$2a^3 b - 3ab^4 + 1$"
+        ],
+        "faded_step": {
+          "step_index": 1,
+          "prompt": "Write the simplified expression after dividing each term:",
+          "expected_answer": "2a^3b - 3ab^4 + 1"
+        }
+      }
+    },
+    {
+      "kp_id": "kp_alg_005_mixed",
+      "title": "Mixed Monomial Division and Distribution",
+      "worked_example": {
+        "prompt": "Simplify $\\frac{6x^3 - 9x^2}{3x} - 2(x^2 - 3x)$.",
+        "steps": [
+          "$2x^2 - 3x - 2x^2 + 6x$",
+          "$3x$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Simplify the fraction and expand the bracket on one line:",
+          "expected_answer": "2x^2 - 3x - 2x^2 + 6x"
+        }
+      },
+      "twin_example": {
+        "prompt": "Simplify $\\frac{8x^3 + 4x^2}{2x} - 3(x^2 - x)$.",
+        "steps": [
+          "$4x^2 + 2x - 3x^2 + 3x$",
+          "$x^2 + 5x$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Simplify the fraction and expand the bracket on one line:",
+          "expected_answer": "4x^2 + 2x - 3x^2 + 3x"
+        }
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "div_binomial_by_monomial_self_cancel",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 3, 4, 5]},
+            "q": {"choices": [2, 3, 4, 5, 6]},
+            "sign_last": {"choices": [1, -1]},
+            "num1": {"derived": "d * q"},
+            "sign_str": {"derived": "'+ ' if sign_last == 1 else '- '"},
+            "split_line": {"derived": "f'\\\\frac{{{num1}x^2}}{{{d}x}} {sign_str}\\\\frac{{{d}x}}{{{d}x}}'"},
+            "final_expr": {"derived": "f'{q}x {sign_str}1'"},
+            "constraints": ["d != 2 or q != 2"]
+          },
+          "prompt_template": "Simplify step by step ($x \\neq 0$): $\\frac{[[num1]]x^2 [[sign_str]][[d]]x}{[[d]]x}$",
+          "target_answer": [
+            "[[split_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Split both numerator terms over $[[d]]x$:",
+            "$\\frac{[[num1]]x^2 [[sign_str]][[d]]x}{[[d]]x} = [[split_line]]$",
+            "Simplify each fraction (remember $\\frac{[[d]]x}{[[d]]x} = 1$):",
+            "$[[split_line]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "div_trinomial_two_var_monomial",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 3, 4, 5]},
+            "q1": {"choices": [2, 3, 4, 5]},
+            "q2": {"choices": [3, 4, 6, 7]},
+            "da": {"choices": [2, 3]},
+            "db": {"choices": [2, 3, 4]},
+            "c1": {"derived": "d * q1"},
+            "c2": {"derived": "d * q2"},
+            "a1": {"derived": "1 + da"},
+            "b1": {"derived": "2 + db"},
+            "a2": {"derived": "2"},
+            "b2": {"derived": "2 + db + 1"},
+            "db_plus_1": {"derived": "db + 1"},
+            "split_line": {"derived": "f'\\\\frac{{{c1}a^{{{a1}}}b^{{{b1}}}}}{{{d}ab^2}} + \\\\frac{{{c2}a^2b^{{{b2}}}}}{{{d}ab^2}} - \\\\frac{{{d}ab^2}}{{{d}ab^2}}'"},
+            "final_expr": {"derived": "f'{q1}a^{{{da}}}b^{{{db}}} + {q2}ab^{{{db_plus_1}}} - 1'"},
+            "constraints": ["(d != 3 or q1 != 3 or q2 != 8)", "(d != 5 or q1 != 2 or q2 != 3)"]
+          },
+          "prompt_template": "Simplify step by step ($a \\neq 0, b \\neq 0$): $\\frac{[[c1]]a^{[[a1]]}b^{[[b1]]} + [[c2]]a^2b^{[[b2]]} - [[d]]ab^2}{[[d]]ab^2}$",
+          "target_answer": [
+            "[[split_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Apply the Butterfly Split to all three terms over $[[d]]ab^2$:",
+            "$\\frac{[[c1]]a^{[[a1]]}b^{[[b1]]} + [[c2]]a^2b^{[[b2]]} - [[d]]ab^2}{[[d]]ab^2} = [[split_line]]$",
+            "Divide coefficients and subtract exponents:",
+            "Simplified result $= [[final_expr]]$"
+          ]
+        },
+        {
+          "task_id": "div_poly_leaving_positive_denom",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 3, 4]},
+            "q1": {"choices": [3, 4, 5]},
+            "q2": {"choices": [2, 3, 5]},
+            "q3": {"choices": [2, 3, 5]},
+            "c1": {"derived": "d * q1"},
+            "c2": {"derived": "d * q2"},
+            "c3": {"derived": "d * q3"},
+            "split_line": {"derived": "f'\\\\frac{{{c1}x^3}}{{{d}x^2}} - \\\\frac{{{c2}x^2}}{{{d}x^2}} - \\\\frac{{{c3}}}{{{d}x^2}}'"},
+            "final_expr": {"derived": "f'{q1}x - {q2} - \\\\frac{{{q3}}}{{x^2}}'"},
+            "constraints": ["d != 2 or q1 != 4 or q2 != 6 or q3 != 2"]
+          },
+          "prompt_template": "Simplify step by step and leave all exponents positive ($x \\neq 0$): $\\frac{[[c1]]x^3 - [[c2]]x^2 - [[c3]]}{[[d]]x^2}$",
+          "target_answer": [
+            "[[split_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Split each term over $[[d]]x^2$:",
+            "$\\frac{[[c1]]x^3 - [[c2]]x^2 - [[c3]]}{[[d]]x^2} = [[split_line]]$",
+            "Keep $x^2$ in the denominator of the last term:",
+            "$[[split_line]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "mixed_div_and_neg_distribution",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d": {"choices": [2, 3, 4]},
+            "q1": {"choices": [3, 4, 5]},
+            "q2": {"choices": [2, 3, 4]},
+            "k": {"choices": [2, 3, 4]},
+            "m": {"choices": [2, 3, 4, 5]},
+            "c1": {"derived": "d * q1"},
+            "c2": {"derived": "d * q2"},
+            "km": {"derived": "k * m"},
+            "res_a": {"derived": "q1 - k"},
+            "res_b": {"derived": "-q2 + k * m"},
+            "step1": {"derived": "f'{q1}x^2 - {q2}x - {k}x^2 + {km}x'"},
+            "a_str": {"derived": "'x^2' if res_a == 1 else ('-x^2' if res_a == -1 else f'{res_a}x^2')"},
+            "b_str": {"derived": "'+ x' if res_b == 1 else ('- x' if res_b == -1 else (f'+ {res_b}x' if res_b > 0 else f'- {-res_b}x'))"},
+            "final_expr": {"derived": "f'{a_str} {b_str}'"},
+            "constraints": ["res_a != 0", "res_b != 0", "(d != 3 or q1 != 2 or k != 2)", "(d != 2 or q1 != 4 or k != 3)"]
+          },
+          "prompt_template": "Simplify step by step ($x \\neq 0$): $\\frac{[[c1]]x^3 - [[c2]]x^2}{[[d]]x} - [[k]](x^2 - [[m]]x)$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Divide both terms in the numerator by $[[d]]x$ and distribute $-[[k]]$ into the bracket:",
+            "$\\frac{[[c1]]x^3 - [[c2]]x^2}{[[d]]x} - [[k]](x^2 - [[m]]x) = [[step1]]$",
+            "Collect like terms in descending powers of $x$:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "illegal_partial_cancellation_across_addition",
+      "applies_to_tasks": ["div_binomial_by_monomial_self_cancel", "mixed_div_and_neg_distribution"],
+      "trigger_condition": "(task_id == 'div_binomial_by_monomial_self_cancel' and (submitted_final == q * x + sign_last * d * x or submitted_final == num1 * x**2))",
+      "feedback": "Never cancel a denominator into only one term of a sum! Split the fraction so EVERY term in the numerator is divided by the monomial denominator."
+    },
+    {
+      "trap_id": "dropped_one_on_self_cancellation",
+      "applies_to_tasks": ["div_binomial_by_monomial_self_cancel", "div_trinomial_two_var_monomial"],
+      "trigger_condition": "constant_term(submitted_final) == 0",
+      "feedback": "Watch out when identical terms cancel! Any non-zero term divided by itself equals 1 (or -1 with a minus sign), never 0."
+    }
+  ],
+  "prerequisite_ids": ["gr9_alg_002", "gr9_exp_002", "gr9_exp_003"],
+  "prerequisite_weights": {
+    "gr9_alg_002": 0.6,
+    "gr9_exp_002": 0.6,
+    "gr9_exp_003": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_alg_002": 0.3,
+    "gr9_exp_002": 0.3,
+    "gr9_exp_003": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

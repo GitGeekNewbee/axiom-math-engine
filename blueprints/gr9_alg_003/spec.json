@@ -1,0 +1,250 @@
+{
+  "node_id": "gr9_alg_003",
+  "title": "Multiplying Binomials (FOIL and Double Distribution)",
+  "grade": 9,
+  "term": 1,
+  "topic": "Algebraic Expressions",
+  "generator_module": "generators.grade9.binomial_multiplication",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 45,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_003_foil",
+      "title": "Multiplying Binomials With Leading Coefficients",
+      "worked_example": {
+        "prompt": "Expand and simplify $(2x - 3)(3x - 1)$.",
+        "steps": [
+          "$6x^2 - 2x - 9x + 3$",
+          "$6x^2 - 11x + 3$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Write all four F-O-I-L products before collecting like terms:",
+          "expected_answer": "6x^2 - 2x - 9x + 3"
+        }
+      },
+      "twin_example": {
+        "prompt": "Expand and simplify $(2x - 5)(3x + 1)$.",
+        "steps": [
+          "$6x^2 + 2x - 15x - 5$",
+          "$6x^2 - 13x - 5$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Write all four F-O-I-L products before collecting like terms:",
+          "expected_answer": "6x^2 + 2x - 15x - 5"
+        }
+      }
+    },
+    {
+      "kp_id": "kp_alg_003_double_rainbow",
+      "title": "Binomial Multiplied by a Trinomial",
+      "worked_example": {
+        "prompt": "Expand and simplify $(x - 3)(x^2 - 2x + 5)$.",
+        "steps": [
+          "$x^3 - 2x^2 + 5x - 3x^2 + 6x - 15$",
+          "$x^3 - 5x^2 + 11x - 15$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Write all six expanded products before collecting like terms:",
+          "expected_answer": "x^3 - 2x^2 + 5x - 3x^2 + 6x - 15"
+        }
+      },
+      "twin_example": {
+        "prompt": "Expand and simplify $(x + 2)(x^2 + 3x + 4)$.",
+        "steps": [
+          "$x^3 + 3x^2 + 4x + 2x^2 + 6x + 8$",
+          "$x^3 + 5x^2 + 10x + 8$"
+        ],
+        "faded_step": {
+          "step_index": 0,
+          "prompt": "Write all six expanded products before collecting like terms:",
+          "expected_answer": "x^3 + 3x^2 + 4x + 2x^2 + 6x + 8"
+        }
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "foil_monic_binomials",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {"choices": [-9, -8, -7, -5, -3, 2, 3, 4, 6, 7]},
+            "q": {"choices": [-6, -4, -2, 1, 2, 3, 5, 6]},
+            "mid": {"derived": "p + q"},
+            "last": {"derived": "p * q"},
+            "p_str": {"derived": "f'+ {p}' if p > 0 else f'- {-p}'"},
+            "q_str": {"derived": "f'+ {q}' if q > 0 else f'- {-q}'"},
+            "o_str": {"derived": "f'+ {q}x' if q > 0 else f'- {-q}x'"},
+            "i_str": {"derived": "f'+ {p}x' if p > 0 else f'- {-p}x'"},
+            "l_str": {"derived": "f'+ {last}' if last > 0 else f'- {-last}'"},
+            "mid_str": {"derived": "'+ x' if mid == 1 else ('- x' if mid == -1 else (f'+ {mid}x' if mid > 0 else f'- {-mid}x'))"},
+            "foil_line": {"derived": "f'x^2 {o_str} {i_str} {l_str}'"},
+            "final_expr": {"derived": "f'x^2 {mid_str} {l_str}'"},
+            "constraints": ["p != q", "p + q != 0", "(p != -4 or q != 6)", "(p != 5 or q != 2)"]
+          },
+          "prompt_template": "Expand and simplify step by step: $(x [[p_str]])(x [[q_str]])$",
+          "target_answer": [
+            "[[foil_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Multiply First, Outer, Inner, and Last terms:",
+            "$(x [[p_str]])(x [[q_str]]) = [[foil_line]]$",
+            "Collect the middle like terms:",
+            "$(x [[p_str]])(x [[q_str]]) = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "foil_leading_coeff_binomials",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4]},
+            "c": {"choices": [2, 3]},
+            "b": {"choices": [-5, -4, -3, -2, 2, 3, 4]},
+            "d": {"choices": [-4, -3, -2, -1, 1, 2, 3]},
+            "f_term": {"derived": "a * c"},
+            "o_term": {"derived": "a * d"},
+            "i_term": {"derived": "b * c"},
+            "mid": {"derived": "a * d + b * c"},
+            "l_term": {"derived": "b * d"},
+            "b_str": {"derived": "f'+ {b}' if b > 0 else f'- {-b}'"},
+            "d_str": {"derived": "f'+ {d}' if d > 0 else f'- {-d}'"},
+            "o_str": {"derived": "f'+ {o_term}x' if o_term > 0 else f'- {-o_term}x'"},
+            "i_str": {"derived": "f'+ {i_term}x' if i_term > 0 else f'- {-i_term}x'"},
+            "l_str": {"derived": "f'+ {l_term}' if l_term > 0 else f'- {-l_term}'"},
+            "mid_str": {"derived": "'+ x' if mid == 1 else ('- x' if mid == -1 else (f'+ {mid}x' if mid > 0 else f'- {-mid}x'))"},
+            "foil_line": {"derived": "f'{f_term}x^2 {o_str} {i_str} {l_str}'"},
+            "final_expr": {"derived": "f'{f_term}x^2 {mid_str} {l_str}'"},
+            "constraints": ["mid != 0", "(a != 2 or b != -3 or c != 3 or d != -1)", "(a != 2 or b != -5 or c != 3 or d != 1)"]
+          },
+          "prompt_template": "Expand and simplify step by step: $([[a]]x [[b_str]])([[c]]x [[d_str]])$",
+          "target_answer": [
+            "[[foil_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Apply F-O-I-L to get four terms:",
+            "$([[a]]x [[b_str]])([[c]]x [[d_str]]) = [[foil_line]]$",
+            "Combine the Outer and Inner like terms:",
+            "$([[a]]x [[b_str]])([[c]]x [[d_str]]) = [[final_expr]]$"
+          ]
+        },
+        {
+          "task_id": "foil_two_variable_binomials",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3]},
+            "b": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [-5, -4, -2]},
+            "f_c": {"derived": "a * a"},
+            "o_c": {"derived": "a * c"},
+            "i_c": {"derived": "a * b"},
+            "mid": {"derived": "a * c + a * b"},
+            "l_c": {"derived": "b * c"},
+            "mid_str": {"derived": "'+ ab' if mid == 1 else ('- ab' if mid == -1 else (f'+ {mid}ab' if mid > 0 else f'- {-mid}ab'))"},
+            "foil_line": {"derived": "f'{f_c}a^2 - {-o_c}ab + {i_c}ab - {-l_c}b^2'"},
+            "final_expr": {"derived": "f'{f_c}a^2 {mid_str} - {-l_c}b^2'"},
+            "constraints": ["mid != 0", "a != 2 or b != 3 or c != -1"]
+          },
+          "prompt_template": "Expand and simplify step by step (alphabetical order): $([[a]]a + [[b]]b)([[a]]a - [[-c]]b)$",
+          "target_answer": [
+            "[[foil_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Expand all four F-O-I-L products with alphabetical variable order:",
+            "$([[a]]a + [[b]]b)([[a]]a - [[-c]]b) = [[foil_line]]$",
+            "Combine like $ab$ terms:",
+            "$([[a]]a + [[b]]b)([[a]]a - [[-c]]b) = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "double_distribution_binomial_trinomial",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {"choices": [-4, -2, 3, 4]},
+            "b": {"choices": [-4, -3, 2, 4]},
+            "c": {"choices": [2, 3, 5, 6]},
+            "c2": {"derived": "b + k"},
+            "c1": {"derived": "c + k * b"},
+            "c0": {"derived": "k * c"},
+            "k_str": {"derived": "f'+ {k}' if k > 0 else f'- {-k}'"},
+            "b_str": {"derived": "f'+ {b}x' if b > 0 else f'- {-b}x'"},
+            "kb": {"derived": "k * b"},
+            "kb_str": {"derived": "f'+ {kb}x' if kb > 0 else f'- {-kb}x'"},
+            "kx2_str": {"derived": "f'+ {k}x^2' if k > 0 else f'- {-k}x^2'"},
+            "c0_str": {"derived": "f'+ {c0}' if c0 > 0 else f'- {-c0}'"},
+            "c2_str": {"derived": "'+ x^2' if c2 == 1 else ('- x^2' if c2 == -1 else (f'+ {c2}x^2' if c2 > 0 else f'- {-c2}x^2'))"},
+            "c1_str": {"derived": "'+ x' if c1 == 1 else ('- x' if c1 == -1 else (f'+ {c1}x' if c1 > 0 else f'- {-c1}x'))"},
+            "raw_line": {"derived": "f'x^3 {b_str}^2 + {c}x {kx2_str} {kb_str} {c0_str}'"},
+            "exp_line": {"derived": "f'x^3 ' + (f'+ {b}x^2' if b > 0 else f'- {-b}x^2') + f' + {c}x {kx2_str} {kb_str} {c0_str}'"},
+            "final_expr": {"derived": "f'x^3 {c2_str} {c1_str} {c0_str}'"},
+            "constraints": ["c2 != 0", "c1 != 0", "(k != -3 or b != -2 or c != 5)", "(k != 2 or b != 3 or c != 4)"]
+          },
+          "prompt_template": "Expand and simplify step by step using double distribution: $(x [[k_str]])(x^2 [[b_str]] + [[c]])$",
+          "target_answer": [
+            "[[exp_line]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Distribute $x$ and $[[k]]$ across all three terms of the trinomial:",
+            "$(x [[k_str]])(x^2 [[b_str]] + [[c]]) = [[exp_line]]$",
+            "Collect like terms in descending powers of $x$:",
+            "$(x [[k_str]])(x^2 [[b_str]] + [[c]]) = [[final_expr]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_outer_and_inner_terms",
+      "applies_to_tasks": ["foil_monic_binomials", "foil_leading_coeff_binomials"],
+      "trigger_condition": "coeff_of_x(submitted_final) == 0",
+      "feedback": "You multiplied only the First and Last terms! Always include the Outer and Inner products (F-O-I-L) and add them to find the middle x-term."
+    },
+    {
+      "trap_id": "last_term_sign_error_neg_times_neg",
+      "applies_to_tasks": ["foil_monic_binomials", "foil_leading_coeff_binomials"],
+      "trigger_condition": "constant_term(submitted_final) == -constant_term(final_expr)",
+      "feedback": "Check the sign of the Last (L) product! Multiplying two negative numbers gives a positive constant, and multiplying opposite signs gives a negative constant."
+    }
+  ],
+  "prerequisite_ids": ["gr9_alg_002", "gr9_int_001", "gr9_exp_002"],
+  "prerequisite_weights": {
+    "gr9_alg_002": 0.7,
+    "gr9_int_001": 0.3,
+    "gr9_exp_002": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_alg_002": 0.4,
+    "gr9_int_001": 0.2,
+    "gr9_exp_002": 0.15
+  },
+  "is_diagnostic_anchor": false
+}

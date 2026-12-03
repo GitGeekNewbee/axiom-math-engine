@@ -1,8 +1,78 @@
 {
   "schema_version": "2.1",
-  "node_count": 25,
-  "edge_count": 30,
+  "node_count": 30,
+  "edge_count": 44,
   "edges": [
+    {
+      "prerequisite_id": "gr9_int_001",
+      "target_id": "gr9_alg_001",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_alg_001",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_fnc_001",
+      "target_id": "gr9_alg_001",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_alg_001",
+      "target_id": "gr9_alg_002",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_num_003",
+      "target_id": "gr9_alg_002",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_alg_002",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_alg_003",
+      "weight": 0.7
+    },
+    {
+      "prerequisite_id": "gr9_int_001",
+      "target_id": "gr9_alg_003",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_alg_003",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_alg_003",
+      "target_id": "gr9_alg_004",
+      "weight": 0.8
+    },
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_alg_004",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_alg_005",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_alg_005",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_exp_003",
+      "target_id": "gr9_alg_005",
+      "weight": 0.3
+    },
     {
       "prerequisite_id": "gr9_int_002",
       "target_id": "gr9_exp_001",
@@ -155,6 +225,207 @@
     }
   ],
   "nodes": {
+    "gr9_alg_001": {
+      "node_id": "gr9_alg_001",
+      "title": "Algebraic Language, Substitution and Like Terms",
+      "grade": 9,
+      "term": 1,
+      "topic": "Algebraic Expressions",
+      "generator_module": "generators.grade9.algebraic_language_like_terms",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 30,
+      "prerequisite_ids": [
+        "gr9_int_001",
+        "gr9_int_002",
+        "gr9_fnc_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_001",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.3
+        },
+        {
+          "prerequisite_id": "gr9_fnc_001",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_001": 0.25,
+        "gr9_int_002": 0.2,
+        "gr9_fnc_001": 0.2
+      },
+      "unlocks": [
+        "gr9_alg_002"
+      ]
+    },
+    "gr9_alg_002": {
+      "node_id": "gr9_alg_002",
+      "title": "Adding, Subtracting and Distributive Law (Monomial x Polynomial)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Algebraic Expressions",
+      "generator_module": "generators.grade9.add_sub_distribute",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 35,
+      "prerequisite_ids": [
+        "gr9_alg_001",
+        "gr9_num_003",
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_001",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_num_003",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_001": 0.35,
+        "gr9_num_003": 0.2,
+        "gr9_exp_002": 0.25
+      },
+      "unlocks": [
+        "gr9_alg_003",
+        "gr9_alg_005"
+      ]
+    },
+    "gr9_alg_003": {
+      "node_id": "gr9_alg_003",
+      "title": "Multiplying Binomials (FOIL and Double Distribution)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Algebraic Expressions",
+      "generator_module": "generators.grade9.binomial_multiplication",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 45,
+      "prerequisite_ids": [
+        "gr9_alg_002",
+        "gr9_int_001",
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.7
+        },
+        {
+          "prerequisite_id": "gr9_int_001",
+          "weight": 0.3
+        },
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_002": 0.4,
+        "gr9_int_001": 0.2,
+        "gr9_exp_002": 0.15
+      },
+      "unlocks": [
+        "gr9_alg_004"
+      ]
+    },
+    "gr9_alg_004": {
+      "node_id": "gr9_alg_004",
+      "title": "Special Products: Squaring Binomials and Difference of Two Squares",
+      "grade": 9,
+      "term": 1,
+      "topic": "Algebraic Expressions",
+      "generator_module": "generators.grade9.special_products",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 40,
+      "prerequisite_ids": [
+        "gr9_alg_003",
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_003",
+          "weight": 0.8
+        },
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_003": 0.45,
+        "gr9_int_002": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_alg_005": {
+      "node_id": "gr9_alg_005",
+      "title": "Dividing Polynomials by Monomials and Mixed Simplification",
+      "grade": 9,
+      "term": 1,
+      "topic": "Algebraic Expressions",
+      "generator_module": "generators.grade9.polynomial_division_mixed",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 45,
+      "prerequisite_ids": [
+        "gr9_alg_002",
+        "gr9_exp_002",
+        "gr9_exp_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_exp_003",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_002": 0.3,
+        "gr9_exp_002": 0.3,
+        "gr9_exp_003": 0.2
+      },
+      "unlocks": []
+    },
     "gr9_exp_001": {
       "node_id": "gr9_exp_001",
       "title": "Scientific Notation",
@@ -212,6 +483,9 @@
         "gr9_int_002": 0.3
       },
       "unlocks": [
+        "gr9_alg_002",
+        "gr9_alg_003",
+        "gr9_alg_005",
         "gr9_exp_003"
       ]
     },
@@ -242,6 +516,7 @@
         "gr9_exp_002": 0.4
       },
       "unlocks": [
+        "gr9_alg_005",
         "gr9_exp_004"
       ]
     },
@@ -497,6 +772,7 @@
         "gr9_pat_002": 0.2
       },
       "unlocks": [
+        "gr9_alg_001",
         "gr9_fnc_002"
       ]
     },
@@ -561,6 +837,8 @@
         "gr9_num_003": 0.2
       },
       "unlocks": [
+        "gr9_alg_001",
+        "gr9_alg_003",
         "gr9_int_002"
       ]
     },
@@ -597,6 +875,8 @@
         "gr9_num_002": 0.2
       },
       "unlocks": [
+        "gr9_alg_001",
+        "gr9_alg_004",
         "gr9_exp_001",
         "gr9_exp_002",
         "gr9_fnc_001"
@@ -682,6 +962,7 @@
         "gr9_num_001": 0.2
       },
       "unlocks": [
+        "gr9_alg_002",
         "gr9_int_001"
       ]
     },

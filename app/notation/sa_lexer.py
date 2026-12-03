@@ -137,7 +137,9 @@ def _normalize_single_segment(seg: str) -> str:
     s = seg.strip()
     s = re.sub(r"^\$+|\$+$", "", s).strip()
     s = s.replace(r"\left(", "(").replace(r"\right)", ")")
+    s = s.replace(r"\left[", "(").replace(r"\right]", ")")
     s = s.replace(r"\left", "").replace(r"\right", "")
+    s = s.replace("[", "(").replace("]", ")")
 
     guard = 0
     while _LATEX_FRAC_RE.search(s) and guard < 10:

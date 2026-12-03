@@ -435,11 +435,90 @@ def _is_linear_in_x(expr: Any) -> bool:
         return False
 
 
+def _submitted_has_higher_degree_than_target(submitted_expr: Any, expected: Any) -> bool:
+    """Return True iff ``submitted_expr`` has a strictly higher total or per-variable degree than ``expected``."""
+    sub_raw = submitted_expr.expr if isinstance(submitted_expr, _SympyEquivProxy) else submitted_expr
+    if isinstance(sub_raw, str):
+        sub_raw = _try_parse_sympy_expr(sub_raw)
+    tgt_raw = expected.expr if isinstance(expected, _SympyEquivProxy) else expected
+    if isinstance(tgt_raw, str):
+        tgt_raw = _try_parse_sympy_expr(tgt_raw)
+    if (
+        sub_raw is None
+        or tgt_raw is None
+        or not isinstance(sub_raw, sympy.Expr)
+        or not isinstance(tgt_raw, sympy.Expr)
+    ):
+        return False
+    try:
+        sub_exp = sympy.expand(sub_raw.doit())
+        tgt_exp = sympy.expand(tgt_raw.doit())
+        syms = sorted(sub_exp.free_symbols | tgt_exp.free_symbols, key=lambda s: s.name)
+        if not syms or not sub_exp.free_symbols:
+            return False
+        sub_poly = sympy.Poly(sub_exp, *syms)
+        tgt_poly = sympy.Poly(tgt_exp, *syms)
+        if sub_poly.total_degree() > tgt_poly.total_degree():
+            return True
+        return any(sub_poly.degree(sym) > tgt_poly.degree(sym) for sym in syms)
+    except Exception:
+        return False
+
+
+def _is_single_monomial(submitted_expr: Any) -> bool:
+    """Return True iff ``submitted_expr`` simplifies to a single non-zero algebraic monomial term."""
+    raw = submitted_expr.expr if isinstance(submitted_expr, _SympyEquivProxy) else submitted_expr
+    if isinstance(raw, str):
+        raw = _try_parse_sympy_expr(raw)
+    if raw is None or not isinstance(raw, sympy.Expr) or not raw.free_symbols:
+        return False
+    try:
+        expanded = sympy.expand(raw)
+        return expanded != 0 and not isinstance(expanded, sympy.Add)
+    except Exception:
+        return False
+
+
+def _coeff_of_x(expr: Any) -> sympy.Expr | None:
+    """Return the linear coefficient of ``x`` in a polynomial containing ``x`` (or None if invalid)."""
+    raw = expr.expr if isinstance(expr, _SympyEquivProxy) else expr
+    if isinstance(raw, str):
+        raw = _try_parse_sympy_expr(raw)
+    if raw is None or not isinstance(raw, sympy.Expr):
+        return None
+    x_sym = sympy.Symbol("x")
+    if x_sym not in raw.free_symbols:
+        return None
+    try:
+        poly = sympy.Poly(sympy.expand(raw.doit()), x_sym)
+        return poly.nth(1)
+    except Exception:
+        return None
+
+
+def _constant_term(expr: Any) -> sympy.Expr | None:
+    """Return the constant (variable-free) additive term of an algebraic expression."""
+    raw = expr.expr if isinstance(expr, _SympyEquivProxy) else expr
+    if isinstance(raw, str):
+        raw = _try_parse_sympy_expr(raw)
+    if raw is None or not isinstance(raw, sympy.Expr):
+        return None
+    try:
+        expanded = sympy.expand(raw)
+        terms = sympy.Add.make_args(expanded)
+        const_terms = [t for t in terms if not t.free_symbols]
+        return sympy.Add(*const_terms) if const_terms else sympy.Integer(0)
+    except Exception:
+        return None
+
+
 def _try_parse_raw_sympy_expr(raw: str) -> sympy.Expr | None:
     """Best-effort parse of a single expression into an UNEVALUATED SymPy AST."""
     s = re.sub(r"^\$+|\$+$", "", raw.strip()).strip()
     if not s or ";" in s or "\n" in s:
         return None
+    if s.startswith("="):
+        s = s[1:].strip()
     if "=" in s:
         m_lead = _LEADING_EQ_VAR_RE.match(s)
         if m_lead:
@@ -565,6 +644,10 @@ def evaluate_trap_diagnostics(
         "first_step_contains": _first_step_contains,
         "contains_non_prime_base": _contains_non_prime_base,
         "is_linear_in_x": _is_linear_in_x,
+        "submitted_has_higher_degree_than_target": _submitted_has_higher_degree_than_target,
+        "is_single_monomial": _is_single_monomial,
+        "coeff_of_x": _coeff_of_x,
+        "constant_term": _constant_term,
         "product_equals_n": bool(
             first_float is not None
             and "n" in params
@@ -600,11 +683,13 @@ def evaluate_trap_diagnostics(
         elif "neg_n" in params and isinstance(params["neg_n"], (int, float)):
             ns["expected_abs_exp"] = abs(int(params["neg_n"]))
     ns["submitted_expr"] = _SympyEquivProxy(sympy_expr) if sympy_expr is not None else None
-    ns["submitted_final"] = (
-        float(part_floats[-1])
-        if part_floats and part_floats[-1] is not None
-        else float("nan")
-    )
+    if part_floats and part_floats[-1] is not None:
+        ns["submitted_final"] = float(part_floats[-1])
+    else:
+        final_sympy = _try_parse_sympy_expr(parts[-1]) if parts else None
+        ns["submitted_final"] = (
+            _SympyEquivProxy(final_sympy) if final_sympy is not None else float("nan")
+        )
     ns["submitted_c"] = (
         float(part_floats[1])
         if len(part_floats) > 1 and part_floats[1] is not None

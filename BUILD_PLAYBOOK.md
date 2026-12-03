@@ -7,16 +7,18 @@
   - Include an explicit `target_answer` on every task.
   - Set top-level `"grading_mode": "per_task"` whenever tasks inside a node mix grading modes.
   - Enforce locked mastery rules: 5 consecutive with `hard_reset` for `single_answer` / `guided_steps`; 3 consecutive with `soft_decrement` for `multi_part_scenario`.
-- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 9 quality gates across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts).
+- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 10 quality gates across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, and full Rule 10 faded-step self-verification).
 - **Split Backend and Frontend Antigravity Passes:** Run Pass 1 strictly on `axiom-math-engine` (generators, graders, `verify_node.py`, `pytest`), then Pass 2 on `axiom-frontend` (`LessonPlayer`, `TeachersNotebook`, `npm run build`). Always instruct Antigravity to inspect `practice.py` and `grading.py` before touching frontend payloads.
 - **Full Test Suite Verification:** Never accept a green run on only a newly created test file. Always run the full active `pytest` suite plus `npx tsc --noEmit`, `npm run lint`, and `npm run build` (or `npx next build --webpack`).
+- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
 
-## 2. Hard Anti-Bug Rules (Caught in Waves 1–3A — Never Repeat)
+## 2. Hard Anti-Bug Rules (Caught in Waves 1–3B — Never Repeat)
 
 - **Deterministic Task Rotation (No Random-With-Replacement):** Generators must cycle or shuffle deterministically across all task types and sub-variants within each tier so learners never get 3–4 identical answers (such as `Q, R` or `Undefined`) in a row.
 - **Branch `solution_steps_template` in Python:** Never put conditional `If x > 0 / If x = 0 / If x < 0` prose or multi-variant explanations into a single template string. Select the exact step list matching the generated seed.
 - **Worked Example Parity & Anti-Spoiler:**
   - "Try Final Step" must render the node's actual `ui_input_type` (`multi_select_chips`, `two_box_bounds`, `multi_part_inputs`, etc.) and grade using the node's registered normalized grader (stripping `R`, spaces, and accepting `,` or `.`).
+  - **Single Source of Truth for Example Tabs:** `LessonPlayer` must own active Example 1–4 tab selection and `/v1/practice/example` fetching (keyed by `node_id + kp + seed` with `AbortController` guards). Never let `TeachersNotebook` hold disconnected tab state that drifts from the right-hand **Check Step** panel.
   - The left-hand Worked Example must never display the exact same task variant as the live right-hand practice question.
   - Never use boilerplate labels like `Step 1: Follow the worked calculation.`
 - **Stage Flow & EFAL Layout:**
@@ -56,7 +58,7 @@ Switch to a fresh chat immediately whenever any of the triggers below occur—do
 - **Automaticity Target (`target_seconds_per_item`):**
   - Optional top-level (or per-task) positive `int`/`float` in `spec.json` (defaults to `null` / omitted for backward compatibility with Wave 1–2 specs). Validated by `scripts/lint_blueprint.py`, `scripts/build_graph.py`, and `app/generators/spec_engine.py`.
   - Recommended automaticity baselines for Wave 3B+ specs: `25`–`45` s for `single_answer`, `45`–`75` s for `guided_steps`, and `90`–`150` s for `multi_part_scenario`.
-  - Reference `spec.json` templates for Wave 3B: `blueprints/gr9_exp_001/spec.json` (`single_answer`, `target_seconds_per_item: 30`) and `blueprints/gr9_exp_004/spec.json` (`guided_steps`, `target_seconds_per_item: 60`).
+  - Reference `spec.json` templates for Wave 3B+: `blueprints/gr9_exp_001/spec.json` (`single_answer`, `target_seconds_per_item: 30`) and `blueprints/gr9_exp_004/spec.json` (`guided_steps`, `target_seconds_per_item: 60`).
 - **Response-Time Telemetry (`response_time_ms`):**
   - `POST /v1/practice/submit` accepts optional `response_time_ms` (`int >= 0`, default `null`), persists it to `fsrs_review_events`, and emits structured telemetry logs paired with `target_seconds_per_item` when configured.
 
@@ -64,7 +66,7 @@ Switch to a fresh chat immediately whenever any of the triggers below occur—do
 
 - **Core Rule — Never Use Students as Testers:** Struggling South African learners must never be used to test unverified nodes. A single unfair grading bug, wrong target answer, or confusing step count can shatter a learner's confidence. Every node must pass the full deterministic gates, the 5-Agent QA Swarm, and a Principal Browser Smoke Test before any learner sees it.
 - **5-Agent Adaptive QA Swarm (`scripts/qa_swarm.py` + `scripts/qa_schemas.py`):** Run `cmd /c .venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids>` after Backend Pass 1 and before Frontend Pass 2:
-  1. **Agent 1 (Adversarial Grader — Deterministic Python):** Tests SA input variants (`,` vs `.`, `x = <val>` vs `<val>`), unsimplified echo attacks (0 false positives), and every declared `trap_id`.
+  1. **Agent 1 (Adversarial Grader — Deterministic Python):** Tests SA input variants (`,` vs `.`, `x = <val>` vs `<val>`), unsimplified echo attacks (0 false positives), every declared `trap_id`, and Rule 10 faded-step self-verification across `worked_example` and `twin_example`.
   2. **Agent 2 (Seed, Diversity & Mobile Width Auditor — Deterministic Python, 200 seeds):** Checks answer entropy (`>15%` single answer on non-MCQ), 5-streak prompt uniqueness, anti-spoiler collisions against `lesson.md`, mastery streak soft-locks, and display equations/steps exceeding 95 characters (mobile KaTeX overflow).
   3. **Agent 3 (Blind Solver — Gemini Flash):** Solves 12 diverse seeds blind (target answers and solutions stripped) and grades via Axiom's engine; any mismatch is flagged `critical`.
   4. **Agent 4 (Grade-Adaptive EFAL Learner Persona — Gemini Flash):** Audits `lesson.md` and prompts as a struggling Grade `N` SA EFAL learner for unexplained jargon, missing Key Card terms, and cognitive leaps.
@@ -77,4 +79,4 @@ Switch to a fresh chat immediately whenever any of the triggers below occur—do
   - On local Node v26 machines where Next.js 16 Turbopack hits a worker IPC panic, verify the production build with `cmd /c npx next build --webpack` alongside `npx tsc --noEmit` and `npm run lint`.
   - Delete any temporary scratch scripts or panic logs (`apply_spec_updates.py`, `verify_exponents.mjs`, `next-panic-*.log`, `wave*_dump.txt`) before committing.
 - **Principal Browser Smoke Test (Before Committing Frontend):**
-  - Verify in Inspector God Mode: Dashboard node count, SA decimal comma Live Math Preview & `Auto-Fill Answer`, dynamic `multi_line_steps` count, `Instant Master Node`, and `response_time_ms` in the `/v1/practice/submit` network payload.
+  - Verify in Inspector God Mode: Dashboard node count, **Example 1–4 tab switching + Check Step sync**, SA decimal comma Live Math Preview & `Auto-Fill Answer`, dynamic `multi_line_steps` count, `Instant Master Node`, and `response_time_ms` in the `/v1/practice/submit` network payload.

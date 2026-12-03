@@ -881,6 +881,10 @@ _SUBMISSION_VARS = frozenset(
         "upper_bound",
         "first_step_contains",
         "is_linear_in_x",
+        "submitted_has_higher_degree_than_target",
+        "is_single_monomial",
+        "coeff_of_x",
+        "constant_term",
     }
 )
 
@@ -1019,7 +1023,15 @@ def synthesize_trap_inputs_for_bundle(
         special_gt: tuple[str, Any] | None = None
         off_by_one_exp: bool = False
 
-        for sc in sub_clauses:
+        # Expand nested BoolOp(Or) inside sub_clauses (e.g. "task_id == '...' and (submitted_final == A or submitted_final == B)")
+        expanded_sub_clauses: list[ast.AST] = []
+        for sc_raw in sub_clauses:
+            if isinstance(sc_raw, ast.BoolOp) and isinstance(sc_raw.op, ast.Or):
+                expanded_sub_clauses.extend(_split_top_or(sc_raw))
+            else:
+                expanded_sub_clauses.append(sc_raw)
+
+        for sc in expanded_sub_clauses:
             # Pattern A: first_step_contains(expr)
             if (
                 isinstance(sc, ast.Call)
@@ -1051,10 +1063,102 @@ def synthesize_trap_inputs_for_bundle(
                 candidates.append(lin_cand)
                 continue
 
+            # Pattern A3: submitted_has_higher_degree_than_target(submitted_expr, expected)
+            if (
+                isinstance(sc, ast.Call)
+                and isinstance(sc.func, ast.Name)
+                and sc.func.id == "submitted_has_higher_degree_than_target"
+            ):
+                target_str = str(params.get("expected") or (bundle.canonical_expr_strings[-1] if bundle.canonical_expr_strings else "x^2"))
+                try:
+                    p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
+                    if p_t.parsed_items:
+                        t_exp = sympy.expand(p_t.parsed_items[0].doit())
+                        syms = sorted(t_exp.free_symbols, key=lambda s: s.name)
+                        if syms:
+                            bumped = sympy.expand(t_exp * syms[0] ** 2)
+                            candidates.append(_format_num_for_sa(bumped))
+                except Exception:
+                    pass
+                continue
+
+            # Pattern A4: is_single_monomial(submitted_expr)
+            if (
+                isinstance(sc, ast.Call)
+                and isinstance(sc.func, ast.Name)
+                and sc.func.id == "is_single_monomial"
+            ):
+                target_str = str(params.get("expected") or (bundle.canonical_expr_strings[-1] if bundle.canonical_expr_strings else "x + 1"))
+                try:
+                    p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
+                    if p_t.parsed_items:
+                        t_exp = sympy.expand(p_t.parsed_items[0].doit())
+                        terms = list(sympy.Add.make_args(t_exp))
+                        if terms:
+                            # Pick first term with same variable signature (doesn't raise degree)
+                            first_term = terms[0]
+                            candidates.append(_format_num_for_sa(first_term))
+                except Exception:
+                    pass
+                continue
+
             if not isinstance(sc, ast.Compare) or len(sc.ops) != 1 or len(sc.comparators) != 1:
                 continue
             op = sc.ops[0]
             left, right = sc.left, sc.comparators[0]
+
+            # Pattern A5: coeff_of_x(submitted_final|submitted_expr) == 0
+            if (
+                isinstance(op, ast.Eq)
+                and isinstance(left, ast.Call)
+                and isinstance(left.func, ast.Name)
+                and left.func.id == "coeff_of_x"
+                and len(left.args) == 1
+                and isinstance(left.args[0], ast.Name)
+            ):
+                target_str = str(bundle.canonical_expr_strings[-1]) if bundle.canonical_expr_strings else ""
+                try:
+                    p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
+                    if p_t.parsed_items:
+                        t_exp = sympy.expand(p_t.parsed_items[0].doit())
+                        x_sym = sympy.Symbol("x")
+                        x_coeff = sympy.Poly(t_exp, x_sym).nth(1)
+                        no_x = sympy.expand(t_exp - x_coeff * x_sym)
+                        formatted_no_x = _format_num_for_sa(no_x)
+                        if left.args[0].id == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
+                            candidates.append(_assemble_multipart_with_override(bundle, {-1: formatted_no_x}))
+                        else:
+                            candidates.append(formatted_no_x)
+                except Exception:
+                    pass
+                continue
+
+            # Pattern A6: constant_term(submitted_final|submitted_expr) == 0 OR == -constant_term(final_expr)
+            if (
+                isinstance(op, ast.Eq)
+                and isinstance(left, ast.Call)
+                and isinstance(left.func, ast.Name)
+                and left.func.id == "constant_term"
+                and len(left.args) == 1
+                and isinstance(left.args[0], ast.Name)
+            ):
+                target_str = str(bundle.canonical_expr_strings[-1]) if bundle.canonical_expr_strings else ""
+                try:
+                    p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
+                    if p_t.parsed_items:
+                        t_exp = sympy.expand(p_t.parsed_items[0].doit())
+                        const_terms = [t for t in sympy.Add.make_args(t_exp) if not t.free_symbols]
+                        c_val = sympy.Add(*const_terms) if const_terms else sympy.Integer(0)
+                        want_neg = isinstance(right, ast.UnaryOp) and isinstance(right.op, ast.USub)
+                        mutated = sympy.expand(t_exp - (2 * c_val if want_neg else c_val))
+                        formatted_mut = _format_num_for_sa(mutated)
+                        if left.args[0].id == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
+                            candidates.append(_assemble_multipart_with_override(bundle, {-1: formatted_mut}))
+                        else:
+                            candidates.append(formatted_mut)
+                except Exception:
+                    pass
+                continue
 
             # Pattern B: 'TOKEN' in selected_sets
             if (
@@ -1193,7 +1297,11 @@ def synthesize_trap_inputs_for_bundle(
                 or bundle.ui_input_type in ("multi_part_inputs", "multi_line_steps")
             ):
                 if vname == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
-                    direct_part_overrides[p_idx] = f"x = {_format_num_for_sa(val)}"
+                    fmt_val = _format_num_for_sa(val)
+                    if isinstance(val, sympy.Expr) and val.free_symbols:
+                        direct_part_overrides[p_idx] = fmt_val
+                    else:
+                        direct_part_overrides[p_idx] = f"x = {fmt_val}"
                 else:
                     direct_part_overrides[p_idx] = _format_num_for_sa(val)
             else:
@@ -1510,6 +1618,9 @@ def _extract_lesson_worked_example_signatures(
             expr = m.group(1).strip()
             norm = _normalize_math_token(expr)
             if len(norm) < 4 or not re.search(r"\d", norm):
+                continue
+            # Exclude domain restrictions (x \neq 0, a \neq 0, b \neq 0) and bare substitution values (x = -4)
+            if r"\neq" in norm or re.fullmatch(r"[a-zA-Z]=-?\d+(?:,\d+)?", norm):
                 continue
             has_math_op = bool(
                 re.search(r"(\^|\\sqrt|\\frac|\\times|\\div|\+|-|\(|=|\\overline)", norm)

@@ -201,6 +201,7 @@ def build_worked_example_from_steps(
     faded_step_prompt_latex: str,
     faded_step_canonical_answer: str,
     notebook_title: str | None = None,
+    step_labels: list[str] | None = None,
 ) -> InteractiveWorkedExample:
     """Construct a spoiler-free InteractiveWorkedExample from interpolated solution steps."""
     canonical_norm = _normalize_compare_token(faded_step_canonical_answer)
@@ -217,10 +218,15 @@ def build_worked_example_from_steps(
         ):
             continue
         step_num = len(modelled) + 1
+        label = (
+            step_labels[idx]
+            if step_labels is not None and idx < len(step_labels)
+            else _derive_concise_step_label(step_clean, step_num)
+        )
         modelled.append(
             WorkedExampleStep(
                 step_latex=step_clean,
-                explanation_short=_derive_concise_step_label(step_clean, step_num),
+                explanation_short=label,
             )
         )
 
@@ -248,8 +254,10 @@ def build_worked_example_from_steps(
                 )
 
     faded_prompt = to_display_latex(faded_step_prompt_latex.strip())
-    if not faded_prompt.endswith(r"= \square$"):
-        raise ValueError(f"faded_step_prompt_latex must end with '= \\square$': {faded_prompt}")
+    if not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
+        raise ValueError(
+            f"faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt}"
+        )
 
     return InteractiveWorkedExample(
         rule_summary_sa_latex=to_display_latex(rule_summary_sa_latex),

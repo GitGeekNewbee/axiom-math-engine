@@ -202,7 +202,7 @@
               "n < (k + 1) * (k + 1)"
             ]
           },
-          "prompt_template": "Which statement correctly shows the two consecutive integers between which $\\sqrt{[[n]]}$ lies?",
+          "prompt_template": "Write the inequality showing the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",
           "target_answer": "$[[k]] < \\sqrt{[[n]]} < [[k_next]]$",
           "solution_steps_template": [
             "Bracket $[[n]]$ between the nearest perfect squares: $[[low_sq]] < [[n]] < [[high_sq]]$.",
