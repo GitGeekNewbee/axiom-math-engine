@@ -179,20 +179,24 @@
             "inner_x": {"derived": "m - 1"},
             "res_a": {"derived": "k * (m - 1)"},
             "res_b": {"derived": "k * c"},
-            "step1": {"derived": "f'{k}x({inner_x}x - {c})'"},
+            "step1": {"derived": "f'{k}x[{m}x - x - {c}]'"},
+            "step2": {"derived": "f'{k}x({inner_x}x - {c})'"},
             "final_expr": {"derived": "f'{res_a}x^2 - {res_b}x'"},
             "constraints": ["(k != 3 or m != 2 or c != 4)", "(k != 2 or m != 3 or c != 5)"]
           },
           "prompt_template": "Simplify the nested brackets step by step: $[[k]]x[[[m]]x - (x + [[c]])]$",
           "target_answer": [
             "[[step1]]",
+            "[[step2]]",
             "[[final_expr]]"
           ],
           "solution_steps_template": [
-            "Simplify inside the square brackets first by distributing $-1$ over $(x + [[c]])$:",
+            "Distribute $-1$ over $(x + [[c]])$ inside the square brackets:",
             "$[[k]]x[[[m]]x - (x + [[c]])] = [[step1]]$",
-            "Now distribute $[[k]]x$:",
-            "$[[step1]] = [[final_expr]]$"
+            "Collect like terms inside the bracket:",
+            "$[[step1]] = [[step2]]$",
+            "Now distribute $[[k]]x$ to both terms:",
+            "$[[step2]] = [[final_expr]]$"
           ]
         }
       ]

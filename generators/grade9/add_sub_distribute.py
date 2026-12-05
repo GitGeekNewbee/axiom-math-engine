@@ -214,7 +214,8 @@ def _sample_task_params(
         inner_x = m - 1
         res_a = k * inner_x
         res_b = k * c
-        step1 = f"{k}x({inner_x}x - {c})"
+        step1 = f"{k}x[{m}x - x - {c}]"
+        step2 = f"{k}x({inner_x}x - {c})"
         final_expr = f"{res_a}x^2 - {res_b}x"
         return {
             "k": k,
@@ -224,6 +225,7 @@ def _sample_task_params(
             "res_a": res_a,
             "res_b": res_b,
             "step1": step1,
+            "step2": step2,
             "final_expr": final_expr,
         }
 
@@ -280,20 +282,23 @@ def _clean_render(
         return prompt_sa, target_list, steps_sa, faded_prompt, ledger
 
     if task_id == "alg_nested_bracket_minus_trap":
-        k, m, c, step1, final_expr = (
+        k, m, c, step1, step2, final_expr = (
             params["k"],
             params["m"],
             params["c"],
             params["step1"],
+            params["step2"],
             params["final_expr"],
         )
         steps_sa = [
             f"Distribute $-1$ over $(x + {c})$ inside the square brackets:",
             f"${k}x[{m}x - (x + {c})] = {step1}$",
+            "Collect like terms inside the bracket:",
+            f"${step1} = {step2}$",
             f"Now distribute ${k}x$ to both terms:",
-            f"${step1} = {final_expr}$",
+            f"${step2} = {final_expr}$",
         ]
-        faded_prompt = f"${step1} = \\square$"
+        faded_prompt = f"${step2} = \\square$"
         return prompt_sa, target_list, steps_sa, faded_prompt, ledger
 
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
@@ -479,12 +484,25 @@ class AddSubDistributeGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"Simplify inside the square brackets first: ${params['m']}x - x - {params['c']} = {params['inner_x']}x - {params['c']}$. Write Step 1.",
+                    hint_sa_latex=(
+                        f"Distribute $-1$ over $(x + {params['c']})$ inside the square brackets on Step 1 "
+                        f"without collecting like terms yet."
+                    ),
                     expected_sub_answer_exprs=[params["step1"]],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Now distribute ${params['k']}x$ into $({params['inner_x']}x - {params['c']})$ on Step 2.",
+                    hint_sa_latex=(
+                        f"Collect like terms inside the bracket "
+                        f"(${params['m']}x - x = {params['inner_x']}x$) on Step 2."
+                    ),
+                    expected_sub_answer_exprs=[params["step2"]],
+                ),
+                SocraticStepServerOnly(
+                    step_index=2,
+                    hint_sa_latex=(
+                        f"Now distribute ${params['k']}x$ into $({params['inner_x']}x - {params['c']})$ on Step 3."
+                    ),
                     expected_sub_answer_exprs=[final_expr],
                 ),
             ]
@@ -500,6 +518,17 @@ class AddSubDistributeGenerator(QuestionGenerator):
                 if sub not in target_list and sub in misconceptions:
                     del misconceptions[sub]
 
+        twin_step_labels = (
+            [
+                "Expand inner bracket",
+                "Remove inner bracket",
+                "Collect like terms",
+                "Simplify inside bracket",
+                "Distribute outside monomial",
+            ]
+            if twin_slot[0] == "alg_nested_bracket_minus_trap"
+            else None
+        )
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
@@ -507,6 +536,7 @@ class AddSubDistributeGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[-1],
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

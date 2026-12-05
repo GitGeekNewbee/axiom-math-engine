@@ -320,22 +320,66 @@ def test_gr9_alg_002_multiline_progression_and_all_traps() -> None:
         == _expected_trap_feedback(node_id, "partial_negative_distribution")
     )
 
-    # 4. alg_nested_bracket_minus_trap + partial_negative_distribution
-    b_nest = _find_bundle(node_id, "alg_nested_bracket_minus_trap")
+    # 4. alg_nested_bracket_minus_trap (3-line expansion) + partial_negative_distribution
+    b_nest = _find_bundle(node_id, "alg_nested_bracket_minus_trap", kps=(3,))
     pn = b_nest.seed_parameters
+    assert b_nest.canonical_expr_strings == [pn["step1"], pn["step2"], pn["final_expr"]]
+    assert b_nest.solution_steps_sa_latex is not None
+    assert f"${pn['k']}x[{pn['m']}x - (x + {pn['c']})] = {pn['step1']}$" in b_nest.solution_steps_sa_latex
+    assert f"${pn['step1']} = {pn['step2']}$" in b_nest.solution_steps_sa_latex
+    assert f"${pn['step2']} = {pn['final_expr']}$" in b_nest.solution_steps_sa_latex
+    assert all(step.count("=") <= 1 for step in b_nest.solution_steps_sa_latex)
+    assert not validate_worked_example_faded_step(
+        b_nest.worked_example, label="gr9_alg_002:nested:we"
+    )
+
+    # Canonical 3-line path and [...] vs (...) tolerance on Lines 1 and 2
+    line1_square = f"{pn['k']}x[{pn['m']}x - x - {pn['c']}]"
+    line1_round = f"{pn['k']}x({pn['m']}x - x - {pn['c']})"
+    line2_square = f"{pn['k']}x[{pn['inner_x']}x - {pn['c']}]"
+    line2_round = f"{pn['k']}x({pn['inner_x']}x - {pn['c']})"
     for valid_nest in (
-        [pn["step1"], pn["final_expr"]],
-        [f"{pn['k']}x({pn['m']}x - x - {pn['c']})", pn["final_expr"]],
-        [f"{pn['k'] * pn['m']}x^2 - {pn['k']}x^2 - {pn['res_b']}x", pn["final_expr"]],
+        [pn["step1"], pn["step2"], pn["final_expr"]],
+        f"{line1_square}\n{line2_round}\n{pn['final_expr']}",
+        [line1_round, line2_square, pn["final_expr"]],
+        [line1_square, line2_square, pn["final_expr"]],
+        [line1_round, line2_round, pn["final_expr"]],
+        [
+            f"{pn['k']}x[{pn['m']}x - {pn['c']} - x]",
+            f"= {line2_round}",
+            f"{line2_round} = {pn['final_expr']}",
+        ],
     ):
         res = _grade_bundle(b_nest, valid_nest)
         assert res.is_correct, f"Expected valid nested steps {valid_nest!r} to pass: {res.detail_message}"
-    # Reject prompt echo & Step 2 duplicate
-    assert not _grade_bundle(
-        b_nest, [f"{pn['k']}x[{pn['m']}x - (x + {pn['c']})]", pn["final_expr"]]
-    ).is_correct
-    assert not _grade_bundle(b_nest, [pn["final_expr"], pn["final_expr"]]).is_correct
-    bad_part_n = f"{pn['k']}x({pn['inner_x']}x + {pn['c']})\n{pn['res_a']}x^2 + {pn['res_b']}x"
+
+    # Reject prompt echo on Line 1, 2-line skipped working, and out-of-order/duplicated steps
+    for invalid_nest in (
+        # Prompt echo on Line 1 (square or round brackets)
+        [f"{pn['k']}x[{pn['m']}x - (x + {pn['c']})]", pn["step2"], pn["final_expr"]],
+        [f"{pn['k']}x({pn['m']}x - (x + {pn['c']}))", pn["step2"], pn["final_expr"]],
+        # 2-line skipped working (old 2-line path, skipped Line 2, missing Line 3, expanded early)
+        [pn["step2"], pn["final_expr"]],
+        [line2_square, pn["final_expr"]],
+        [pn["step1"], pn["final_expr"]],
+        [pn["step1"], pn["step2"]],
+        [f"{pn['k'] * pn['m']}x^2 - {pn['k']}x^2 - {pn['res_b']}x", pn["final_expr"]],
+        pn["final_expr"],
+        # 3-line attempts that skip directly to Line 2/Line 3 on Line 1 or fail to collect on Line 2
+        [pn["step2"], pn["step2"], pn["final_expr"]],
+        [pn["final_expr"], pn["step2"], pn["final_expr"]],
+        [pn["final_expr"], pn["final_expr"], pn["final_expr"]],
+        [pn["step1"], pn["step1"], pn["final_expr"]],
+        [pn["step1"], pn["final_expr"], pn["final_expr"]],
+    ):
+        res = _grade_bundle(b_nest, invalid_nest)
+        assert not res.is_correct, f"Expected invalid nested steps {invalid_nest!r} to be rejected"
+
+    bad_part_n = (
+        f"{pn['k']}x[{pn['m']}x - x + {pn['c']}]\n"
+        f"{pn['k']}x({pn['inner_x']}x + {pn['c']})\n"
+        f"{pn['res_a']}x^2 + {pn['res_b']}x"
+    )
     assert not _grade_bundle(b_nest, bad_part_n).is_correct
     assert (
         evaluate_trap_diagnostics(

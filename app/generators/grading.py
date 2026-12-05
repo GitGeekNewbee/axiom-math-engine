@@ -788,6 +788,37 @@ def _has_inner_negated_sum(expr: sympy.Expr) -> bool:
     return False
 
 
+def _extract_nested_bracket_inner_add(expr: sympy.Expr) -> sympy.Add | None:
+    """Return the single algebraic additive bracket factor of ``kx[inner]`` (or ``None`` if expanded/invalid)."""
+    if not isinstance(expr, sympy.Mul):
+        return None
+    factors = _flatten_mul_factors(expr)
+    add_factors = [f for f in factors if isinstance(f, sympy.Add) and f.free_symbols]
+    if len(add_factors) != 1:
+        return None
+    outside_factors = [f for f in factors if f is not add_factors[0]]
+    if not any(f.free_symbols for f in outside_factors):
+        return None
+    return add_factors[0]
+
+
+def _has_uncollected_variable_like_terms(expr: sympy.Add) -> bool:
+    """Return True if ``expr`` has at least two non-zero terms sharing the same algebraic variable signature."""
+    seen_var_sigs: set[sympy.Expr] = set()
+    for term in _flatten_add_terms(expr):
+        if not term.free_symbols:
+            continue
+        expanded_t = sympy.expand(term.doit())
+        if expanded_t == 0 or isinstance(expanded_t, sympy.Add):
+            continue
+        _, rest = expanded_t.as_coeff_mul()
+        sig = sympy.Mul(*rest)
+        if sig in seen_var_sigs:
+            return True
+        seen_var_sigs.add(sig)
+    return False
+
+
 def _has_unreduced_monomial_fraction(expr: sympy.Expr) -> bool:
     """Return True if any additive term contains an unreduced fraction (common numeric or variable factor)."""
     for term in _flatten_add_terms(expr):
@@ -1191,15 +1222,36 @@ def grade_multi_line_steps(
                             return GradingOutcome(
                                 False,
                                 "FORM_MISMATCH",
-                                f"Step {step_num}: Simplify inside the brackets by distributing the minus sign first.",
+                                f"Step {step_num}: Expand the inner bracket by distributing -1 first.",
                             )
-                        exp_ok, _ = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
-                        if exp_ok:
+                        inner_add = _extract_nested_bracket_inner_add(u_expr)
+                        if inner_add is None or _has_unexpanded_bracket_product(inner_add):
                             return GradingOutcome(
                                 False,
                                 "FORM_MISMATCH",
-                                f"Step {step_num}: Show the intermediate step before writing the final expanded expression.",
+                                (
+                                    f"Step {step_num}: Keep the outside monomial factored out and expand only the inner bracket on Step 1."
+                                    if idx == 0
+                                    else f"Step {step_num}: Keep the outside monomial factored out and collect like terms inside the bracket before multiplying out on the final line."
+                                ),
                             )
+                        if total_steps >= 3 and idx == 0:
+                            if not _has_uncollected_variable_like_terms(inner_add):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Show the expanded inner bracket (before collecting like terms) on Step 1, then collect like terms on Step 2.",
+                                )
+                        else:
+                            inner_ok, _ = validate_ast_form(
+                                inner_add, RequiredASTForm.EXPANDED_POLYNOMIAL
+                            )
+                            if not inner_ok:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Collect all like terms inside the bracket on Step {step_num} before multiplying by the outside monomial.",
+                                )
                     elif task_id in _ALG_BUTTERFLY_SPLIT_TASKS:
                         if not isinstance(u_expr, sympy.Add) or _has_unexpanded_bracket_product(u_expr):
                             return GradingOutcome(
