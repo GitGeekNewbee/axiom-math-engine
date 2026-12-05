@@ -924,6 +924,7 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                     RequiredASTForm.POSITIVE_EXPONENTS_ONLY,
                     RequiredASTForm.SCIENTIFIC_NOTATION,
                     RequiredASTForm.STANDARD_DECIMAL_OR_INT,
+                    RequiredASTForm.FACTORED_PRODUCT,
                 )
             ):
                 raw_prompt_expr = _latex_expr_to_lexer_ascii(math_segments[0])

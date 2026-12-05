@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 30,
-  "edge_count": 44,
+  "node_count": 34,
+  "edge_count": 54,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -72,6 +72,56 @@
       "prerequisite_id": "gr9_exp_003",
       "target_id": "gr9_alg_005",
       "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_alg_006",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_alg_005",
+      "target_id": "gr9_alg_006",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_num_004",
+      "target_id": "gr9_alg_006",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_007",
+      "weight": 0.7
+    },
+    {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_alg_007",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_008",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_alg_004",
+      "target_id": "gr9_alg_008",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_alg_008",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_009",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_alg_003",
+      "target_id": "gr9_alg_009",
+      "weight": 0.6
     },
     {
       "prerequisite_id": "gr9_int_002",
@@ -307,7 +357,9 @@
       },
       "unlocks": [
         "gr9_alg_003",
-        "gr9_alg_005"
+        "gr9_alg_005",
+        "gr9_alg_006",
+        "gr9_alg_007"
       ]
     },
     "gr9_alg_003": {
@@ -349,7 +401,8 @@
         "gr9_exp_002": 0.15
       },
       "unlocks": [
-        "gr9_alg_004"
+        "gr9_alg_004",
+        "gr9_alg_009"
       ]
     },
     "gr9_alg_004": {
@@ -384,7 +437,9 @@
         "gr9_alg_003": 0.45,
         "gr9_int_002": 0.2
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_alg_008"
+      ]
     },
     "gr9_alg_005": {
       "node_id": "gr9_alg_005",
@@ -423,6 +478,160 @@
         "gr9_alg_002": 0.3,
         "gr9_exp_002": 0.3,
         "gr9_exp_003": 0.2
+      },
+      "unlocks": [
+        "gr9_alg_006"
+      ]
+    },
+    "gr9_alg_006": {
+      "node_id": "gr9_alg_006",
+      "title": "Factorising by Highest Common Factor (Monomial HCF)",
+      "grade": 9,
+      "term": 2,
+      "topic": "Factorisation",
+      "generator_module": "generators.grade9.factorise_hcf",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "prerequisite_ids": [
+        "gr9_alg_002",
+        "gr9_alg_005",
+        "gr9_num_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_alg_005",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_num_004",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_002": 0.3,
+        "gr9_alg_005": 0.25,
+        "gr9_num_004": 0.15
+      },
+      "unlocks": [
+        "gr9_alg_007",
+        "gr9_alg_008",
+        "gr9_alg_009"
+      ]
+    },
+    "gr9_alg_007": {
+      "node_id": "gr9_alg_007",
+      "title": "Common Bracket, Sign-Change and Grouping in Pairs",
+      "grade": 9,
+      "term": 2,
+      "topic": "Factorisation",
+      "generator_module": "generators.grade9.factorise_grouping",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 75,
+      "prerequisite_ids": [
+        "gr9_alg_006",
+        "gr9_alg_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.7
+        },
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_006": 0.45,
+        "gr9_alg_002": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_alg_008": {
+      "node_id": "gr9_alg_008",
+      "title": "Difference of Two Squares (DOTS)",
+      "grade": 9,
+      "term": 2,
+      "topic": "Factorisation",
+      "generator_module": "generators.grade9.factorise_dots",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 70,
+      "prerequisite_ids": [
+        "gr9_alg_006",
+        "gr9_alg_004",
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_alg_004",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.2
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_006": 0.3,
+        "gr9_alg_004": 0.3,
+        "gr9_int_002": 0.15
+      },
+      "unlocks": []
+    },
+    "gr9_alg_009": {
+      "node_id": "gr9_alg_009",
+      "title": "Factorising Quadratic Trinomials",
+      "grade": 9,
+      "term": 2,
+      "topic": "Factorisation",
+      "generator_module": "generators.grade9.factorise_trinomials",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 85,
+      "prerequisite_ids": [
+        "gr9_alg_006",
+        "gr9_alg_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_alg_003",
+          "weight": 0.6
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_006": 0.3,
+        "gr9_alg_003": 0.4
       },
       "unlocks": []
     },
@@ -877,6 +1086,7 @@
       "unlocks": [
         "gr9_alg_001",
         "gr9_alg_004",
+        "gr9_alg_008",
         "gr9_exp_001",
         "gr9_exp_002",
         "gr9_fnc_001"
@@ -993,6 +1203,7 @@
         "gr9_num_001": 0.15
       },
       "unlocks": [
+        "gr9_alg_006",
         "gr9_rat_001"
       ]
     },

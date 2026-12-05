@@ -52,19 +52,136 @@ def _flatten_mul_factors(expr: sympy.Expr) -> list[sympy.Expr]:
     return [expr]
 
 
+def _has_uncollected_or_unexpanded_add(expr: sympy.Add) -> bool:
+    """Return True if an Add factor contains unexpanded bracket products or uncollected like terms."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Mul):
+            if any(isinstance(arg, sympy.Add) and arg.free_symbols for arg in sub.args):
+                return True
+        if isinstance(sub, sympy.Pow) and isinstance(sub.args[0], sympy.Add):
+            if (
+                sub.args[0].free_symbols
+                and isinstance(sub.args[1], sympy.Integer)
+                and int(sub.args[1]) >= 2
+            ):
+                return True
+    seen_sigs: set[sympy.Expr] = set()
+    for term in _flatten_add_terms(expr):
+        if not term.free_symbols:
+            sig: sympy.Expr = sympy.Integer(1)
+        else:
+            expanded_t = sympy.expand(term.doit())
+            if isinstance(expanded_t, sympy.Add):
+                return True
+            _, rest = expanded_t.as_coeff_mul()
+            sig = sympy.Mul(*rest)
+        if sig in seen_sigs:
+            return True
+        seen_sigs.add(sig)
+    return False
+
+
 def _is_irreducible_factor(factor: sympy.Expr) -> bool:
+    ok, _ = _check_irreducible_primitive_factor(factor)
+    return ok
+
+
+def _check_irreducible_primitive_factor(factor: sympy.Expr) -> tuple[bool, str | None]:
+    """Verify a single factor (or Pow base) is primitive and irreducible over ZZ."""
     base = factor.args[0] if isinstance(factor, sympy.Pow) else factor
     if not base.free_symbols:
-        return True
+        return True, None
+    if isinstance(base, sympy.Symbol):
+        return True, None
+    if isinstance(base, sympy.Add) and _has_uncollected_or_unexpanded_add(base):
+        return False, "Simplify and collect like terms inside each bracket."
     try:
-        poly = sympy.Poly(sympy.expand(base))
-        if poly.total_degree() <= 1:
-            return True
-        _, factors = poly.factor_list()
-        total_multiplicity = sum(exp for _, exp in factors)
-        return total_multiplicity <= 1
-    except sympy.PolificationFailed:
-        return True
+        expanded = sympy.expand(base.doit())
+        if not expanded.free_symbols:
+            return False, "Simplify each factor inside brackets."
+        syms = sorted(expanded.free_symbols, key=lambda s: s.name)
+        poly = sympy.Poly(expanded, *syms, domain="ZZ")
+    except (
+        sympy.PolificationFailed,
+        sympy.CoercionFailed,
+        sympy.GeneratorsNeeded,
+        sympy.PolynomialError,
+    ):
+        return False, "Use simplified integer coefficients inside each factor bracket."
+    content, factors = poly.factor_list()
+    if abs(int(content)) > 1:
+        return (
+            False,
+            "A common numerical factor still remains inside a bracket. Extract the highest common factor completely.",
+        )
+    total_multiplicity = sum(int(exp) for _, exp in factors)
+    if total_multiplicity > 1:
+        return False, "One or more factors can be factorised further."
+    return True, None
+
+
+def is_completely_factored_ast(expr: sympy.Expr) -> tuple[bool, str | None]:
+    """Verify an unevaluated SymPy AST is completely factorised over ZZ."""
+    if isinstance(expr, sympy.Add):
+        return (
+            False,
+            "Expression must be written as a factorised product, not an expanded sum.",
+        )
+    if isinstance(expr, sympy.Pow):
+        if not (isinstance(expr.args[1], sympy.Integer) and int(expr.args[1]) >= 2):
+            return False, "Power expression is not a valid factorised product."
+        if not expr.args[0].free_symbols:
+            return False, "Expression does not contain algebraic factors."
+        ok, msg = _check_irreducible_primitive_factor(expr.args[0])
+        if not ok:
+            return False, msg or "Factor inside power can be factorised further."
+        return True, None
+    if isinstance(expr, sympy.Mul):
+        flat_factors = _flatten_mul_factors(expr)
+        non_numeric_factors = [f for f in flat_factors if f.free_symbols]
+        if not non_numeric_factors:
+            return False, "Expression does not contain algebraic factors."
+
+        neg_one_count = 0
+        non_unit_ints: list[int] = []
+        meaningful_count = 0
+
+        for factor in flat_factors:
+            if isinstance(factor, sympy.Integer):
+                val = int(factor)
+                if val == 1:
+                    return False, "Omit trivial factor 1 from your factorised product."
+                if val == -1:
+                    neg_one_count += 1
+                    if neg_one_count > 1:
+                        return False, "Simplify the negative signs in your factorised product."
+                else:
+                    non_unit_ints.append(val)
+                    meaningful_count += 1
+            elif isinstance(factor, sympy.Number) or (
+                isinstance(factor, sympy.Pow) and factor.args[1] == -1
+            ):
+                return False, "Factorise using integer factors without fractions."
+            elif factor.free_symbols:
+                if isinstance(factor, sympy.Pow):
+                    if not (isinstance(factor.args[1], sympy.Integer) and int(factor.args[1]) >= 1):
+                        return False, "Use positive whole-number exponents in factorised products."
+                    meaningful_count += int(factor.args[1])
+                else:
+                    meaningful_count += 1
+                ok, msg = _check_irreducible_primitive_factor(factor)
+                if not ok:
+                    return False, msg or "One or more factors can be factorised further."
+            else:
+                return False, "Write the expression as a clean product of factors."
+
+        if len(non_unit_ints) > 1 or (neg_one_count >= 1 and any(v < 0 for v in non_unit_ints)):
+            return False, "Combine numerical factors into a single simplified HCF coefficient."
+        if meaningful_count < 2:
+            return False, "Expression is not yet factorised into a product of factors."
+        return True, None
+
+    return False, "Expression is not in factorised product form."
 
 
 def validate_ast_form(
@@ -76,27 +193,7 @@ def validate_ast_form(
         return True, None
 
     if required_form == RequiredASTForm.FACTORED_PRODUCT:
-        if isinstance(expr, sympy.Add):
-            return (
-                False,
-                "Expression must be written as a factorised product, not an expanded sum.",
-            )
-        if isinstance(expr, sympy.Pow):
-            if not (isinstance(expr.args[1], sympy.Integer) and int(expr.args[1]) >= 2):
-                return False, "Power expression is not a valid factorised product."
-            if not _is_irreducible_factor(expr.args[0]):
-                return False, "Factor inside power can be factorised further."
-            return True, None
-        if isinstance(expr, sympy.Mul):
-            flat_factors = _flatten_mul_factors(expr)
-            non_numeric_factors = [f for f in flat_factors if f.free_symbols]
-            if not non_numeric_factors:
-                return False, "Expression does not contain algebraic factors."
-            for factor in flat_factors:
-                if factor.free_symbols and not _is_irreducible_factor(factor):
-                    return False, "One or more factors can be factorised further."
-            return True, None
-        return False, "Expression is not in factorised product form."
+        return is_completely_factored_ast(expr)
 
     if required_form == RequiredASTForm.COMPLETED_SQUARE:
         terms = list(expr.args) if isinstance(expr, sympy.Add) else [expr]

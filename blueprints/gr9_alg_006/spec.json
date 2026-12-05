@@ -1,0 +1,305 @@
+{
+  "node_id": "gr9_alg_006",
+  "title": "Factorising by Highest Common Factor (Monomial HCF)",
+  "grade": 9,
+  "term": 2,
+  "topic": "Factorisation",
+  "generator_module": "generators.grade9.factorise_hcf",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 60,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_006_placeholder",
+      "cognitive_level": 1,
+      "title": "Variable HCF With Placeholder 1",
+      "rule_summary_sa_latex": "Extract the lowest common power of the variable; when a term matches the HCF exactly, dividing leaves $1$ inside the bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $x^2 + x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = x$",
+            "explanation_short": "Identify the lowest power of $x$ shared by both terms."
+          },
+          {
+            "step_latex": "$\\frac{x^2}{x} = x \\quad \\text{and} \\quad \\frac{x}{x} = 1$",
+            "explanation_short": "Divide each term by $x$, keeping the placeholder $1$."
+          }
+        ],
+        "faded_step_prompt_latex": "$x^2 + x = \\square$",
+        "faded_step_canonical_answer": "x(x + 1)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $a^2 + a$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = a$",
+            "explanation_short": "Identify the lowest power of $a$ shared by both terms."
+          },
+          {
+            "step_latex": "$\\frac{a^2}{a} = a \\quad \\text{and} \\quad \\frac{a}{a} = 1$",
+            "explanation_short": "Divide each term by $a$, keeping the placeholder $1$."
+          }
+        ],
+        "faded_step_prompt_latex": "$a^2 + a = \\square$",
+        "faded_step_canonical_answer": "a(a + 1)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_006_multivar",
+      "cognitive_level": 2,
+      "title": "Numerical and Multi-Variable HCF",
+      "rule_summary_sa_latex": "Find the largest number dividing all coefficients together with the lowest exponent of every shared variable.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $6a^2 b + 9ab^2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = 3ab$",
+            "explanation_short": "Combine the numerical HCF ($3$) with the lowest common powers ($a$ and $b$)."
+          },
+          {
+            "step_latex": "$\\frac{6a^2 b}{3ab} = 2a \\quad \\text{and} \\quad \\frac{9ab^2}{3ab} = 3b$",
+            "explanation_short": "Divide each term by $3ab$ to find the remaining bracket terms."
+          }
+        ],
+        "faded_step_prompt_latex": "$6a^2 b + 9ab^2 = \\square$",
+        "faded_step_canonical_answer": "3ab(2a + 3b)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $10p^2 q + 15pq^2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = 5pq$",
+            "explanation_short": "Combine the numerical HCF ($5$) with the lowest common powers ($p$ and $q$)."
+          },
+          {
+            "step_latex": "$\\frac{10p^2 q}{5pq} = 2p \\quad \\text{and} \\quad \\frac{15pq^2}{5pq} = 3q$",
+            "explanation_short": "Divide each term by $5pq$ to find the remaining bracket terms."
+          }
+        ],
+        "faded_step_prompt_latex": "$10p^2 q + 15pq^2 = \\square$",
+        "faded_step_canonical_answer": "5pq(2p + 3q)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_006_trinomial",
+      "cognitive_level": 3,
+      "title": "Monomial HCF Across a Trinomial",
+      "rule_summary_sa_latex": "Divide all three terms of a trinomial by the full numerical and variable HCF so no common factor remains inside.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $5x^3 - 10x^2 + 15x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = 5x$",
+            "explanation_short": "Find the numerical HCF ($5$) and lowest shared power ($x$)."
+          },
+          {
+            "step_latex": "$\\frac{5x^3}{5x} = x^2,\\quad \\frac{-10x^2}{5x} = -2x,\\quad \\frac{15x}{5x} = 3$",
+            "explanation_short": "Divide all three terms by $5x$."
+          }
+        ],
+        "faded_step_prompt_latex": "$5x^3 - 10x^2 + 15x = \\square$",
+        "faded_step_canonical_answer": "5x(x^2 - 2x + 3)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $4m^3 - 8m^2 + 12m$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = 4m$",
+            "explanation_short": "Find the numerical HCF ($4$) and lowest shared power ($m$)."
+          },
+          {
+            "step_latex": "$\\frac{4m^3}{4m} = m^2,\\quad \\frac{-8m^2}{4m} = -2m,\\quad \\frac{12m}{4m} = 3$",
+            "explanation_short": "Divide all three terms by $4m$."
+          }
+        ],
+        "faded_step_prompt_latex": "$4m^3 - 8m^2 + 12m = \\square$",
+        "faded_step_canonical_answer": "4m(m^2 - 2m + 3)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_006_neg_lead",
+      "cognitive_level": 4,
+      "title": "Negative Leading Term HCF",
+      "rule_summary_sa_latex": "When the leading term is negative, factor out a negative HCF and flip the sign of every term inside the bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $-6x^2 + 18x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = -6x$",
+            "explanation_short": "Include the negative sign in the HCF so the bracket starts positively."
+          },
+          {
+            "step_latex": "$\\frac{-6x^2}{-6x} = x \\quad \\text{and} \\quad \\frac{18x}{-6x} = -3$",
+            "explanation_short": "Divide each term by $-6x$, reversing the sign of $+18x$."
+          }
+        ],
+        "faded_step_prompt_latex": "$-6x^2 + 18x = \\square$",
+        "faded_step_canonical_answer": "-6x(x - 3)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $-12x^3 + 4x^2 - 8x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{HCF} = -4x$",
+            "explanation_short": "Include the negative sign with the full HCF ($-4x$)."
+          },
+          {
+            "step_latex": "$\\frac{-12x^3}{-4x} = 3x^2,\\quad \\frac{4x^2}{-4x} = -x,\\quad \\frac{-8x}{-4x} = 2$",
+            "explanation_short": "Divide all three terms by $-4x$, flipping every sign."
+          }
+        ],
+        "faded_step_prompt_latex": "$-12x^3 + 4x^2 - 8x = \\square$",
+        "faded_step_canonical_answer": "-4x(3x^2 - x + 2)"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "hcf_binomial_placeholder_one",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {"choices": [2, 3, 4, 5, 6, 7]},
+            "k": {"choices": [2, 3, 4, 5]},
+            "sign": {"choices": [1, -1]},
+            "var": {"choices": ["x", "y", "m", "p"]},
+            "c1": {"derived": "h * k"},
+            "sign_str": {"derived": "'+' if sign == 1 else '-'"},
+            "expr_latex": {"derived": "f'{c1}{var}^2 {sign_str} {h}{var}'"},
+            "expected": {"derived": "f'{h}{var}({k}{var} {sign_str} 1)'"},
+            "constraints": ["h != 1"]
+          },
+          "prompt_template": "Factorise completely by taking out the HCF: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Identify the full HCF of both terms: $\\text{HCF} = [[h]][[var]]$.",
+            "Divide each term by $[[h]][[var]]$, keeping the placeholder $1$ on the second term:",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "hcf_multivar_binomial",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {"choices": [2, 3, 4, 6, 7]},
+            "p": {"choices": [2, 3, 5]},
+            "q": {"choices": [2, 3, 4, 5]},
+            "sign": {"choices": [1, -1]},
+            "c1": {"derived": "h * p"},
+            "c2": {"derived": "h * q"},
+            "sign_str": {"derived": "'+' if sign == 1 else '-'"},
+            "expr_latex": {"derived": "f'{c1}a^2b {sign_str} {c2}ab^2'"},
+            "expected": {"derived": "f'{h}ab({p}a {sign_str} {q}b)'"},
+            "constraints": ["gcd(p, q) == 1", "p != q", "(h != 3 or p != 2 or q != 3)", "(h != 5 or p != 2 or q != 3)"]
+          },
+          "prompt_template": "Factorise completely: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Find the numerical HCF ($[[h]]$) and lowest powers of common variables ($ab$): $\\text{HCF} = [[h]]ab$.",
+            "Divide both terms by $[[h]]ab$:",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "hcf_trinomial_positive",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {"choices": [2, 3, 6, 7]},
+            "a": {"choices": [1, 2, 3]},
+            "b": {"choices": [2, 3, 5]},
+            "c": {"choices": [1, 2, 3, 5]},
+            "c1": {"derived": "h * a"},
+            "c2": {"derived": "h * b"},
+            "c3": {"derived": "h * c"},
+            "t1_in": {"derived": "'x^2' if a == 1 else f'{a}x^2'"},
+            "expr_latex": {"derived": "f'{c1}x^3 - {c2}x^2 + {c3}x'"},
+            "expected": {"derived": "f'{h}x({t1_in} - {b}x + {c})'"},
+            "constraints": ["gcd(gcd(a, b), c) == 1", "b * b - 4 * a * c < 0 or not is_perfect_square(b * b - 4 * a * c)", "(h != 5 or a != 1 or b != 2 or c != 3)", "(h != 4 or a != 1 or b != 2 or c != 3)"]
+          },
+          "prompt_template": "Factorise completely: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Extract the full monomial HCF ($[[h]]x$) from all three terms:",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "hcf_negative_leading_trinomial",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {"choices": [2, 3, 5, 6]},
+            "a": {"choices": [2, 3, 4]},
+            "c": {"choices": [2, 3, 5]},
+            "c1": {"derived": "h * a"},
+            "c2": {"derived": "h"},
+            "c3": {"derived": "h * c"},
+            "expr_latex": {"derived": "f'-{c1}x^3 + {c2}x^2 - {c3}x'"},
+            "expected": {"derived": "f'-{h}x({a}x^2 - x + {c})'"},
+            "constraints": ["gcd(a, c) == 1", "h != 4 or a != 3 or c != 2"]
+          },
+          "prompt_template": "Factorise completely by extracting a negative HCF: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Because the leading term is negative, take out $\\text{HCF} = -[[h]]x$.",
+            "Divide every term by $-[[h]]x$ and flip each sign inside the bracket:",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_placeholder_one",
+      "applies_to_tasks": ["hcf_binomial_placeholder_one", "hcf_negative_leading_trinomial"],
+      "trigger_condition": "(task_id == 'hcf_binomial_placeholder_one' and submitted_expr == h * var * (k * var))",
+      "feedback": "Do not drop the placeholder 1! When a term equals the HCF, dividing it by the HCF leaves 1 (or -1), never 0."
+    },
+    {
+      "trap_id": "partial_hcf_left_inside_bracket",
+      "applies_to_tasks": ["hcf_multivar_binomial", "hcf_trinomial_positive", "hcf_binomial_placeholder_one"],
+      "trigger_condition": "is_algebraically_equivalent(submitted_expr, expr_latex) and not is_completely_factored(submitted_expr)",
+      "feedback": "Check inside your bracket! Your remaining terms still share a common number or variable factor. Always extract the HIGHEST common factor."
+    },
+    {
+      "trap_id": "negative_hcf_sign_flip_error",
+      "applies_to_tasks": ["hcf_negative_leading_trinomial"],
+      "trigger_condition": "submitted_expr == -h * x * (a * x**2 + x - c) or submitted_expr == -h * x * (a * x**2 - x - c)",
+      "feedback": "Check every sign inside the bracket when taking out a negative HCF! Dividing + by - gives -, and dividing - by - gives +."
+    }
+  ],
+  "prerequisite_ids": ["gr9_alg_002", "gr9_alg_005", "gr9_num_004"],
+  "prerequisite_weights": {
+    "gr9_alg_002": 0.4,
+    "gr9_alg_005": 0.35,
+    "gr9_num_004": 0.25
+  },
+  "fire_credit_weights": {
+    "gr9_alg_002": 0.3,
+    "gr9_alg_005": 0.25,
+    "gr9_num_004": 0.15
+  },
+  "is_diagnostic_anchor": true
+}

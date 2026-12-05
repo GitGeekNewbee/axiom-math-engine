@@ -135,7 +135,7 @@ def test_wave3c_nodes_graph_wiring_fire_weights_and_policies(
         ),
     }
 
-    assert caps_graph.blueprint_node_count == 30
+    assert caps_graph.blueprint_node_count >= 30
     for nid, (policy, prereqs, fire_w, edge_w, target_sec) in expected.items():
         assert caps_graph.has_node(nid)
         assert caps_graph.has_blueprint_node(nid)

@@ -777,10 +777,13 @@ def _build_trap_eval_ns(bundle: GeneratedProblemBundle) -> dict[str, Any]:
         "lcm": _flex_lcm,
         "task_id": task_id,
         "a": sympy.Symbol("a"),
+        "a_var": sympy.Symbol("a"),
         "b": sympy.Symbol("b"),
+        "b_var": sympy.Symbol("b"),
         "m": sympy.Symbol("m"),
         "n": sympy.Symbol("n"),
         "p": sympy.Symbol("p"),
+        "q": sympy.Symbol("q"),
         "x": sympy.Symbol("x"),
         "y": sympy.Symbol("y"),
     }
@@ -885,6 +888,10 @@ _SUBMISSION_VARS = frozenset(
         "is_single_monomial",
         "coeff_of_x",
         "constant_term",
+        "is_algebraically_equivalent",
+        "is_completely_factored",
+        "is_factored_product",
+        "expand",
     }
 )
 
@@ -1102,6 +1109,28 @@ def synthesize_trap_inputs_for_bundle(
                     pass
                 continue
 
+            # Pattern A4b: is_algebraically_equivalent(submitted_expr|submitted_final, expr_latex)
+            # combined with not is_completely_factored(...)
+            if (
+                isinstance(sc, ast.Call)
+                and isinstance(sc.func, ast.Name)
+                and sc.func.id == "is_algebraically_equivalent"
+                and len(sc.args) >= 1
+                and isinstance(sc.args[0], ast.Name)
+            ):
+                var_nm = sc.args[0].id
+                if bundle.ui_input_type == "multi_line_steps" and var_nm == "submitted_final":
+                    partial_line = str(params.get("step1") or params.get("expr_latex") or "")
+                    if partial_line:
+                        candidates.append(
+                            _assemble_multipart_with_override(bundle, {-1: partial_line})
+                        )
+                else:
+                    unfactored = str(params.get("expr_latex") or "")
+                    if unfactored:
+                        candidates.append(unfactored)
+                continue
+
             if not isinstance(sc, ast.Compare) or len(sc.ops) != 1 or len(sc.comparators) != 1:
                 continue
             op = sc.ops[0]
@@ -1133,29 +1162,53 @@ def synthesize_trap_inputs_for_bundle(
                     pass
                 continue
 
-            # Pattern A6: constant_term(submitted_final|submitted_expr) == 0 OR == -constant_term(final_expr)
+            # Pattern A6: constant_term(submitted_final|expand(submitted_final)) == 0 OR == -c
             if (
                 isinstance(op, ast.Eq)
                 and isinstance(left, ast.Call)
                 and isinstance(left.func, ast.Name)
                 and left.func.id == "constant_term"
                 and len(left.args) == 1
-                and isinstance(left.args[0], ast.Name)
             ):
-                target_str = str(bundle.canonical_expr_strings[-1]) if bundle.canonical_expr_strings else ""
+                inner_arg = left.args[0]
+                if (
+                    isinstance(inner_arg, ast.Call)
+                    and isinstance(inner_arg.func, ast.Name)
+                    and inner_arg.func.id == "expand"
+                    and len(inner_arg.args) == 1
+                ):
+                    inner_arg = inner_arg.args[0]
+                if isinstance(inner_arg, ast.Name):
+                    target_str = str(bundle.canonical_expr_strings[-1]) if bundle.canonical_expr_strings else ""
+                    try:
+                        p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
+                        if p_t.parsed_items:
+                            t_exp = sympy.expand(p_t.parsed_items[0].doit())
+                            const_terms = [t for t in sympy.Add.make_args(t_exp) if not t.free_symbols]
+                            c_val = sympy.Add(*const_terms) if const_terms else sympy.Integer(0)
+                            want_neg = isinstance(right, ast.UnaryOp) and isinstance(right.op, ast.USub)
+                            mutated = sympy.expand(t_exp - (2 * c_val if want_neg else c_val))
+                            formatted_mut = _format_num_for_sa(mutated)
+                            if inner_arg.id == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
+                                candidates.append(_assemble_multipart_with_override(bundle, {-1: formatted_mut}))
+                            else:
+                                candidates.append(formatted_mut)
+                    except Exception:
+                        pass
+                continue
+
+            # Pattern A7: submitted_choice != '<correct_text>'
+            if (
+                isinstance(op, ast.NotEq)
+                and isinstance(left, ast.Name)
+                and left.id in ("submitted_choice", "selected_choice")
+            ):
                 try:
-                    p_t = parse_sa_input(target_str, expected_arity=1, allow_decimal_point=True)
-                    if p_t.parsed_items:
-                        t_exp = sympy.expand(p_t.parsed_items[0].doit())
-                        const_terms = [t for t in sympy.Add.make_args(t_exp) if not t.free_symbols]
-                        c_val = sympy.Add(*const_terms) if const_terms else sympy.Integer(0)
-                        want_neg = isinstance(right, ast.UnaryOp) and isinstance(right.op, ast.USub)
-                        mutated = sympy.expand(t_exp - (2 * c_val if want_neg else c_val))
-                        formatted_mut = _format_num_for_sa(mutated)
-                        if left.args[0].id == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
-                            candidates.append(_assemble_multipart_with_override(bundle, {-1: formatted_mut}))
-                        else:
-                            candidates.append(formatted_mut)
+                    forbidden = str(_eval_ast_expr(right, ns)).strip().lower()
+                    for opt in bundle.mc_options or []:
+                        if opt.label_sa_latex.strip().lower() != forbidden:
+                            candidates.append(opt.label_sa_latex)
+                            break
                 except Exception:
                     pass
                 continue
@@ -1298,7 +1351,9 @@ def synthesize_trap_inputs_for_bundle(
             ):
                 if vname == "submitted_final" and bundle.ui_input_type == "multi_line_steps":
                     fmt_val = _format_num_for_sa(val)
-                    if isinstance(val, sympy.Expr) and val.free_symbols:
+                    if (isinstance(val, sympy.Expr) and val.free_symbols) or (
+                        isinstance(val, str) and bool(re.search(r"[a-zA-Z]", val))
+                    ):
                         direct_part_overrides[p_idx] = fmt_val
                     else:
                         direct_part_overrides[p_idx] = f"x = {fmt_val}"

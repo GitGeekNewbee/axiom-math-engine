@@ -27,6 +27,7 @@ from app.notation.ast_forms import (
     RequiredASTForm,
     _flatten_add_terms,
     _flatten_mul_factors,
+    is_completely_factored_ast,
     validate_ast_form,
 )
 from app.notation.sa_lexer import parse_sa_input
@@ -102,8 +103,40 @@ _ALG_BUTTERFLY_SPLIT_TASKS = frozenset(
         "div_poly_leaving_positive_denom",
     }
 )
+_ALG_FACTOR_GROUPING_BRACKET_TASKS = frozenset(
+    {
+        "grp_sign_change_bracket",
+        "grp_four_terms_in_pairs",
+        "grp_commutative_addition_trap",
+    }
+)
+_ALG_FACTOR_HCF_STEP_TASKS = frozenset(
+    {
+        "dots_hcf_first_steps",
+        "tri_hcf_first_monic",
+    }
+)
+_ALG_FACTOR_DOTS_STEP_TASKS = frozenset(
+    {
+        "dots_repeated_fourth_power",
+    }
+)
+_ALG_FACTOR_NEG_REORDER_TASKS = frozenset(
+    {
+        "tri_neg_leading_reordered",
+    }
+)
+_ALG_FACTOR_MULTILINE_TASKS = (
+    _ALG_FACTOR_GROUPING_BRACKET_TASKS
+    | _ALG_FACTOR_HCF_STEP_TASKS
+    | _ALG_FACTOR_DOTS_STEP_TASKS
+    | _ALG_FACTOR_NEG_REORDER_TASKS
+)
 _ALG_MULTILINE_TASKS = (
-    _ALG_EXPANSION_STEP_TASKS | _ALG_NESTED_BRACKET_TASKS | _ALG_BUTTERFLY_SPLIT_TASKS
+    _ALG_EXPANSION_STEP_TASKS
+    | _ALG_NESTED_BRACKET_TASKS
+    | _ALG_BUTTERFLY_SPLIT_TASKS
+    | _ALG_FACTOR_MULTILINE_TASKS
 )
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
@@ -795,6 +828,60 @@ def _has_unreduced_monomial_fraction(expr: sympy.Expr) -> bool:
     return False
 
 
+def _has_matching_common_bracket(
+    expr: sympy.Expr,
+    *,
+    exact_term_order: bool = False,
+) -> bool:
+    """Return True if ``expr`` is a 2-term sum whose terms share a matching binomial/polynomial bracket."""
+    if not isinstance(expr, sympy.Add):
+        return False
+    terms = _flatten_add_terms(expr)
+    if len(terms) != 2:
+        return False
+    term_brackets: list[list[sympy.Add]] = []
+    for term in terms:
+        brackets = [
+            f
+            for f in _flatten_mul_factors(term)
+            if isinstance(f, sympy.Add) and f.free_symbols
+        ]
+        if not brackets:
+            return False
+        term_brackets.append(brackets)
+    for b1 in term_brackets[0]:
+        for b2 in term_brackets[1]:
+            if exact_term_order:
+                if _flatten_add_terms(b1) == _flatten_add_terms(b2):
+                    return True
+            else:
+                try:
+                    if sympy.simplify(sympy.expand(b1 - b2)) == 0:
+                        return True
+                except Exception:
+                    continue
+    return False
+
+
+def _all_add_factors_primitive(expr: sympy.Expr) -> bool:
+    """Return True if every additive bracket factor in ``expr`` has numerical content 1 over ZZ."""
+    factors = _flatten_mul_factors(expr)
+    add_factors = [f for f in factors if isinstance(f, sympy.Add) and f.free_symbols]
+    if not add_factors:
+        return False
+    for af in add_factors:
+        try:
+            expanded = sympy.expand(af.doit())
+            syms = sorted(expanded.free_symbols, key=lambda s: s.name)
+            poly = sympy.Poly(expanded, *syms, domain="ZZ")
+            content, _ = poly.factor_list()
+            if abs(int(content)) > 1:
+                return False
+        except Exception:
+            return False
+    return True
+
+
 def grade_multi_line_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
@@ -1005,8 +1092,73 @@ def grade_multi_line_steps(
             t_expr = t_final_p.parsed_items[0]
 
             if is_alg_multiline:
+                if task_id in _ALG_FACTOR_MULTILINE_TASKS:
+                    # Step-by-step progression checks for Wave 3D factorisation
+                    if not is_final_step:
+                        already_factored, _ = is_completely_factored_ast(u_expr)
+                        if already_factored:
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num}: Show the intermediate factorisation step first, then write the final completely factorised product on the last line.",
+                            )
+                        if task_id == "grp_commutative_addition_trap":
+                            if not _has_matching_common_bracket(u_expr, exact_term_order=True):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Rewrite the brackets in matching order (for example, (a + b)) before extracting the common bracket.",
+                                )
+                        elif task_id == "grp_sign_change_bracket":
+                            if not _has_matching_common_bracket(u_expr, exact_term_order=False):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Apply the sign-change rule so both terms share the exact same bracket before factorising.",
+                                )
+                        elif task_id == "grp_four_terms_in_pairs":
+                            if not _has_matching_common_bracket(u_expr, exact_term_order=False):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Group the four terms in pairs and mini-factorise each pair so both terms share a common bracket.",
+                                )
+                        elif task_id in _ALG_FACTOR_HCF_STEP_TASKS:
+                            if not isinstance(u_expr, sympy.Mul) or not _all_add_factors_primitive(u_expr):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Extract the full highest common factor first so no common numerical factor remains inside the bracket.",
+                                )
+                        elif task_id in _ALG_FACTOR_DOTS_STEP_TASKS:
+                            alg_factors = [
+                                f for f in _flatten_mul_factors(u_expr) if f.free_symbols
+                            ]
+                            if not isinstance(u_expr, sympy.Mul) or len(alg_factors) < 2:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Apply Difference of Two Squares once first before factorising the remaining difference.",
+                                )
+                        elif task_id in _ALG_FACTOR_NEG_REORDER_TASKS:
+                            if not isinstance(u_expr, sympy.Mul):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Reorder into descending powers and extract -1 first before factorising the trinomial.",
+                                )
+                    else:
+                        fact_ok, fact_msg = validate_ast_form(
+                            u_expr, RequiredASTForm.FACTORED_PRODUCT
+                        )
+                        if not fact_ok:
+                            return GradingOutcome(
+                                False,
+                                "FORM_MISMATCH",
+                                f"Step {step_num} (Final Answer): {fact_msg}",
+                            )
                 # Step-by-step progression checks for Wave 3C algebraic expressions
-                if not is_final_step:
+                elif not is_final_step:
                     if task_id == "alg_subtract_poly_from_poly":
                         # Prompt is in prose ("Subtract A from B"): accept BOTH the Switch Rule
                         # setup '(B) - (A)' AND the bracket-removed line before collecting like terms.

@@ -18,6 +18,7 @@ from typing import Any
 
 import sympy
 
+from app.notation.ast_forms import is_completely_factored_ast
 from app.notation.sa_lexer import parse_sa_input
 
 _PLACEHOLDER_RE = re.compile(r"\[\[([a-zA-Z_]\w*)\]\]")
@@ -389,12 +390,17 @@ def _try_parse_float_part(raw: str) -> float | None:
 
 
 class _SympyEquivProxy:
-    """Wrapper around a SymPy expression whose ``==`` checks mathematical equivalence."""
+    """Wrapper around a SymPy expression whose ``==`` checks mathematical equivalence.
 
-    __slots__ = ("expr",)
+    Retains the original unevaluated AST in ``raw_expr`` so structural predicates like
+    ``is_completely_factored`` and ``is_factored_product`` inspect the student's actual form.
+    """
 
-    def __init__(self, expr: sympy.Expr) -> None:
+    __slots__ = ("expr", "raw_expr")
+
+    def __init__(self, expr: sympy.Expr, raw_expr: sympy.Expr | None = None) -> None:
         self.expr = expr
+        self.raw_expr = raw_expr if raw_expr is not None else expr
 
     def __eq__(self, other: object) -> bool:
         if other is None:
@@ -403,6 +409,11 @@ class _SympyEquivProxy:
             other_expr = other.expr
         elif isinstance(other, sympy.Basic):
             other_expr = other
+        elif isinstance(other, str):
+            parsed_other = _try_parse_sympy_expr(other)
+            if parsed_other is None:
+                return False
+            other_expr = parsed_other
         elif isinstance(other, (int, float)):
             if isinstance(other, float) and not math.isfinite(other):
                 return False
@@ -412,12 +423,76 @@ class _SympyEquivProxy:
         if self.expr == other_expr:
             return True
         try:
-            return bool(sympy.simplify(sympy.expand(self.expr - other_expr)) == 0)
+            diff = sympy.simplify(sympy.expand(self.expr - other_expr))
+            if diff == 0:
+                return True
+            if any(isinstance(sub, sympy.Float) for sub in sympy.preorder_traversal(diff)):
+                rat_diff = sympy.simplify(
+                    sympy.expand(
+                        sympy.nsimplify(self.expr, rational=True)
+                        - sympy.nsimplify(other_expr, rational=True)
+                    )
+                )
+                return bool(rat_diff == 0)
+            return False
         except Exception:
             return False
 
     def __repr__(self) -> str:
         return repr(self.expr)
+
+
+def _is_algebraically_equivalent(expr_a: Any, expr_b: Any) -> bool:
+    """Return True iff two expressions (SymPy, proxy, or math string) are algebraically equal."""
+    a_raw = expr_a.expr if isinstance(expr_a, _SympyEquivProxy) else expr_a
+    if isinstance(a_raw, str):
+        a_raw = _try_parse_sympy_expr(a_raw)
+    b_raw = expr_b.expr if isinstance(expr_b, _SympyEquivProxy) else expr_b
+    if isinstance(b_raw, str):
+        b_raw = _try_parse_sympy_expr(b_raw)
+    if (
+        a_raw is None
+        or b_raw is None
+        or not isinstance(a_raw, sympy.Expr)
+        or not isinstance(b_raw, sympy.Expr)
+    ):
+        return False
+    try:
+        return bool(sympy.simplify(sympy.expand(a_raw - b_raw)) == 0)
+    except Exception:
+        return False
+
+
+def _is_completely_factored(expr: Any) -> bool:
+    """Return True iff the unevaluated student AST is completely factorised over ZZ."""
+    if isinstance(expr, _SympyEquivProxy):
+        raw_ast: Any = expr.raw_expr
+    elif isinstance(expr, str):
+        raw_ast = _try_parse_raw_sympy_expr(expr)
+    else:
+        raw_ast = expr
+    if raw_ast is None or not isinstance(raw_ast, sympy.Expr):
+        return False
+    ok, _ = is_completely_factored_ast(raw_ast)
+    return ok
+
+
+def _is_factored_product(expr: Any) -> bool:
+    """Return True iff the unevaluated student AST is in completely factorised product form."""
+    return _is_completely_factored(expr)
+
+
+def _safe_expand(expr: Any) -> sympy.Expr | None:
+    """Safely expand a SymPy expression, proxy, or math string."""
+    raw = expr.expr if isinstance(expr, _SympyEquivProxy) else expr
+    if isinstance(raw, str):
+        raw = _try_parse_sympy_expr(raw)
+    if raw is None or not isinstance(raw, sympy.Expr):
+        return None
+    try:
+        return sympy.expand(raw)
+    except Exception:
+        return None
 
 
 def _is_linear_in_x(expr: Any) -> bool:
@@ -648,6 +723,10 @@ def evaluate_trap_diagnostics(
         "is_single_monomial": _is_single_monomial,
         "coeff_of_x": _coeff_of_x,
         "constant_term": _constant_term,
+        "is_algebraically_equivalent": _is_algebraically_equivalent,
+        "is_completely_factored": _is_completely_factored,
+        "is_factored_product": _is_factored_product,
+        "expand": _safe_expand,
         "product_equals_n": bool(
             first_float is not None
             and "n" in params
@@ -657,10 +736,13 @@ def evaluate_trap_diagnostics(
         "task_id": task_id or params.get("task_id", ""),
         # Fallback algebraic symbols (overridden below if present in seed_parameters)
         "a": sympy.Symbol("a"),
+        "a_var": sympy.Symbol("a"),
         "b": sympy.Symbol("b"),
+        "b_var": sympy.Symbol("b"),
         "m": sympy.Symbol("m"),
         "n": sympy.Symbol("n"),
         "p": sympy.Symbol("p"),
+        "q": sympy.Symbol("q"),
         "x": sympy.Symbol("x"),
         "y": sympy.Symbol("y"),
     }
@@ -682,13 +764,20 @@ def evaluate_trap_diagnostics(
             ns["expected_abs_exp"] = abs(int(params["exp_n"]))
         elif "neg_n" in params and isinstance(params["neg_n"], (int, float)):
             ns["expected_abs_exp"] = abs(int(params["neg_n"]))
-    ns["submitted_expr"] = _SympyEquivProxy(sympy_expr) if sympy_expr is not None else None
+    ns["submitted_expr"] = (
+        _SympyEquivProxy(sympy_expr, raw_expr=raw_sympy_expr)
+        if sympy_expr is not None
+        else None
+    )
     if part_floats and part_floats[-1] is not None:
         ns["submitted_final"] = float(part_floats[-1])
     else:
+        raw_final_sympy = _try_parse_raw_sympy_expr(parts[-1]) if parts else None
         final_sympy = _try_parse_sympy_expr(parts[-1]) if parts else None
         ns["submitted_final"] = (
-            _SympyEquivProxy(final_sympy) if final_sympy is not None else float("nan")
+            _SympyEquivProxy(final_sympy, raw_expr=raw_final_sympy)
+            if final_sympy is not None
+            else float("nan")
         )
     ns["submitted_c"] = (
         float(part_floats[1])

@@ -1,0 +1,285 @@
+{
+  "node_id": "gr9_alg_007",
+  "title": "Common Bracket, Sign-Change and Grouping in Pairs",
+  "grade": 9,
+  "term": 2,
+  "topic": "Factorisation",
+  "generator_module": "generators.grade9.factorise_grouping",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_007_common_bracket",
+      "cognitive_level": 1,
+      "title": "Extracting a Common Binomial Bracket",
+      "rule_summary_sa_latex": "Factor out the identical binomial bracket and group the remaining outside coefficients inside a second bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $2x(a - 3b) - y(a - 3b)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Common bracket} = (a - 3b)$",
+            "explanation_short": "Recognise $(a - 3b)$ as the shared factor in both terms."
+          }
+        ],
+        "faded_step_prompt_latex": "$2x(a - 3b) - y(a - 3b) = \\square$",
+        "faded_step_canonical_answer": "(a - 3b)(2x - y)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $3p(x - 2y) - q(x - 2y)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Common bracket} = (x - 2y)$",
+            "explanation_short": "Recognise $(x - 2y)$ as the shared factor in both terms."
+          }
+        ],
+        "faded_step_prompt_latex": "$3p(x - 2y) - q(x - 2y) = \\square$",
+        "faded_step_canonical_answer": "(x - 2y)(3p - q)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_007_sign_change",
+      "cognitive_level": 2,
+      "title": "Sign-Change Rule on Reversed Subtraction Brackets",
+      "rule_summary_sa_latex": "Rewrite $(b - a)$ as $-(a - b)$ and reverse the sign outside that bracket before extracting the common factor.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $5(x - 2) - a(2 - x)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$5(x - 2) + a(x - 2)$",
+            "explanation_short": "Replace $(2 - x)$ with $-(x - 2)$, flipping $-a$ to $+a$."
+          }
+        ],
+        "faded_step_prompt_latex": "$5(x - 2) + a(x - 2) = \\square$",
+        "faded_step_canonical_answer": "(x - 2)(5 + a)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $k(m - n) + 3(n - m)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$k(m - n) - 3(m - n)$",
+            "explanation_short": "Replace $(n - m)$ with $-(m - n)$, flipping $+3$ to $-3$."
+          }
+        ],
+        "faded_step_prompt_latex": "$k(m - n) - 3(m - n) = \\square$",
+        "faded_step_canonical_answer": "(m - n)(k - 3)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_007_grouping",
+      "cognitive_level": 3,
+      "title": "Grouping Four Terms in Pairs",
+      "rule_summary_sa_latex": "Split four terms into two pairs, mini-factorise each pair (taking out a negative factor if the third term is negative), then extract the common bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $x^2 + 3x - 2x - 6$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x(x + 3) - 2(x + 3)$",
+            "explanation_short": "Extract $x$ from the first pair and $-2$ from the second pair."
+          }
+        ],
+        "faded_step_prompt_latex": "$x(x + 3) - 2(x + 3) = \\square$",
+        "faded_step_canonical_answer": "(x + 3)(x - 2)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $ax + ay + bx + by$",
+        "modelled_steps": [
+          {
+            "step_latex": "$a(x + y) + b(x + y)$",
+            "explanation_short": "Extract $a$ from the first pair and $b$ from the second pair."
+          }
+        ],
+        "faded_step_prompt_latex": "$a(x + y) + b(x + y) = \\square$",
+        "faded_step_canonical_answer": "(x + y)(a + b)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_007_hcf_grouping",
+      "cognitive_level": 4,
+      "title": "Grouping With Complete HCF Extraction",
+      "rule_summary_sa_latex": "Always check that neither factor bracket retains a common numerical factor after grouping.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $4ax - 4bx + 6ay - 6by$",
+        "modelled_steps": [
+          {
+            "step_latex": "$4x(a - b) + 6y(a - b)$",
+            "explanation_short": "Mini-factorise each pair to expose $(a - b)$."
+          },
+          {
+            "step_latex": "$(a - b)(4x + 6y)$",
+            "explanation_short": "Extract $(a - b)$, then spot the remaining HCF of $2$ inside $(4x + 6y)$."
+          }
+        ],
+        "faded_step_prompt_latex": "$(a - b)(4x + 6y) = \\square$",
+        "faded_step_canonical_answer": "2(a - b)(2x + 3y)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $4ay^2 - 8a + 12by^2 - 24b$",
+        "modelled_steps": [
+          {
+            "step_latex": "$4a(y^2 - 2) + 12b(y^2 - 2)$",
+            "explanation_short": "Mini-factorise each pair to expose $(y^2 - 2)$."
+          },
+          {
+            "step_latex": "$(y^2 - 2)(4a + 12b)$",
+            "explanation_short": "Extract $(y^2 - 2)$, then spot the remaining HCF of $4$ inside $(4a + 12b)$."
+          }
+        ],
+        "faded_step_prompt_latex": "$(y^2 - 2)(4a + 12b) = \\square$",
+        "faded_step_canonical_answer": "4(y^2 - 2)(a + 3b)"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "grp_common_binomial_bracket",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {"choices": [2, 3, 4, 5, 7]},
+            "q": {"choices": [2, 3, 5, 6]},
+            "k": {"choices": [2, 3, 4, 5]},
+            "sign": {"choices": [1, -1]},
+            "sign_str": {"derived": "'+' if sign == 1 else '-'"},
+            "expr_latex": {"derived": "f'{p}x(a + {k}b) {sign_str} {q}(a + {k}b)'"},
+            "expected": {"derived": "f'(a + {k}b)({p}x {sign_str} {q})'"},
+            "constraints": ["gcd(p, q) == 1"]
+          },
+          "prompt_template": "Factorise completely by extracting the common bracket: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Extract the shared bracket $(a + [[k]]b)$:",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "grp_sign_change_bracket",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {"choices": [2, 3, 4, 6, 7]},
+            "q": {"choices": [2, 3, 5, 7]},
+            "k": {"choices": [2, 3, 4, 5, 6]},
+            "sign": {"choices": [1, -1]},
+            "s1": {"derived": "'+' if sign == 1 else '-'"},
+            "s2": {"derived": "'-' if sign == 1 else '+'"},
+            "expr_latex": {"derived": "f'{p}a(x - {k}) {s1} {q}b({k} - x)'"},
+            "step1": {"derived": "f'{p}a(x - {k}) {s2} {q}b(x - {k})'"},
+            "final_expr": {"derived": "f'(x - {k})({p}a {s2} {q}b)'"},
+            "constraints": ["gcd(p, q) == 1", "p != 5 or k != 2"]
+          },
+          "prompt_template": "Factorise step by step using the sign-change rule: $[[expr_latex]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Rewrite $([[k]] - x)$ as $-(x - [[k]])$ and reverse the outside sign:",
+            "$[[expr_latex]] = [[step1]]$",
+            "Extract the common bracket $(x - [[k]])$:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        },
+        {
+          "task_id": "grp_four_terms_in_pairs",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5]},
+            "b": {"choices": [2, 3, 5, 7]},
+            "c": {"choices": [2, 3, 4, 5]},
+            "ac": {"derived": "a * c"},
+            "bc": {"derived": "b * c"},
+            "expr_latex": {"derived": "f'{a}x^2 + {ac}x - {b}x - {bc}'"},
+            "step1": {"derived": "f'{a}x(x + {c}) - {b}(x + {c})'"},
+            "final_expr": {"derived": "f'(x + {c})({a}x - {b})'"},
+            "constraints": ["gcd(a, b) == 1", "a != 1 or b != 2 or c != 3"]
+          },
+          "prompt_template": "Factorise step by step by grouping in pairs: $[[expr_latex]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Mini-factorise each pair (taking $- [[b]]$ from the second pair so both brackets match):",
+            "$[[expr_latex]] = [[step1]]$",
+            "Extract the common bracket $(x + [[c]])$:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "grp_commutative_addition_trap",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {"choices": [2, 3, 5, 7]},
+            "q": {"choices": [3, 4, 5, 7, 9]},
+            "expr_latex": {"derived": "f'{p}m(a + b) - {q}(b + a)'"},
+            "step1": {"derived": "f'{p}m(a + b) - {q}(a + b)'"},
+            "final_expr": {"derived": "f'(a + b)({p}m - {q})'"},
+            "constraints": ["gcd(p, q) == 1"]
+          },
+          "prompt_template": "Factorise carefully step by step (check whether a sign change is needed): $[[expr_latex]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Addition is commutative, so $(b + a) = (a + b)$ with no sign change:",
+            "$[[expr_latex]] = [[step1]]$",
+            "Extract the common bracket $(a + b)$:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "false_sign_change_on_addition",
+      "applies_to_tasks": ["grp_commutative_addition_trap"],
+      "trigger_condition": "submitted_final == (a + b) * (p * m + q)",
+      "feedback": "Addition is commutative: (b + a) is already identical to (a + b)! Do not flip the outside minus sign—only reversed subtraction brackets (b - a) require a sign change."
+    },
+    {
+      "trap_id": "forgot_outside_sign_flip_on_subtraction",
+      "applies_to_tasks": ["grp_sign_change_bracket"],
+      "trigger_condition": "submitted_final == (x - k) * (p * a + sign * q * b)",
+      "feedback": "When you rewrite (k - x) as -(x - k), you must also reverse the sign in front of the second bracket!"
+    },
+    {
+      "trap_id": "stopped_after_pairing",
+      "applies_to_tasks": ["grp_four_terms_in_pairs"],
+      "trigger_condition": "submitted_final == step1 and not is_factored_product(submitted_final)",
+      "feedback": "You paired the terms correctly, but you have not finished factorising! Pull the common bracket out front to write a single product of two brackets."
+    }
+  ],
+  "prerequisite_ids": ["gr9_alg_006", "gr9_alg_002"],
+  "prerequisite_weights": {
+    "gr9_alg_006": 0.7,
+    "gr9_alg_002": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_alg_006": 0.45,
+    "gr9_alg_002": 0.2
+  },
+  "is_diagnostic_anchor": false
+}

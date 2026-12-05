@@ -1,0 +1,387 @@
+{
+  "node_id": "gr9_alg_008",
+  "title": "Difference of Two Squares (DOTS)",
+  "grade": 9,
+  "term": 2,
+  "topic": "Factorisation",
+  "generator_module": "generators.grade9.factorise_dots",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 70,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_008_pure_dots",
+      "cognitive_level": 1,
+      "title": "Pure Difference of Two Squares",
+      "rule_summary_sa_latex": "For two perfect squares separated by a minus sign, take the square root of each term: $a^2 - b^2 = (a + b)(a - b)$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $49m^2 - 64n^2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\sqrt{49m^2} = 7m \\quad \\text{and} \\quad \\sqrt{64n^2} = 8n$",
+            "explanation_short": "Take the square root of each coefficient and divide each exponent by $2$."
+          }
+        ],
+        "faded_step_prompt_latex": "$49m^2 - 64n^2 = \\square$",
+        "faded_step_canonical_answer": "(7m + 8n)(7m - 8n)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $81a^2 - 121b^2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\sqrt{81a^2} = 9a \\quad \\text{and} \\quad \\sqrt{121b^2} = 11b$",
+            "explanation_short": "Take the square root of each coefficient and divide each exponent by $2$."
+          }
+        ],
+        "faded_step_prompt_latex": "$81a^2 - 121b^2 = \\square$",
+        "faded_step_canonical_answer": "(9a + 11b)(9a - 11b)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_008_hcf_first",
+      "cognitive_level": 2,
+      "title": "HCF First Before Difference of Two Squares",
+      "rule_summary_sa_latex": "Always extract the highest common factor first to reveal a pure difference of two squares inside the bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $3x^2 - 27$",
+        "modelled_steps": [
+          {
+            "step_latex": "$3(x^2 - 9)$",
+            "explanation_short": "Extract $\\text{HCF} = 3$ before applying Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$3(x^2 - 9) = \\square$",
+        "faded_step_canonical_answer": "3(x + 3)(x - 3)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $2x^2 - 50$",
+        "modelled_steps": [
+          {
+            "step_latex": "$2(x^2 - 25)$",
+            "explanation_short": "Extract $\\text{HCF} = 2$ before applying Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$2(x^2 - 25) = \\square$",
+        "faded_step_canonical_answer": "2(x + 5)(x - 5)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_008_repeated_dots",
+      "cognitive_level": 3,
+      "title": "Repeated Difference of Two Squares",
+      "rule_summary_sa_latex": "After factorising $x^4 - a^4$ into $(x^2 + a^2)(x^2 - a^2)$, keep the sum of squares unchanged and factorise $(x^2 - a^2)$ again.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $x^4 - 16$",
+        "modelled_steps": [
+          {
+            "step_latex": "$(x^2 + 4)(x^2 - 4)$",
+            "explanation_short": "Apply Difference of Two Squares once, then spot that $(x^2 - 4)$ factorises again."
+          }
+        ],
+        "faded_step_prompt_latex": "$(x^2 + 4)(x^2 - 4) = \\square$",
+        "faded_step_canonical_answer": "(x^2 + 4)(x + 2)(x - 2)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $x^4 - 1$",
+        "modelled_steps": [
+          {
+            "step_latex": "$(x^2 + 1)(x^2 - 1)$",
+            "explanation_short": "Apply Difference of Two Squares once, then spot that $(x^2 - 1)$ factorises again."
+          }
+        ],
+        "faded_step_prompt_latex": "$(x^2 + 1)(x^2 - 1) = \\square$",
+        "faded_step_canonical_answer": "(x^2 + 1)(x + 1)(x - 1)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_008_hcf_repeated_neg",
+      "cognitive_level": 4,
+      "title": "Negative HCF Plus Repeated Difference of Two Squares",
+      "rule_summary_sa_latex": "Factor out a negative HCF first, then apply Difference of Two Squares repeatedly until no factorable difference remains.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Factorise completely: $-2x^4 + 32$",
+        "modelled_steps": [
+          {
+            "step_latex": "$-2(x^4 - 16)$",
+            "explanation_short": "Extract $\\text{HCF} = -2$ to create a difference of squares."
+          },
+          {
+            "step_latex": "$-2(x^2 + 4)(x^2 - 4)$",
+            "explanation_short": "Factorise $x^4 - 16$ once."
+          }
+        ],
+        "faded_step_prompt_latex": "$-2(x^2 + 4)(x^2 - 4) = \\square$",
+        "faded_step_canonical_answer": "-2(x^2 + 4)(x + 2)(x - 2)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Factorise completely: $-3x^4 + 48$",
+        "modelled_steps": [
+          {
+            "step_latex": "$-3(x^4 - 16)$",
+            "explanation_short": "Extract $\\text{HCF} = -3$ to create a difference of squares."
+          },
+          {
+            "step_latex": "$-3(x^2 + 4)(x^2 - 4)$",
+            "explanation_short": "Factorise $x^4 - 16$ once."
+          }
+        ],
+        "faded_step_prompt_latex": "$-3(x^2 + 4)(x^2 - 4) = \\square$",
+        "faded_step_canonical_answer": "-3(x^2 + 4)(x + 2)(x - 2)"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "dots_pure_two_var",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                8,
+                10
+              ]
+            },
+            "b": {
+              "choices": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11
+              ]
+            },
+            "a_sq": {
+              "derived": "a * a"
+            },
+            "b_sq": {
+              "derived": "b * b"
+            },
+            "b_term": {
+              "derived": "'b' if b == 1 else f'{b}b'"
+            },
+            "b_sq_term": {
+              "derived": "'b^2' if b == 1 else f'{b_sq}b^2'"
+            },
+            "expr_latex": {
+              "derived": "f'{a_sq}a^2 - {b_sq_term}'"
+            },
+            "expected": {
+              "derived": "f'({a}a + {b_term})({a}a - {b_term})'"
+            },
+            "constraints": [
+              "gcd(a, b) == 1",
+              "(a != 7 or b != 8)",
+              "(a != 9 or b != 11)"
+            ]
+          },
+          "prompt_template": "Factorise completely using Difference of Two Squares: $[[expr_latex]]$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Take the square root of the first term: $\\sqrt{[[a_sq]]a^2} = [[a]]a$.",
+            "Take the square root of the second term: $\\sqrt{[[b_sq_term]]} = [[b_term]]$.",
+            "$[[expr_latex]] = [[expected]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "dots_hcf_first_steps",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {
+              "choices": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "k": {
+              "choices": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ]
+            },
+            "k_sq": {
+              "derived": "k * k"
+            },
+            "c2": {
+              "derived": "h * k * k"
+            },
+            "expr_latex": {
+              "derived": "f'{h}x^2 - {c2}'"
+            },
+            "step1": {
+              "derived": "f'{h}(x^2 - {k_sq})'"
+            },
+            "final_expr": {
+              "derived": "f'{h}(x + {k})(x - {k})'"
+            },
+            "constraints": [
+              "(h != 3 or k != 3)",
+              "(h != 2 or k != 5)"
+            ]
+          },
+          "prompt_template": "Factorise completely step by step (extract the HCF first): $[[expr_latex]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Extract the numerical HCF ($[[h]]$) first:",
+            "$[[expr_latex]] = [[step1]]$",
+            "Now apply Difference of Two Squares inside the bracket:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        },
+        {
+          "task_id": "dots_repeated_fourth_power",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [
+                3,
+                4,
+                5
+              ]
+            },
+            "k_sq": {
+              "derived": "k * k"
+            },
+            "k_4": {
+              "derived": "k ** 4"
+            },
+            "expr_latex": {
+              "derived": "f'x^4 - {k_4}'"
+            },
+            "step1": {
+              "derived": "f'(x^2 + {k_sq})(x^2 - {k_sq})'"
+            },
+            "final_expr": {
+              "derived": "f'(x^2 + {k_sq})(x + {k})(x - {k})'"
+            },
+            "constraints": []
+          },
+          "prompt_template": "Factorise completely step by step: $[[expr_latex]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Apply Difference of Two Squares to $x^4 - [[k_4]]$:",
+            "$[[expr_latex]] = [[step1]]$",
+            "Keep $(x^2 + [[k_sq]])$ unchanged and factorise $(x^2 - [[k_sq]])$ again:",
+            "$[[step1]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "dots_sum_of_squares_trap_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [
+                3,
+                4,
+                5,
+                7,
+                8,
+                9
+              ]
+            },
+            "k_sq": {
+              "derived": "k * k"
+            },
+            "choices": [
+              "Cannot be factorised over the real numbers",
+              "$(x + [[k]])(x - [[k]])$",
+              "$(x + [[k]])(x + [[k]])$",
+              "$(x - [[k]])(x - [[k]])$"
+            ],
+            "constraints": [
+              "k != 6"
+            ]
+          },
+          "prompt_template": "Which statement is correct for factorising $x^2 + [[k_sq]]$ over the real numbers?",
+          "target_answer": "Cannot be factorised over the real numbers",
+          "solution_steps_template": [
+            "Test for Difference of Two Squares: the two squares are separated by a $+$ sign, not a minus sign.",
+            "A sum of two squares ($x^2 + [[k_sq]]$) cannot be factorised over the real numbers."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "factored_sum_of_two_squares",
+      "applies_to_tasks": [
+        "dots_sum_of_squares_trap_mcq"
+      ],
+      "trigger_condition": "submitted_choice != 'Cannot be factorised over the real numbers'",
+      "feedback": "Watch the sign! Difference of Two Squares only works with a MINUS sign between two squares. A sum of two squares (x^2 + c^2) cannot be factorised over the real numbers."
+    },
+    {
+      "trap_id": "halved_coefficients_instead_of_sqrt",
+      "applies_to_tasks": [
+        "dots_pure_two_var"
+      ],
+      "trigger_condition": "submitted_expr == ((a_sq / 2) * a_var + (b_sq / 2) * b_var) * ((a_sq / 2) * a_var - (b_sq / 2) * b_var)",
+      "feedback": "Take the SQUARE ROOT of numerical coefficients, do not halve them! Only variable exponents are divided by 2."
+    },
+    {
+      "trap_id": "forgot_hcf_or_incomplete_repeated_dots",
+      "applies_to_tasks": [
+        "dots_hcf_first_steps",
+        "dots_repeated_fourth_power"
+      ],
+      "trigger_condition": "is_algebraically_equivalent(submitted_final, expr_latex) and not is_completely_factored(submitted_final)",
+      "feedback": "Always check if any bracket can be factorised further! Extract the HCF first, and factorise any remaining difference of two squares like (x^2 - k^2)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_006",
+    "gr9_alg_004",
+    "gr9_int_002"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_006": 0.4,
+    "gr9_alg_004": 0.4,
+    "gr9_int_002": 0.2
+  },
+  "fire_credit_weights": {
+    "gr9_alg_006": 0.3,
+    "gr9_alg_004": 0.3,
+    "gr9_int_002": 0.15
+  },
+  "is_diagnostic_anchor": true
+}
