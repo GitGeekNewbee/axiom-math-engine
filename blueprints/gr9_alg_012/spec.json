@@ -1,0 +1,548 @@
+{
+  "node_id": "gr9_alg_012",
+  "title": "Adding and Subtracting Algebraic Fractions: Monomial Denominators",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Fractions",
+  "generator_module": "generators.grade9.add_sub_monomial_denominators",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_012_num_denom_add",
+      "cognitive_level": 1,
+      "title": "Adding Fractions With Numerical Denominators and Binomial Numerators",
+      "rule_summary_sa_latex": "Find the Lowest Common Denominator (LCD), multiply each bracketed numerator by its missing factor, keep the LCD underneath, expand, and collect like terms.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction: $\\frac{x + 3}{4} + \\frac{2x - 1}{6}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(x + 3) + 2(2x - 1)}{12}$",
+            "explanation_short": "Write over $\\text{LCD} = 12$ and scale each bracketed numerator."
+          },
+          {
+            "step_latex": "$\\frac{3x + 9 + 4x - 2}{12}$",
+            "explanation_short": "Expand both brackets in the numerator while keeping the denominator $12$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3x + 9 + 4x - 2}{12} = \\square$",
+        "faded_step_canonical_answer": "(7x + 7)/12"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction: $\\frac{2a + 1}{3} + \\frac{a - 2}{5}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{5(2a + 1) + 3(a - 2)}{15}$",
+            "explanation_short": "Write over $\\text{LCD} = 15$ and scale both numerators in brackets."
+          },
+          {
+            "step_latex": "$\\frac{10a + 5 + 3a - 6}{15}$",
+            "explanation_short": "Distribute $5$ and $3$ across the brackets."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{10a + 5 + 3a - 6}{15} = \\square$",
+        "faded_step_canonical_answer": "(13a - 1)/15"
+      }
+    },
+    {
+      "kp_id": "kp_alg_012_num_denom_sub_brackets",
+      "cognitive_level": 2,
+      "title": "Subtracting Fractions With Mandatory Bracket Protection",
+      "rule_summary_sa_latex": "Always place brackets around any multi-term numerator after a minus sign so that the negative distributes to every term inside the second numerator.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction: $\\frac{2x - 1}{3} - \\frac{x - 4}{6}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2(2x - 1) - (x - 4)}{6}$",
+            "explanation_short": "Write over $\\text{LCD} = 6$ with protective brackets around $(x - 4)$."
+          },
+          {
+            "step_latex": "$\\frac{4x - 2 - x + 4}{6}$",
+            "explanation_short": "Distribute $2$ and $-1$, changing $-(-4)$ to $+4$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4x - 2 - x + 4}{6} = \\square$",
+        "faded_step_canonical_answer": "(3x + 2)/6"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction: $\\frac{3y - 2}{4} - \\frac{y - 5}{8}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2(3y - 2) - (y - 5)}{8}$",
+            "explanation_short": "Combine over $\\text{LCD} = 8$ and wrap $(y - 5)$ in brackets after the minus sign."
+          },
+          {
+            "step_latex": "$\\frac{6y - 4 - y + 5}{8}$",
+            "explanation_short": "Expand both brackets carefully so $-(-5)$ becomes $+5$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{6y - 4 - y + 5}{8} = \\square$",
+        "faded_step_canonical_answer": "(5y + 1)/8"
+      }
+    },
+    {
+      "kp_id": "kp_alg_012_monomial_alg_denom",
+      "cognitive_level": 3,
+      "title": "Monomial Algebraic Denominators With Constant Numerators",
+      "rule_summary_sa_latex": "Build the algebraic LCD from the LCM of the numerical coefficients and the highest power of every variable factor, then scale each numerator by the exact missing factor.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 0$): $\\frac{3}{2x} - \\frac{5}{4x^2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(2x) - 5(1)}{4x^2}$",
+            "explanation_short": "Use $\\text{LCD} = 4x^2$ and multiply the first numerator by $2x$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3(2x) - 5(1)}{4x^2} = \\square$",
+        "faded_step_canonical_answer": "(6x - 5)/(4x^2)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $a \\neq 0$): $\\frac{4}{3a} + \\frac{7}{9a^2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{4(3a) + 7(1)}{9a^2}$",
+            "explanation_short": "Use $\\text{LCD} = 9a^2$ and multiply the first numerator by $3a$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4(3a) + 7(1)}{9a^2} = \\square$",
+        "faded_step_canonical_answer": "(12a + 7)/(9a^2)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_012_monomial_binomial_hcf_check",
+      "cognitive_level": 4,
+      "title": "Monomial Algebraic Denominators With Binomial Numerators and Final HCF Reduction",
+      "rule_summary_sa_latex": "After expanding and collecting like terms in the numerator, always check whether the numerator shares a numerical HCF with the monomial denominator and cancel it completely.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely as a single fraction (where $x \\neq 0$): $\\frac{x + 3}{2x} - \\frac{x - 3}{6x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(x + 3) - (x - 3)}{6x}$",
+            "explanation_short": "Combine over $\\text{LCD} = 6x$ with brackets protecting $(x - 3)$."
+          },
+          {
+            "step_latex": "$\\frac{3x + 9 - x + 3}{6x}$",
+            "explanation_short": "Distribute $3$ and $-1$ across the numerator brackets."
+          },
+          {
+            "step_latex": "$\\frac{2(x + 6)}{6x}$",
+            "explanation_short": "Collect like terms to $2x + 12$ and factor out $\\text{HCF} = 2$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{2(x + 6)}{6x} = \\square$",
+        "faded_step_canonical_answer": "(x + 6)/(3x)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely as a single fraction (where $x \\neq 0$): $\\frac{2x + 4}{3x} - \\frac{x - 1}{6x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2(2x + 4) - (x - 1)}{6x}$",
+            "explanation_short": "Write over $\\text{LCD} = 6x$ with brackets around $(x - 1)$."
+          },
+          {
+            "step_latex": "$\\frac{4x + 8 - x + 1}{6x}$",
+            "explanation_short": "Expand both brackets in the numerator."
+          },
+          {
+            "step_latex": "$\\frac{3(x + 3)}{6x}$",
+            "explanation_short": "Collect like terms to $3x + 9$ and extract $\\text{HCF} = 3$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3(x + 3)}{6x} = \\square$",
+        "faded_step_canonical_answer": "(x + 3)/(2x)"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "add_num_denom_binomial",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "choices": [2, 3, 4, 5]
+            },
+            "d2": {
+              "choices": [3, 4, 5, 6]
+            },
+            "a": {
+              "choices": [1, 2, 3]
+            },
+            "b": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "c": {
+              "choices": [1, 2, 3]
+            },
+            "e": {
+              "choices": [-5, -4, -3, -2, -1, 1, 2, 3, 4]
+            },
+            "lcd": {
+              "derived": "(d1 * d2) // gcd(d1, d2)"
+            },
+            "m1": {
+              "derived": "lcd // d1"
+            },
+            "m2": {
+              "derived": "lcd // d2"
+            },
+            "nx": {
+              "derived": "m1 * a + m2 * c"
+            },
+            "nc": {
+              "derived": "m1 * b + m2 * e"
+            },
+            "a_str": {
+              "derived": "'x' if a == 1 else f'{a}x'"
+            },
+            "c_str": {
+              "derived": "'x' if c == 1 else f'{c}x'"
+            },
+            "e_str": {
+              "derived": "f'+ {e}' if e > 0 else f'- {-e}'"
+            },
+            "nc_str": {
+              "derived": "f'+ {nc}' if nc > 0 else f'- {-nc}'"
+            },
+            "step1": {
+              "derived": "f'({m1}({a_str} + {b}) + {m2}({c_str} {e_str}))/{lcd}'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{m1}({a_str} + {b}) + {m2}({c_str} {e_str})}}{{{lcd}}}'"
+            },
+            "final_expr": {
+              "derived": "f'({nx}x {nc_str})/{lcd}'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{nx}x {nc_str}}}{{{lcd}}}'"
+            },
+            "constraints": [
+              "d1 != d2",
+              "nc != 0",
+              "gcd(gcd(abs(nx), abs(nc)), lcd) == 1",
+              "(d1 != 4 or d2 != 6 or a != 1 or b != 3 or c != 2 or e != -1)",
+              "(d1 != 3 or d2 != 5 or a != 2 or b != 1 or c != 1 or e != -2)"
+            ]
+          },
+          "prompt_template": "Simplify as a single fraction step by step: $\\frac{[[a_str]] + [[b]]}{[[d1]]} + \\frac{[[c_str]] [[e_str]]}{[[d2]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Find $\\text{LCD} = [[lcd]]$ and write both scaled numerators over one denominator:",
+            "$\\frac{[[a_str]] + [[b]]}{[[d1]]} + \\frac{[[c_str]] [[e_str]]}{[[d2]]} = [[step1_latex]]$",
+            "Expand the brackets and collect like terms in the numerator:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        },
+        {
+          "task_id": "sub_monomial_alg_denom",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3, 4, 5, 7]
+            },
+            "q": {
+              "choices": [1, 3, 5, 7, 9]
+            },
+            "d1": {
+              "choices": [2, 3, 4, 5]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "d2": {
+              "derived": "m * d1"
+            },
+            "pm": {
+              "derived": "p * m"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{p}({m}x) - {q}}}{{{d2}x^2}}'"
+            },
+            "expected": {
+              "derived": "f'({pm}x - {q})/({d2}x^2)'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{pm}x - {q}}}{{{d2}x^2}}'"
+            },
+            "constraints": [
+              "gcd(pm, q) == 1",
+              "(p != 3 or q != 5 or d1 != 2 or m != 2)"
+            ]
+          },
+          "prompt_template": "Simplify as a single fraction (where $x \\neq 0$): $\\frac{[[p]]}{[[d1]]x} - \\frac{[[q]]}{[[d2]]x^2}$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Use $\\text{LCD} = [[d2]]x^2$ and multiply the first numerator by $[[m]]x$:",
+            "$\\frac{[[p]]}{[[d1]]x} - \\frac{[[q]]}{[[d2]]x^2} = [[step1_latex]]$",
+            "Simplify the numerator:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "sub_num_denom_bracket_trap",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "choices": [2, 3, 4, 5]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "a": {
+              "choices": [2, 3, 4]
+            },
+            "b": {
+              "choices": [1, 2, 3, 4]
+            },
+            "c": {
+              "choices": [1, 2, 3]
+            },
+            "e": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "d2": {
+              "derived": "m * d1"
+            },
+            "ma": {
+              "derived": "m * a"
+            },
+            "mb": {
+              "derived": "m * b"
+            },
+            "nx": {
+              "derived": "m * a - c"
+            },
+            "nc": {
+              "derived": "e - m * b"
+            },
+            "c_str": {
+              "derived": "'x' if c == 1 else f'{c}x'"
+            },
+            "nx_str": {
+              "derived": "'x' if nx == 1 else f'{nx}x'"
+            },
+            "nc_str": {
+              "derived": "f'+ {nc}' if nc > 0 else f'- {-nc}'"
+            },
+            "step1": {
+              "derived": "f'({m}({a}x - {b}) - ({c_str} - {e}))/{d2}'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{m}({a}x - {b}) - ({c_str} - {e})}}{{{d2}}}'"
+            },
+            "step2": {
+              "derived": "f'({ma}x - {mb} - {c_str} + {e})/{d2}'"
+            },
+            "step2_latex": {
+              "derived": "f'\\\\frac{{{ma}x - {mb} - {c_str} + {e}}}{{{d2}}}'"
+            },
+            "final_expr": {
+              "derived": "f'({nx_str} {nc_str})/{d2}'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{nx_str} {nc_str}}}{{{d2}}}'"
+            },
+            "constraints": [
+              "nx > 0",
+              "nc != 0",
+              "gcd(gcd(abs(nx), abs(nc)), d2) == 1",
+              "(d1 != 3 or m != 2 or a != 2 or b != 1 or c != 1 or e != 4)",
+              "(d1 != 4 or m != 2 or a != 3 or b != 2 or c != 1 or e != 5)"
+            ]
+          },
+          "prompt_template": "Simplify as a single fraction step by step (use brackets after the minus sign): $\\frac{[[a]]x - [[b]]}{[[d1]]} - \\frac{[[c_str]] - [[e]]}{[[d2]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Write over $\\text{LCD} = [[d2]]$ with protective brackets around $([[c_str]] - [[e]])$:",
+            "$\\frac{[[a]]x - [[b]]}{[[d1]]} - \\frac{[[c_str]] - [[e]]}{[[d2]]} = [[step1_latex]]$",
+            "Distribute $[[m]]$ and $-1$ across the brackets:",
+            "$[[step1_latex]] = [[step2_latex]]$",
+            "Collect like terms in the numerator:",
+            "$[[step2_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "sub_monomial_denom_hcf_reduce",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "d1": {
+              "choices": [2, 3, 4]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "a": {
+              "choices": [1, 2, 3]
+            },
+            "b": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "c": {
+              "choices": [1, 2]
+            },
+            "e": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "d2": {
+              "derived": "m * d1"
+            },
+            "nx": {
+              "derived": "m * a - c"
+            },
+            "nc": {
+              "derived": "m * b + e"
+            },
+            "g": {
+              "derived": "gcd(gcd(nx, nc), d2)"
+            },
+            "rx": {
+              "derived": "nx // g"
+            },
+            "rc": {
+              "derived": "nc // g"
+            },
+            "rd": {
+              "derived": "d2 // g"
+            },
+            "a_str": {
+              "derived": "'x' if a == 1 else f'{a}x'"
+            },
+            "c_str": {
+              "derived": "'x' if c == 1 else f'{c}x'"
+            },
+            "rx_str": {
+              "derived": "'x' if rx == 1 else f'{rx}x'"
+            },
+            "rd_str": {
+              "derived": "'x' if rd == 1 else f'{rd}x'"
+            },
+            "step1": {
+              "derived": "f'({m}({a_str} + {b}) - ({c_str} - {e}))/({d2}x)'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{m}({a_str} + {b}) - ({c_str} - {e})}}{{{d2}x}}'"
+            },
+            "step2": {
+              "derived": "f'({nx}x + {nc})/({d2}x)'"
+            },
+            "step2_latex": {
+              "derived": "f'\\\\frac{{{nx}x + {nc}}}{{{d2}x}}'"
+            },
+            "final_expr": {
+              "derived": "f'({rx_str} + {rc})/({rd_str})'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{rx_str} + {rc}}}{{{rd_str}}}'"
+            },
+            "constraints": [
+              "nx > 0",
+              "g > 1",
+              "rd > 1",
+              "(d1 != 2 or m != 3 or a != 1 or b != 3 or c != 1 or e != 3)",
+              "(d1 != 3 or m != 2 or a != 2 or b != 4 or c != 1 or e != 1)"
+            ]
+          },
+          "prompt_template": "Simplify completely as a single fraction step by step and check for a final HCF reduction (where $x \\neq 0$): $\\frac{[[a_str]] + [[b]]}{[[d1]]x} - \\frac{[[c_str]] - [[e]]}{[[d2]]x}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Write over $\\text{LCD} = [[d2]]x$ with brackets protecting $([[c_str]] - [[e]])$:",
+            "$\\frac{[[a_str]] + [[b]]}{[[d1]]x} - \\frac{[[c_str]] - [[e]]}{[[d2]]x} = [[step1_latex]]$",
+            "Expand and collect like terms in the numerator:",
+            "$[[step1_latex]] = [[step2_latex]]$",
+            "Extract $\\text{HCF} = [[g]]$ from the numerator and cancel with $[[d2]]x$:",
+            "$[[step2_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "dropped_brackets_after_minus",
+      "applies_to_tasks": [
+        "sub_num_denom_bracket_trap",
+        "sub_monomial_denom_hcf_reduce"
+      ],
+      "trigger_condition": "(task_id == 'sub_num_denom_bracket_trap' and submitted_final == ((m * a - c) * x - m * b - e) / d2) or (task_id == 'sub_monomial_denom_hcf_reduce' and submitted_final == ((m * a - c) * x + m * b - e) / (d2 * x))",
+      "feedback": "Always wrap the second numerator in brackets after a minus sign! Subtracting (cx - e) means -cx + e, because a negative times a negative gives a positive."
+    },
+    {
+      "trap_id": "added_denominators_instead_of_lcd",
+      "applies_to_tasks": [
+        "add_num_denom_binomial",
+        "sub_monomial_alg_denom"
+      ],
+      "trigger_condition": "(task_id == 'add_num_denom_binomial' and submitted_final == ((a + c) * x + (b + e)) / (d1 + d2)) or (task_id == 'sub_monomial_alg_denom' and submitted_final == (p - q) / (d1 * x - d2 * x**2))",
+      "feedback": "Never add or subtract denominators directly! Find the Lowest Common Denominator (LCD) first, scale each numerator to match the LCD, and then combine the numerators."
+    },
+    {
+      "trap_id": "unscaled_numerator_over_lcd",
+      "applies_to_tasks": [
+        "add_num_denom_binomial",
+        "sub_monomial_alg_denom"
+      ],
+      "trigger_condition": "(task_id == 'add_num_denom_binomial' and submitted_final == ((a + c) * x + (b + e)) / lcd) or (task_id == 'sub_monomial_alg_denom' and submitted_final == (p - q) / (d2 * x**2))",
+      "feedback": "You found the right LCD, but you forgot to multiply each numerator by the exact factor used to raise its denominator to the LCD."
+    },
+    {
+      "trap_id": "skipped_final_hcf_reduction",
+      "applies_to_tasks": [
+        "sub_monomial_denom_hcf_reduce"
+      ],
+      "trigger_condition": "is_algebraically_equivalent(submitted_final, final_expr) and not is_simplified_rational(submitted_final)",
+      "feedback": "Your numerator and denominator still share a common numerical factor! Factor out the HCF from the numerator and cancel it with the denominator to simplify completely."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_002",
+    "gr9_alg_010",
+    "gr9_alg_006",
+    "gr9_num_004"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_002": 0.35,
+    "gr9_alg_010": 0.25,
+    "gr9_alg_006": 0.15,
+    "gr9_num_004": 0.25
+  },
+  "fire_credit_weights": {
+    "gr9_alg_002": 0.25,
+    "gr9_alg_010": 0.2,
+    "gr9_alg_006": 0.1,
+    "gr9_num_004": 0.15
+  },
+  "is_diagnostic_anchor": true
+}

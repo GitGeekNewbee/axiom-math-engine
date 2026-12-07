@@ -27,7 +27,9 @@ from app.notation.ast_forms import (
     RequiredASTForm,
     _flatten_add_terms,
     _flatten_mul_factors,
+    _split_unevaluated_fraction,
     is_completely_factored_ast,
+    is_simplified_rational_ast,
     validate_ast_form,
 )
 from app.notation.sa_lexer import parse_sa_input
@@ -132,11 +134,59 @@ _ALG_FACTOR_MULTILINE_TASKS = (
     | _ALG_FACTOR_DOTS_STEP_TASKS
     | _ALG_FACTOR_NEG_REORDER_TASKS
 )
+_ALG_FRAC_FACTOR_CANCEL_TASKS = frozenset(
+    {
+        "simp_trinomial_over_dots",
+        "simp_hcf_trinomial_over_hcf_dots",
+        "simp_dots_over_sign_change",
+        "div_dots_hcf_invert",
+        "mul_trinomial_sign_change",
+        "div_hcf_trinomial_dots_exp",
+    }
+)
+_ALG_FRAC_LCD_2STEP_TASKS = frozenset(
+    {
+        "add_num_denom_binomial",
+        "add_distinct_binomial_denom",
+    }
+)
+_ALG_FRAC_LCD_3STEP_TASKS = frozenset(
+    {
+        "sub_num_denom_bracket_trap",
+        "sub_monomial_denom_hcf_reduce",
+        "sub_distinct_binomial_denom",
+        "sub_hcf_shared_binomial_denom",
+    }
+)
+_ALG_FRAC_SIGN_CHANGE_2STEP_TASKS = frozenset(
+    {
+        "add_sub_sign_change_denom",
+    }
+)
+_ALG_FRAC_FACTORED_DENOM_TASKS = frozenset(
+    {
+        "add_distinct_binomial_denom",
+        "sub_distinct_binomial_denom",
+        "sub_hcf_shared_binomial_denom",
+    }
+)
+_ALG_FRAC_MULTILINE_TASKS = (
+    _ALG_FRAC_FACTOR_CANCEL_TASKS
+    | _ALG_FRAC_LCD_2STEP_TASKS
+    | _ALG_FRAC_LCD_3STEP_TASKS
+    | _ALG_FRAC_SIGN_CHANGE_2STEP_TASKS
+)
+_ALG_FRAC_EXPANDED_NUM_SINGLE_TASKS = frozenset(
+    {
+        "sub_monomial_alg_denom",
+    }
+)
 _ALG_MULTILINE_TASKS = (
     _ALG_EXPANSION_STEP_TASKS
     | _ALG_NESTED_BRACKET_TASKS
     | _ALG_BUTTERFLY_SPLIT_TASKS
     | _ALG_FACTOR_MULTILINE_TASKS
+    | _ALG_FRAC_MULTILINE_TASKS
 )
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
@@ -426,6 +476,20 @@ def validate_raw_symbolic_guards(
                 exprs = None
         if exprs and len(exprs) == 1:
             ok, msg = validate_ast_form(exprs[0], RequiredASTForm.EXPANDED_POLYNOMIAL)
+            if not ok:
+                return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
+
+    # Guard 6b (gr9_alg_012): Single-fraction algebraic subtraction requires expanded simplified numerator.
+    if task_id in _ALG_FRAC_EXPANDED_NUM_SINGLE_TASKS:
+        exprs = parsed_exprs
+        if exprs is None:
+            try:
+                p_res = parse_sa_input(cleaned_no_dollars, expected_arity=1, allow_decimal_point=True)
+                exprs = p_res.parsed_items
+            except ValueError:
+                exprs = None
+        if exprs and len(exprs) == 1:
+            ok, msg = is_simplified_rational_ast(exprs[0], require_expanded_numerator=True)
             if not ok:
                 return GradingOutcome(is_correct=False, reason="FORM_MISMATCH", detail_message=msg)
 
@@ -913,6 +977,102 @@ def _all_add_factors_primitive(expr: sympy.Expr) -> bool:
     return True
 
 
+def _extract_single_fraction_parts(
+    expr: sympy.Expr,
+) -> tuple[sympy.Expr, sympy.Expr, int] | None:
+    """If ``expr`` is a single fraction (non-Add with non-empty denominator), return (num, den, den_deg)."""
+    if isinstance(expr, sympy.Add):
+        return None
+    num_factors, den_factors = _split_unevaluated_fraction(expr)
+    if not den_factors:
+        return None
+    num_expr = (
+        sympy.Integer(1)
+        if not num_factors
+        else (num_factors[0] if len(num_factors) == 1 else sympy.Mul(*num_factors, evaluate=False))
+    )
+    den_expr = (
+        den_factors[0] if len(den_factors) == 1 else sympy.Mul(*den_factors, evaluate=False)
+    )
+    try:
+        exp_den = sympy.expand(den_expr.doit())
+        syms = sorted(exp_den.free_symbols, key=lambda s: s.name)
+        den_deg = int(sympy.Poly(exp_den, *syms).total_degree()) if syms else 0
+    except Exception:
+        den_deg = 0
+    return num_expr, den_expr, den_deg
+
+
+def _has_unfactored_high_degree_add(expr: sympy.Expr) -> bool:
+    """Return True if any additive factor inside ``expr`` is a polynomial of degree >= 2 (unfactored quadratic/higher)."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Add) and sub.free_symbols:
+            try:
+                expanded = sympy.expand(sub.doit())
+                syms = sorted(expanded.free_symbols, key=lambda s: s.name)
+                if syms and sympy.Poly(expanded, *syms).total_degree() >= 2:
+                    return True
+            except Exception:
+                continue
+    return False
+
+
+def _has_negative_x_binomial_denominator(expr: sympy.Expr) -> bool:
+    """Return True if any denominator factor is an unflipped reversed linear binomial (a - x)."""
+    x_sym = sympy.Symbol("x")
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1] == -1:
+            base = sub.args[0]
+            for factor in _flatten_mul_factors(base):
+                if isinstance(factor, sympy.Add) and x_sym in factor.free_symbols:
+                    try:
+                        poly = sympy.Poly(sympy.expand(factor.doit()), x_sym)
+                        if poly.degree() == 1 and int(poly.LC()) < 0:
+                            return True
+                    except Exception:
+                        continue
+    return False
+
+
+def _is_hcf_factored_two_fraction_step(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` is a 2-term sum/difference of linear-denominator fractions where HCF extraction is shown.
+
+    Accepts literal Step 1 progressions for ``sub_hcf_shared_binomial_denom`` such as
+    ``7x/(2(x - 2)) - (x + 2)/(x - 2)`` (or scaled ``7x/(2(x - 2)) - (2(x + 2))/(2(x - 2))``),
+    while rejecting unfactored prompt echoes like ``7x/(2x - 4) - (x + 2)/(x - 2)``
+    and quadratic LCD bloat.
+    """
+    if not isinstance(expr, sympy.Add):
+        return False
+    terms = _flatten_add_terms(expr)
+    if len(terms) != 2:
+        return False
+    has_factored_hcf_den = False
+    for term in terms:
+        parts = _extract_single_fraction_parts(term)
+        if parts is None:
+            return False
+        _, den_expr, den_deg = parts
+        if den_deg != 1:
+            return False
+        fact_ok, _ = is_completely_factored_ast(den_expr)
+        if fact_ok:
+            has_factored_hcf_den = True
+        elif isinstance(den_expr, sympy.Add) and den_expr.free_symbols:
+            try:
+                expanded = sympy.expand(den_expr.doit())
+                syms = sorted(expanded.free_symbols, key=lambda s: s.name)
+                poly = sympy.Poly(expanded, *syms, domain="ZZ")
+                content, _ = poly.factor_list()
+                if abs(int(content)) > 1:
+                    return False
+            except Exception:
+                return False
+        else:
+            return False
+    return has_factored_hcf_den
+
+
 def grade_multi_line_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
@@ -927,15 +1087,21 @@ def grade_multi_line_steps(
 
     total_steps = len(target_answers)
     is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
+    is_hcf_shared_binomial = task_id == "sub_hcf_shared_binomial_denom"
+    effective_total_steps = (
+        4 if (is_hcf_shared_binomial and len(user_steps) == 4) else total_steps
+    )
+    hcf_step1_was_factored_split = False
 
     # Validate each provided step against its target step so early mistakes give immediate step-level feedback
     # (and allow trap_diagnostics like multiplied_coefficient_into_base to fire even on partial submissions).
-    check_count = min(len(user_steps), total_steps)
+    check_count = min(len(user_steps), effective_total_steps)
     for idx in range(check_count):
         step_num = idx + 1
         u_line = re.sub(r"^\$+|\$+$", "", user_steps[idx]).strip()
-        t_line = re.sub(r"^\$+|\$+$", "", target_answers[idx]).strip()
-        is_final_step = idx == total_steps - 1
+        t_idx = min(idx, total_steps - 1)
+        t_line = re.sub(r"^\$+|\$+$", "", target_answers[t_idx]).strip()
+        is_final_step = idx == effective_total_steps - 1
 
         if not is_final_step and "=" in t_line:
             t_sides = [s.strip() for s in t_line.split("=")]
@@ -1188,6 +1354,257 @@ def grade_multi_line_steps(
                                 "FORM_MISMATCH",
                                 f"Step {step_num} (Final Answer): {fact_msg}",
                             )
+                elif task_id in _ALG_FRAC_MULTILINE_TASKS:
+                    # Step-by-step progression checks for Wave 3E algebraic fractions
+                    if task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS:
+                        if not is_final_step:
+                            already_simp, _ = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=False
+                            )
+                            if already_simp:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Show the factored (and inverted, if dividing) expression before cancelling common factors.",
+                                )
+                            parts_f = _extract_single_fraction_parts(u_expr)
+                            if parts_f is None:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Write the factored algebraic fraction before cancelling.",
+                                )
+                            f_num, f_den, _ = parts_f
+                            if task_id == "simp_dots_over_sign_change":
+                                if not isinstance(f_num, sympy.Mul):
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Factorise the numerator using Difference of Two Squares before cancelling.",
+                                    )
+                            elif task_id in (
+                                "simp_trinomial_over_dots",
+                                "simp_hcf_trinomial_over_hcf_dots",
+                            ):
+                                if not isinstance(f_num, sympy.Mul) or not isinstance(
+                                    f_den, sympy.Mul
+                                ):
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Factorise both the numerator and the denominator before cancelling common factors.",
+                                    )
+                            else:
+                                # Multiplication / division tasks: ensure quadratics/higher powers are factorised
+                                if _has_unfactored_high_degree_add(u_expr):
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Invert the divisor (if dividing) and factorise all polynomials completely before cancelling.",
+                                    )
+                        else:
+                            simp_ok, simp_msg = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=False
+                            )
+                            if not simp_ok:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num} (Final Answer): {simp_msg}",
+                                )
+                    elif task_id in _ALG_FRAC_LCD_2STEP_TASKS:
+                        if not is_final_step:
+                            parts_f = _extract_single_fraction_parts(u_expr)
+                            if parts_f is None:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Combine both fractions over the single LCD first.",
+                                )
+                            already_simp, _ = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=True
+                            )
+                            if already_simp:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Show the scaled numerators over the LCD first, then simplify on the final line.",
+                                )
+                        else:
+                            simp_ok, simp_msg = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=True
+                            )
+                            if not simp_ok:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num} (Final Answer): {simp_msg}",
+                                )
+                            if task_id in _ALG_FRAC_FACTORED_DENOM_TASKS:
+                                f_parts = _extract_single_fraction_parts(u_expr)
+                                if f_parts is None:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num} (Final Answer): Keep the factored LCD in the denominator.",
+                                    )
+                                den_ok, den_msg = is_completely_factored_ast(f_parts[1])
+                                if not den_ok:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num} (Final Answer): Keep the denominator in factored form ({den_msg}).",
+                                    )
+                    elif task_id in _ALG_FRAC_LCD_3STEP_TASKS:
+                        if not is_final_step:
+                            if is_hcf_shared_binomial and idx == 0:
+                                if _is_hcf_factored_two_fraction_step(u_expr):
+                                    hcf_step1_was_factored_split = True
+                                elif effective_total_steps == 4:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Factor out the HCF from the first denominator first before combining over the smallest LCD.",
+                                    )
+                                else:
+                                    parts_f = _extract_single_fraction_parts(u_expr)
+                                    if parts_f is None:
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Factor out the HCF from the first denominator or combine the fractions over the smallest LCD first.",
+                                        )
+                                    f_num, _, den_deg = parts_f
+                                    if den_deg >= 2:
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Factor out the HCF from the first denominator first so you use the smallest LCD.",
+                                        )
+                                    if not (
+                                        _has_unexpanded_bracket_product(f_num)
+                                        or _has_inner_negated_sum(f_num)
+                                    ):
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Write the scaled numerators over the LCD with protective brackets before expanding.",
+                                        )
+                            else:
+                                parts_f = _extract_single_fraction_parts(u_expr)
+                                if parts_f is None:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Combine the fractions over one common denominator first.",
+                                    )
+                                f_num, _, den_deg = parts_f
+                                if is_hcf_shared_binomial and den_deg >= 2:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Factor out the HCF from the first denominator first so you use the smallest LCD.",
+                                    )
+                                if idx == 0 or (
+                                    is_hcf_shared_binomial
+                                    and effective_total_steps == 4
+                                    and idx == 1
+                                ):
+                                    if not (
+                                        _has_unexpanded_bracket_product(f_num)
+                                        or _has_inner_negated_sum(f_num)
+                                    ):
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Write the scaled numerators over the LCD with protective brackets before expanding.",
+                                        )
+                                else:
+                                    already_simp, _ = is_simplified_rational_ast(
+                                        u_expr, require_expanded_numerator=True
+                                    )
+                                    if already_simp:
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Show the intermediate expanded/unreduced step first, then write the final simplified fraction on the last line.",
+                                        )
+                                    if task_id == "sub_monomial_denom_hcf_reduce":
+                                        if _has_inner_negated_sum(f_num):
+                                            return GradingOutcome(
+                                                False,
+                                                "FORM_MISMATCH",
+                                                f"Step {step_num}: Distribute the negative sign across the second bracket before reducing by the HCF.",
+                                            )
+                                    elif (
+                                        is_hcf_shared_binomial
+                                        and hcf_step1_was_factored_split
+                                        and effective_total_steps == 3
+                                    ):
+                                        # Literal prompt progression: Step 1 factorised the first denominator,
+                                        # so Step 2 may show either the bracketed LCD numerator or the expanded numerator.
+                                        pass
+                                    else:
+                                        if _has_unexpanded_bracket_product(
+                                            f_num
+                                        ) or _has_inner_negated_sum(f_num):
+                                            return GradingOutcome(
+                                                False,
+                                                "FORM_MISMATCH",
+                                                f"Step {step_num}: Expand all brackets in the numerator on Step 2 before collecting like terms.",
+                                            )
+                        else:
+                            simp_ok, simp_msg = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=True
+                            )
+                            if not simp_ok:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num} (Final Answer): {simp_msg}",
+                                )
+                            if task_id in _ALG_FRAC_FACTORED_DENOM_TASKS:
+                                f_parts = _extract_single_fraction_parts(u_expr)
+                                if f_parts is None:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num} (Final Answer): Keep the factored LCD in the denominator.",
+                                    )
+                                den_ok, den_msg = is_completely_factored_ast(f_parts[1])
+                                if not den_ok:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num} (Final Answer): Keep the denominator in factored form ({den_msg}).",
+                                    )
+                    elif task_id in _ALG_FRAC_SIGN_CHANGE_2STEP_TASKS:
+                        if not is_final_step:
+                            if _has_negative_x_binomial_denominator(u_expr):
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Apply the sign-change rule (a - x) = -(x - a) first so both fractions share denominator (x - a).",
+                                )
+                            already_simp, _ = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=True
+                            )
+                            if already_simp:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num}: Show the sign-changed fractions over (x - a) first, then combine on the final line.",
+                                )
+                        else:
+                            simp_ok, simp_msg = is_simplified_rational_ast(
+                                u_expr, require_expanded_numerator=True
+                            )
+                            if not simp_ok:
+                                return GradingOutcome(
+                                    False,
+                                    "FORM_MISMATCH",
+                                    f"Step {step_num} (Final Answer): {simp_msg}",
+                                )
                 # Step-by-step progression checks for Wave 3C algebraic expressions
                 elif not is_final_step:
                     if task_id == "alg_subtract_poly_from_poly":
@@ -1305,7 +1722,7 @@ def grade_multi_line_steps(
                     ),
                 )
 
-    if len(user_steps) != total_steps:
+    if len(user_steps) != effective_total_steps:
         return GradingOutcome(
             False,
             "VALUE_MISMATCH",

@@ -184,6 +184,209 @@ def is_completely_factored_ast(expr: sympy.Expr) -> tuple[bool, str | None]:
     return False, "Expression is not in factorised product form."
 
 
+def _contains_fraction_denominator(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` contains any negative power or non-integer rational denominator."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1].is_number:
+            try:
+                if float(sub.args[1]) < 0:
+                    return True
+            except Exception:
+                continue
+        if isinstance(sub, sympy.Rational) and not isinstance(sub, sympy.Integer):
+            return True
+    return False
+
+
+def _split_unevaluated_fraction(
+    expr: sympy.Expr,
+) -> tuple[list[sympy.Expr], list[sympy.Expr]]:
+    """Split an unevaluated non-Add expression into flat numerator and denominator factor lists."""
+    flat = _flatten_mul_factors(expr)
+    num_factors: list[sympy.Expr] = []
+    den_factors: list[sympy.Expr] = []
+    for factor in flat:
+        if isinstance(factor, sympy.Pow) and factor.args[1].is_number:
+            try:
+                exp_val = float(factor.args[1])
+            except Exception:
+                exp_val = 0.0
+            if exp_val < 0:
+                if factor.args[1] == -1:
+                    den_factors.append(factor.args[0])
+                else:
+                    den_factors.append(
+                        sympy.Pow(factor.args[0], -factor.args[1], evaluate=False)
+                    )
+                continue
+        if isinstance(factor, sympy.Rational) and not isinstance(factor, sympy.Integer):
+            if int(factor.p) != 1:
+                num_factors.append(sympy.Integer(int(factor.p)))
+            den_factors.append(sympy.Integer(int(factor.q)))
+            continue
+        num_factors.append(factor)
+    return num_factors, den_factors
+
+
+def _check_flat_product_simplified(
+    factors: list[sympy.Expr],
+    *,
+    is_numerator: bool = True,
+) -> tuple[bool, str | None]:
+    """Verify a flat product of numerator or denominator factors has no uncombined numbers or bases."""
+    if not factors:
+        return True, None
+    non_unit_ints: list[int] = []
+    neg_one_count = 0
+    seen_sym_bases: set[sympy.Symbol] = set()
+    for factor in factors:
+        if isinstance(factor, sympy.Integer):
+            val = int(factor)
+            if val == 1:
+                if len(factors) > 1 or not is_numerator:
+                    return False, "Omit trivial factor 1 from your simplified expression."
+            elif val == -1:
+                neg_one_count += 1
+                if neg_one_count > 1:
+                    return False, "Simplify multiple negative signs in your expression."
+            else:
+                non_unit_ints.append(val)
+        elif isinstance(factor, sympy.Symbol):
+            if factor in seen_sym_bases:
+                return False, "Combine repeated variable factors using exponents."
+            seen_sym_bases.add(factor)
+        elif (
+            isinstance(factor, sympy.Pow)
+            and isinstance(factor.args[0], sympy.Symbol)
+            and isinstance(factor.args[1], sympy.Integer)
+        ):
+            if int(factor.args[1]) in (0, 1):
+                return False, "Simplify trivial exponents (0 or 1) completely."
+            if factor.args[0] in seen_sym_bases:
+                return False, "Combine powers with the same variable base."
+            seen_sym_bases.add(factor.args[0])
+    if len(non_unit_ints) > 1 or (neg_one_count >= 1 and any(v < 0 for v in non_unit_ints)):
+        return False, "Multiply numerical coefficients together completely."
+    return True, None
+
+
+def _check_expanded_poly_terms_simplified(expr: sympy.Expr) -> tuple[bool, str | None]:
+    """Verify an additive polynomial has no unexpanded brackets, uncollected like terms, or unmultiplied coefficients."""
+    ok, msg = validate_ast_form(expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+    if not ok:
+        return False, msg
+    for term in _flatten_add_terms(expr):
+        if isinstance(term, sympy.Mul):
+            term_ok, term_msg = _check_flat_product_simplified(
+                _flatten_mul_factors(term), is_numerator=True
+            )
+            if not term_ok:
+                return False, term_msg
+    return True, None
+
+
+def is_simplified_rational_ast(
+    expr: sympy.Expr,
+    *,
+    require_expanded_numerator: bool = False,
+) -> tuple[bool, str | None]:
+    """Verify an unevaluated SymPy AST is a single fully simplified rational expression (or polynomial)."""
+    # 1. Reject explicit division by 1 or -1 anywhere in the AST
+    for sub in sympy.preorder_traversal(expr):
+        if (
+            isinstance(sub, sympy.Pow)
+            and sub.args[1] == -1
+            and isinstance(sub.args[0], sympy.Integer)
+            and abs(int(sub.args[0])) == 1
+        ):
+            return False, "Simplify the denominator completely (omit division by 1 or -1)."
+
+    # 2. Top-level sum: reject uncombined sums of fractions; validate pure polynomials
+    if isinstance(expr, sympy.Add):
+        if _contains_fraction_denominator(expr):
+            return False, "Combine all terms into a single simplified algebraic fraction."
+        return _check_expanded_poly_terms_simplified(expr)
+
+    # 3. Split unevaluated numerator and denominator factors
+    num_factors, den_factors = _split_unevaluated_fraction(expr)
+
+    # Reject nested/compound fractions inside numerator or denominator factors
+    for factor in num_factors + den_factors:
+        if _contains_fraction_denominator(factor):
+            return False, "Simplify compound fractions into a single fraction."
+
+    num_ok, num_msg = _check_flat_product_simplified(num_factors, is_numerator=True)
+    if not num_ok:
+        return False, num_msg
+    den_ok, den_msg = _check_flat_product_simplified(den_factors, is_numerator=False)
+    if not den_ok:
+        return False, den_msg
+
+    num_expr = (
+        sympy.Integer(1)
+        if not num_factors
+        else (num_factors[0] if len(num_factors) == 1 else sympy.Mul(*num_factors, evaluate=False))
+    )
+    den_expr = (
+        sympy.Integer(1)
+        if not den_factors
+        else (den_factors[0] if len(den_factors) == 1 else sympy.Mul(*den_factors, evaluate=False))
+    )
+
+    if require_expanded_numerator:
+        num_to_check = num_expr
+        if (
+            len(num_factors) == 2
+            and isinstance(num_factors[0], sympy.Integer)
+            and int(num_factors[0]) == -1
+            and isinstance(num_factors[1], sympy.Add)
+        ):
+            num_to_check = num_factors[1]
+        elif (
+            len(num_factors) == 2
+            and isinstance(num_factors[1], sympy.Integer)
+            and int(num_factors[1]) == -1
+            and isinstance(num_factors[0], sympy.Add)
+        ):
+            num_to_check = num_factors[0]
+        exp_ok, exp_msg = _check_expanded_poly_terms_simplified(num_to_check)
+        if not exp_ok:
+            return False, exp_msg
+    elif isinstance(num_expr, sympy.Add):
+        exp_ok, exp_msg = _check_expanded_poly_terms_simplified(num_expr)
+        if not exp_ok:
+            return False, exp_msg
+
+    # 4. Check for remaining common numerical or polynomial factors between numerator and denominator
+    if den_factors:
+        try:
+            exp_num = sympy.expand(num_expr.doit())
+            exp_den = sympy.expand(den_expr.doit())
+        except Exception:
+            return False, "Enter a valid simplified algebraic fraction."
+        if exp_den == 0:
+            return False, "Denominator cannot be zero."
+        if not exp_num.free_symbols and not exp_den.free_symbols:
+            if isinstance(exp_num, sympy.Integer) and isinstance(exp_den, sympy.Integer):
+                if abs(int(exp_den)) <= 1:
+                    return False, "Simplify the fraction completely."
+                if math.gcd(abs(int(exp_num)), abs(int(exp_den))) > 1:
+                    return False, "Fraction is not in lowest terms (common factor remains)."
+        else:
+            try:
+                gcd_expr = sympy.gcd(exp_num, exp_den)
+            except Exception:
+                gcd_expr = sympy.Integer(1)
+            if gcd_expr.free_symbols or (
+                isinstance(gcd_expr, sympy.Integer) and abs(int(gcd_expr)) > 1
+            ):
+                return (
+                    False,
+                    "Algebraic fraction is not fully simplified (common factors remain).",
+                )
+    return True, None
+
+
 def validate_ast_form(
     expr: sympy.Expr,
     required_form: RequiredASTForm,
@@ -267,17 +470,7 @@ def validate_ast_form(
         return True, None
 
     if required_form == RequiredASTForm.SIMPLIFIED_RATIONAL:
-        num, den = sympy.fraction(expr)
-        if num.free_symbols or den.free_symbols:
-            gcd_expr = sympy.gcd(sympy.expand(num), sympy.expand(den))
-            if gcd_expr.free_symbols or (
-                isinstance(gcd_expr, sympy.Integer) and abs(int(gcd_expr)) > 1
-            ):
-                return (
-                    False,
-                    "Algebraic fraction is not fully simplified (common factors remain).",
-                )
-        return True, None
+        return is_simplified_rational_ast(expr)
 
     if required_form == RequiredASTForm.EXACT_SURD:
         if any(isinstance(sub, sympy.Float) for sub in sympy.preorder_traversal(expr)):

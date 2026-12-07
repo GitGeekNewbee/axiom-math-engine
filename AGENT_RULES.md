@@ -9,38 +9,42 @@ The following files are verified and locked. Do **not** edit, overwrite, or refa
 - `C:\Users\Hagan\Desktop\axiom-frontend\lib\api.ts`
 - `C:\Users\Hagan\Desktop\axiom-frontend\components\SaLatexMath.tsx`
 
-*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `verify_node.py`, `qa_swarm.py`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
+*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `ast_forms.py`, `verify_node.py`, `qa_swarm.py`, `app/page.tsx`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
 
 ## 2. Server, Shell & Directory Discipline
 - **Never** start, stop, or restart `uvicorn` or `npm run dev`. Both servers run in dedicated user terminals.
-- **Windows Shell Rule:** Always prefix Windows shell commands with `cmd /c` so terminal processes exit cleanly without EOF hangs.
+- **Windows Shell Rule:** Always prefix Windows shell commands with `cmd /c` in Antigravity so terminal processes exit cleanly without EOF hangs. In interactive PowerShell, prefix local executables with `.\` (e.g., `.\.venv\Scripts\python.exe`).
 - **Zero Stray Files:** Delete any temporary scratch scripts, dump files, or panic logs before finishing, and never commit `axiom_local.db` test noise (`git checkout -- axiom_local.db`).
 - **Strict Repo Separation:**
-  - **Pass 1 (Backend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-math-engine` (`blueprints/<node_id>/`, `generators/grade9/`, `app/generators/`, `tests/`). Never touch `axiom-frontend`.
-  - **Pass 2 (Frontend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-frontend` (`components/LearnerDashboard.tsx`, `components/LessonPlayer.tsx`, `components/TeachersNotebook.tsx`). Never touch `axiom-math-engine`.
+  - **Pass 1 (Backend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-math-engine` (`blueprints/<node_id>/`, `generators/grade9/`, `app/generators/`, `app/notation/`, `tests/`). Never touch `axiom-frontend`.
+  - **Pass 2 (Frontend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-frontend` (`app/page.tsx`, `components/LearnerDashboard.tsx`, `components/LessonPlayer.tsx`, `components/TeachersNotebook.tsx`). Never touch `axiom-math-engine`.
 - **Blueprint Directory Layout:** All compiled blueprints live flat under `blueprints/<node_id>/` (`lesson.md` + `spec.json`), never inside nested grade subfolders like `blueprints/grade9/`.
 
-## 3. Master Node Architecture Standard (Waves 1–3C)
-Every compiled node must follow the current `spec_engine.py` + `blueprints/<node_id>/` + `generators/grade9/` standard (reference examples: `gr9_alg_001`–`gr9_alg_005`, `gr9_fnc_002`, `gr9_exp_004`):
-- **4 Knowledge Points (`cognitive_level` 1, 2, 3, 4)** with deterministic task rotation (no random-with-replacement streaks).
+## 3. Master Node Architecture Standard (Waves 1–3D)
+Every compiled node must follow the current `spec_engine.py` + `blueprints/<node_id>/` + `generators/grade9/` standard (reference examples: `gr9_alg_001`–`gr9_alg_009`, `gr9_fnc_002`, `gr9_exp_004`):
+- **4 Knowledge Points (`cognitive_level` 1, 2, 3, 4)** with deterministic task rotation and strict occurrence-count incrementing across repeated tier slots (zero 5-streak duplicate collisions).
 - **Interactive Worked & Twin Examples on Every KP:**
-  - `rule_summary_sa_latex`: Clear CAPS rule explanation using Title Case headings (never all-capital letters). Keep parentheses inside `$ ... $` delimiters.
+  - `rule_summary_sa_latex`: Clear CAPS rule explanation using Title Case headings (never all-capital letters or CSS `uppercase` transforms). Keep parentheses inside `$ ... $` delimiters.
   - `example_prompt_sa_latex`: Distinct numbers/variables from the active practice problem.
-  - `modelled_steps`: Explicit transformation steps with accurate, non-boilerplate `explanation_short` labels.
+  - `modelled_steps`: Explicit transformation steps with accurate, non-boilerplate `explanation_short` labels and at most one `=` sign per line.
   - `faded_step_prompt_latex`: Must end in `= \square$` (for equalities/expressions) or `:\ \square$` (for inequalities — never place `=` before `<`, `>`, `≤`, or `≥`) and pair with `faded_step_canonical_answer`.
-- **Single Source of Truth (`LessonPlayer.tsx`):** `LessonPlayer` owns Example 1–4 tab selection, `/v1/practice/example` fetching (with `AbortController` guards), and faded-step grading.
-- **Trap Diagnostics & Distractors:** Every declared `trap_id` in `spec.json` must be deterministically testable under `evaluate_trap_diagnostics(..., strict=True)` with zero distractor collisions across 200 seeds.
+- **Single Source of Truth (`LessonPlayer.tsx`):** `LessonPlayer` owns Example 1–4 tab selection, `/v1/practice/example` fetching (with `AbortController` guards), and faded-step grading (including commutative `FACTORED_PRODUCT` equivalence via `parseFactoredProductCanonical`).
+- **Symbolic Grading & Structural Guards:**
+  - Factorisation tasks enforce `RequiredASTForm.FACTORED_PRODUCT` (`is_completely_factored_ast`), accepting commutative bracket/factor order while rejecting unfactored sums and partial factorisations.
+  - `single_select_mcq` tasks with text answers route via exact option-ID / choice-string matching without SymPy parsing.
+  - Every declared `trap_id` in `spec.json` must be deterministically testable under `evaluate_trap_diagnostics(..., strict=True)` with zero distractor collisions across 200 seeds.
 - **South African CAPS Notation Compliance:**
+  - Use South African / British English spelling (`factorisation`, `analyse`, `programme`, `normalised`).
   - Use decimal commas `{,}` in all LaTeX and display previews (lenient `,` or `.` grading).
-  - Strictly **one `=` sign per line** in all worked solutions and tables.
+  - Strictly **one `=` sign per line** in all worked solutions, `solution_steps_template` entries, and tables.
   - Never place raw `$` currency symbols inside `$ ... $` math blocks (use `\text{R}` or `\text{USD}\,`).
   - Use `\times` for numerical multiplication, wrap negative second factors in brackets (`-6 \times (-3) = 18`), write variables in alphabetical order (`2ab`), and arrange final polynomials in descending powers.
   - Place geometric proof reasons on the **same line** as the mathematical statement.
-  - Never use all-capital letters for words in headings or labels.
+  - Never use all-capital letters for words in headings or UI labels (including Tailwind `uppercase` classes).
 
 ## 4. Mandatory Verification Gates
 A wave is not complete until all gates pass:
-1. **Blueprint Lint & Graph:** `cmd /c ".venv\Scripts\python.exe scripts/lint_blueprint.py"` (`0` issues) and `scripts/build_graph.py` (`0` cycles).
+1. **Blueprint Lint & Graph:** `cmd /c for %n in (<wave_ids>) do .venv\Scripts\python.exe scripts/lint_blueprint.py blueprints/%n` (`0` issues per node — note `lint_blueprint.py` checks one folder per call) and `cmd /c .venv\Scripts\python.exe scripts/build_graph.py` (`0` cycles).
 2. **200-Seed Verification (All 10 Gates including Rule 10):** `cmd /c ".venv\Scripts\python.exe scripts/verify_node.py --all --seeds 200"`.
 3. **Full Backend Test Suite:** `cmd /c ".venv\Scripts\pytest.exe"` (`0` failures).
 4. **5-Agent QA Swarm:** `cmd /c ".venv\Scripts\python.exe scripts/qa_swarm.py --nodes <wave_ids>"` (`0` `BLOCK`, `0` criticals, `100%` Blind Solver agreement).

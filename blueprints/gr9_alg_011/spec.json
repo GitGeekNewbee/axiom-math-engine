@@ -1,0 +1,542 @@
+{
+  "node_id": "gr9_alg_011",
+  "title": "Multiplying and Dividing Algebraic Fractions",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Fractions",
+  "generator_module": "generators.grade9.multiply_divide_algebraic_fractions",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_011_mult_hcf_binomial",
+      "cognitive_level": 1,
+      "title": "Multiplying Fractions With Monomial HCF and Common Binomials",
+      "rule_summary_sa_latex": "Factorise every numerator and denominator completely, cancel identical factors vertically or diagonally, and multiply the remaining factors straight across.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 0, -3$): $\\frac{2x + 6}{5x} \\times \\frac{10x^2}{x + 3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2(x + 3)}{5x} \\times \\frac{10x^2}{x + 3}$",
+            "explanation_short": "Extract $\\text{HCF} = 2$ from $2x + 6$ so all parts are in factored form."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{2(x + 3)}{5x} \\times \\frac{10x^2}{x + 3} = \\square$",
+        "faded_step_canonical_answer": "4x"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $a \\neq 0, 4$): $\\frac{3a - 12}{4a} \\times \\frac{8a^2}{a - 4}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(a - 4)}{4a} \\times \\frac{8a^2}{a - 4}$",
+            "explanation_short": "Extract $\\text{HCF} = 3$ from $3a - 12$ before cancelling diagonally."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3(a - 4)}{4a} \\times \\frac{8a^2}{a - 4} = \\square$",
+        "faded_step_canonical_answer": "6a"
+      }
+    },
+    {
+      "kp_id": "kp_alg_011_div_dots_hcf",
+      "cognitive_level": 2,
+      "title": "Dividing Fractions: Invert the Divisor Before Factorising and Cancelling",
+      "rule_summary_sa_latex": "Flip the second fraction (the divisor) immediately and change $\\div$ to $\\times$, then factorise using Difference of Two Squares and monomial HCF before cancelling.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 0, -4$): $\\frac{x^2 - 16}{3x} \\div \\frac{2x + 8}{9x^2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{x^2 - 16}{3x} \\times \\frac{9x^2}{2x + 8}$",
+            "explanation_short": "Invert the divisor and change division to multiplication before cancelling anything."
+          },
+          {
+            "step_latex": "$\\frac{(x + 4)(x - 4)}{3x} \\times \\frac{9x^2}{2(x + 4)}$",
+            "explanation_short": "Factorise using Difference of Two Squares and monomial HCF."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x + 4)(x - 4)}{3x} \\times \\frac{9x^2}{2(x + 4)} = \\square$",
+        "faded_step_canonical_answer": "(3x(x - 4))/2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $y \\neq 0, 5$): $\\frac{y^2 - 25}{4y} \\div \\frac{3y - 15}{8y^2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{y^2 - 25}{4y} \\times \\frac{8y^2}{3y - 15}$",
+            "explanation_short": "Invert the second fraction and switch $\\div$ to $\\times$."
+          },
+          {
+            "step_latex": "$\\frac{(y + 5)(y - 5)}{4y} \\times \\frac{8y^2}{3(y - 5)}$",
+            "explanation_short": "Factorise the Difference of Two Squares and extract $\\text{HCF} = 3$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(y + 5)(y - 5)}{4y} \\times \\frac{8y^2}{3(y - 5)} = \\square$",
+        "faded_step_canonical_answer": "(2y(y + 5))/3"
+      }
+    },
+    {
+      "kp_id": "kp_alg_011_mult_trinomial_sign_change",
+      "cognitive_level": 3,
+      "title": "Multiplying Trinomials With a Sign-Change Reversal",
+      "rule_summary_sa_latex": "Factorise the monic trinomial and rewrite any reversed binomial $a - x = -(x - a)$ so diagonal cancellation keeps the negative factor.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 4, -2$): $\\frac{x^2 + 5x + 6}{4 - x} \\times \\frac{x - 4}{x + 2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(x + 3)(x + 2)}{4 - x} \\times \\frac{x - 4}{x + 2}$",
+            "explanation_short": "Factorise the monic quadratic trinomial in the first numerator."
+          },
+          {
+            "step_latex": "$\\frac{(x + 3)(x + 2)}{-(x - 4)} \\times \\frac{x - 4}{x + 2}$",
+            "explanation_short": "Apply $4 - x = -(x - 4)$ so the diagonal factors match."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x + 3)(x + 2)}{-(x - 4)} \\times \\frac{x - 4}{x + 2} = \\square$",
+        "faded_step_canonical_answer": "-x - 3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 3, 5$): $\\frac{x^2 - 7x + 10}{3 - x} \\times \\frac{x - 3}{x - 5}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(x - 5)(x - 2)}{3 - x} \\times \\frac{x - 3}{x - 5}$",
+            "explanation_short": "Factorise the monic trinomial using factors $-5$ and $-2$."
+          },
+          {
+            "step_latex": "$\\frac{(x - 5)(x - 2)}{-(x - 3)} \\times \\frac{x - 3}{x - 5}$",
+            "explanation_short": "Rewrite $3 - x = -(x - 3)$ to expose the opposite sign."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x - 5)(x - 2)}{-(x - 3)} \\times \\frac{x - 3}{x - 5} = \\square$",
+        "faded_step_canonical_answer": "-x + 2"
+      }
+    },
+    {
+      "kp_id": "kp_alg_011_div_hcf_trinomial_dots_exp",
+      "cognitive_level": 4,
+      "title": "Division Combining HCF-First Trinomial, Difference of Two Squares and Exponent Laws",
+      "rule_summary_sa_latex": "Invert the divisor first, extract every numerical and variable HCF, factorise all quadratics, cancel matching brackets, and apply $\\frac{x^m}{x^n} = x^{m - n}$ to remaining powers.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 0, \\pm 3, -2$): $\\frac{2x^2 + 10x + 12}{x^2 - 9} \\div \\frac{4x^2 + 8x}{x^4 - 3x^3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2x^2 + 10x + 12}{x^2 - 9} \\times \\frac{x^4 - 3x^3}{4x^2 + 8x}$",
+            "explanation_short": "Invert the divisor immediately before factorising."
+          },
+          {
+            "step_latex": "$\\frac{2(x + 3)(x + 2)}{(x + 3)(x - 3)} \\times \\frac{x^3(x - 3)}{4x(x + 2)}$",
+            "explanation_short": "Extract all HCFs and factorise the monic trinomial and Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{2(x + 3)(x + 2)}{(x + 3)(x - 3)} \\times \\frac{x^3(x - 3)}{4x(x + 2)} = \\square$",
+        "faded_step_canonical_answer": "x^2/2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 0, \\pm 2, 3$): $\\frac{3x^2 - 3x - 18}{x^2 - 4} \\div \\frac{9x^2 - 27x}{x^4 - 2x^3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3x^2 - 3x - 18}{x^2 - 4} \\times \\frac{x^4 - 2x^3}{9x^2 - 27x}$",
+            "explanation_short": "Flip the divisor and change division to multiplication."
+          },
+          {
+            "step_latex": "$\\frac{3(x - 3)(x + 2)}{(x + 2)(x - 2)} \\times \\frac{x^3(x - 2)}{9x(x - 3)}$",
+            "explanation_short": "Factorise all four expressions completely using HCF, trinomial and Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3(x - 3)(x + 2)}{(x + 2)(x - 2)} \\times \\frac{x^3(x - 2)}{9x(x - 3)} = \\square$",
+        "faded_step_canonical_answer": "x^2/3"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "mul_hcf_monomial_cancel",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [-6, -5, -4, -3, -2, 2, 3, 4, 5, 6]
+            },
+            "m": {
+              "choices": [3, 4, 5, 6]
+            },
+            "n": {
+              "choices": [2, 3, 4]
+            },
+            "ka": {
+              "derived": "k * a"
+            },
+            "nm": {
+              "derived": "n * m"
+            },
+            "kn": {
+              "derived": "k * n"
+            },
+            "a_str": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "ka_str": {
+              "derived": "f'+ {ka}' if ka > 0 else f'- {-ka}'"
+            },
+            "num1_latex": {
+              "derived": "f'{k}x {ka_str}'"
+            },
+            "den2_latex": {
+              "derived": "f'x {a_str}'"
+            },
+            "neg_a": {
+              "derived": "-a"
+            },
+            "factored_latex": {
+              "derived": "f'\\\\frac{{{k}(x {a_str})}}{{{m}x}} \\\\times \\\\frac{{{nm}x^2}}{{x {a_str}}}'"
+            },
+            "expected": {
+              "derived": "f'{kn}x'"
+            },
+            "constraints": [
+              "(k != 2 or a != 3 or m != 5 or n != 2)",
+              "(k != 3 or a != -4 or m != 4 or n != 2)"
+            ]
+          },
+          "prompt_template": "Simplify completely (where $x \\neq 0, [[neg_a]]$): $\\frac{[[num1_latex]]}{[[m]]x} \\times \\frac{[[nm]]x^2}{[[den2_latex]]}$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Extract $\\text{HCF} = [[k]]$ from the first numerator:",
+            "$= [[factored_latex]]$",
+            "Cancel $([[den2_latex]])$ diagonally and simplify $\\frac{[[nm]]x^2}{[[m]]x} = [[n]]x$:",
+            "$[[factored_latex]] = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "div_dots_hcf_invert",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "s": {
+              "choices": [-1, 1]
+            },
+            "m": {
+              "choices": [2, 3, 4, 5]
+            },
+            "n": {
+              "choices": [2, 3, 4, 5]
+            },
+            "k": {
+              "choices": [2, 3, 5]
+            },
+            "a_sq": {
+              "derived": "a * a"
+            },
+            "nm": {
+              "derived": "n * m"
+            },
+            "ka": {
+              "derived": "k * s * a"
+            },
+            "ka_str": {
+              "derived": "f'+ {ka}' if ka > 0 else f'- {-ka}'"
+            },
+            "cancel_str": {
+              "derived": "f'+ {a}' if s > 0 else f'- {a}'"
+            },
+            "rem_str": {
+              "derived": "f'- {a}' if s > 0 else f'+ {a}'"
+            },
+            "rest_val": {
+              "derived": "-s * a"
+            },
+            "num2_latex": {
+              "derived": "f'{k}x {ka_str}'"
+            },
+            "step1": {
+              "derived": "f'((x + {a})(x - {a}))/({m}x) * ({nm}x^2)/({k}(x {cancel_str}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{(x + {a})(x - {a})}}{{{m}x}} \\\\times \\\\frac{{{nm}x^2}}{{{k}(x {cancel_str})}}'"
+            },
+            "final_expr": {
+              "derived": "f'({n}x(x {rem_str}))/{k}'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{n}x(x {rem_str})}}{{{k}}}'"
+            },
+            "constraints": [
+              "gcd(n, k) == 1",
+              "(a != 4 or s != 1 or m != 3 or n != 3 or k != 2)",
+              "(a != 5 or s != -1 or m != 4 or n != 2 or k != 3)"
+            ]
+          },
+          "prompt_template": "Invert the divisor, factorise completely, and simplify step by step (where $x \\neq 0, [[rest_val]]$): $\\frac{x^2 - [[a_sq]]}{[[m]]x} \\div \\frac{[[num2_latex]]}{[[nm]]x^2}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Invert the divisor and change $\\div$ to $\\times$:",
+            "$= \\frac{x^2 - [[a_sq]]}{[[m]]x} \\times \\frac{[[nm]]x^2}{[[num2_latex]]}$",
+            "Factorise using Difference of Two Squares and HCF:",
+            "$= [[step1_latex]]$",
+            "Cancel $(x [[cancel_str]])$ and simplify $\\frac{[[nm]]x^2}{[[m]]x} = [[n]]x$:",
+            "$= [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "mul_trinomial_sign_change",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [-6, -5, -4, -2, 2, 3, 4, 5, 6]
+            },
+            "q": {
+              "choices": [-5, -4, -3, -2, 2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [2, 3, 4, 5, 6, 7]
+            },
+            "b": {
+              "derived": "p + q"
+            },
+            "c": {
+              "derived": "p * q"
+            },
+            "neg_q": {
+              "derived": "-q"
+            },
+            "neg_p": {
+              "derived": "-p"
+            },
+            "b_str": {
+              "derived": "'+ x' if b == 1 else ('- x' if b == -1 else (f'+ {b}x' if b > 0 else f'- {-b}x'))"
+            },
+            "c_str": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "p_str": {
+              "derived": "f'+ {p}' if p > 0 else f'- {-p}'"
+            },
+            "q_str": {
+              "derived": "f'+ {q}' if q > 0 else f'- {-q}'"
+            },
+            "neg_p_str": {
+              "derived": "f'+ {neg_p}' if neg_p > 0 else f'- {-neg_p}'"
+            },
+            "tri_latex": {
+              "derived": "f'x^2 {b_str} {c_str}'"
+            },
+            "step1": {
+              "derived": "f'((x {p_str})(x {q_str}))/(-(x - {a})) * (x - {a})/(x {q_str})'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{(x {p_str})(x {q_str})}}{{-(x - {a})}} \\\\times \\\\frac{{x - {a}}}{{x {q_str}}}'"
+            },
+            "final_expr": {
+              "derived": "f'-x {neg_p_str}'"
+            },
+            "constraints": [
+              "b != 0",
+              "p != q",
+              "abs(p) != a",
+              "abs(q) != a",
+              "(p != 3 or q != 2 or a != 4)",
+              "(p != -2 or q != -5 or a != 3)"
+            ]
+          },
+          "prompt_template": "Factorise, apply the sign-change rule, and simplify step by step (where $x \\neq [[a]], [[neg_q]]$): $\\frac{[[tri_latex]]}{[[a]] - x} \\times \\frac{x - [[a]]}{x [[q_str]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Factorise the trinomial and rewrite $[[a]] - x = -(x - [[a]])$:",
+            "$= [[step1_latex]]$",
+            "Cancel $(x [[q_str]])$ and $(x - [[a]])$, keeping the negative sign:",
+            "$[[step1_latex]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "div_hcf_trinomial_dots_exp",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {
+              "choices": [2, 3]
+            },
+            "m": {
+              "choices": [2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "r": {
+              "choices": [-5, -4, -3, -2, 2, 3, 4, 5]
+            },
+            "e": {
+              "choices": [3, 4]
+            },
+            "e_plus_1": {
+              "derived": "e + 1"
+            },
+            "e_minus_1": {
+              "derived": "e - 1"
+            },
+            "b": {
+              "derived": "a + r"
+            },
+            "c": {
+              "derived": "a * r"
+            },
+            "hb": {
+              "derived": "h * b"
+            },
+            "hc": {
+              "derived": "h * c"
+            },
+            "mh": {
+              "derived": "m * h"
+            },
+            "mhr": {
+              "derived": "m * h * r"
+            },
+            "a_sq": {
+              "derived": "a * a"
+            },
+            "neg_r": {
+              "derived": "-r"
+            },
+            "hb_str": {
+              "derived": "f'+ {hb}x' if hb > 0 else f'- {-hb}x'"
+            },
+            "hc_str": {
+              "derived": "f'+ {hc}' if hc > 0 else f'- {-hc}'"
+            },
+            "mhr_str": {
+              "derived": "f'+ {mhr}x' if mhr > 0 else f'- {-mhr}x'"
+            },
+            "r_str": {
+              "derived": "f'+ {r}' if r > 0 else f'- {-r}'"
+            },
+            "num1_latex": {
+              "derived": "f'{h}x^2 {hb_str} {hc_str}'"
+            },
+            "num2_latex": {
+              "derived": "f'{mh}x^2 {mhr_str}'"
+            },
+            "den2_latex": {
+              "derived": "f'x^{e_plus_1} - {a}x^{e}'"
+            },
+            "step1": {
+              "derived": "f'({h}(x + {a})(x {r_str}))/((x + {a})(x - {a})) * (x^{e}(x - {a}))/({mh}x(x {r_str}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{h}(x + {a})(x {r_str})}}{{(x + {a})(x - {a})}} \\\\times \\\\frac{{x^{e}(x - {a})}}{{{mh}x(x {r_str})}}'"
+            },
+            "final_expr": {
+              "derived": "f'x^{e_minus_1}/{m}'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{x^{e_minus_1}}}{{{m}}}'"
+            },
+            "constraints": [
+              "b != 0",
+              "abs(r) != a",
+              "(h != 2 or m != 2 or a != 3 or r != 2 or e != 3)",
+              "(h != 3 or m != 3 or a != 2 or r != -3 or e != 3)"
+            ]
+          },
+          "prompt_template": "Invert the divisor, factorise completely, and simplify step by step (where $x \\neq 0, \\pm [[a]], [[neg_r]]$): $\\frac{[[num1_latex]]}{x^2 - [[a_sq]]} \\div \\frac{[[num2_latex]]}{[[den2_latex]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Invert the divisor and change $\\div$ to $\\times$:",
+            "$= \\frac{[[num1_latex]]}{x^2 - [[a_sq]]} \\times \\frac{[[den2_latex]]}{[[num2_latex]]}$",
+            "Factorise all four expressions completely:",
+            "$= [[step1_latex]]$",
+            "Cancel $(x + [[a]])$, $(x - [[a]])$, $(x [[r_str]])$, HCF $[[h]]$, and simplify $\\frac{x^{[[e]]}}{x} = x^{[[e_minus_1]]}$:",
+            "$= [[final_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "inverted_dividend_instead_of_divisor",
+      "applies_to_tasks": [
+        "div_dots_hcf_invert",
+        "div_hcf_trinomial_dots_exp"
+      ],
+      "trigger_condition": "(task_id == 'div_dots_hcf_invert' and submitted_final == k / (n * x * (x - s * a))) or (task_id == 'div_hcf_trinomial_dots_exp' and submitted_final == m / (x**(e - 1)))",
+      "feedback": "You inverted the first fraction (the dividend) instead of the second fraction (the divisor)! Always keep the first fraction unchanged and flip only the fraction immediately after the division sign."
+    },
+    {
+      "trap_id": "cancelled_before_inverting",
+      "applies_to_tasks": [
+        "div_dots_hcf_invert",
+        "div_hcf_trinomial_dots_exp"
+      ],
+      "trigger_condition": "(task_id == 'div_dots_hcf_invert' and submitted_final == (k * (x**2 - a_sq) * (x + s * a)) / (n * m**2 * x**3)) or (task_id == 'div_hcf_trinomial_dots_exp' and submitted_final == (h * mh * x * (x + r)**2) / ((x - a)**2 * x**e))",
+      "feedback": "Never cancel across a division sign! Flip the divisor first to turn division into multiplication, and only then cancel factors vertically or diagonally."
+    },
+    {
+      "trap_id": "dropped_sign_change_negative",
+      "applies_to_tasks": [
+        "mul_trinomial_sign_change"
+      ],
+      "trigger_condition": "submitted_final == x + p",
+      "feedback": "Watch the sign change! Rewriting (a - x) as -(x - a) leaves a factor of -1 after cancellation, so the result is -(x + p), not +(x + p)."
+    },
+    {
+      "trap_id": "unsimplified_product_or_exponent",
+      "applies_to_tasks": [
+        "mul_hcf_monomial_cancel",
+        "div_hcf_trinomial_dots_exp"
+      ],
+      "trigger_condition": "(task_id == 'mul_hcf_monomial_cancel' and (submitted_final == k * nm * x or submitted_final == (k * n) * x**3)) or (task_id == 'div_hcf_trinomial_dots_exp' and submitted_final == (x**(e + 1)) / m)",
+      "feedback": "Double-check your remaining monomial factors and exponent laws: when dividing powers with the same base, subtract exponents (x^m / x^n = x^(m - n)), and divide out all common numerical factors."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_010",
+    "gr9_alg_009",
+    "gr9_alg_008",
+    "gr9_exp_002"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_010": 0.5,
+    "gr9_alg_009": 0.2,
+    "gr9_alg_008": 0.15,
+    "gr9_exp_002": 0.15
+  },
+  "fire_credit_weights": {
+    "gr9_alg_010": 0.35,
+    "gr9_alg_009": 0.15,
+    "gr9_alg_008": 0.15,
+    "gr9_exp_002": 0.1
+  },
+  "is_diagnostic_anchor": true
+}

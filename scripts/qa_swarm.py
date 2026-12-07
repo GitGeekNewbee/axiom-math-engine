@@ -891,6 +891,9 @@ _SUBMISSION_VARS = frozenset(
         "is_algebraically_equivalent",
         "is_completely_factored",
         "is_factored_product",
+        "is_simplified_rational",
+        "raw_denominator_degree",
+        "submitted_step1_den",
         "expand",
     }
 )
@@ -1109,8 +1112,8 @@ def synthesize_trap_inputs_for_bundle(
                     pass
                 continue
 
-            # Pattern A4b: is_algebraically_equivalent(submitted_expr|submitted_final, expr_latex)
-            # combined with not is_completely_factored(...)
+            # Pattern A4b: is_algebraically_equivalent(submitted_expr|submitted_final, expr_latex|final_expr)
+            # combined with not is_completely_factored(...) or not is_simplified_rational(...)
             if (
                 isinstance(sc, ast.Call)
                 and isinstance(sc.func, ast.Name)
@@ -1119,7 +1122,28 @@ def synthesize_trap_inputs_for_bundle(
                 and isinstance(sc.args[0], ast.Name)
             ):
                 var_nm = sc.args[0].id
-                if bundle.ui_input_type == "multi_line_steps" and var_nm == "submitted_final":
+                if "is_simplified_rational" in cond:
+                    unreduced: str | None = None
+                    if all(k in params for k in ("h", "r", "den_lead", "c_root")):
+                        h_v = int(params["h"])
+                        r_v = int(params["r"])
+                        dl_v = int(params["den_lead"])
+                        cr_v = int(params["c_root"])
+                        r_s = f"+ {r_v}" if r_v > 0 else f"- {-r_v}"
+                        cr_s = f"- {cr_v}" if cr_v > 0 else f"+ {-cr_v}"
+                        unreduced = f"({h_v}(x {r_s}))/({dl_v}(x {cr_s}))"
+                    elif "step2" in params:
+                        unreduced = str(params["step2"])
+                    elif "step1" in params:
+                        unreduced = str(params["step1"])
+                    if unreduced:
+                        if bundle.ui_input_type == "multi_line_steps" and var_nm == "submitted_final":
+                            candidates.append(
+                                _assemble_multipart_with_override(bundle, {-1: unreduced})
+                            )
+                        else:
+                            candidates.append(unreduced)
+                elif bundle.ui_input_type == "multi_line_steps" and var_nm == "submitted_final":
                     partial_line = str(params.get("step1") or params.get("expr_latex") or "")
                     if partial_line:
                         candidates.append(
@@ -1339,10 +1363,21 @@ def synthesize_trap_inputs_for_bundle(
                 cand_v -= 1
             candidates.append(str(cand_v))
 
+        if "submitted_step1_den" in solved_vars:
+            den_str = _format_num_for_sa(solved_vars["submitted_step1_den"])
+            if all(k in params for k in ("p", "k", "a", "ka", "c")):
+                bloat_step1 = (
+                    f"({params['p']}x(x - {params['a']}) - (x + {params['c']})({params['k']}x - {params['ka']}))"
+                    f"/(({params['k']}x - {params['ka']})(x - {params['a']}))"
+                )
+            else:
+                bloat_step1 = f"(x + 1)/({den_str})"
+            candidates.append(_assemble_multipart_with_override(bundle, {0: bloat_step1}))
+
         # Direct single-field or multi-part overrides
         direct_part_overrides: dict[int, str] = {}
         for vname, val in solved_vars.items():
-            if vname in ("lower_bound", "upper_bound", "submitted_exponent"):
+            if vname in ("lower_bound", "upper_bound", "submitted_exponent", "submitted_step1_den", "raw_denominator_degree"):
                 continue
             p_idx = _part_index_for_var(vname, bundle.task_id)
             if p_idx is not None and (

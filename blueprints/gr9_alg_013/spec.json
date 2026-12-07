@@ -1,0 +1,505 @@
+{
+  "node_id": "gr9_alg_013",
+  "title": "Adding and Subtracting Algebraic Fractions: Simple Binomial Denominators",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Fractions",
+  "generator_module": "generators.grade9.add_sub_binomial_denominators",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 80,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_013_distinct_add",
+      "cognitive_level": 1,
+      "title": "Adding Fractions With Distinct Linear Binomial Denominators",
+      "rule_summary_sa_latex": "When two linear binomial denominators share no common factor, the LCD is their product; scale each numerator, expand and collect like terms on top, and keep the denominator in factored form.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq -2, 1$): $\\frac{3}{x + 2} + \\frac{2}{x - 1}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(x - 1) + 2(x + 2)}{(x + 2)(x - 1)}$",
+            "explanation_short": "Write over $\\text{LCD} = (x + 2)(x - 1)$ and multiply each numerator by the missing binomial factor."
+          },
+          {
+            "step_latex": "$\\frac{3x - 3 + 2x + 4}{(x + 2)(x - 1)}$",
+            "explanation_short": "Expand the numerator while keeping the denominator factored."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3x - 3 + 2x + 4}{(x + 2)(x - 1)} = \\square$",
+        "faded_step_canonical_answer": "(5x + 1)/((x + 2)(x - 1))"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 3, -1$): $\\frac{4}{x - 3} + \\frac{3}{x + 1}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{4(x + 1) + 3(x - 3)}{(x - 3)(x + 1)}$",
+            "explanation_short": "Combine over $\\text{LCD} = (x - 3)(x + 1)$."
+          },
+          {
+            "step_latex": "$\\frac{4x + 4 + 3x - 9}{(x - 3)(x + 1)}$",
+            "explanation_short": "Distribute $4$ and $3$ across the brackets in the numerator."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4x + 4 + 3x - 9}{(x - 3)(x + 1)} = \\square$",
+        "faded_step_canonical_answer": "(7x - 5)/((x - 3)(x + 1))"
+      }
+    },
+    {
+      "kp_id": "kp_alg_013_distinct_sub",
+      "cognitive_level": 2,
+      "title": "Subtracting Fractions With Distinct Linear Binomial Denominators",
+      "rule_summary_sa_latex": "Place protective brackets around the second scaled numerator and distribute the negative coefficient across both terms inside the bracket while keeping the LCD factored.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 2, -3$): $\\frac{5}{x - 2} - \\frac{2}{x + 3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{5(x + 3) - 2(x - 2)}{(x - 2)(x + 3)}$",
+            "explanation_short": "Write over $\\text{LCD} = (x - 2)(x + 3)$ with brackets around $(x - 2)$ after $-2$."
+          },
+          {
+            "step_latex": "$\\frac{5x + 15 - 2x + 4}{(x - 2)(x + 3)}$",
+            "explanation_short": "Distribute $-2$ carefully across $(x - 2)$ so $(-2)(-2) = +4$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{5x + 15 - 2x + 4}{(x - 2)(x + 3)} = \\square$",
+        "faded_step_canonical_answer": "(3x + 19)/((x - 2)(x + 3))"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 3, -2$): $\\frac{4}{x - 3} - \\frac{3}{x + 2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{4(x + 2) - 3(x - 3)}{(x - 3)(x + 2)}$",
+            "explanation_short": "Combine over $\\text{LCD} = (x - 3)(x + 2)$."
+          },
+          {
+            "step_latex": "$\\frac{4x + 8 - 3x + 9}{(x - 3)(x + 2)}$",
+            "explanation_short": "Expand both brackets, noting that $(-3)(-3) = +9$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4x + 8 - 3x + 9}{(x - 3)(x + 2)} = \\square$",
+        "faded_step_canonical_answer": "(x + 17)/((x - 3)(x + 2))"
+      }
+    },
+    {
+      "kp_id": "kp_alg_013_sign_change_denom",
+      "cognitive_level": 3,
+      "title": "Sign-Change Opposite Binomial Denominators",
+      "rule_summary_sa_latex": "Rewrite $a - x = -(x - a)$ before finding the LCD so the sign in front of the second fraction flips and both fractions share the single denominator $(x - a)$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 4$): $\\frac{5}{x - 4} + \\frac{2}{4 - x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{5}{x - 4} - \\frac{2}{x - 4}$",
+            "explanation_short": "Apply $4 - x = -(x - 4)$, which changes the middle sign from $+$ to $-$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{5}{x - 4} - \\frac{2}{x - 4} = \\square$",
+        "faded_step_canonical_answer": "3/(x - 4)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 5$): $\\frac{7}{x - 5} - \\frac{3}{5 - x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{7}{x - 5} + \\frac{3}{x - 5}$",
+            "explanation_short": "Apply $5 - x = -(x - 5)$ so subtracting a negative becomes addition."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{7}{x - 5} + \\frac{3}{x - 5} = \\square$",
+        "faded_step_canonical_answer": "10/(x - 5)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_013_hcf_shared_binomial",
+      "cognitive_level": 4,
+      "title": "HCF-Factored Shared Binomial Denominator",
+      "rule_summary_sa_latex": "Always factor out any numerical HCF from a denominator first (for example, $2x - 6 = 2(x - 3)$) so you spot the shared binomial factor and build the smallest LCD.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq 3$): $\\frac{3x}{2x - 6} - \\frac{x + 1}{x - 3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3x}{2(x - 3)} - \\frac{x + 1}{x - 3}$",
+            "explanation_short": "Factor out $\\text{HCF} = 2$ from $2x - 6$ first to reveal the shared factor $(x - 3)$."
+          },
+          {
+            "step_latex": "$\\frac{3x - 2(x + 1)}{2(x - 3)}$",
+            "explanation_short": "Write over $\\text{LCD} = 2(x - 3)$ with protective brackets around $(x + 1)$."
+          },
+          {
+            "step_latex": "$\\frac{3x - 2x - 2}{2(x - 3)}$",
+            "explanation_short": "Distribute $-2$ across $(x + 1)$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3x - 2x - 2}{2(x - 3)} = \\square$",
+        "faded_step_canonical_answer": "(x - 2)/(2(x - 3))"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify as a single fraction (where $x \\neq -2$): $\\frac{4x}{3x + 6} - \\frac{x - 1}{x + 2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{4x}{3(x + 2)} - \\frac{x - 1}{x + 2}$",
+            "explanation_short": "Factor out $\\text{HCF} = 3$ from $3x + 6$ to reveal the shared factor $(x + 2)$."
+          },
+          {
+            "step_latex": "$\\frac{4x - 3(x - 1)}{3(x + 2)}$",
+            "explanation_short": "Write over $\\text{LCD} = 3(x + 2)$ with brackets around $(x - 1)$."
+          },
+          {
+            "step_latex": "$\\frac{4x - 3x + 3}{3(x + 2)}$",
+            "explanation_short": "Distribute $-3$ across $(x - 1)$, turning $(-3)(-1)$ into $+3$."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4x - 3x + 3}{3(x + 2)} = \\square$",
+        "faded_step_canonical_answer": "(x + 3)/(3(x + 2))"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "add_distinct_binomial_denom",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3, 4, 5]
+            },
+            "q": {
+              "choices": [1, 2, 3, 4]
+            },
+            "a": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "nx": {
+              "derived": "p + q"
+            },
+            "nc": {
+              "derived": "q * a - p * b"
+            },
+            "neg_a": {
+              "derived": "-a"
+            },
+            "nc_str": {
+              "derived": "f'+ {nc}' if nc > 0 else f'- {-nc}'"
+            },
+            "step1": {
+              "derived": "f'({p}(x - {b}) + {q}(x + {a}))/((x + {a})(x - {b}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{p}(x - {b}) + {q}(x + {a})}}{{(x + {a})(x - {b})}}'"
+            },
+            "final_expr": {
+              "derived": "f'({nx}x {nc_str})/((x + {a})(x - {b}))'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{nx}x {nc_str}}}{{(x + {a})(x - {b})}}'"
+            },
+            "constraints": [
+              "a != b",
+              "nc != 0",
+              "gcd(nx, abs(nc)) == 1",
+              "nx * (-a) + nc != 0",
+              "nx * b + nc != 0",
+              "(p != 3 or q != 2 or a != 2 or b != 1)"
+            ]
+          },
+          "prompt_template": "Simplify as a single fraction step by step and keep the denominator factored (where $x \\neq [[neg_a]], [[b]]$): $\\frac{[[p]]}{x + [[a]]} + \\frac{[[q]]}{x - [[b]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Write over $\\text{LCD} = (x + [[a]])(x - [[b]])$:",
+            "$\\frac{[[p]]}{x + [[a]]} + \\frac{[[q]]}{x - [[b]]} = [[step1_latex]]$",
+            "Expand the numerator, collect like terms, and keep the denominator factored:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        },
+        {
+          "task_id": "sub_distinct_binomial_denom",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [3, 4, 5, 6, 7]
+            },
+            "q": {
+              "choices": [1, 2, 3, 4]
+            },
+            "a": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "pb": {
+              "derived": "p * b"
+            },
+            "qa": {
+              "derived": "q * a"
+            },
+            "nx": {
+              "derived": "p - q"
+            },
+            "nc": {
+              "derived": "p * b + q * a"
+            },
+            "neg_b": {
+              "derived": "-b"
+            },
+            "q_str": {
+              "derived": "'' if q == 1 else f'{q}'"
+            },
+            "qx_str": {
+              "derived": "'x' if q == 1 else f'{q}x'"
+            },
+            "nx_str": {
+              "derived": "'x' if nx == 1 else f'{nx}x'"
+            },
+            "step1": {
+              "derived": "f'({p}(x + {b}) - {q_str}(x - {a}))/((x - {a})(x + {b}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{p}(x + {b}) - {q_str}(x - {a})}}{{(x - {a})(x + {b})}}'"
+            },
+            "step2": {
+              "derived": "f'({p}x + {pb} - {qx_str} + {qa})/((x - {a})(x + {b}))'"
+            },
+            "step2_latex": {
+              "derived": "f'\\\\frac{{{p}x + {pb} - {qx_str} + {qa}}}{{(x - {a})(x + {b})}}'"
+            },
+            "final_expr": {
+              "derived": "f'({nx_str} + {nc})/((x - {a})(x + {b}))'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{nx_str} + {nc}}}{{(x - {a})(x + {b})}}'"
+            },
+            "constraints": [
+              "p > q",
+              "a != b",
+              "gcd(nx, nc) == 1",
+              "nx * a + nc != 0",
+              "nx * (-b) + nc != 0",
+              "(p != 5 or q != 2 or a != 2 or b != 3)",
+              "(p != 4 or q != 3 or a != 3 or b != 2)"
+            ]
+          },
+          "prompt_template": "Simplify as a single fraction step by step and keep the denominator factored (where $x \\neq [[a]], [[neg_b]]$): $\\frac{[[p]]}{x - [[a]]} - \\frac{[[q]]}{x + [[b]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Write over $\\text{LCD} = (x - [[a]])(x + [[b]])$ with brackets after the minus sign:",
+            "$\\frac{[[p]]}{x - [[a]]} - \\frac{[[q]]}{x + [[b]]} = [[step1_latex]]$",
+            "Expand both brackets carefully, distributing the negative sign to $- [[a]]$:",
+            "$[[step1_latex]] = [[step2_latex]]$",
+            "Collect like terms in the numerator and keep the denominator factored:",
+            "$[[step2_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "add_sub_sign_change_denom",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [4, 5, 6, 7, 8, 9]
+            },
+            "q": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [2, 3, 4, 5, 6, 7]
+            },
+            "op": {
+              "choices": ["+", "-"]
+            },
+            "flipped_op": {
+              "derived": "'-' if op == '+' else '+'"
+            },
+            "res_num": {
+              "derived": "p - q if op == '+' else p + q"
+            },
+            "step1": {
+              "derived": "f'{p}/(x - {a}) {flipped_op} {q}/(x - {a})'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{p}}}{{x - {a}}} {flipped_op} \\\\frac{{{q}}}{{x - {a}}}'"
+            },
+            "final_expr": {
+              "derived": "f'{res_num}/(x - {a})'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{res_num}}}{{x - {a}}}'"
+            },
+            "constraints": [
+              "p > q",
+              "res_num != 0",
+              "(p != 5 or q != 2 or a != 4 or op != '+')",
+              "(p != 7 or q != 3 or a != 5 or op != '-')"
+            ]
+          },
+          "prompt_template": "Apply the sign-change rule and simplify as a single fraction step by step (where $x \\neq [[a]]$): $\\frac{[[p]]}{x - [[a]]} [[op]] \\frac{[[q]]}{[[a]] - x}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Rewrite $[[a]] - x = -(x - [[a]])$ so the operation sign flips to $[[flipped_op]]$:",
+            "$\\frac{[[p]]}{x - [[a]]} [[op]] \\frac{[[q]]}{[[a]] - x} = [[step1_latex]]$",
+            "Combine the numerators over the common denominator $(x - [[a]])$:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "sub_hcf_shared_binomial_denom",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [2, 3, 4]
+            },
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "p": {
+              "choices": [3, 4, 5, 7]
+            },
+            "c": {
+              "choices": [1, 2, 3]
+            },
+            "ka": {
+              "derived": "k * a"
+            },
+            "kc": {
+              "derived": "k * c"
+            },
+            "nx": {
+              "derived": "p - k"
+            },
+            "nx_str": {
+              "derived": "'x' if nx == 1 else f'{nx}x'"
+            },
+            "step1": {
+              "derived": "f'({p}x - {k}(x + {c}))/({k}(x - {a}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{p}x - {k}(x + {c})}}{{{k}(x - {a})}}'"
+            },
+            "step2": {
+              "derived": "f'({p}x - {k}x - {kc})/({k}(x - {a}))'"
+            },
+            "step2_latex": {
+              "derived": "f'\\\\frac{{{p}x - {k}x - {kc}}}{{{k}(x - {a})}}'"
+            },
+            "final_expr": {
+              "derived": "f'({nx_str} - {kc})/({k}(x - {a}))'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{{nx_str} - {kc}}}{{{k}(x - {a})}}'"
+            },
+            "constraints": [
+              "p > k",
+              "p % k != 0",
+              "gcd(nx, k) == 1",
+              "nx * a - kc != 0",
+              "(k != 2 or a != 3 or p != 3 or c != 1)"
+            ]
+          },
+          "prompt_template": "Factorise the first denominator first, find the smallest LCD, and simplify step by step (where $x \\neq [[a]]$): $\\frac{[[p]]x}{[[k]]x - [[ka]]} - \\frac{x + [[c]]}{x - [[a]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Factor out $\\text{HCF} = [[k]]$ from the first denominator to get $[[k]](x - [[a]])$.",
+            "Write both fractions over $\\text{LCD} = [[k]](x - [[a]])$:",
+            "$\\frac{[[p]]x}{[[k]]x - [[ka]]} - \\frac{x + [[c]]}{x - [[a]]} = [[step1_latex]]$",
+            "Distribute $-[[k]]$ across $(x + [[c]])$:",
+            "$[[step1_latex]] = [[step2_latex]]$",
+            "Collect like terms in the numerator and keep the denominator factored:",
+            "$[[step2_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "unfactored_lcd_bloat",
+      "applies_to_tasks": [
+        "sub_hcf_shared_binomial_denom"
+      ],
+      "trigger_condition": "raw_denominator_degree == 2 and submitted_step1_den == (k * x - ka) * (x - a)",
+      "feedback": "Factor out the HCF from the first denominator first! Because kx - ka = k(x - a) already contains (x - a), the smallest LCD is k(x - a), not (kx - ka)(x - a)."
+    },
+    {
+      "trap_id": "ignored_sign_change_denom",
+      "applies_to_tasks": [
+        "add_sub_sign_change_denom"
+      ],
+      "trigger_condition": "(op == '+' and submitted_final == (p + q) / (x - a)) or (op == '-' and submitted_final == (p - q) / (x - a))",
+      "feedback": "Watch the opposite denominator! Rewriting (a - x) as -(x - a) flips the sign in front of the second fraction before you combine the numerators."
+    },
+    {
+      "trap_id": "failed_negative_distribution_binomial",
+      "applies_to_tasks": [
+        "sub_distinct_binomial_denom",
+        "sub_hcf_shared_binomial_denom"
+      ],
+      "trigger_condition": "(task_id == 'sub_distinct_binomial_denom' and submitted_final == ((p - q) * x + p * b - q * a) / ((x - a) * (x + b))) or (task_id == 'sub_hcf_shared_binomial_denom' and (submitted_final == ((p - k) * x + k * c) / (k * (x - a)) or submitted_final == ((p - k) * x + c) / (k * (x - a))))",
+      "feedback": "Check your negative distribution! The negative factor in front of the bracket must multiply BOTH terms inside the second numerator."
+    },
+    {
+      "trap_id": "added_numerators_without_lcd",
+      "applies_to_tasks": [
+        "add_distinct_binomial_denom",
+        "sub_distinct_binomial_denom"
+      ],
+      "trigger_condition": "(task_id == 'add_distinct_binomial_denom' and submitted_final == (p + q) / (2 * x + a - b)) or (task_id == 'sub_distinct_binomial_denom' and submitted_final == (p - q) / (-a - b))",
+      "feedback": "Never add or subtract numerators and denominators straight across! Build the factored LCD first and multiply each numerator by its missing binomial factor."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_012",
+    "gr9_alg_010",
+    "gr9_alg_007",
+    "gr9_alg_006"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_012": 0.45,
+    "gr9_alg_010": 0.25,
+    "gr9_alg_007": 0.2,
+    "gr9_alg_006": 0.1
+  },
+  "fire_credit_weights": {
+    "gr9_alg_012": 0.35,
+    "gr9_alg_010": 0.2,
+    "gr9_alg_007": 0.15,
+    "gr9_alg_006": 0.1
+  },
+  "is_diagnostic_anchor": true
+}

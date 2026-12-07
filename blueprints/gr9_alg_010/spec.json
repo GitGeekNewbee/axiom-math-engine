@@ -1,0 +1,511 @@
+{
+  "node_id": "gr9_alg_010",
+  "title": "Simplifying Algebraic Fractions by Factorisation",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Fractions",
+  "generator_module": "generators.grade9.simplify_algebraic_fractions",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 55,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_alg_010_hcf_monomial",
+      "cognitive_level": 1,
+      "title": "Monomial HCF Over a Monomial Denominator",
+      "rule_summary_sa_latex": "Factor out the monomial HCF from the numerator first so it becomes a product of factors, then cancel identical factors with the denominator and state where the denominator is undefined.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 0$): $\\frac{3x^2 - 6x}{3x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3x(x - 2)}{3x}$",
+            "explanation_short": "Extract $\\text{HCF} = 3x$ from the numerator to form a product of factors."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3x(x - 2)}{3x} = \\square$",
+        "faded_step_canonical_answer": "x - 2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $a \\neq 0$): $\\frac{4a^2 + 12a}{4a}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{4a(a + 3)}{4a}$",
+            "explanation_short": "Extract $\\text{HCF} = 4a$ from the numerator before cancelling."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{4a(a + 3)}{4a} = \\square$",
+        "faded_step_canonical_answer": "a + 3"
+      }
+    },
+    {
+      "kp_id": "kp_alg_010_dots_sign_change",
+      "cognitive_level": 2,
+      "title": "Difference of Two Squares Over a Sign-Change Binomial",
+      "rule_summary_sa_latex": "Factorise $x^2 - a^2 = (x + a)(x - a)$, rewrite the reversed denominator $a - x = -(x - a)$, and keep the negative sign after cancelling $(x - a)$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq 3$): $\\frac{x^2 - 9}{3 - x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(x + 3)(x - 3)}{3 - x}$",
+            "explanation_short": "Factorise the numerator using Difference of Two Squares."
+          },
+          {
+            "step_latex": "$\\frac{(x + 3)(x - 3)}{-(x - 3)}$",
+            "explanation_short": "Apply the sign-change rule $3 - x = -(x - 3)$ to create a matching factor."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x + 3)(x - 3)}{-(x - 3)} = \\square$",
+        "faded_step_canonical_answer": "-x - 3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $y \\neq 4$): $\\frac{y^2 - 16}{4 - y}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(y + 4)(y - 4)}{4 - y}$",
+            "explanation_short": "Factorise the numerator using Difference of Two Squares."
+          },
+          {
+            "step_latex": "$\\frac{(y + 4)(y - 4)}{-(y - 4)}$",
+            "explanation_short": "Rewrite $4 - y = -(y - 4)$ so the identical binomial factor can cancel."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(y + 4)(y - 4)}{-(y - 4)} = \\square$",
+        "faded_step_canonical_answer": "-y - 4"
+      }
+    },
+    {
+      "kp_id": "kp_alg_010_trinomial_over_dots",
+      "cognitive_level": 3,
+      "title": "Monic Quadratic Trinomial Over Difference of Two Squares",
+      "rule_summary_sa_latex": "Factorise the monic trinomial in the numerator and the Difference of Two Squares in the denominator, then cancel the single identical binomial bracket.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq \\pm 2$): $\\frac{x^2 + 5x + 6}{x^2 - 4}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(x + 3)(x + 2)}{x^2 - 4}$",
+            "explanation_short": "Factorise the monic quadratic trinomial in the numerator."
+          },
+          {
+            "step_latex": "$\\frac{(x + 3)(x + 2)}{(x + 2)(x - 2)}$",
+            "explanation_short": "Factorise the denominator using Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x + 3)(x + 2)}{(x + 2)(x - 2)} = \\square$",
+        "faded_step_canonical_answer": "(x + 3)/(x - 2)"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq \\pm 3$): $\\frac{x^2 - 2x - 15}{x^2 - 9}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{(x - 5)(x + 3)}{x^2 - 9}$",
+            "explanation_short": "Factorise the monic trinomial using factors $-5$ and $+3$."
+          },
+          {
+            "step_latex": "$\\frac{(x - 5)(x + 3)}{(x + 3)(x - 3)}$",
+            "explanation_short": "Factorise $x^2 - 9$ using Difference of Two Squares."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{(x - 5)(x + 3)}{(x + 3)(x - 3)} = \\square$",
+        "faded_step_canonical_answer": "(x - 5)/(x - 3)"
+      }
+    },
+    {
+      "kp_id": "kp_alg_010_hcf_trinomial_dots",
+      "cognitive_level": 4,
+      "title": "HCF-First Trinomial Over HCF-First Difference of Two Squares",
+      "rule_summary_sa_latex": "Always extract the numerical HCF from both numerator and denominator first, factorise the remaining monic trinomial and Difference of Two Squares, and cancel both numerical and binomial common factors.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq \\pm 3$): $\\frac{2x^2 - 2x - 12}{4x^2 - 36}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{2(x^2 - x - 6)}{4(x^2 - 9)}$",
+            "explanation_short": "Extract $\\text{HCF} = 2$ from the numerator and $\\text{HCF} = 4$ from the denominator."
+          },
+          {
+            "step_latex": "$\\frac{2(x - 3)(x + 2)}{4(x + 3)(x - 3)}$",
+            "explanation_short": "Factorise the monic trinomial and Difference of Two Squares completely."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{2(x - 3)(x + 2)}{4(x + 3)(x - 3)} = \\square$",
+        "faded_step_canonical_answer": "(x + 2)/(2(x + 3))"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Simplify completely (where $x \\neq \\pm 2$): $\\frac{3x^2 + 3x - 18}{6x^2 - 24}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\frac{3(x^2 + x - 6)}{6(x^2 - 4)}$",
+            "explanation_short": "Extract $\\text{HCF} = 3$ from the numerator and $\\text{HCF} = 6$ from the denominator."
+          },
+          {
+            "step_latex": "$\\frac{3(x + 3)(x - 2)}{6(x + 2)(x - 2)}$",
+            "explanation_short": "Factorise both inner quadratic expressions completely."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\frac{3(x + 3)(x - 2)}{6(x + 2)(x - 2)} = \\square$",
+        "faded_step_canonical_answer": "(x + 3)/(2(x + 2))"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "simp_hcf_over_monomial",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [2, 3, 4, 5, 6, 7]
+            },
+            "m": {
+              "choices": [-7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7]
+            },
+            "km": {
+              "derived": "k * m"
+            },
+            "km_str": {
+              "derived": "f'+ {km}x' if km > 0 else f'- {-km}x'"
+            },
+            "m_str": {
+              "derived": "f'+ {m}' if m > 0 else f'- {-m}'"
+            },
+            "num_latex": {
+              "derived": "f'{k}x^2 {km_str}'"
+            },
+            "den_latex": {
+              "derived": "f'{k}x'"
+            },
+            "factored_latex": {
+              "derived": "f'\\\\frac{{{k}x(x {m_str})}}{{{k}x}}'"
+            },
+            "expected": {
+              "derived": "f'x {m_str}'"
+            },
+            "constraints": [
+              "(k != 3 or m != -2)",
+              "(k != 4 or m != 3)"
+            ]
+          },
+          "prompt_template": "Simplify completely (where $x \\neq 0$): $\\frac{[[num_latex]]}{[[den_latex]]}$",
+          "target_answer": "[[expected]]",
+          "solution_steps_template": [
+            "Factor out $\\text{HCF} = [[den_latex]]$ from the numerator:",
+            "$\\frac{[[num_latex]]}{[[den_latex]]} = [[factored_latex]]$",
+            "Cancel the identical factor $[[den_latex]]$:",
+            "$[[factored_latex]] = [[expected]]$"
+          ]
+        },
+        {
+          "task_id": "simp_restriction_find",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [1, 2, 3, 4, 5, 6]
+            },
+            "d": {
+              "choices": [-8, -7, -6, -5, -4, -2, 2, 4, 5, 6, 7, 8]
+            },
+            "den_latex": {
+              "derived": "f'x + {d}' if d > 0 else f'x - {-d}'"
+            },
+            "restricted_val": {
+              "derived": "-d"
+            },
+            "constraints": [
+              "abs(a) != abs(d)"
+            ]
+          },
+          "prompt_template": "For what value of $x$ is the algebraic fraction $\\frac{x + [[a]]}{[[den_latex]]}$ undefined?",
+          "target_answer": "[[restricted_val]]",
+          "solution_steps_template": [
+            "An algebraic fraction is undefined when its denominator equals $0$:",
+            "$[[den_latex]] = 0$",
+            "$x = [[restricted_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "simp_trinomial_over_dots",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "s": {
+              "choices": [-1, 1]
+            },
+            "r": {
+              "choices": [-8, -7, -6, -5, -4, -1, 1, 3, 4, 5, 6, 7]
+            },
+            "c_root": {
+              "derived": "s * a"
+            },
+            "b": {
+              "derived": "r + c_root"
+            },
+            "c": {
+              "derived": "r * c_root"
+            },
+            "a_sq": {
+              "derived": "a * a"
+            },
+            "b_str": {
+              "derived": "'+ x' if b == 1 else ('- x' if b == -1 else (f'+ {b}x' if b > 0 else f'- {-b}x'))"
+            },
+            "c_str": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "r_str": {
+              "derived": "f'+ {r}' if r > 0 else f'- {-r}'"
+            },
+            "cancel_str": {
+              "derived": "f'+ {a}' if s > 0 else f'- {a}'"
+            },
+            "rem_str": {
+              "derived": "f'- {a}' if s > 0 else f'+ {a}'"
+            },
+            "num_latex": {
+              "derived": "f'x^2 {b_str} {c_str}'"
+            },
+            "den_latex": {
+              "derived": "f'x^2 - {a_sq}'"
+            },
+            "step1": {
+              "derived": "f'((x {r_str})(x {cancel_str}))/((x + {a})(x - {a}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{(x {r_str})(x {cancel_str})}}{{(x + {a})(x - {a})}}'"
+            },
+            "final_expr": {
+              "derived": "f'(x {r_str})/(x {rem_str})'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{x {r_str}}}{{x {rem_str}}}'"
+            },
+            "constraints": [
+              "b != 0",
+              "abs(r) != a",
+              "(a != 2 or s != 1 or r != 3)",
+              "(a != 3 or s != 1 or r != -5)"
+            ]
+          },
+          "prompt_template": "Simplify completely step by step (where $x \\neq \\pm [[a]]$): $\\frac{[[num_latex]]}{[[den_latex]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Factorise the numerator (trinomial) and denominator (Difference of Two Squares):",
+            "$\\frac{[[num_latex]]}{[[den_latex]]} = [[step1_latex]]$",
+            "Cancel the identical binomial factor $(x [[cancel_str]])$:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        },
+        {
+          "task_id": "simp_hcf_trinomial_over_hcf_dots",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "h": {
+              "choices": [2, 3, 4]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "s": {
+              "choices": [-1, 1]
+            },
+            "r": {
+              "choices": [-6, -5, -4, -1, 1, 2, 3, 4, 5]
+            },
+            "c_root": {
+              "derived": "s * a"
+            },
+            "b": {
+              "derived": "r + c_root"
+            },
+            "c": {
+              "derived": "r * c_root"
+            },
+            "hb": {
+              "derived": "h * b"
+            },
+            "hc": {
+              "derived": "h * c"
+            },
+            "den_lead": {
+              "derived": "m * h"
+            },
+            "den_const": {
+              "derived": "m * h * a * a"
+            },
+            "hb_str": {
+              "derived": "f'+ {hb}x' if hb > 0 else f'- {-hb}x'"
+            },
+            "hc_str": {
+              "derived": "f'+ {hc}' if hc > 0 else f'- {-hc}'"
+            },
+            "r_str": {
+              "derived": "f'+ {r}' if r > 0 else f'- {-r}'"
+            },
+            "cancel_str": {
+              "derived": "f'+ {a}' if s > 0 else f'- {a}'"
+            },
+            "rem_str": {
+              "derived": "f'- {a}' if s > 0 else f'+ {a}'"
+            },
+            "num_latex": {
+              "derived": "f'{h}x^2 {hb_str} {hc_str}'"
+            },
+            "den_latex": {
+              "derived": "f'{den_lead}x^2 - {den_const}'"
+            },
+            "step1": {
+              "derived": "f'({h}(x {r_str})(x {cancel_str}))/({den_lead}(x + {a})(x - {a}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{{h}(x {r_str})(x {cancel_str})}}{{{den_lead}(x + {a})(x - {a})}}'"
+            },
+            "final_expr": {
+              "derived": "f'(x {r_str})/({m}(x {rem_str}))'"
+            },
+            "final_latex": {
+              "derived": "f'\\\\frac{{x {r_str}}}{{{m}(x {rem_str})}}'"
+            },
+            "constraints": [
+              "b != 0",
+              "abs(r) != a",
+              "(h != 2 or m != 2 or a != 3 or s != -1 or r != 2)",
+              "(h != 3 or m != 2 or a != 2 or s != -1 or r != 3)"
+            ]
+          },
+          "prompt_template": "Extract the HCF first, factorise completely, and simplify step by step (where $x \\neq \\pm [[a]]$): $\\frac{[[num_latex]]}{[[den_latex]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Extract the numerical HCF from the numerator and denominator:",
+            "$\\frac{[[num_latex]]}{[[den_latex]]} = [[hcf_latex]]$",
+            "Factorise the inner trinomial and Difference of Two Squares:",
+            "$[[hcf_latex]] = [[step1_latex]]$",
+            "Cancel numerical HCF $[[h]]$ and identical factor $(x [[cancel_str]])$:",
+            "$[[step1_latex]] = [[final_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "simp_dots_over_sign_change",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 5, 6, 7, 8, 9]
+            },
+            "a_sq": {
+              "derived": "a * a"
+            },
+            "step1": {
+              "derived": "f'((x + {a})(x - {a}))/(-(x - {a}))'"
+            },
+            "step1_latex": {
+              "derived": "f'\\\\frac{{(x + {a})(x - {a})}}{{-(x - {a})}}'"
+            },
+            "final_expr": {
+              "derived": "f'-x - {a}'"
+            },
+            "constraints": [
+              "a != 3",
+              "a != 4"
+            ]
+          },
+          "prompt_template": "Factorise, apply the sign-change rule, and simplify step by step (where $x \\neq [[a]]$): $\\frac{x^2 - [[a_sq]]}{[[a]] - x}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[final_expr]]"
+          ],
+          "solution_steps_template": [
+            "Factorise the numerator and rewrite $[[a]] - x = -(x - [[a]])$:",
+            "$\\frac{x^2 - [[a_sq]]}{[[a]] - x} = [[step1_latex]]$",
+            "Cancel $(x - [[a]])$ and keep the negative sign:",
+            "$[[step1_latex]] = [[final_expr]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "cancelled_terms_across_plus_minus",
+      "applies_to_tasks": [
+        "simp_hcf_over_monomial",
+        "simp_trinomial_over_dots"
+      ],
+      "trigger_condition": "(task_id == 'simp_hcf_over_monomial' and (submitted_final == x + k * m * x or submitted_final == k * x**2 + m)) or (task_id == 'simp_trinomial_over_dots' and submitted_final == (b * x + c) / (-a_sq))",
+      "feedback": "Never cancel terms separated by + or -! Factorise the numerator and denominator into products of factors first, then cancel only identical whole factors."
+    },
+    {
+      "trap_id": "forgot_negative_on_sign_change",
+      "applies_to_tasks": [
+        "simp_dots_over_sign_change"
+      ],
+      "trigger_condition": "submitted_final == x + a",
+      "feedback": "Watch the sign change! Because (a - x) = -(x - a), cancelling (x - a) leaves -1 in the denominator, which changes (x + a) to -(x + a) = -x - a."
+    },
+    {
+      "trap_id": "flipped_restriction_sign",
+      "applies_to_tasks": [
+        "simp_restriction_find"
+      ],
+      "trigger_condition": "submitted_final == -restricted_val",
+      "feedback": "Check the sign of the excluded value by solving the denominator equal to 0 and substituting your value back in to confirm the denominator becomes 0."
+    },
+    {
+      "trap_id": "left_hcf_uncancelled",
+      "applies_to_tasks": [
+        "simp_hcf_trinomial_over_hcf_dots"
+      ],
+      "trigger_condition": "is_algebraically_equivalent(submitted_final, final_expr) and not is_simplified_rational(submitted_final)",
+      "feedback": "You cancelled the common binomial factor, but a numerical HCF still divides into both the numerator and denominator. Simplify the leading numerical fraction completely."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_006",
+    "gr9_alg_007",
+    "gr9_alg_008",
+    "gr9_alg_009"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_006": 0.25,
+    "gr9_alg_007": 0.25,
+    "gr9_alg_008": 0.25,
+    "gr9_alg_009": 0.25
+  },
+  "fire_credit_weights": {
+    "gr9_alg_006": 0.2,
+    "gr9_alg_007": 0.2,
+    "gr9_alg_008": 0.2,
+    "gr9_alg_009": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

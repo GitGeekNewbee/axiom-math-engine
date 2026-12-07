@@ -18,7 +18,11 @@ from typing import Any
 
 import sympy
 
-from app.notation.ast_forms import is_completely_factored_ast
+from app.notation.ast_forms import (
+    _split_unevaluated_fraction,
+    is_completely_factored_ast,
+    is_simplified_rational_ast,
+)
 from app.notation.sa_lexer import parse_sa_input
 
 _PLACEHOLDER_RE = re.compile(r"\[\[([a-zA-Z_]\w*)\]\]")
@@ -482,6 +486,42 @@ def _is_factored_product(expr: Any) -> bool:
     return _is_completely_factored(expr)
 
 
+def _is_simplified_rational(expr: Any) -> bool:
+    """Return True iff the unevaluated student AST is a single fully simplified rational expression."""
+    if isinstance(expr, _SympyEquivProxy):
+        raw_ast: Any = expr.raw_expr
+    elif isinstance(expr, str):
+        raw_ast = _try_parse_raw_sympy_expr(expr)
+    else:
+        raw_ast = expr
+    if raw_ast is None or not isinstance(raw_ast, sympy.Expr):
+        return False
+    ok, _ = is_simplified_rational_ast(raw_ast)
+    return ok
+
+
+def _extract_raw_step_denominator(raw_step: str) -> tuple[sympy.Expr | None, int]:
+    """Extract the unevaluated denominator AST and its polynomial degree from a single step string."""
+    raw_ast = _try_parse_raw_sympy_expr(raw_step)
+    if raw_ast is None or isinstance(raw_ast, sympy.Add):
+        return None, 0
+    _, den_factors = _split_unevaluated_fraction(raw_ast)
+    if not den_factors:
+        return sympy.Integer(1), 0
+    den_expr = (
+        den_factors[0]
+        if len(den_factors) == 1
+        else sympy.Mul(*den_factors, evaluate=False)
+    )
+    try:
+        expanded_den = sympy.expand(den_expr.doit())
+        syms = sorted(expanded_den.free_symbols, key=lambda s: s.name)
+        deg = int(sympy.Poly(expanded_den, *syms).total_degree()) if syms else 0
+    except Exception:
+        deg = 0
+    return den_expr, deg
+
+
 def _safe_expand(expr: Any) -> sympy.Expr | None:
     """Safely expand a SymPy expression, proxy, or math string."""
     raw = expr.expr if isinstance(expr, _SympyEquivProxy) else expr
@@ -726,6 +766,7 @@ def evaluate_trap_diagnostics(
         "is_algebraically_equivalent": _is_algebraically_equivalent,
         "is_completely_factored": _is_completely_factored,
         "is_factored_product": _is_factored_product,
+        "is_simplified_rational": _is_simplified_rational,
         "expand": _safe_expand,
         "product_equals_n": bool(
             first_float is not None
@@ -783,6 +824,15 @@ def evaluate_trap_diagnostics(
         float(part_floats[1])
         if len(part_floats) > 1 and part_floats[1] is not None
         else float("nan")
+    )
+    step1_raw_den, step1_den_deg = (
+        _extract_raw_step_denominator(parts[0]) if parts else (None, 0)
+    )
+    ns["raw_denominator_degree"] = step1_den_deg
+    ns["submitted_step1_den"] = (
+        _SympyEquivProxy(sympy.simplify(step1_raw_den), raw_expr=step1_raw_den)
+        if step1_raw_den is not None
+        else None
     )
 
     # Geometric unit-fraction aliases (geom_unit_fraction_general_term uses t1, r_den)

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 34,
-  "edge_count": 54,
+  "node_count": 38,
+  "edge_count": 70,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -122,6 +122,86 @@
       "prerequisite_id": "gr9_alg_003",
       "target_id": "gr9_alg_009",
       "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_010",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_007",
+      "target_id": "gr9_alg_010",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_008",
+      "target_id": "gr9_alg_010",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_009",
+      "target_id": "gr9_alg_010",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_010",
+      "target_id": "gr9_alg_011",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_alg_009",
+      "target_id": "gr9_alg_011",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_alg_008",
+      "target_id": "gr9_alg_011",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_alg_011",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_alg_012",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_alg_010",
+      "target_id": "gr9_alg_012",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_012",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_num_004",
+      "target_id": "gr9_alg_012",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_012",
+      "target_id": "gr9_alg_013",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_alg_010",
+      "target_id": "gr9_alg_013",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_007",
+      "target_id": "gr9_alg_013",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_alg_013",
+      "weight": 0.1
     },
     {
       "prerequisite_id": "gr9_int_002",
@@ -359,7 +439,8 @@
         "gr9_alg_003",
         "gr9_alg_005",
         "gr9_alg_006",
-        "gr9_alg_007"
+        "gr9_alg_007",
+        "gr9_alg_012"
       ]
     },
     "gr9_alg_003": {
@@ -524,7 +605,10 @@
       "unlocks": [
         "gr9_alg_007",
         "gr9_alg_008",
-        "gr9_alg_009"
+        "gr9_alg_009",
+        "gr9_alg_010",
+        "gr9_alg_012",
+        "gr9_alg_013"
       ]
     },
     "gr9_alg_007": {
@@ -559,7 +643,10 @@
         "gr9_alg_006": 0.45,
         "gr9_alg_002": 0.2
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_alg_010",
+        "gr9_alg_013"
+      ]
     },
     "gr9_alg_008": {
       "node_id": "gr9_alg_008",
@@ -599,7 +686,10 @@
         "gr9_alg_004": 0.3,
         "gr9_int_002": 0.15
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_alg_010",
+        "gr9_alg_011"
+      ]
     },
     "gr9_alg_009": {
       "node_id": "gr9_alg_009",
@@ -632,6 +722,199 @@
       "fire_credit_weights": {
         "gr9_alg_006": 0.3,
         "gr9_alg_003": 0.4
+      },
+      "unlocks": [
+        "gr9_alg_010",
+        "gr9_alg_011"
+      ]
+    },
+    "gr9_alg_010": {
+      "node_id": "gr9_alg_010",
+      "title": "Simplifying Algebraic Fractions by Factorisation",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Fractions",
+      "generator_module": "generators.grade9.simplify_algebraic_fractions",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 55,
+      "prerequisite_ids": [
+        "gr9_alg_006",
+        "gr9_alg_007",
+        "gr9_alg_008",
+        "gr9_alg_009"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_007",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_008",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_009",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_006": 0.2,
+        "gr9_alg_007": 0.2,
+        "gr9_alg_008": 0.2,
+        "gr9_alg_009": 0.2
+      },
+      "unlocks": [
+        "gr9_alg_011",
+        "gr9_alg_012",
+        "gr9_alg_013"
+      ]
+    },
+    "gr9_alg_011": {
+      "node_id": "gr9_alg_011",
+      "title": "Multiplying and Dividing Algebraic Fractions",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Fractions",
+      "generator_module": "generators.grade9.multiply_divide_algebraic_fractions",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "prerequisite_ids": [
+        "gr9_alg_010",
+        "gr9_alg_009",
+        "gr9_alg_008",
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_010",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_alg_009",
+          "weight": 0.2
+        },
+        {
+          "prerequisite_id": "gr9_alg_008",
+          "weight": 0.15
+        },
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 0.15
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_010": 0.35,
+        "gr9_alg_009": 0.15,
+        "gr9_alg_008": 0.15,
+        "gr9_exp_002": 0.1
+      },
+      "unlocks": []
+    },
+    "gr9_alg_012": {
+      "node_id": "gr9_alg_012",
+      "title": "Adding and Subtracting Algebraic Fractions: Monomial Denominators",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Fractions",
+      "generator_module": "generators.grade9.add_sub_monomial_denominators",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "prerequisite_ids": [
+        "gr9_alg_002",
+        "gr9_alg_010",
+        "gr9_alg_006",
+        "gr9_num_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_alg_010",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.15
+        },
+        {
+          "prerequisite_id": "gr9_num_004",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_002": 0.25,
+        "gr9_alg_010": 0.2,
+        "gr9_alg_006": 0.1,
+        "gr9_num_004": 0.15
+      },
+      "unlocks": [
+        "gr9_alg_013"
+      ]
+    },
+    "gr9_alg_013": {
+      "node_id": "gr9_alg_013",
+      "title": "Adding and Subtracting Algebraic Fractions: Simple Binomial Denominators",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Fractions",
+      "generator_module": "generators.grade9.add_sub_binomial_denominators",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 80,
+      "prerequisite_ids": [
+        "gr9_alg_012",
+        "gr9_alg_010",
+        "gr9_alg_007",
+        "gr9_alg_006"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_012",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_alg_010",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_007",
+          "weight": 0.2
+        },
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.1
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_012": 0.35,
+        "gr9_alg_010": 0.2,
+        "gr9_alg_007": 0.15,
+        "gr9_alg_006": 0.1
       },
       "unlocks": []
     },
@@ -695,6 +978,7 @@
         "gr9_alg_002",
         "gr9_alg_003",
         "gr9_alg_005",
+        "gr9_alg_011",
         "gr9_exp_003"
       ]
     },
@@ -1204,6 +1488,7 @@
       },
       "unlocks": [
         "gr9_alg_006",
+        "gr9_alg_012",
         "gr9_rat_001"
       ]
     },
