@@ -233,7 +233,7 @@ def _build_branched_solution_steps(
                 "Therefore, $0$ belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
             ]
         return [
-            f"${n}$ is a negative whole number, so it is not in $\\mathbb{{N}}$ or $\\mathbb{{N}}_0$.",
+            f"${n}$ is a negative integer, so it is not in $\\mathbb{{N}}$ or $\\mathbb{{N}}_0$.",
             f"It starts in Integers ($\\mathbb{{Z}}$) and can be written as $\\dfrac{{{n}}}{{1}}$, so it is also Rational ($\\mathbb{{Q}}$) and Real ($\\mathbb{{R}}$).",
             f"Therefore, ${n}$ belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
         ]
@@ -242,7 +242,7 @@ def _build_branched_solution_steps(
         if params["variant"] == "zero_over_den":
             den = params["den"]
             return [
-                f"Zero divided by any non-zero integer equals $0$:",
+                "Zero divided by any non-zero integer equals $0$:",
                 rf"$\dfrac{{0}}{{{den}}} = 0$",
                 "Zero starts in Whole Numbers ($\\mathbb{N}_0$), not Natural Numbers ($\\mathbb{N}$), and is not Undefined.",
                 "Therefore, it belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
@@ -250,7 +250,7 @@ def _build_branched_solution_steps(
         whole, rep = params["whole"], params["rep"]
         return [
             f"Inspect ${whole}{{,}}\\overline{{{rep}}}$: the bar means the digits ${rep}$ repeat forever in a fixed pattern.",
-            "Every recurring decimal can be written as a fraction $\\dfrac{a}{b}$ of integers ($b \\neq 0$), and it is not a whole number.",
+            "Every recurring decimal can be written as a fraction $\\dfrac{a}{b}$ of integers ($b \\neq 0$), and it is not an integer.",
             "Therefore, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
         ]
 
@@ -266,10 +266,137 @@ def _build_branched_solution_steps(
         return [
             f"Check the root index on $\\sqrt[3]{{-{rad_odd}}}$: this is an odd root (cube root) of a negative number, so it is Real.",
             rf"$\sqrt[3]{{-{rad_odd}}} = -{base}$",
-            f"Since $-{base}$ is a negative whole number, it belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
+            f"Since $-{base}$ is a negative integer, it belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
         ]
 
     return fallback_steps
+
+
+def _build_worked_example_payload(
+    task_id: str,
+    params: dict[str, Any],
+    canonical_sets: list[str],
+) -> tuple[list[str], list[str], str, str]:
+    """Return spoiler-free modelled steps, descriptive labels, faded prompt, and canonical answer.
+
+    For computational simplification items, the faded step is a numeric evaluation step
+    (ending in '= \\square$'). For non-computational classification items, the faded step
+    uses the non-equation colon prompt (':\\ \\square$') with spoiler-free English reasoning
+    so LessonPlayer presents the number-set chip picker without leaking set symbols.
+    """
+    sets_label = _sets_to_label(canonical_sets)
+
+    if task_id == "classify_simplifiable_root_quotient":
+        num, k, s = params["num"], params["k"], params["s"]
+        steps = [
+            "Simplify the fraction inside the square root before classifying:",
+            rf"$\sqrt{{\dfrac{{{num}}}{{{k}}}}} = \sqrt{{{s}^2}}$",
+        ]
+        labels = ["Simplify inside the root", "Rewrite radicand as a square"]
+        return steps, labels, rf"$\sqrt{{{s}^2}} = \square$", str(s)
+
+    if task_id == "classify_root_in_denominator":
+        s, sq = params["s"], params["sq"]
+        steps = [
+            "Evaluate the square root in the denominator before classifying the fraction:",
+            rf"$\sqrt{{{sq}}} = \sqrt{{{s}^2}}$",
+        ]
+        labels = ["Inspect denominator root", "Rewrite radicand as a square"]
+        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s)
+
+    if task_id == "classify_recurring_decimal_or_zero_numerator":
+        if params["variant"] == "zero_over_den":
+            den = params["den"]
+            steps = [
+                "Zero sits in the numerator while the denominator is non-zero, so this fraction has a real value.",
+                rf"$\dfrac{{0}}{{{den}}} = 0 \div {den}$",
+            ]
+            labels = ["Check numerator versus denominator", "Rewrite fraction as division"]
+            return steps, labels, rf"$\dfrac{{0}}{{{den}}} = \square$", "0"
+        whole, rep = params["whole"], params["rep"]
+        steps = [
+            f"Inspect ${whole}{{,}}\\overline{{{rep}}}$: the bar shows that the digits ${rep}$ repeat forever in a fixed pattern.",
+            "Every recurring decimal can be written as a fraction of integers with a non-zero denominator, so it is a rational real number.",
+        ]
+        labels = ["Identify recurring decimal bar", "Apply rational real rule"]
+        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+
+    if task_id == "classify_non_real_vs_odd_root_negative":
+        if params["root_type"] == "odd_cube_root":
+            base, rad_odd = params["base"], params["rad_odd"]
+            steps = [
+                "Check the root index: a cube root (odd root) of a negative number is a real negative integer.",
+                rf"$\sqrt[3]{{-{rad_odd}}} = \sqrt[3]{{(-{base})^3}}$",
+            ]
+            labels = ["Check odd root index", "Rewrite radicand as a cube"]
+            return steps, labels, rf"$\sqrt[3]{{-{rad_odd}}} = \square$", f"-{base}"
+        rad_even = params["rad_even"]
+        steps = [
+            f"Check the root index on $\\sqrt{{-{rad_even}}}$: this is an even root (square root) of a negative number.",
+            "No real number multiplied by itself can produce a negative value, so this expression has no real value.",
+        ]
+        labels = ["Check even root index", "Apply real-square rule"]
+        return steps, labels, r"$\text{Classification}:\ \square$", sets_label
+
+    if task_id == "classify_division_by_zero":
+        num = params["num"]
+        steps = [
+            rf"Inspect the denominator of $\dfrac{{{num}}}{{0}}$.",
+            "The denominator is $0$, and division by zero is not permitted in mathematics.",
+        ]
+        labels = ["Inspect denominator", "Apply division-by-zero rule"]
+        return steps, labels, r"$\text{Classification}:\ \square$", sets_label
+
+    if task_id == "classify_signed_integer":
+        n = int(params["n"])
+        if n > 0:
+            steps = [
+                f"Check the sign of ${n}$: it is strictly greater than $0$ with no fractional part.",
+                f"Because ${n}$ is a positive counting number, it is a whole number, an integer, a rational number, and a real number.",
+            ]
+            labels = ["Check sign and fractional part", "Identify nested number families"]
+        elif n == 0:
+            steps = [
+                "Counting numbers start at $1$, so $0$ is excluded from counting numbers.",
+                "Zero is a whole number, an integer, a rational number (as a fraction over $1$), and a real number.",
+            ]
+            labels = ["Check counting-number boundary", "Identify nested number families"]
+        else:
+            steps = [
+                f"Check the sign of ${n}$: it is negative, so it is excluded from counting and whole numbers.",
+                f"Because ${n}$ is a negative integer that can be written as a fraction over $1$, it is an integer, a rational number, and a real number.",
+            ]
+            labels = ["Exclude counting and whole numbers", "Identify nested number families"]
+        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+
+    if task_id == "classify_fraction_or_terminating_decimal":
+        num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
+        steps = [
+            rf"Write ${expr_latex}$ as a fraction of integers: $\dfrac{{{num}}}{{{den}}}$ with non-zero denominator.",
+            "Because it is a fraction of integers that does not simplify to an integer, it is a rational real number.",
+        ]
+        labels = ["Express as fraction of integers", "Apply rational real rule"]
+        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+
+    if task_id == "classify_basic_irrational_surd":
+        n = params["n"]
+        steps = [
+            f"Check whether ${n}$ is a perfect square: no integer squared equals ${n}$.",
+            f"Because $\\sqrt{{{n}}}$ has a non-terminating, non-recurring decimal, it is an irrational real number.",
+        ]
+        labels = ["Test for perfect square", "Apply irrational real rule"]
+        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+
+    if task_id == "classify_terminating_pi_lookalike":
+        decimal_str = params["decimal_str"]
+        steps = [
+            f"Check whether ${decimal_str}$ has trailing ellipsis dots ($\\dots$): it stops after a finite number of decimal places.",
+            "Every terminating decimal can be written as a fraction of integers, so it is a rational real number.",
+        ]
+        labels = ["Check for terminating decimal", "Apply rational real rule"]
+        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+
+    raise ValueError(f"Unhandled worked example task_id '{task_id}' in {NODE_ID}")
 
 
 def _sets_to_label(sets_list: list[str]) -> str:
@@ -396,44 +523,35 @@ class RealNumberClassificationGenerator(QuestionGenerator):
         steps_sa = _build_branched_solution_steps(task_id, params, raw_steps_sa)
         canonical_str = _sets_to_label(target_list)
 
-        # Anti-spoiler twin worked example: pick a DIFFERENT task/sub-variant in the
-        # same tier with a different expected classification set whenever available.
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [
-            slot for slot in _TIER_SLOTS[lvl] if slot != (task_id, sub_variant)
-        ] or [(task_id, sub_variant)]
-        twin_rng = make_rng(NODE_ID, cognitive_level, seed, salt=503)
-        chosen_twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, chosen_twin_slot[0])
+        # Lock twin worked example to the EXACT same classification sub-type as the active prompt,
+        # using different numbers whenever the parameter domain allows.
+        twin_task = task
         twin_params = _sample_task_params(
-            chosen_twin_slot[0], twin_rng, sub_variant=chosen_twin_slot[1]
+            task_id,
+            make_rng(NODE_ID, cognitive_level, seed, salt=503),
+            sub_variant=sub_variant,
         )
-        for idx, cand_slot in enumerate(alt_slots):
-            cand_params = _sample_task_params(
-                cand_slot[0],
-                make_rng(NODE_ID, cognitive_level, seed, salt=503 + idx),
-                sub_variant=cand_slot[1],
-            )
-            if cand_params.get("expected_sets") != target_list:
-                chosen_twin_slot = cand_slot
-                twin_task = _find_task_by_id(spec, cand_slot[0])
-                twin_params = cand_params
+        for retry in range(1, 20):
+            if twin_params != params:
                 break
-        twin_prompt, twin_target, raw_twin_steps, _ = render_spec_templates(
-            twin_task, twin_params
+            twin_params = _sample_task_params(
+                task_id,
+                make_rng(NODE_ID, cognitive_level, seed, salt=503 + retry),
+                sub_variant=sub_variant,
+            )
+        twin_prompt, twin_target, _, _ = render_spec_templates(twin_task, twin_params)
+        twin_we_steps, twin_we_labels, twin_faded_prompt, twin_faded_ans = (
+            _build_worked_example_payload(task_id, twin_params, twin_target)
         )
-        twin_steps = _build_branched_solution_steps(
-            chosen_twin_slot[0], twin_params, raw_twin_steps
-        )
-        twin_answer = _sets_to_label(twin_target)
 
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
-            faded_step_prompt_latex=r"$\text{Classification sets} = \square$",
-            faded_step_canonical_answer=twin_answer,
+            solution_steps=twin_we_steps,
+            faded_step_prompt_latex=twin_faded_prompt,
+            faded_step_canonical_answer=twin_faded_ans,
             notebook_title=spec["title"],
+            step_labels=twin_we_labels,
         )
 
         mc_options, correct_opt = build_mc_options(

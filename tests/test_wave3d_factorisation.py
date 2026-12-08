@@ -475,6 +475,58 @@ def test_gr9_alg_008_dots_repeated_mcq_routing_and_all_traps() -> None:
     assert tested_traps == _all_spec_trap_ids(node_id)
 
 
+def test_gr9_alg_008_kp3_mcq_diversity_and_four_way_sub_variants() -> None:
+    """gr9_alg_008 Level 3 rotates 4 balanced MCQ sub-variants with matching algebraic twins."""
+    node = SimpleNamespace(id="gr9_alg_008")
+    seen_variants: dict[str, int] = {}
+    correct_labels: list[str] = []
+    sots_correct_count = 0
+    sots_distractor_count = 0
+    sots_phrase = "Cannot be factorised over the real numbers"
+
+    for seed in range(1, 41):
+        bundle = generate_problem_for_node(node, cognitive_level=3, seed=seed, is_placement_mc=False)
+        assert bundle.ui_input_type == "single_select_mcq"
+        variant = bundle.seed_parameters["sub_variant"]
+        seen_variants[variant] = seen_variants.get(variant, 0) + 1
+
+        option_labels = {o.option_id: o.label_sa_latex for o in (bundle.mc_options or [])}
+        assert bundle.correct_option_id in option_labels
+        correct_lbl = option_labels[bundle.correct_option_id]
+        correct_labels.append(correct_lbl)
+        assert _grade_bundle(bundle, correct_lbl).is_correct
+        assert _grade_bundle(bundle, bundle.correct_option_id).is_correct
+
+        if variant == "sum_of_squares":
+            assert correct_lbl == sots_phrase
+            sots_correct_count += 1
+        else:
+            assert correct_lbl != sots_phrase
+            assert sots_phrase in option_labels.values()
+            sots_distractor_count += 1
+
+        we = bundle.worked_example
+        assert we is not None
+        assert not validate_worked_example_faded_step(we, label=f"gr9_alg_008:KP3:s{seed}")
+        if variant == "repeated_dots":
+            assert "x^4 -" in we.example_prompt_sa_latex
+            assert "(x^2 +" in we.faded_step_canonical_answer
+        elif variant == "reversed_dots":
+            assert "- x^2" in we.example_prompt_sa_latex
+        elif variant == "standard_dots":
+            assert "x^2 -" in we.example_prompt_sa_latex
+
+    assert seen_variants == {
+        "sum_of_squares": 10,
+        "standard_dots": 10,
+        "reversed_dots": 10,
+        "repeated_dots": 10,
+    }
+    assert sots_correct_count == 10
+    assert sots_distractor_count == 30
+    assert len(set(correct_labels)) >= 10
+
+
 def test_gr9_alg_009_trinomials_commutative_multiline_and_all_traps() -> None:
     """gr9_alg_009: monic (same/opposite signs), HCF-first, negative reordered, and all 2 traps."""
     node_id = "gr9_alg_009"

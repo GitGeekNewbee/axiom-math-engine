@@ -6,7 +6,7 @@ Every number you work with in Grade 9 Mathematics belongs to a family of numbers
 
 - **Natural Numbers ($\mathbb{N}$):** The counting numbers starting from $1$ and continuing to infinity ($\infty$). We write $\mathbb{N} = \{1; 2; 3; \dots; \infty\}$. Note that $0$ is **not** a natural number.
 - **Whole Numbers ($\mathbb{N}_0$):** All the natural numbers together with zero. We write $\mathbb{N}_0 = \{0; 1; 2; 3; \dots; \infty\}$.
-- **Integers ($\mathbb{Z}$):** All positive and negative whole numbers, including zero (the symbol $\mathbb{Z}$ comes from the German word *Zahlen*, meaning numbers). We write $\mathbb{Z} = \{-\infty; \dots; -3; -2; -1; 0; 1; 2; 3; \dots; \infty\}$.
+- **Integers ($\mathbb{Z}$):** All whole numbers together with their negative opposites, including zero (the symbol $\mathbb{Z}$ comes from the German word *Zahlen*, meaning numbers). We write $\mathbb{Z} = \{-\infty; \dots; -3; -2; -1; 0; 1; 2; 3; \dots; \infty\}$.
 - **Rational Numbers ($\mathbb{Q}$):** Any number that can be written as a fraction $\frac{a}{b}$, where $a$ and $b$ are integers and the denominator $b$ is not equal to zero. Formally, $\mathbb{Q} = \left\{\frac{a}{b}; \, a, b \in \mathbb{Z}; \, b \neq 0\right\}$. This includes integers, fractions, terminating decimals (decimals that stop), and recurring decimals (decimals that repeat forever in a pattern).
 - **Irrational Numbers ($\mathbb{Q}'$):** Numbers whose decimal form **never stops** (non-terminating) and **never repeats in a pattern** (non-recurring). They cannot be written as $\frac{a}{b}$ using integers. Examples include $\pi$, $\sqrt{8}$, and $\sqrt[3]{9}$.
 - **Real Numbers ($\mathbb{R}$):** All rational and irrational numbers combined. Every number on the number line is a real number.

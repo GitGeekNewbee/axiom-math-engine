@@ -140,6 +140,13 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
+            "variant": {
+              "choices": [
+                "sub_neg_cube",
+                "no_bracket_sq_plus_cbrt",
+                "neg_sq_minus_sq"
+              ]
+            },
             "a": {
               "min": 2,
               "max": 6,
@@ -153,23 +160,25 @@
             "sq_a": {
               "derived": "a * a"
             },
+            "sq_b": {
+              "derived": "b * b"
+            },
             "cb_b": {
               "derived": "b * b * b"
             },
+            "expr_latex": {
+              "derived": "f'(-{a})^2 - (-{b})^3' if variant == 'sub_neg_cube' else (f'-{a}^2 + \\\\sqrt[3]{{-{cb_b}}}' if variant == 'no_bracket_sq_plus_cbrt' else f'(-{a})^2 - {b}^2')"
+            },
             "result": {
-              "derived": "a * a + b * b * b"
+              "derived": "sq_a + cb_b if variant == 'sub_neg_cube' else (-sq_a - b if variant == 'no_bracket_sq_plus_cbrt' else sq_a - sq_b)"
             },
             "constraints": []
           },
-          "prompt_template": "Simplify without a calculator: $(-[[a]])^2 - (-[[b]])^3$",
+          "prompt_template": "Simplify without a calculator: $[[expr_latex]]$",
           "target_answer": "[[result]]",
           "solution_steps_template": [
-            "Evaluate each power separately:",
-            "$(-[[a]])^2 = [[sq_a]]$",
-            "$(-[[b]])^3 = -[[cb_b]]$",
-            "Apply KCC to subtract the negative value:",
-            "$[[sq_a]] - (-[[cb_b]]) = [[sq_a]] + [[cb_b]]$",
-            "$[[sq_a]] + [[cb_b]] = [[result]]$"
+            "Evaluate each power or root carefully, checking whether negative signs sit inside or outside brackets.",
+            "$[[expr_latex]] = [[result]]$"
           ]
         }
       ]

@@ -62,19 +62,27 @@ Simplify each expression in descending powers of the variable:
 
 **Solution:**
 
-**(a)** Group the $x^2$ terms together and the $x$ terms together:
+**(a)** Draw a matching coloured box around each family of like terms, **always including each term's coefficient and leading sign** (blue for the $x^2$ terms, green for the $x$ terms):
 
-$$4x^2 - 3x + 2x^2 + 5x = (4 + 2)x^2 + (-3 + 5)x$$
+$$\fcolorbox{#2563eb}{#dbeafe}{\(\color{#1e3a8a}4x^2\)} \; \fcolorbox{#059669}{#d1fae5}{\(\color{#065f46}-3x\)} \; \fcolorbox{#2563eb}{#dbeafe}{\(\color{#1e3a8a}+2x^2\)} \; \fcolorbox{#059669}{#d1fae5}{\(\color{#065f46}+5x\)}$$
 
-$$4x^2 - 3x + 2x^2 + 5x = 6x^2 + 2x$$
+Group the matching boxed like terms side by side, then combine each group:
 
-**(b)** Recognise that $2ba = 2ab$, and remember the invisible $1$ in $-a = -1a$:
+$$= 4x^2 + 2x^2 - 3x + 5x$$
 
-$$10ab - 4a + 2ba - a = (10 + 2)ab + (-4 - 1)a$$
+$$= 6x^2 + 2x$$
 
-$$10ab - 4a + 2ba - a = 12ab - 5a$$
+**(b)** Rewrite $2ba$ alphabetically as $2ab$ and show the invisible coefficient in $-a = -1a$, then box each family of like terms together with its sign (blue for the $ab$ terms, green for the $a$ terms):
 
-**Twin Practice Check:** Simplify $7xy - 3x + 4yx - x$. *(Faded intermediate step: $(7 + 4)xy + (-3 - 1)x$, final answer: $11xy - 4x$.)*
+$$\fcolorbox{#2563eb}{#dbeafe}{\(\color{#1e3a8a}10ab\)} \; \fcolorbox{#059669}{#d1fae5}{\(\color{#065f46}-4a\)} \; \fcolorbox{#2563eb}{#dbeafe}{\(\color{#1e3a8a}+2ab\)} \; \fcolorbox{#059669}{#d1fae5}{\(\color{#065f46}-1a\)}$$
+
+Group the matching boxed like terms side by side, then simplify each group:
+
+$$= 10ab + 2ab - 4a - 1a$$
+
+$$= 12ab - 5a$$
+
+**Twin Practice Check:** Simplify $7xy - 3x + 4yx - x$. *(Rewrite $4yx$ as $4xy$ and $-x$ as $-1x$, box like terms with their signs, then group: $= 7xy + 4xy - 3x - 1x$; final answer: $11xy - 4x$.)*
 
 ## Worked Example 3: Substitution Contrast and Bracket Signs
 

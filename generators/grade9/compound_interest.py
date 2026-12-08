@@ -31,18 +31,45 @@ _RULE_SUMMARY = (
     "Compound interest earns interest on previous interest, so $n$ is always an exponent (not multiplied as in Simple Interest)."
 )
 
-_DECISION_COMBOS = [
+_DECISION_COMBOS_SI_HIGHER = [
     (p, r_si, n_si, r_ci, n_ci)
     for p in (40000, 50000, 60000)
-    for r_si in (8, 9, 10)
+    for r_si in (9, 10, 11)
     for n_si in (5, 6)
     for r_ci in (5, 6)
     for n_ci in (4,)
-    if abs(round(p * (1 + (r_si / 100) * n_si), 2) - round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)) > 500
+    if round(p * (1 + (r_si / 100) * n_si), 2) - round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2) > 500
 ]
 
+_DECISION_COMBOS_CI_HIGHER = [
+    (p, r_si, n_si, r_ci, n_ci)
+    for p in (40000, 50000, 60000)
+    for r_si in (6, 7)
+    for n_si in (4, 5)
+    for r_ci in (8, 9, 10)
+    for n_ci in (5, 6)
+    if round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2) - round(p * (1 + (r_si / 100) * n_si), 2) > 500
+]
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+_DECISION_SCENARIOS: tuple[tuple[str, str, bool], ...] = (
+    # (scenario_mode, higher_type, swap_option_labels)
+    ("invest", "si", False),   # Option A (Simple Interest) wins
+    ("invest", "ci", False),   # Option B (Compound Interest) wins
+    ("invest", "ci", True),    # Option A (Compound Interest) wins
+    ("invest", "si", True),    # Option B (Simple Interest) wins
+    ("borrow", "ci", False),   # Option A (Simple Interest) is cheaper -> wins
+    ("borrow", "si", False),   # Option B (Compound Interest) is cheaper -> wins
+    ("borrow", "si", True),    # Option A (Compound Interest) is cheaper -> wins
+    ("borrow", "ci", True),    # Option B (Simple Interest) is cheaper -> wins
+)
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "ci_annual_final_amount":
         p = rng.randrange(2000, 25001, 1000)
         r = rng.choice([5, 6, 7, 8, 9, 10, 12])
@@ -82,6 +109,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         p = rng.randrange(4000, 20001, 1000)
         r = rng.choice([6, 8, 9, 10, 12])
         n = rng.randint(3, 6)
+        context = "invest" if ((seed or 0) % 2 == 0) else "borrow"
         i_dec = r / 100
         a_si = round(p * (1 + i_dec * n), 2)
         a_ci = round(p * ((1 + i_dec) ** n), 2)
@@ -90,6 +118,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "p": p,
             "r": r,
             "n": n,
+            "context": context,
             "i_dec": i_dec,
             "i_sa": format_sa_decimal(i_dec, 2),
             "a_si": a_si,
@@ -119,21 +148,83 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "ci_vs_si_decision_comparison":
-        p, r_si, n_si, r_ci, n_ci = rng.choice(_DECISION_COMBOS)
+        if seed is not None:
+            scenario_mode, higher_type, swap_labels = _DECISION_SCENARIOS[
+                (seed - 1) % len(_DECISION_SCENARIOS)
+            ]
+        else:
+            scenario_mode, higher_type, swap_labels = rng.choice(_DECISION_SCENARIOS)
+
+        pool = (
+            _DECISION_COMBOS_SI_HIGHER
+            if higher_type == "si"
+            else _DECISION_COMBOS_CI_HIGHER
+        )
+        p, r_si, n_si, r_ci, n_ci = rng.choice(pool)
         a_si = round(p * (1 + (r_si / 100) * n_si), 2)
         a_ci = round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)
-        winner = "Option A (Simple Interest)" if a_si > a_ci else "Option B (Compound Interest)"
+        a_si_sa = format_sa_decimal(a_si, 2)
+        a_ci_sa = format_sa_decimal(a_ci, 2)
+        diff = round(abs(a_si - a_ci), 2)
+        diff_sa = format_sa_decimal(diff, 2)
+        larger_sa = a_si_sa if a_si >= a_ci else a_ci_sa
+        smaller_sa = a_ci_sa if a_si >= a_ci else a_si_sa
+
+        si_desc = f"${n_si}$ years at ${r_si}\\%$ p.a. simple interest"
+        ci_desc = f"${n_ci}$ years at ${r_ci}\\%$ p.a. compound interest, compounded half-yearly"
+
+        if not swap_labels:
+            opt_a_label = "Option A (Simple Interest)"
+            opt_b_label = "Option B (Compound Interest)"
+            opt_a_desc, opt_b_desc = si_desc, ci_desc
+            a_opt_a, a_opt_b = a_si, a_ci
+            a_opt_a_sa, a_opt_b_sa = a_si_sa, a_ci_sa
+        else:
+            opt_a_label = "Option A (Compound Interest)"
+            opt_b_label = "Option B (Simple Interest)"
+            opt_a_desc, opt_b_desc = ci_desc, si_desc
+            a_opt_a, a_opt_b = a_ci, a_si
+            a_opt_a_sa, a_opt_b_sa = a_ci_sa, a_si_sa
+
+        if scenario_mode == "invest":
+            winner = opt_a_label if a_opt_a > a_opt_b else opt_b_label
+            loser = opt_b_label if winner == opt_a_label else opt_a_label
+            goal_phrase = "investment yields the larger final amount"
+            compare_phrase = "larger"
+        else:
+            winner = opt_a_label if a_opt_a < a_opt_b else opt_b_label
+            loser = opt_b_label if winner == opt_a_label else opt_a_label
+            goal_phrase = "loan results in the smaller total repayment"
+            compare_phrase = "smaller"
+
         return {
             "p": p,
             "r_si": r_si,
             "n_si": n_si,
             "r_ci": r_ci,
             "n_ci": n_ci,
+            "scenario_mode": scenario_mode,
+            "swap_labels": swap_labels,
+            "goal_phrase": goal_phrase,
+            "compare_phrase": compare_phrase,
+            "opt_a_label": opt_a_label,
+            "opt_b_label": opt_b_label,
+            "opt_a_desc": opt_a_desc,
+            "opt_b_desc": opt_b_desc,
             "a_si": a_si,
             "a_ci": a_ci,
-            "a_si_sa": format_sa_decimal(a_si, 2),
-            "a_ci_sa": format_sa_decimal(a_ci, 2),
+            "a_si_sa": a_si_sa,
+            "a_ci_sa": a_ci_sa,
+            "a_opt_a": a_opt_a,
+            "a_opt_b": a_opt_b,
+            "a_opt_a_sa": a_opt_a_sa,
+            "a_opt_b_sa": a_opt_b_sa,
+            "larger_sa": larger_sa,
+            "smaller_sa": smaller_sa,
+            "diff": diff,
+            "diff_sa": diff_sa,
             "winner": winner,
+            "loser": loser,
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
@@ -155,15 +246,23 @@ class CompoundInterestGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
-        twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743))
+        twin_seed = (seed + 3) if seed is not None else None
+        twin_params = _sample_task_params(
+            task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743), seed=twin_seed
+        )
         for retry in range(1, 15):
             if twin_params != params:
                 break
-            twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743 + retry))
+            twin_params = _sample_task_params(
+                task_id,
+                make_rng(NODE_ID, cognitive_level, seed, salt=743 + retry),
+                seed=(seed + 3 + retry) if seed is not None else None,
+            )
         twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_step_labels: list[str] | None = None
 
         misconceptions: dict[str, str] = {}
         correct_str = target_list[0]
@@ -184,6 +283,7 @@ class CompoundInterestGenerator(QuestionGenerator):
             )
             twin_faded = r"$A = \square$"
             twin_ans = twin_target[0]
+            twin_step_labels = ["Write compound interest formula", "Substitute given values"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -213,6 +313,12 @@ class CompoundInterestGenerator(QuestionGenerator):
             )
             twin_faded = r"$CI = \square$"
             twin_ans = twin_target[0]
+            twin_step_labels = [
+                "Substitute into compound formula",
+                "Evaluate final amount",
+                "Write interest formula",
+                "Subtract principal from total",
+            ]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -227,16 +333,35 @@ class CompoundInterestGenerator(QuestionGenerator):
             ]
 
         elif task_id == "ci_vs_si_identical_period_difference":
+            if params["context"] == "borrow":
+                prompt_sa = (
+                    f"A business borrows $\\text{{R}}{params['p']}$ for ${params['n']}$ years at "
+                    f"${params['r']}\\%$ p.a. Compare Simple Interest with Compound Interest (compounded annually). "
+                    "How many more Rands does Compound Interest cost in total repayment?"
+                )
+            if twin_params["context"] == "borrow":
+                twin_prompt = (
+                    f"A business borrows $\\text{{R}}{twin_params['p']}$ for ${twin_params['n']}$ years at "
+                    f"${twin_params['r']}\\%$ p.a. Compare Simple Interest with Compound Interest (compounded annually). "
+                    "How many more Rands does Compound Interest cost in total repayment?"
+                )
             w_ci = params["a_ci_sa"]
             w_si = params["a_si_sa"]
             w_ci_int = format_sa_decimal(round(params["a_ci"] - params["p"], 2), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_ci, w_si, w_ci_int], rng, wrap_math=True
             )
-            misconceptions[w_ci] = "That is the full Compound Interest final amount $A_{\\text{CI}}$ — subtract $A_{\\text{SI}}$ to find how much more it yields."
+            misconceptions[w_ci] = "That is the full Compound Interest final amount $A_{\\text{CI}}$ — subtract $A_{\\text{SI}}$ to find the Rand difference."
             misconceptions[w_si] = "That is the Simple Interest amount — find $A_{\\text{CI}} - A_{\\text{SI}}$."
             twin_faded = r"$\text{Difference} = \square$"
             twin_ans = twin_target[0]
+            twin_step_labels = [
+                "Set up simple interest formula",
+                "Evaluate simple interest total",
+                "Set up compound interest formula",
+                "Evaluate compound interest total",
+                "Subtract simple from compound total",
+            ]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -266,6 +391,10 @@ class CompoundInterestGenerator(QuestionGenerator):
             )
             twin_faded = r"$A = \square$"
             twin_ans = twin_target[0]
+            twin_step_labels = [
+                "Adjust rate and periods for half-yearly",
+                "Substitute half-yearly values",
+            ]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -281,11 +410,19 @@ class CompoundInterestGenerator(QuestionGenerator):
 
         elif task_id == "ci_vs_si_decision_comparison":
             winner = params["winner"]
-            loser = (
-                "Option B (Compound Interest)"
-                if winner == "Option A (Simple Interest)"
-                else "Option A (Simple Interest)"
+            loser = params["loser"]
+            prompt_sa = (
+                f"Which {params['goal_phrase']} for $\\text{{R}}{params['p']}$: "
+                f"Option A ({params['opt_a_desc']}) or Option B ({params['opt_b_desc']})?"
             )
+            target_list = [winner]
+            steps_sa = [
+                f"Option A: $A = \\text{{R}}{params['a_opt_a_sa']}$",
+                f"Option B: $A = \\text{{R}}{params['a_opt_b_sa']}$",
+                f"$\\text{{Difference}} = {params['larger_sa']} - {params['smaller_sa']}$",
+                f"$\\text{{Difference}} = \\text{{R}}{params['diff_sa']}$",
+                f"Compare the two totals: {winner} gives the {params['compare_phrase']} amount by $\\text{{R}}{params['diff_sa']}$.",
+            ]
             mc_options, correct_opt = build_mc_options(
                 winner,
                 [
@@ -297,24 +434,44 @@ class CompoundInterestGenerator(QuestionGenerator):
                 wrap_math=False,
             )
             misconceptions[loser] = (
-                f"Calculate both final amounts first! Option A yields $\\text{{R}}{params['a_si_sa']}$ and Option B yields $\\text{{R}}{params['a_ci_sa']}$, so {winner} is larger."
+                f"Calculate both totals first! Option A gives $\\text{{R}}{params['a_opt_a_sa']}$ and "
+                f"Option B gives $\\text{{R}}{params['a_opt_b_sa']}$, so {winner} gives the {params['compare_phrase']} total."
             )
             misconceptions["Both options yield the exact same amount"] = (
-                "The two final amounts differ by more than $\\text{R}500$ — compare $A_{\\text{SI}}$ and $A_{\\text{CI}}$ directly."
+                f"The two totals differ by $\\text{{R}}{params['diff_sa']}$ — compare Option A and Option B directly."
             )
-            twin_faded = r"$\text{Better option} = \square$"
-            twin_ans = twin_target[0]
+            # Numeric worked-example faded step: verify the decisive Rand difference between Option A and Option B
+            twin_prompt = (
+                f"Compare the two options for $\\text{{R}}{twin_params['p']}$: "
+                f"Option A ({twin_params['opt_a_desc']}) and Option B ({twin_params['opt_b_desc']}). "
+                "Find the Rand difference between their final amounts."
+            )
+            twin_steps = [
+                f"Option A: $A = \\text{{R}}{twin_params['a_opt_a_sa']}$",
+                f"Option B: $A = \\text{{R}}{twin_params['a_opt_b_sa']}$",
+                f"$\\text{{Difference}} = {twin_params['larger_sa']} - {twin_params['smaller_sa']}$",
+                f"$\\text{{Difference}} = \\text{{R}}{twin_params['diff_sa']}$",
+            ]
+            twin_step_labels = [
+                "Calculate Option A total",
+                "Calculate Option B total",
+                "Set up Rand difference",
+            ]
+            twin_faded = r"$\text{Difference} = \square$"
+            twin_ans = twin_params["diff_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
                     hint_sa_latex=(
-                        f"First compute Option A using $A = P(1 + in)$ and Option B using half-yearly $A = P\\left(1 + \\dfrac{{i}}{{2}}\\right)^{{2n}}$."
+                        "First compute Option A and Option B using $A = P(1 + in)$ for simple interest "
+                        "and $A = P\\left(1 + \\dfrac{i}{2}\\right)^{2n}$ for half-yearly compound interest. "
+                        "What is the Rand difference between the two totals?"
                     ),
-                    expected_sub_answer_exprs=[params["a_si_sa"]],
+                    expected_sub_answer_exprs=[params["diff_sa"]],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex="Compare the two Rand totals and select the larger option.",
+                    hint_sa_latex=f"Compare the two Rand totals and select the {params['compare_phrase']} option.",
                     expected_sub_answer_exprs=[winner],
                 ),
             ]
@@ -328,6 +485,7 @@ class CompoundInterestGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

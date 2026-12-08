@@ -259,8 +259,8 @@ def _sample_task_params(
 def _clean_render(
     task: dict[str, Any],
     params: dict[str, Any],
-) -> tuple[str, list[str], list[str], str, list[str] | None]:
-    """Render prompt, canonical targets, clean SA solution steps, and Rule-10 faded prompt."""
+) -> tuple[str, list[str], list[str], list[str], str, list[str] | None]:
+    """Render prompt, canonical targets, clean SA solution steps, descriptive labels, and Rule-10 faded prompt."""
     prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
     task_id = task["task_id"]
 
@@ -279,6 +279,7 @@ def _clean_render(
                 f"The numerical factor multiplying $x^{{{deg}}}$ is the leading coefficient.",
                 f"Leading coefficient $= {expected}$",
             ]
+            step_labels = ["Inspect leading term and sign", "Read leading coefficient"]
             faded_prompt = r"$\text{Leading coefficient} = \square$"
         elif ask == "constant_term":
             steps_sa = [
@@ -286,6 +287,7 @@ def _clean_render(
                 "Keep the sign written directly in front of that constant number.",
                 f"Constant term $= {expected}$",
             ]
+            step_labels = ["Locate term without variable", "Keep leading sign"]
             faded_prompt = r"$\text{Constant term} = \square$"
         else:
             steps_sa = [
@@ -293,8 +295,9 @@ def _clean_render(
                 "The degree is the highest exponent of $x$ in the polynomial.",
                 f"Degree $= {expected}$",
             ]
+            step_labels = ["Compare variable exponents", "Identify highest exponent"]
             faded_prompt = r"$\text{Degree} = \square$"
-        return prompt_sa, target_list, steps_sa, faded_prompt, ledger
+        return prompt_sa, target_list, steps_sa, step_labels, faded_prompt, ledger
 
     if task_id == "alg_collect_like_terms_quad":
         a1, a2, b1, b2, sum_a, sum_b, b1_str, expected = (
@@ -309,13 +312,18 @@ def _clean_render(
         )
         sum_b_term = _fmt_standalone_term(sum_b, "x")
         steps_sa = [
-            "Group $x^2$ terms and $x$ terms separately without changing exponents:",
+            "Group $x^2$ terms and $x$ terms separately with their signs, without changing exponents:",
             f"${a1}x^2 + {a2}x^2 = {sum_a}x^2$",
             f"${b1}x + {b2}x = {sum_b_term}$",
             f"Simplified expression: ${expected}$",
         ]
+        step_labels = [
+            "Group like terms with signs",
+            "Combine squared terms",
+            "Combine linear terms",
+        ]
         faded_prompt = f"${a1}x^2 {b1_str} + {a2}x^2 + {b2}x = \\square$"
-        return prompt_sa, target_list, steps_sa, faded_prompt, ledger
+        return prompt_sa, target_list, steps_sa, step_labels, faded_prompt, ledger
 
     if task_id == "alg_substitute_neg_quadratic":
         a, x_val, x_sq, ax_sq, c_str, res = (
@@ -332,8 +340,13 @@ def _clean_render(
             f"${a}({x_sq}) {c_str} = {ax_sq} {c_str}$",
             f"${ax_sq} {c_str} = {res}$",
         ]
+        step_labels = [
+            "Substitute inside brackets",
+            "Evaluate negative square",
+            "Multiply by coefficient",
+        ]
         faded_prompt = f"${ax_sq} {c_str} = \\square$"
-        return prompt_sa, target_list, steps_sa, faded_prompt, ledger
+        return prompt_sa, target_list, steps_sa, step_labels, faded_prompt, ledger
 
     if task_id == "alg_collect_commuted_variables":
         p1, p2, q1, sum_p, sum_q, expected = (
@@ -350,8 +363,13 @@ def _clean_render(
             f"$-{q1}a - 1a = -{sum_q}a$",
             f"Final expression: ${expected}$",
         ]
+        step_labels = [
+            "Rewrite alphabetically and show coefficient 1",
+            "Combine ab like terms",
+            "Combine a like terms",
+        ]
         faded_prompt = f"${p1}ab - {q1}a + {p2}ba - a = \\square$"
-        return prompt_sa, target_list, steps_sa, faded_prompt, ledger
+        return prompt_sa, target_list, steps_sa, step_labels, faded_prompt, ledger
 
     if task_id == "alg_like_terms_exponent_trap":
         c1, c2, d1, d2, sum_c, diff_d, expected = (
@@ -371,8 +389,14 @@ def _clean_render(
             f"${d1}ab^2 - {d2}ab^2 = {diff_d_term}$",
             f"Final expression: ${expected}$",
         ]
+        step_labels = [
+            "Rewrite variable products alphabetically",
+            "Separate unlike exponent families",
+            "Combine a^2b like terms",
+            "Combine ab^2 like terms",
+        ]
         faded_prompt = f"${c1}a^2b + {d1}ab^2 + {c2}ba^2 - {d2}b^2a = \\square$"
-        return prompt_sa, target_list, steps_sa, faded_prompt, ledger
+        return prompt_sa, target_list, steps_sa, step_labels, faded_prompt, ledger
 
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
 
@@ -394,7 +418,7 @@ class AlgebraicLanguageLikeTermsGenerator(QuestionGenerator):
         task = _find_task_by_id(spec, task_id)
 
         params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
-        prompt_sa, target_list, steps_sa, _, ledger = _clean_render(task, params)
+        prompt_sa, target_list, steps_sa, _, _, ledger = _clean_render(task, params)
 
         # Anti-spoiler twin worked example
         lvl = max(1, min(4, int(cognitive_level)))
@@ -419,7 +443,9 @@ class AlgebraicLanguageLikeTermsGenerator(QuestionGenerator):
                 seed=(seed + 7 + retry) if seed is not None else None,
                 sub_variant=twin_slot[1],
             )
-        twin_prompt, twin_target, twin_steps, twin_faded, _ = _clean_render(twin_task, twin_params)
+        twin_prompt, twin_target, twin_steps, twin_step_labels, twin_faded, _ = _clean_render(
+            twin_task, twin_params
+        )
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.EXPANDED_POLYNOMIAL
@@ -529,6 +555,9 @@ class AlgebraicLanguageLikeTermsGenerator(QuestionGenerator):
             misconceptions[str(w_mul_first)] = (
                 f"By BODMAS, square $({x_val})^2 = {x_sq}$ BEFORE multiplying by ${a}$."
             )
+            misconceptions[str(w_forgot_sq)] = (
+                f"Remember to square $x = {x_val}$ before multiplying by ${a}$: $({x_val})^2 = {x_sq}$."
+            )
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -633,6 +662,7 @@ class AlgebraicLanguageLikeTermsGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[0],
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

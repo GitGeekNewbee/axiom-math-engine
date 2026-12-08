@@ -41,15 +41,21 @@ _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
         ("dots_repeated_fourth_power", None),
     ],
     3: [
-        ("dots_sum_of_squares_trap_mcq", None),
+        ("dots_sum_of_squares_trap_mcq", "sum_of_squares"),
+        ("dots_sum_of_squares_trap_mcq", "standard_dots"),
+        ("dots_sum_of_squares_trap_mcq", "reversed_dots"),
+        ("dots_sum_of_squares_trap_mcq", "repeated_dots"),
     ],
     4: [
-        ("dots_sum_of_squares_trap_mcq", None),
+        ("dots_sum_of_squares_trap_mcq", "sum_of_squares"),
         ("dots_hcf_first_steps", None),
         ("dots_pure_two_var", None),
         ("dots_repeated_fourth_power", None),
+        ("dots_sum_of_squares_trap_mcq", "reversed_dots"),
         ("dots_hcf_first_steps", None),
+        ("dots_sum_of_squares_trap_mcq", "standard_dots"),
         ("dots_pure_two_var", None),
+        ("dots_sum_of_squares_trap_mcq", "repeated_dots"),
     ],
 }
 
@@ -167,12 +173,50 @@ def _sample_task_params(
         }
 
     if task_id == "dots_sum_of_squares_trap_mcq":
+        variant = (
+            sub_variant
+            if sub_variant in ("sum_of_squares", "standard_dots", "reversed_dots", "repeated_dots")
+            else "sum_of_squares"
+        )
+        if variant == "repeated_dots":
+            valid = [3, 4, 5]
+            k = _pick_from_pool(valid, seed, rng, salt=37, occ=occ)
+            k_sq = k * k
+            k_4 = k**4
+            expr_latex = f"x^4 - {k_4}"
+            expected_choice = f"$(x^2 + {k_sq})(x + {k})(x - {k})$"
+            return {
+                "sub_variant": variant,
+                "k": k,
+                "k_sq": k_sq,
+                "k_4": k_4,
+                "expr_latex": expr_latex,
+                "expected_choice": expected_choice,
+            }
+        salt_map = {
+            "sum_of_squares": 29,
+            "standard_dots": 31,
+            "reversed_dots": 33,
+        }
         valid = [k for k in (3, 4, 5, 7, 8, 9) if k != 6]
-        k = _pick_from_pool(valid, seed, rng, salt=29, occ=occ)
+        k = _pick_from_pool(valid, seed, rng, salt=salt_map[variant], occ=occ)
         k_sq = k * k
+        if variant == "sum_of_squares":
+            expr_latex = f"x^2 + {k_sq}"
+            expected_choice = "Cannot be factorised over the real numbers"
+        elif variant == "standard_dots":
+            expr_latex = f"x^2 - {k_sq}"
+            expected_choice = f"$(x + {k})(x - {k})$"
+        else:
+            expr_latex = f"{k_sq} - x^2"
+            expected_choice = f"$({k} + x)({k} - x)$"
         return {
+            "sub_variant": variant,
             "k": k,
             "k_sq": k_sq,
+            "k_4": k**4,
+            "expr_latex": expr_latex,
+            "expected_choice": expected_choice,
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
@@ -222,8 +266,77 @@ def _clean_render(
         return prompt_sa, target_list, steps_sa, we_steps, we_labels, faded_prompt, ledger
 
     if task_id == "dots_sum_of_squares_trap_mcq":
-        # Worked example for this task always swaps to an algebraic DOTS example in generate()
-        return prompt_sa, target_list, steps_sa, steps_sa, ["Check the sign", "Apply SOTS rule"], "", ledger
+        variant = params["sub_variant"]
+        k, k_sq, expr_latex, expected_choice = (
+            params["k"],
+            params["k_sq"],
+            params["expr_latex"],
+            params["expected_choice"],
+        )
+        if variant == "sum_of_squares":
+            prompt_sa = (
+                f"Which statement is correct for factorising ${expr_latex}$ over the real numbers?"
+            )
+            steps_sa = [
+                "Test for Difference of Two Squares: the two squares are separated by a $+$ sign, not a minus sign.",
+                f"A sum of two squares (${expr_latex}$) cannot be factorised over the real numbers.",
+            ]
+            we_steps = [
+                f"Apply Difference of Two Squares once, noting that $(x^2 + {k_sq})$ is a sum of squares and cannot factorise further:",
+                f"$x^4 - {params['k_4']} = (x^2 + {k_sq})(x^2 - {k_sq})$",
+            ]
+            we_labels = ["Check plus versus minus sign", "Keep sum of squares unchanged"]
+            faded_prompt = f"$(x^2 + {k_sq})(x^2 - {k_sq}) = \\square$"
+            return prompt_sa, [expected_choice], steps_sa, we_steps, we_labels, faded_prompt, ledger
+        if variant == "standard_dots":
+            prompt_sa = (
+                f"Which option correctly factorises ${expr_latex}$ completely over the real numbers?"
+            )
+            steps_sa = [
+                f"Check the three-point test: $x^2$ and ${k_sq}$ are both perfect squares separated by a minus sign.",
+                f"Take square roots: $\\sqrt{{x^2}} = x$ and $\\sqrt{{{k_sq}}} = {k}$.",
+                f"${expr_latex} = (x + {k})(x - {k})$",
+            ]
+            we_steps = [
+                "$\\sqrt{x^2} = x$",
+                f"$\\sqrt{{{k_sq}}} = {k}$",
+            ]
+            we_labels = ["Square root of first term", "Square root of second term"]
+            faded_prompt = f"${expr_latex} = \\square$"
+            return prompt_sa, [expected_choice], steps_sa, we_steps, we_labels, faded_prompt, ledger
+        if variant == "reversed_dots":
+            prompt_sa = (
+                f"Factorise ${expr_latex}$ completely over the real numbers. Which option is correct?"
+            )
+            steps_sa = [
+                f"Check the term order: the constant square ${k_sq}$ comes first and $-x^2$ comes second.",
+                f"Take square roots in the same order: $\\sqrt{{{k_sq}}} = {k}$ and $\\sqrt{{x^2}} = x$.",
+                f"${expr_latex} = ({k} + x)({k} - x)$",
+            ]
+            we_steps = [
+                f"$\\sqrt{{{k_sq}}} = {k}$",
+                "$\\sqrt{x^2} = x$",
+            ]
+            we_labels = ["Keep constant term first", "Square root of variable term"]
+            faded_prompt = f"${expr_latex} = \\square$"
+            return prompt_sa, [expected_choice], steps_sa, we_steps, we_labels, faded_prompt, ledger
+        # repeated_dots
+        k_4 = params["k_4"]
+        step1 = f"(x^2 + {k_sq})(x^2 - {k_sq})"
+        prompt_sa = f"Select the complete factorisation of ${expr_latex}$ over the real numbers."
+        steps_sa = [
+            f"Apply Difference of Two Squares to ${expr_latex}$:",
+            f"${expr_latex} = {step1}$",
+            f"Keep $(x^2 + {k_sq})$ unchanged and factorise $(x^2 - {k_sq})$ again:",
+            f"${step1} = (x^2 + {k_sq})(x + {k})(x - {k})$",
+        ]
+        we_steps = [
+            f"Apply Difference of Two Squares once, noting that $(x^2 + {k_sq})$ is a sum of squares and cannot factorise further:",
+            f"${expr_latex} = {step1}$",
+        ]
+        we_labels = ["First Difference of Two Squares", "Keep sum of squares unchanged"]
+        faded_prompt = f"${step1} = \\square$"
+        return prompt_sa, [expected_choice], steps_sa, we_steps, we_labels, faded_prompt, ledger
 
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
 
@@ -249,51 +362,88 @@ class FactoriseDotsGenerator(QuestionGenerator):
         )
         prompt_sa, target_list, steps_sa, _, _, _, ledger = _clean_render(task, params)
 
-        # Anti-spoiler algebraic twin worked example (never uses MCQ prose as a faded math prompt)
+        # Anti-spoiler algebraic twin worked example aligned to the active sub_variant
         lvl = max(1, min(4, int(cognitive_level)))
-        algebraic_slots = [
-            s
-            for s in _TIER_SLOTS[lvl]
-            if s != (task_id, sub_variant) and s[0] != "dots_sum_of_squares_trap_mcq"
-        ]
-        if not algebraic_slots:
-            if task_id == "dots_sum_of_squares_trap_mcq":
-                algebraic_slots = [
-                    ("dots_repeated_fourth_power", None),
-                    ("dots_hcf_first_steps", None),
-                ]
+        if task_id == "dots_sum_of_squares_trap_mcq":
+            active_variant = params["sub_variant"]
+            twin_task = task
+            twin_seed = (seed + 5) if seed is not None else None
+            twin_occ = occ + 2
+            twin_params = _sample_task_params(
+                task_id,
+                make_rng(NODE_ID, cognitive_level, seed, salt=831),
+                seed=twin_seed,
+                sub_variant=active_variant,
+                occ=twin_occ,
+            )
+            for retry in range(1, 15):
+                if twin_params["k"] != params["k"]:
+                    break
+                twin_params = _sample_task_params(
+                    task_id,
+                    make_rng(NODE_ID, cognitive_level, seed, salt=831 + retry),
+                    seed=(seed + 5 + retry) if seed is not None else None,
+                    sub_variant=active_variant,
+                    occ=twin_occ + retry,
+                )
+            (
+                _,
+                _,
+                _,
+                twin_we_steps,
+                twin_we_labels,
+                twin_faded,
+                _,
+            ) = _clean_render(twin_task, twin_params)
+            tw_k, tw_ksq, tw_k4 = twin_params["k"], twin_params["k_sq"], twin_params["k_4"]
+            if active_variant in ("sum_of_squares", "repeated_dots"):
+                twin_prompt = f"Factorise completely: $x^4 - {tw_k4}$"
+                twin_canonical = f"(x^2 + {tw_ksq})(x + {tw_k})(x - {tw_k})"
+            elif active_variant == "standard_dots":
+                twin_prompt = f"Factorise completely: $x^2 - {tw_ksq}$"
+                twin_canonical = f"(x + {tw_k})(x - {tw_k})"
             else:
+                twin_prompt = f"Factorise completely: ${tw_ksq} - x^2$"
+                twin_canonical = f"({tw_k} + x)({tw_k} - x)"
+        else:
+            algebraic_slots = [
+                s
+                for s in _TIER_SLOTS[lvl]
+                if s != (task_id, sub_variant) and s[0] != "dots_sum_of_squares_trap_mcq"
+            ]
+            if not algebraic_slots:
                 algebraic_slots = [(task_id, sub_variant)]
-        twin_slot = algebraic_slots[occ % len(algebraic_slots)]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_seed = (seed + 5) if seed is not None else None
-        twin_occ = occ + 3
-        twin_params = _sample_task_params(
-            twin_slot[0],
-            make_rng(NODE_ID, cognitive_level, seed, salt=831),
-            seed=twin_seed,
-            sub_variant=twin_slot[1],
-            occ=twin_occ,
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
+            twin_slot = algebraic_slots[occ % len(algebraic_slots)]
+            twin_task = _find_task_by_id(spec, twin_slot[0])
+            twin_seed = (seed + 5) if seed is not None else None
+            twin_occ = occ + 3
             twin_params = _sample_task_params(
                 twin_slot[0],
-                make_rng(NODE_ID, cognitive_level, seed, salt=831 + retry),
-                seed=(seed + 5 + retry) if seed is not None else None,
+                make_rng(NODE_ID, cognitive_level, seed, salt=831),
+                seed=twin_seed,
                 sub_variant=twin_slot[1],
-                occ=twin_occ + retry,
+                occ=twin_occ,
             )
-        (
-            twin_prompt,
-            twin_target,
-            _,
-            twin_we_steps,
-            twin_we_labels,
-            twin_faded,
-            _,
-        ) = _clean_render(twin_task, twin_params)
+            for retry in range(1, 15):
+                if twin_params != params:
+                    break
+                twin_params = _sample_task_params(
+                    twin_slot[0],
+                    make_rng(NODE_ID, cognitive_level, seed, salt=831 + retry),
+                    seed=(seed + 5 + retry) if seed is not None else None,
+                    sub_variant=twin_slot[1],
+                    occ=twin_occ + retry,
+                )
+            (
+                twin_prompt,
+                twin_target,
+                _,
+                twin_we_steps,
+                twin_we_labels,
+                twin_faded,
+                _,
+            ) = _clean_render(twin_task, twin_params)
+            twin_canonical = twin_target[-1]
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.FACTORED_PRODUCT
@@ -413,38 +563,123 @@ class FactoriseDotsGenerator(QuestionGenerator):
 
         elif task_id == "dots_sum_of_squares_trap_mcq":
             required_form = RequiredASTForm.ANY_EQUIVALENT
-            k = params["k"]
-            correct_text = "Cannot be factorised over the real numbers"
-            d1 = f"$(x + {k})(x - {k})$"
-            d2 = f"$(x + {k})(x + {k})$"
-            d3 = f"$(x - {k})(x - {k})$"
-            mc_options, correct_opt = build_mc_options(
-                correct_text,
-                [d1, d2, d3],
-                rng,
-                wrap_math=False,
-            )
-            misconceptions[d1] = (
-                f"Expanding $(x + {k})(x - {k})$ gives $x^2 - {params['k_sq']}$ with a minus sign, not $x^2 + {params['k_sq']}$."
-            )
-            misconceptions[d2] = (
-                f"Expanding $(x + {k})(x + {k})$ creates a middle term $+{2 * k}x$, so it does not equal $x^2 + {params['k_sq']}$."
-            )
-            misconceptions[d3] = (
-                f"Expanding $(x - {k})(x - {k})$ creates a middle term $-{2 * k}x$, so it does not equal $x^2 + {params['k_sq']}$."
-            )
-            socratic_steps = [
-                SocraticStepServerOnly(
-                    step_index=0,
-                    hint_sa_latex=f"Check the sign between $x^2$ and ${params['k_sq']}$: is it a minus sign or a plus sign?",
-                    expected_sub_answer_exprs=["plus"],
-                ),
-                SocraticStepServerOnly(
-                    step_index=1,
-                    hint_sa_latex="Because it is a sum of two squares ($+$), select the option stating it cannot be factorised over the real numbers.",
-                    expected_sub_answer_exprs=[correct_text],
-                ),
-            ]
+            variant = params["sub_variant"]
+            k, k_sq = params["k"], params["k_sq"]
+            sots_text = "Cannot be factorised over the real numbers"
+            correct_text = params["expected_choice"]
+            if variant == "sum_of_squares":
+                d1 = f"$(x + {k})(x - {k})$"
+                d2 = f"$(x + {k})(x + {k})$"
+                d3 = f"$(x - {k})(x - {k})$"
+                mc_options, correct_opt = build_mc_options(
+                    correct_text, [d1, d2, d3], rng, wrap_math=False
+                )
+                misconceptions[d1] = (
+                    f"Expanding $(x + {k})(x - {k})$ gives $x^2 - {k_sq}$ with a minus sign, not $x^2 + {k_sq}$."
+                )
+                misconceptions[d2] = (
+                    f"Expanding $(x + {k})(x + {k})$ creates a middle term $+{2 * k}x$, so it does not equal $x^2 + {k_sq}$."
+                )
+                misconceptions[d3] = (
+                    f"Expanding $(x - {k})(x - {k})$ creates a middle term $-{2 * k}x$, so it does not equal $x^2 + {k_sq}$."
+                )
+                socratic_steps = [
+                    SocraticStepServerOnly(
+                        step_index=0,
+                        hint_sa_latex=f"Check the sign between $x^2$ and ${k_sq}$: is it a minus sign or a plus sign?",
+                        expected_sub_answer_exprs=["plus"],
+                    ),
+                    SocraticStepServerOnly(
+                        step_index=1,
+                        hint_sa_latex="Because it is a sum of two squares ($+$), select the option stating it cannot be factorised over the real numbers.",
+                        expected_sub_answer_exprs=[correct_text],
+                    ),
+                ]
+            elif variant == "standard_dots":
+                d1 = sots_text
+                d2 = f"$(x - {k})^2$"
+                d3 = f"$(x + {k})^2$"
+                mc_options, correct_opt = build_mc_options(
+                    correct_text, [d1, d2, d3], rng, wrap_math=False
+                )
+                misconceptions[d1] = (
+                    f"Look closely at the sign: $x^2 - {k_sq}$ has a minus sign between two perfect squares, so it factorises by Difference of Two Squares."
+                )
+                misconceptions[d2] = (
+                    f"Expanding $(x - {k})^2$ produces a middle term $-{2 * k}x$ and $+{k_sq}$. Use conjugate brackets $(x + {k})(x - {k})$."
+                )
+                misconceptions[d3] = (
+                    f"Expanding $(x + {k})^2$ produces a middle term $+{2 * k}x$ and $+{k_sq}$. Use opposite signs $(x + {k})(x - {k})$."
+                )
+                socratic_steps = [
+                    SocraticStepServerOnly(
+                        step_index=0,
+                        hint_sa_latex=f"Check the sign between $x^2$ and ${k_sq}$: it is a minus sign between two perfect squares. What is $\\sqrt{{{k_sq}}}$?",
+                        expected_sub_answer_exprs=[str(k)],
+                    ),
+                    SocraticStepServerOnly(
+                        step_index=1,
+                        hint_sa_latex=f"Pair $x$ and ${k}$ in conjugate brackets $(x + {k})(x - {k})$.",
+                        expected_sub_answer_exprs=[correct_text],
+                    ),
+                ]
+            elif variant == "reversed_dots":
+                d1 = sots_text
+                d2 = f"$(x + {k})(x - {k})$"
+                d3 = f"$({k} - x)^2$"
+                mc_options, correct_opt = build_mc_options(
+                    correct_text, [d1, d2, d3], rng, wrap_math=False
+                )
+                misconceptions[d1] = (
+                    f"${k_sq} - x^2$ is a difference of two perfect squares (constant first), so it factorises as $({k} + x)({k} - x)$."
+                )
+                misconceptions[d2] = (
+                    f"Watch the term order! $(x + {k})(x - {k})$ expands to $x^2 - {k_sq}$, which is the negative of ${k_sq} - x^2$."
+                )
+                misconceptions[d3] = (
+                    f"Expanding $({k} - x)^2$ creates a middle term $-{2 * k}x$ and $+x^2$. Use opposite signs $({k} + x)({k} - x)$."
+                )
+                socratic_steps = [
+                    SocraticStepServerOnly(
+                        step_index=0,
+                        hint_sa_latex=f"Which term comes first in ${k_sq} - x^2$: the constant ${k_sq}$ or $x^2$? Find $\\sqrt{{{k_sq}}}$.",
+                        expected_sub_answer_exprs=[str(k)],
+                    ),
+                    SocraticStepServerOnly(
+                        step_index=1,
+                        hint_sa_latex=f"Keep ${k}$ first in both brackets to form $({k} + x)({k} - x)$.",
+                        expected_sub_answer_exprs=[correct_text],
+                    ),
+                ]
+            else:
+                k_4 = params["k_4"]
+                d1 = sots_text
+                d2 = f"$(x^2 + {k_sq})(x^2 - {k_sq})$"
+                d3 = f"$(x + {k})^2(x - {k})^2$"
+                mc_options, correct_opt = build_mc_options(
+                    correct_text, [d1, d2, d3], rng, wrap_math=False
+                )
+                misconceptions[d1] = (
+                    f"$x^4 - {k_4}$ is a Difference of Two Squares ($x^4 = (x^2)^2$ and ${k_4} = {k_sq}^2$), so it factorises."
+                )
+                misconceptions[d2] = (
+                    f"Keep going! $(x^2 - {k_sq})$ is still a Difference of Two Squares and factorises further into $(x + {k})(x - {k})$."
+                )
+                misconceptions[d3] = (
+                    f"Leave the sum of two squares $(x^2 + {k_sq})$ unchanged; only $(x^2 - {k_sq})$ factorises again."
+                )
+                socratic_steps = [
+                    SocraticStepServerOnly(
+                        step_index=0,
+                        hint_sa_latex=f"First factorise $x^4 - {k_4}$ as $(x^2 + {k_sq})(x^2 - {k_sq})$. Which bracket can factorise again?",
+                        expected_sub_answer_exprs=[f"(x^2 - {k_sq})"],
+                    ),
+                    SocraticStepServerOnly(
+                        step_index=1,
+                        hint_sa_latex=f"Keep $(x^2 + {k_sq})$ unchanged and factorise $(x^2 - {k_sq})$ into $(x + {k})(x - {k})$.",
+                        expected_sub_answer_exprs=[correct_text],
+                    ),
+                ]
         else:
             raise ValueError(f"Unhandled task_id '{task_id}'")
 
@@ -462,7 +697,7 @@ class FactoriseDotsGenerator(QuestionGenerator):
             example_prompt_sa_latex=twin_prompt,
             solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
-            faded_step_canonical_answer=twin_target[-1],
+            faded_step_canonical_answer=twin_canonical,
             notebook_title=spec["title"],
             step_labels=twin_we_labels,
         )

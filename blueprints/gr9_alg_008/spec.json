@@ -308,6 +308,14 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
+            "sub_variant": {
+              "choices": [
+                "sum_of_squares",
+                "standard_dots",
+                "reversed_dots",
+                "repeated_dots"
+              ]
+            },
             "k": {
               "choices": [
                 3,
@@ -321,6 +329,15 @@
             "k_sq": {
               "derived": "k * k"
             },
+            "k_4": {
+              "derived": "k ** 4"
+            },
+            "expr_latex": {
+              "derived": "f'x^2 + {k_sq}' if sub_variant == 'sum_of_squares' else (f'x^2 - {k_sq}' if sub_variant == 'standard_dots' else (f'{k_sq} - x^2' if sub_variant == 'reversed_dots' else f'x^4 - {k_4}'))"
+            },
+            "expected_choice": {
+              "derived": "'Cannot be factorised over the real numbers' if sub_variant == 'sum_of_squares' else (f'$(x + {k})(x - {k})$' if sub_variant == 'standard_dots' else (f'$({k} + x)({k} - x)$' if sub_variant == 'reversed_dots' else f'$(x^2 + {k_sq})(x + {k})(x - {k})$'))"
+            },
             "choices": [
               "Cannot be factorised over the real numbers",
               "$(x + [[k]])(x - [[k]])$",
@@ -331,11 +348,11 @@
               "k != 6"
             ]
           },
-          "prompt_template": "Which statement is correct for factorising $x^2 + [[k_sq]]$ over the real numbers?",
-          "target_answer": "Cannot be factorised over the real numbers",
+          "prompt_template": "Which statement is correct for factorising $[[expr_latex]]$ over the real numbers?",
+          "target_answer": "[[expected_choice]]",
           "solution_steps_template": [
-            "Test for Difference of Two Squares: the two squares are separated by a $+$ sign, not a minus sign.",
-            "A sum of two squares ($x^2 + [[k_sq]]$) cannot be factorised over the real numbers."
+            "Test for Difference of Two Squares: check the sign, term order, and whether repeated factorisation applies.",
+            "Match $[[expr_latex]]$ to its complete factorisation over the real numbers: [[expected_choice]]."
           ]
         }
       ]
@@ -347,7 +364,7 @@
       "applies_to_tasks": [
         "dots_sum_of_squares_trap_mcq"
       ],
-      "trigger_condition": "submitted_choice != 'Cannot be factorised over the real numbers'",
+      "trigger_condition": "sub_variant == 'sum_of_squares' and submitted_choice != 'Cannot be factorised over the real numbers'",
       "feedback": "Watch the sign! Difference of Two Squares only works with a MINUS sign between two squares. A sum of two squares (x^2 + c^2) cannot be factorised over the real numbers."
     },
     {

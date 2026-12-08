@@ -160,24 +160,35 @@
           "rounding": null,
           "parameters": {
             "p": {"choices": [40000, 50000, 60000]},
-            "r_si": {"choices": [8, 9, 10]},
-            "n_si": {"choices": [5, 6]},
-            "r_ci": {"choices": [5, 6]},
-            "n_ci": {"choices": [4]},
+            "r_si": {"choices": [6, 7, 9, 10, 11]},
+            "n_si": {"choices": [4, 5, 6]},
+            "r_ci": {"choices": [5, 6, 8, 9, 10]},
+            "n_ci": {"choices": [4, 5, 6]},
+            "scenario_mode": {"choices": ["invest", "borrow"]},
+            "swap_labels": {"choices": [false, true]},
             "a_si": {"derived": "round(p * (1 + (r_si / 100) * n_si), 2)"},
             "a_ci": {"derived": "round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)"},
             "a_si_sa": {"derived": "format_sa_decimal(a_si, 2)"},
             "a_ci_sa": {"derived": "format_sa_decimal(a_ci, 2)"},
-            "winner": {"derived": "'Option A (Simple Interest)' if a_si > a_ci else 'Option B (Compound Interest)'"},
-            "choices": ["Option A (Simple Interest)", "Option B (Compound Interest)"],
+            "diff": {"derived": "round(abs(a_si - a_ci), 2)"},
+            "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
+            "winner": {"derived": "('Option A (Simple Interest)' if a_si > a_ci else 'Option B (Compound Interest)') if scenario_mode == 'invest' else ('Option A (Simple Interest)' if a_si < a_ci else 'Option B (Compound Interest)')"},
+            "choices": [
+              "Option A (Simple Interest)",
+              "Option B (Compound Interest)",
+              "Option A (Compound Interest)",
+              "Option B (Simple Interest)"
+            ],
             "constraints": ["abs(a_si - a_ci) > 500"]
           },
-          "prompt_template": "Which investment yields the larger final amount for $\\text{R}[[p]]$: Option A ($[[n_si]]$ years at $[[r_si]]\\%$ p.a. simple interest) or Option B ($[[n_ci]]$ years at $[[r_ci]]\\%$ p.a. compound interest, compounded half-yearly)?",
+          "prompt_template": "Which [[goal_phrase]] for $\\text{R}[[p]]$: Option A ([[opt_a_desc]]) or Option B ([[opt_b_desc]])?",
           "target_answer": "[[winner]]",
           "solution_steps_template": [
-            "Option A: $A = \\text{R}[[a_si_sa]]$",
-            "Option B: $A = \\text{R}[[a_ci_sa]]$",
-            "Compare the two final amounts: [[winner]] is better."
+            "Option A: $A = \\text{R}[[a_opt_a_sa]]$",
+            "Option B: $A = \\text{R}[[a_opt_b_sa]]$",
+            "$\\text{Difference} = [[larger_sa]] - [[smaller_sa]]$",
+            "$\\text{Difference} = \\text{R}[[diff_sa]]$",
+            "Compare the two totals: [[winner]] gives the [[compare_phrase]] amount by $\\text{R}[[diff_sa]]$."
           ]
         }
       ]

@@ -11,13 +11,18 @@ from __future__ import annotations
 import math
 import re
 import sys
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import sympy
 
 from app.adaptive.perseverance_fsm import get_mastery_policy_for_node
 from app.api.practice import _notebook_extras, match_student_misconception
-from app.generators.base import InteractiveWorkedExample
+from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
     grade_submission,
@@ -108,6 +113,409 @@ _CATEGORICAL_EXACT_LOWER: frozenset[str] = frozenset(
 _SET_TOKENS: frozenset[str] = frozenset(
     {"N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"}
 )
+
+_EQ_SQUARE_RE = re.compile(r"=\s*(?:\\square|□)")
+_GENERIC_STEP_LABEL_RE = re.compile(r"^\s*Step\s+\d+\s*$", re.IGNORECASE)
+_PROMPT_NUMERIC_LITERAL_RE = re.compile(r"\d+(?:(?:\{,\}|[.,])\d+)?")
+_LATEX_COMMAND_RE = re.compile(r"\\[a-zA-Z]+")
+_MATH_FUNCTION_WORDS_RE = re.compile(
+    r"\b(?:sqrt|cbrt|sin|cos|tan|log|ln|abs|exp|pi)\b", re.IGNORECASE
+)
+_SHORT_PROSE_WORDS: frozenset[str] = frozenset(
+    {
+        "yes",
+        "no",
+        "non",
+        "not",
+        "all",
+        "and",
+        "the",
+        "set",
+        "sets",
+        "odd",
+        "even",
+        "nil",
+        "none",
+        "true",
+        "false",
+    }
+)
+
+# Order matters: match N_0 before N and Q' before Q.
+_SET_TOKEN_EXTRACT_RE = re.compile(
+    r"(?P<latex_n0>\\mathbb\s*\{\s*N\s*\}\s*_\s*(?:\{\s*0\s*\}|0))"
+    r"|(?P<latex_n>\\mathbb\s*\{\s*N\s*\})"
+    r"|(?P<latex_z>\\mathbb\s*\{\s*Z\s*\})"
+    r"|(?P<latex_qp>\\mathbb\s*\{\s*Q\s*\}\s*(?:'|\\prime|\^\{\s*\\prime\s*\}))"
+    r"|(?P<latex_q>\\mathbb\s*\{\s*Q\s*\})"
+    r"|(?P<latex_r>\\mathbb\s*\{\s*R\s*\})"
+    r"|(?P<plain_n0>(?<![A-Za-z\\])N\s*(?:_\s*(?:\{\s*0\s*\}|0)|0)(?![A-Za-z0-9]))"
+    r"|(?P<plain_qp>(?<![A-Za-z\\])Q\s*'(?![A-Za-z0-9]))"
+    r"|(?P<plain_single>(?<![A-Za-z\\])[NZQR](?![A-Za-z0-9']))"
+)
+
+_SET_GROUP_TO_TOKEN: dict[str, str] = {
+    "latex_n0": "N0",
+    "plain_n0": "N0",
+    "latex_n": "N",
+    "latex_z": "Z",
+    "latex_qp": "Q'",
+    "plain_qp": "Q'",
+    "latex_q": "Q",
+    "latex_r": "R",
+}
+
+
+@dataclass(frozen=True)
+class AuditFinding:
+    """Single deterministic verification finding recorded during node auditing."""
+
+    node_id: str
+    tier: str
+    guard: str
+    detail: str
+    seed: int | None = None
+    metric: str = ""
+
+
+@dataclass
+class NodeAuditResult:
+    """Consolidated verification result for one compiled curriculum node."""
+
+    node_id: str
+    seeds_per_kp: int
+    total_checked: int = 0
+    findings: list[AuditFinding] = field(default_factory=list)
+    tier_skeleton_stats: dict[int, dict[str, Any]] = field(default_factory=dict)
+
+    @property
+    def passed(self) -> bool:
+        return len(self.findings) == 0
+
+
+def _normalise_mcq_option_text(raw: str) -> str:
+    """Normalise an MCQ option label for diversity comparison."""
+    return re.sub(r"\s+", " ", (raw or "").strip()).lower()
+
+
+def _is_mcq_bundle(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when a bundle uses single-select MCQ (or equivalent MCQ modality)."""
+    ui_type = (bundle.ui_input_type or "").strip().lower()
+    g_mode = (bundle.grading_mode or "").strip().lower()
+    return (
+        ui_type in {"single_select_mcq", "mcq", "multiple_choice"}
+        or "mcq" in ui_type
+        or g_mode in {"single_select_mcq", "mcq", "multiple_choice"}
+    )
+
+
+def _correct_mcq_option_text(bundle: GeneratedProblemBundle) -> str:
+    """Extract the raw label text of the correct option for an MCQ bundle."""
+    if bundle.mc_options and bundle.correct_option_id is not None:
+        for opt in bundle.mc_options:
+            if opt.option_id == bundle.correct_option_id:
+                return opt.label_sa_latex
+    return "; ".join(bundle.canonical_expr_strings)
+
+
+def check_mcq_answer_diversity(
+    node_id: str,
+    tier: int,
+    bundles: Sequence[GeneratedProblemBundle],
+    *,
+    min_samples: int = 10,
+) -> AuditFinding | None:
+    """Guard 1: Flag a tier when >= min_samples MCQ seeds all share one correct option text."""
+    mcq_texts: list[tuple[str, str]] = []
+    for bundle in bundles:
+        if not _is_mcq_bundle(bundle):
+            continue
+        raw_text = _correct_mcq_option_text(bundle)
+        norm_text = _normalise_mcq_option_text(raw_text)
+        mcq_texts.append((norm_text, raw_text))
+
+    if len(mcq_texts) < min_samples:
+        return None
+
+    unique_normalised = {norm for norm, _ in mcq_texts}
+    if len(unique_normalised) == 1:
+        repeated_raw = mcq_texts[0][1]
+        count = len(mcq_texts)
+        return AuditFinding(
+            node_id=node_id,
+            tier=f"KP{tier}",
+            guard="mcq_answer_diversity",
+            detail=(
+                f"100% of {count}/{count} MCQ seeds resolve to the same correct option text: "
+                f"{repeated_raw!r}"
+            ),
+            metric=f"{count}/{count} identical ({repeated_raw!r})",
+        )
+    return None
+
+
+def _contains_non_numeric_prose(canonical: str) -> bool:
+    """Detect non-numeric English prose words without false-positiving on algebraic expressions."""
+    cleaned = canonical.strip().replace("$", "")
+    cleaned = _LATEX_COMMAND_RE.sub(" ", cleaned)
+    cleaned = _MATH_FUNCTION_WORDS_RE.sub(" ", cleaned)
+    # Multi-word prose (two alphabetic tokens separated by space where at least one is >= 2 chars)
+    if re.search(r"[A-Za-z]{2,}\s+[A-Za-z]+|[A-Za-z]+\s+[A-Za-z]{2,}", cleaned):
+        return True
+    words = re.findall(r"[A-Za-z]+", cleaned)
+    for word in words:
+        if len(word) >= 4:
+            return True
+        if word.lower() in _SHORT_PROSE_WORDS:
+            return True
+    return False
+
+
+def check_faded_step_input_guard(
+    we: InteractiveWorkedExample | None,
+    *,
+    node_id: str = "",
+    tier: int = 0,
+    seed: int | None = None,
+    label: str = "worked_example",
+) -> list[AuditFinding]:
+    """Guard 2: Flag semicolon multi-token or prose canonical answers paired with '= \\square'."""
+    if we is None:
+        return []
+    faded_prompt = (we.faded_step_prompt_latex or "").strip()
+    canonical = (we.faded_step_canonical_answer or "").strip()
+    if not faded_prompt or not canonical:
+        return []
+    if not _EQ_SQUARE_RE.search(faded_prompt):
+        return []
+
+    findings: list[AuditFinding] = []
+    tier_label = f"KP{tier}" if tier else "KP?"
+    semi_parts = [p.strip() for p in canonical.split(";") if p.strip()]
+    if ";" in canonical and len(semi_parts) >= 2:
+        findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier=tier_label,
+                guard="faded_step_input_guard",
+                seed=seed,
+                detail=(
+                    f"{label}: semicolon-delimited multi-token answer {canonical!r} "
+                    f"paired with equation box {faded_prompt!r}"
+                ),
+                metric=f"{faded_prompt} -> {canonical!r}",
+            )
+        )
+    elif _contains_non_numeric_prose(canonical):
+        findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier=tier_label,
+                guard="faded_step_input_guard",
+                seed=seed,
+                detail=(
+                    f"{label}: non-numeric prose answer {canonical!r} "
+                    f"paired with equation box {faded_prompt!r}"
+                ),
+                metric=f"{faded_prompt} -> {canonical!r}",
+            )
+        )
+    return findings
+
+
+def check_generic_step_labels(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Guard 3: Ban generic 'Step N' labels across modelled, notebook, and solution steps."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    examples: list[tuple[str, InteractiveWorkedExample | None]] = [
+        ("worked_example", bundle.worked_example),
+        ("twin_example", twin_example),
+    ]
+    for ex_label, ex in examples:
+        if ex is None:
+            continue
+        for idx, step in enumerate(ex.modelled_steps):
+            label_text = step.explanation_short or ""
+            if _GENERIC_STEP_LABEL_RE.match(label_text):
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="generic_step_label",
+                        seed=seed,
+                        detail=(
+                            f"{ex_label}.modelled_steps[{idx}] has generic label "
+                            f"{label_text!r} (seed={seed})"
+                        ),
+                        metric=f"{ex_label}.modelled_steps[{idx}]={label_text!r}",
+                    )
+                )
+        for idx, nb_step in enumerate(ex.notebook_steps or []):
+            label_text = nb_step.explanation_short or ""
+            if label_text and _GENERIC_STEP_LABEL_RE.match(label_text):
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="generic_step_label",
+                        seed=seed,
+                        detail=(
+                            f"{ex_label}.notebook_steps[{idx}] has generic label "
+                            f"{label_text!r} (seed={seed})"
+                        ),
+                        metric=f"{ex_label}.notebook_steps[{idx}]={label_text!r}",
+                    )
+                )
+
+    for idx, sol_step in enumerate(bundle.solution_steps_sa_latex or []):
+        if _GENERIC_STEP_LABEL_RE.match(sol_step or ""):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="generic_step_label",
+                    seed=seed,
+                    detail=(
+                        f"solution_steps_sa_latex[{idx}] has generic label "
+                        f"{sol_step!r} (seed={seed})"
+                    ),
+                    metric=f"solution_steps_sa_latex[{idx}]={sol_step!r}",
+                )
+            )
+    return findings
+
+
+def normalise_set_notation_tokens(text: str) -> list[str]:
+    """Extract and normalise LaTeX and plain-text number-set tokens in order."""
+    tokens: list[str] = []
+    for match in _SET_TOKEN_EXTRACT_RE.finditer(text or ""):
+        group = match.lastgroup
+        if group == "plain_single":
+            tokens.append(match.group(0).strip())
+        elif group is not None:
+            tokens.append(_SET_GROUP_TO_TOKEN[group])
+    return tokens
+
+
+def _parse_canonical_set_tokens(canonical: str) -> tuple[str, ...] | None:
+    """Return normalised set tokens if canonical consists solely of number-set tokens."""
+    raw = (canonical or "").strip()
+    if not raw:
+        return None
+    tokens = normalise_set_notation_tokens(raw)
+    if not tokens:
+        return None
+    remainder = _SET_TOKEN_EXTRACT_RE.sub("", raw)
+    remainder = re.sub(r"\\(?:left|right)\b|\\\{|\\\}|[$,;{}\s&]", "", remainder)
+    remainder = re.sub(r"\band\b", "", remainder, flags=re.IGNORECASE).strip()
+    if remainder:
+        return None
+    return tuple(tokens)
+
+
+def check_rule10_set_notation_spoiler(
+    we: InteractiveWorkedExample | None,
+    *,
+    label: str = "worked_example",
+) -> str | None:
+    """Guard 4: Detect set-notation canonical answers leaked by modelled_steps[-1]."""
+    if we is None or not we.modelled_steps:
+        return None
+    canonical = (we.faded_step_canonical_answer or "").strip()
+    canon_tokens = _parse_canonical_set_tokens(canonical)
+    if not canon_tokens:
+        return None
+
+    last_step = (we.modelled_steps[-1].step_latex or "").strip()
+    if not last_step or r"\subset" in last_step:
+        return None
+
+    canon_set = frozenset(canon_tokens)
+    step_tokens = normalise_set_notation_tokens(last_step)
+    leaked = False
+    if step_tokens and (tuple(step_tokens) == canon_tokens or frozenset(step_tokens) == canon_set):
+        leaked = True
+    else:
+        for math_seg in re.findall(r"\$([^$]+)\$", last_step):
+            seg_tokens = normalise_set_notation_tokens(math_seg)
+            if seg_tokens and (
+                tuple(seg_tokens) == canon_tokens or frozenset(seg_tokens) == canon_set
+            ):
+                leaked = True
+                break
+        if not leaked and len(canon_tokens) >= 2 and len(step_tokens) >= len(canon_tokens):
+            width = len(canon_tokens)
+            for start in range(len(step_tokens) - width + 1):
+                if tuple(step_tokens[start : start + width]) == canon_tokens:
+                    leaked = True
+                    break
+
+    if leaked:
+        norm_joined = "".join(canon_tokens)
+        return (
+            f"[rule10_set_notation_spoiler] {label}: Last modelled_step {last_step!r} "
+            f"leaks set-notation faded_step_canonical_answer {canonical!r} "
+            f"(normalised tokens: {norm_joined})"
+        )
+    return None
+
+
+def normalise_prompt_skeleton(prompt: str) -> str:
+    """Replace numeric literals (integers and decimals with '.', ',', or '{,}') with '<NUM>'."""
+    skeleton = _PROMPT_NUMERIC_LITERAL_RE.sub("<NUM>", prompt or "")
+    return re.sub(r"\s+", " ", skeleton).strip()
+
+
+def check_prompt_skeleton_diversity(
+    node_id: str,
+    tier: int,
+    prompts: Sequence[str],
+    *,
+    min_seeds: int = 20,
+    max_top_share: float = 0.85,
+) -> tuple[AuditFinding | None, dict[str, Any]]:
+    """Guard 5: Flag tiers with < 2 unique skeletons or top skeleton share > 85% (seeds >= 20)."""
+    total = len(prompts)
+    if total == 0:
+        return None, {"total": 0, "unique_count": 0, "top_share": 0.0, "top_skeleton": ""}
+
+    counts = Counter(normalise_prompt_skeleton(p) for p in prompts)
+    unique_count = len(counts)
+    top_skeleton, top_count = counts.most_common(1)[0]
+    top_share = top_count / total
+    stats = {
+        "total": total,
+        "unique_count": unique_count,
+        "top_count": top_count,
+        "top_share": top_share,
+        "top_skeleton": top_skeleton,
+    }
+    if total < min_seeds:
+        return None, stats
+
+    if unique_count < 2 or top_share > max_top_share:
+        pct = top_share * 100.0
+        finding = AuditFinding(
+            node_id=node_id,
+            tier=f"KP{tier}",
+            guard="prompt_skeleton_diversity",
+            detail=(
+                f"Low prompt-skeleton diversity: unique={unique_count}, "
+                f"top_share={pct:.1f}% ({top_count}/{total}); top skeleton: {top_skeleton!r}"
+            ),
+            metric=f"unique={unique_count}, top_share={pct:.1f}% ({top_count}/{total})",
+        )
+        return finding, stats
+    return None, stats
 
 _BARE_TARGET_VAR_RE = re.compile(r"^(?:SI|CI|[a-zA-Z](?:_\{?[a-zA-Z0-9]+\}?)?)$")
 _MIXED_FRAC_RE = re.compile(r"(\d+)\s*\\d?frac\{([^{}]+)\}\{([^{}]+)\}")
@@ -209,6 +617,37 @@ def _faded_exprs_equivalent(e1: sympy.Expr, e2: sympy.Expr, *, tol: float = 0.02
         except Exception:
             return False
     return False
+
+
+_FADED_OR_SPLIT_RE = re.compile(r"(?:\\text\{\s*or\s*\}|\bor\b)", flags=re.IGNORECASE)
+_FADED_THEREFORE_RE = re.compile(r"^\s*(?:\\therefore|∴|therefore\b)\s*", flags=re.IGNORECASE)
+
+
+def _parse_faded_quadratic_or_roots(raw: str) -> list[sympy.Expr] | None:
+    """Parse a two-root quadratic faded answer like 'x = -5/2 or x = 4' into ``[r1, r2]``."""
+    s = raw.strip().strip("$").strip()
+    s = _FADED_THEREFORE_RE.sub("", s).strip()
+    s = s.replace(r"\qquad", " ").replace(r"\quad", " ")
+    clauses = [c.strip() for c in _FADED_OR_SPLIT_RE.split(s) if c.strip()]
+    if len(clauses) != 2:
+        return None
+    x_sym = sympy.Symbol("x")
+    roots: list[sympy.Expr] = []
+    for cl in clauses:
+        if "=" not in cl:
+            return None
+        l_s, r_s = cl.split("=", 1)
+        e_l = _parse_faded_sympy_expr(l_s)
+        e_r = _parse_faded_sympy_expr(r_s)
+        if e_l is None or e_r is None:
+            return None
+        if e_l == x_sym and not e_r.free_symbols:
+            roots.append(e_r)
+        elif e_r == x_sym and not e_l.free_symbols:
+            roots.append(e_l)
+        else:
+            return None
+    return roots
 
 
 def _is_standalone_equation_step(step_latex: str) -> bool:
@@ -358,17 +797,21 @@ def validate_worked_example_faded_step(
                 f"{label}: Sequence classification canonical answer {canonical!r} is invalid"
             )
 
-    # 4. Anti-spoiler check on last modelled step
+    # 4. Anti-spoiler check on last modelled step (including Rule 10 set-notation normalisation)
     all_step_texts = [st.step_latex.strip() for st in we.modelled_steps]
     last_step = all_step_texts[-1]
-    last_step_rhs_raw = (
-        last_step.strip("$").split(r"\Rightarrow")[-1].split("=")[-1].strip()
-    )
-    last_step_ascii = _latex_expr_to_lexer_ascii(last_step_rhs_raw)
-    if _normalize_faded_math(last_step_ascii) == _normalize_faded_math(canonical):
-        errors.append(
-            f"{label}: Last modelled_step {last_step!r} spoils faded_step_canonical_answer {canonical!r}"
+    set_spoiler_err = check_rule10_set_notation_spoiler(we, label=label)
+    if set_spoiler_err:
+        errors.append(set_spoiler_err)
+    else:
+        last_step_rhs_raw = (
+            last_step.strip("$").split(r"\Rightarrow")[-1].split("=")[-1].strip()
         )
+        last_step_ascii = _latex_expr_to_lexer_ascii(last_step_rhs_raw)
+        if _normalize_faded_math(last_step_ascii) == _normalize_faded_math(canonical):
+            errors.append(
+                f"{label}: Last modelled_step {last_step!r} spoils faded_step_canonical_answer {canonical!r}"
+            )
 
     # 5. Mathematical consistency of faded_step_prompt_latex LHS (when LHS is a standalone math expr)
     faded_lhs = re.sub(r"(?:=|:\\)\s*\\square\$?$", "", faded_prompt.strip("$")).strip()
@@ -397,6 +840,57 @@ def validate_worked_example_faded_step(
             )
 
     # 6. Consistency with modelled_steps[-1].step_latex
+    quad_or_roots = _parse_faded_quadratic_or_roots(canonical)
+    if quad_or_roots is not None and _is_standalone_equation_step(last_step):
+        x_sym = sympy.Symbol("x")
+        eq_inner = last_step.strip("$").split(r"\Rightarrow")[-1].strip()
+        eq_inner = _FADED_THEREFORE_RE.sub("", eq_inner).strip()
+        eq_inner = eq_inner.replace(r"\qquad", " ").replace(r"\quad", " ")
+        step_clauses = [c.strip() for c in _FADED_OR_SPLIT_RE.split(eq_inner) if c.strip()]
+        r1, r2 = quad_or_roots
+        if len(step_clauses) == 2 and all("=" in c for c in step_clauses):
+            if _parse_faded_quadratic_or_roots(eq_inner) is not None:
+                errors.append(
+                    f"{label}: Last modelled_step {last_step!r} spoils quadratic faded_step_canonical_answer {canonical!r}"
+                )
+                return errors
+            parsed_pair: list[tuple[sympy.Expr, sympy.Expr]] = []
+            for cl in step_clauses:
+                ls, rs = cl.split("=", 1)
+                el = _parse_faded_sympy_expr(ls)
+                er = _parse_faded_sympy_expr(rs)
+                if el is not None and er is not None:
+                    parsed_pair.append((el, er))
+            if len(parsed_pair) == 2:
+                (l1, rhs1), (l2, rhs2) = parsed_pair
+                direct_ok = _faded_exprs_equivalent(
+                    l1.subs(x_sym, r1), rhs1.subs(x_sym, r1)
+                ) and _faded_exprs_equivalent(l2.subs(x_sym, r2), rhs2.subs(x_sym, r2))
+                swapped_ok = _faded_exprs_equivalent(
+                    l1.subs(x_sym, r2), rhs1.subs(x_sym, r2)
+                ) and _faded_exprs_equivalent(l2.subs(x_sym, r1), rhs2.subs(x_sym, r1))
+                if not (direct_ok or swapped_ok):
+                    errors.append(
+                        f"{label}: Quadratic roots {canonical!r} do not satisfy final modelled step {last_step!r}"
+                    )
+                return errors
+        elif "=" in eq_inner:
+            ls, rs = eq_inner.split("=", 1)
+            el = _parse_faded_sympy_expr(ls)
+            er = _parse_faded_sympy_expr(rs)
+            if el is not None and er is not None:
+                ok1 = _faded_exprs_equivalent(el.subs(x_sym, r1), er.subs(x_sym, r1))
+                ok2 = _faded_exprs_equivalent(el.subs(x_sym, r2), er.subs(x_sym, r2))
+                if not (ok1 and ok2):
+                    errors.append(
+                        f"{label}: Quadratic roots {canonical!r} do not both satisfy {last_step!r}"
+                    )
+                return errors
+        errors.append(
+            f"{label}: Could not verify quadratic faded step {canonical!r} against {last_step!r}"
+        )
+        return errors
+
     if _is_standalone_equation_step(last_step):
         eq_inner = last_step.strip("$").split(r"\Rightarrow")[-1].strip()
         step_lhs, step_rhs = eq_inner.split("=", 1)
@@ -725,198 +1219,330 @@ def validate_worked_example_faded_step(
     return errors
 
 
-def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
-    """Run all 9 Math Academy Quality Gates across KP 1..4 for ``node_id`` (200 seeds)."""
+def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
+    """Run all 9 Math Academy Quality Gates and 5 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
-    total_checked = 0
+    result = NodeAuditResult(node_id=node_id, seeds_per_kp=seeds_per_kp)
 
-    # If the node has a Wave 1+ spec.json blueprint, enforce locked mastery rules upfront.
-    if has_node_spec(node_id):
-        policy = get_mastery_policy_for_node(node_id)
-        assert policy is not None, f"[{node_id}] Failed to resolve locked MasteryPolicy"
-        validate_locked_mastery_rules(
-            working_mode=policy.working_mode,
-            mastery_streak_required=policy.mastery_streak_required,
-            streak_reset_policy=policy.streak_reset_policy,
-            node_id=node_id,
+    def _add(tier: str, guard: str, detail: str, *, seed: int | None = None, metric: str = "") -> None:
+        result.findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier=tier,
+                guard=guard,
+                detail=detail,
+                seed=seed,
+                metric=metric or detail,
+            )
         )
 
-    for kp in (1, 2, 3, 4):
-        for seed in range(1, seeds_per_kp + 1):
-            bundle = generate_problem_for_node(
-                node, cognitive_level=kp, seed=seed, is_placement_mc=False
-            )
-
-            # Verify locked mastery metadata when attached to the bundle
-            if bundle.working_mode is not None:
+    # Enforce locked mastery rules upfront for nodes backed by spec.json blueprints.
+    if has_node_spec(node_id):
+        try:
+            policy = get_mastery_policy_for_node(node_id)
+            if policy is None:
+                _add("Node", "locked_mastery_policy", f"[{node_id}] Failed to resolve locked MasteryPolicy")
+            else:
                 validate_locked_mastery_rules(
-                    working_mode=bundle.working_mode,
-                    mastery_streak_required=int(bundle.mastery_streak_required or 0),
-                    streak_reset_policy=str(bundle.streak_reset_policy or ""),
+                    working_mode=policy.working_mode,
+                    mastery_streak_required=policy.mastery_streak_required,
+                    streak_reset_policy=policy.streak_reset_policy,
                     node_id=node_id,
                 )
+        except Exception as exc:
+            _add("Node", "locked_mastery_policy", str(exc))
 
-            # GATE 1: Worked Example & Twin Example Faded-Step Self-Verification (No Partial Boxes, No Spoilers, Strict Consistency)
-            # Note: No hard character/word/line length caps on explanations or worked examples.
+    for kp in (1, 2, 3, 4):
+        tier_label = f"KP{kp}"
+        tier_bundles: list[GeneratedProblemBundle] = []
+        tier_prompts: list[str] = []
+
+        for seed in range(1, seeds_per_kp + 1):
+            try:
+                bundle = generate_problem_for_node(
+                    node, cognitive_level=kp, seed=seed, is_placement_mc=False
+                )
+            except Exception as exc:
+                _add(tier_label, "generation_error", f"Generator raised {type(exc).__name__}: {exc}", seed=seed)
+                continue
+
+            tier_bundles.append(bundle)
+            tier_prompts.append(bundle.prompt_sa_latex)
+
+            # Verify locked mastery metadata when attached to the bundle.
+            if bundle.working_mode is not None:
+                try:
+                    validate_locked_mastery_rules(
+                        working_mode=bundle.working_mode,
+                        mastery_streak_required=int(bundle.mastery_streak_required or 0),
+                        streak_reset_policy=str(bundle.streak_reset_policy or ""),
+                        node_id=node_id,
+                    )
+                except Exception as exc:
+                    _add(tier_label, "locked_mastery_policy", str(exc), seed=seed)
+
+            # Gate 1 & Guard 4: Worked Example & Twin Example Faded-Step Verification
             we = bundle.worked_example
             we_errors = validate_worked_example_faded_step(we, label="worked_example")
-            assert not we_errors, (
-                f"[{node_id} KP={kp} seed={seed}] Worked example faded-step guardrail failed: "
-                + "; ".join(we_errors)
-            )
-            assert we is not None
+            for err in we_errors:
+                guard_name = (
+                    "rule10_set_notation_spoiler"
+                    if err.startswith("[rule10_set_notation_spoiler]")
+                    else "worked_example_faded_step"
+                )
+                _add(tier_label, guard_name, err, seed=seed)
 
-            twin_we = _notebook_extras(node, bundle, seed).get("twin_example")
+            try:
+                twin_we = _notebook_extras(node, bundle, seed).get("twin_example")
+            except Exception as exc:
+                twin_we = None
+                _add(tier_label, "twin_example_generation", f"Failed to build twin example: {exc}", seed=seed)
+
             twin_errors = validate_worked_example_faded_step(twin_we, label="twin_example")
-            assert not twin_errors, (
-                f"[{node_id} KP={kp} seed={seed}] Twin example faded-step guardrail failed: "
-                + "; ".join(twin_errors)
+            for err in twin_errors:
+                guard_name = (
+                    "rule10_set_notation_spoiler"
+                    if err.startswith("[rule10_set_notation_spoiler]")
+                    else "twin_example_faded_step"
+                )
+                _add(tier_label, guard_name, err, seed=seed)
+
+            # Guard 2: Faded-Step Input Guard
+            result.findings.extend(
+                check_faded_step_input_guard(
+                    we, node_id=node_id, tier=kp, seed=seed, label="worked_example"
+                )
+            )
+            result.findings.extend(
+                check_faded_step_input_guard(
+                    twin_we, node_id=node_id, tier=kp, seed=seed, label="twin_example"
+                )
             )
 
-            # GATE 2: 4 Unique MC Options & Valid Correct Option ID
-            assert bundle.mc_options and len(bundle.mc_options) == 4, (
-                f"[{node_id} KP={kp} seed={seed}] Expected 4 mc_options"
-            )
-            labels = [o.label_sa_latex for o in bundle.mc_options]
-            assert len(set(labels)) == 4, (
-                f"[{node_id} KP={kp} seed={seed}] Duplicate MC distractors: {labels}"
-            )
-            option_ids = {o.option_id for o in bundle.mc_options}
-            assert bundle.correct_option_id in option_ids, (
-                f"[{node_id} KP={kp} seed={seed}] Invalid correct_option_id "
-                f"'{bundle.correct_option_id}' not in {option_ids}"
+            # Guard 3: Generic Step Label Ban
+            result.findings.extend(
+                check_generic_step_labels(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
             )
 
-            # GATE 3: Balanced Inline $...$ Math Delimiters & Zero Unresolved [[param]] Tokens
+            # Gate 2: Four Unique Multiple-Choice Options & Valid Correct Option ID
+            labels: list[str] = []
+            if not bundle.mc_options or len(bundle.mc_options) != 4:
+                _add(
+                    tier_label,
+                    "mc_options_structure",
+                    f"Expected 4 mc_options, got {len(bundle.mc_options or [])}",
+                    seed=seed,
+                )
+            else:
+                labels = [o.label_sa_latex for o in bundle.mc_options]
+                if len(set(labels)) != 4:
+                    _add(
+                        tier_label,
+                        "mc_options_duplicate",
+                        f"Duplicate MC distractors: {labels}",
+                        seed=seed,
+                    )
+                option_ids = {o.option_id for o in bundle.mc_options}
+                if bundle.correct_option_id not in option_ids:
+                    _add(
+                        tier_label,
+                        "mc_correct_option_id",
+                        f"Invalid correct_option_id {bundle.correct_option_id!r} not in {option_ids}",
+                        seed=seed,
+                    )
+
+            # Gate 3: Balanced Inline Math Delimiters & Zero Unresolved Placeholders
             all_strings = [
                 bundle.prompt_sa_latex,
-                we.rule_summary_sa_latex,
-                we.example_prompt_sa_latex,
-                we.faded_step_prompt_latex,
                 *labels,
-                *[s.step_latex for s in we.modelled_steps],
-                *[s.explanation_short for s in we.modelled_steps],
                 *[s.hint_sa_latex for s in bundle.socratic_steps],
                 *(bundle.solution_steps_sa_latex or []),
                 *(bundle.variable_ledger or []),
                 *list(bundle.misconception_diagnostics.values()),
             ]
+            if we is not None:
+                all_strings.extend(
+                    [
+                        we.rule_summary_sa_latex,
+                        we.example_prompt_sa_latex,
+                        we.faded_step_prompt_latex,
+                        *[s.step_latex for s in we.modelled_steps],
+                        *[s.explanation_short for s in we.modelled_steps],
+                    ]
+                )
             for text in all_strings:
-                dollar_count = text.count("$")
-                assert dollar_count % 2 == 0, (
-                    f"[{node_id} KP={kp} seed={seed}] Unbalanced '$' delimiters in: {text}"
-                )
-                assert not has_unresolved_placeholders(text), (
-                    f"[{node_id} KP={kp} seed={seed}] Unresolved [[param]] placeholder in: {text}"
-                )
+                if text.count("$") % 2 != 0:
+                    _add(
+                        tier_label,
+                        "latex_delimiter_balance",
+                        f"Unbalanced '$' delimiters in: {text}",
+                        seed=seed,
+                    )
+                if has_unresolved_placeholders(text):
+                    _add(
+                        tier_label,
+                        "unresolved_placeholder",
+                        f"Unresolved [[param]] placeholder in: {text}",
+                        seed=seed,
+                    )
 
-            # GATE 4: Canonical Answer Must Grade as CORRECT and NEVER Trigger a Misconception
+            # Gate 4: Canonical Answer Must Grade as Correct and Never Trigger a Misconception
             grading_mode = GradingMode(bundle.grading_mode or GradingMode.SYMBOLIC_EXACT.value)
             ui_input_type = bundle.ui_input_type or "math_input"
+            target_exprs: tuple[Any, ...] = ()
 
             if grading_mode == GradingMode.SYMBOLIC_EXACT and ui_input_type == "math_input":
-                target_parse = parse_sa_input(
-                    "; ".join(bundle.canonical_expr_strings),
-                    expected_arity=bundle.expected_arity,
-                    expect_integer=bundle.expect_integer,
-                )
-                target_exprs = target_parse.parsed_items or ()
-                # Only remove '*' when followed by a letter or '(', preserving '3,5*10^4'
-                user_readable_canonical = re.sub(
-                    r"\*(?=[a-zA-Z(])",
-                    "",
-                    "; ".join(bundle.canonical_expr_strings).replace("**", "^"),
-                )
-                user_parse = parse_sa_input(
-                    user_readable_canonical,
-                    expected_arity=bundle.expected_arity,
-                    expect_integer=bundle.expect_integer,
-                )
-                guard_err = validate_raw_symbolic_guards(
-                    user_readable_canonical,
-                    required_form=bundle.required_ast_form,
-                    task_id=bundle.task_id,
-                    parsed_exprs=user_parse.parsed_items or (),
-                )
-                assert guard_err is None, (
-                    f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
-                    f"failed raw structural guard: {guard_err.detail_message}"
-                )
-                outcome = verify_symbolic_equivalence(
-                    user_exprs=user_parse.parsed_items or (),
-                    target_exprs=target_exprs,
-                    required_form=bundle.required_ast_form,
-                )
-                assert outcome.is_correct, (
-                    f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
-                    f"failed grading: {outcome.detail_message}"
-                )
-                assert outcome.reason != "TIMEOUT", (
-                    f"[{node_id} KP={kp} seed={seed}] SymPy verification timed out!"
-                )
-                if user_parse.parsed_items:
-                    false_positive_misc = match_student_misconception(
-                        user_parse.parsed_items[0], bundle.misconception_diagnostics
+                try:
+                    target_parse = parse_sa_input(
+                        "; ".join(bundle.canonical_expr_strings),
+                        expected_arity=bundle.expected_arity,
+                        expect_integer=bundle.expect_integer,
                     )
-                    assert false_positive_misc is None, (
-                        f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
-                        f"collided with misconception_diagnostics: {false_positive_misc}"
+                    target_exprs = target_parse.parsed_items or ()
+                    # Only remove '*' when followed by a letter or '(', preserving '3,5*10^4'.
+                    user_readable_canonical = re.sub(
+                        r"\*(?=[a-zA-Z(])",
+                        "",
+                        "; ".join(bundle.canonical_expr_strings).replace("**", "^"),
                     )
-                if bundle.trap_diagnostics_spec:
-                    trap_hit = evaluate_trap_diagnostics(
-                        bundle.trap_diagnostics_spec,
+                    user_parse = parse_sa_input(
+                        user_readable_canonical,
+                        expected_arity=bundle.expected_arity,
+                        expect_integer=bundle.expect_integer,
+                    )
+                    guard_err = validate_raw_symbolic_guards(
+                        user_readable_canonical,
+                        required_form=bundle.required_ast_form,
                         task_id=bundle.task_id,
-                        raw_input=user_readable_canonical,
-                        seed_parameters=bundle.seed_parameters,
-                        strict=True,
+                        parsed_exprs=user_parse.parsed_items or (),
                     )
-                    assert trap_hit is None, (
-                        f"[{node_id} KP={kp} seed={seed}] Canonical answer '{user_readable_canonical}' "
-                        f"triggered trap_diagnostics: {trap_hit}"
+                    if guard_err is not None:
+                        _add(
+                            tier_label,
+                            "canonical_raw_guard",
+                            f"Canonical answer {user_readable_canonical!r} failed raw structural guard: {guard_err.detail_message}",
+                            seed=seed,
+                        )
+                    outcome = verify_symbolic_equivalence(
+                        user_exprs=user_parse.parsed_items or (),
+                        target_exprs=target_exprs,
+                        required_form=bundle.required_ast_form,
+                    )
+                    if not outcome.is_correct:
+                        _add(
+                            tier_label,
+                            "canonical_self_grading",
+                            f"Canonical answer {user_readable_canonical!r} failed grading: {outcome.detail_message}",
+                            seed=seed,
+                        )
+                    if outcome.reason == "TIMEOUT":
+                        _add(
+                            tier_label,
+                            "sympy_timeout",
+                            "SymPy verification timed out",
+                            seed=seed,
+                        )
+                    if user_parse.parsed_items:
+                        false_positive_misc = match_student_misconception(
+                            user_parse.parsed_items[0], bundle.misconception_diagnostics
+                        )
+                        if false_positive_misc is not None:
+                            _add(
+                                tier_label,
+                                "canonical_misconception_collision",
+                                f"Canonical answer {user_readable_canonical!r} collided with misconception: {false_positive_misc}",
+                                seed=seed,
+                            )
+                    if bundle.trap_diagnostics_spec:
+                        trap_hit = evaluate_trap_diagnostics(
+                            bundle.trap_diagnostics_spec,
+                            task_id=bundle.task_id,
+                            raw_input=user_readable_canonical,
+                            seed_parameters=bundle.seed_parameters,
+                            strict=True,
+                        )
+                        if trap_hit is not None:
+                            _add(
+                                tier_label,
+                                "canonical_trap_collision",
+                                f"Canonical answer {user_readable_canonical!r} triggered trap_diagnostics: {trap_hit}",
+                                seed=seed,
+                            )
+                except Exception as exc:
+                    _add(
+                        tier_label,
+                        "canonical_self_grading",
+                        f"Symbolic grading raised {type(exc).__name__}: {exc}",
+                        seed=seed,
                     )
             else:
                 canonical_joined = "; ".join(bundle.canonical_expr_strings)
-                outcome = grade_submission(
-                    raw_input=canonical_joined,
-                    target_answers=bundle.canonical_expr_strings,
-                    grading_mode=grading_mode,
-                    required_form=bundle.required_ast_form,
-                    rounding=bundle.rounding,
-                    ui_input_type=ui_input_type,
-                    correct_option_id=bundle.correct_option_id,
-                    part_grading_modes=bundle.part_grading_modes,
-                    task_id=bundle.task_id,
-                    seed_parameters=bundle.seed_parameters,
-                )
-                assert outcome.is_correct, (
-                    f"[{node_id} KP={kp} seed={seed} mode={grading_mode.value}] "
-                    f"Canonical answer '{canonical_joined}' failed grading: {outcome.detail_message}"
-                )
-                assert canonical_joined not in bundle.misconception_diagnostics, (
-                    f"[{node_id} KP={kp} seed={seed}] Canonical answer '{canonical_joined}' "
-                    f"collided with misconception_diagnostics key!"
-                )
-                # Strict trap_diagnostics check: zero NameErrors and canonical answer never triggers a trap
-                if bundle.trap_diagnostics_spec:
-                    trap_hit = evaluate_trap_diagnostics(
-                        bundle.trap_diagnostics_spec,
-                        task_id=bundle.task_id,
+                try:
+                    outcome = grade_submission(
                         raw_input=canonical_joined,
+                        target_answers=bundle.canonical_expr_strings,
+                        grading_mode=grading_mode,
+                        required_form=bundle.required_ast_form,
+                        rounding=bundle.rounding,
+                        ui_input_type=ui_input_type,
+                        correct_option_id=bundle.correct_option_id,
+                        part_grading_modes=bundle.part_grading_modes,
+                        task_id=bundle.task_id,
                         seed_parameters=bundle.seed_parameters,
-                        strict=True,
                     )
-                    assert trap_hit is None, (
-                        f"[{node_id} KP={kp} seed={seed}] Canonical answer '{canonical_joined}' "
-                        f"triggered trap_diagnostics: {trap_hit}"
+                    if not outcome.is_correct:
+                        _add(
+                            tier_label,
+                            "canonical_self_grading",
+                            f"Canonical answer {canonical_joined!r} ({grading_mode.value}) failed grading: {outcome.detail_message}",
+                            seed=seed,
+                        )
+                    if canonical_joined in bundle.misconception_diagnostics:
+                        _add(
+                            tier_label,
+                            "canonical_misconception_collision",
+                            f"Canonical answer {canonical_joined!r} collided with misconception_diagnostics key",
+                            seed=seed,
+                        )
+                    if bundle.trap_diagnostics_spec:
+                        trap_hit = evaluate_trap_diagnostics(
+                            bundle.trap_diagnostics_spec,
+                            task_id=bundle.task_id,
+                            raw_input=canonical_joined,
+                            seed_parameters=bundle.seed_parameters,
+                            strict=True,
+                        )
+                        if trap_hit is not None:
+                            _add(
+                                tier_label,
+                                "canonical_trap_collision",
+                                f"Canonical answer {canonical_joined!r} triggered trap_diagnostics: {trap_hit}",
+                                seed=seed,
+                            )
+                except Exception as exc:
+                    _add(
+                        tier_label,
+                        "canonical_self_grading",
+                        f"Grading raised {type(exc).__name__}: {exc}",
+                        seed=seed,
                     )
-                target_exprs = ()
 
-            # GATE 5: Unsimplified Prompt Expression Must Be REJECTED by Stage 2 AST Form
+            # Gate 5: Unsimplified Prompt Expression Must Be Rejected by Stage 2 AST Form
             math_segments = re.findall(r"\$([^$]+)\$", bundle.prompt_sa_latex)
-            assert len(math_segments) >= 1, (
-                f"[{node_id} KP={kp} seed={seed}] prompt_sa_latex must contain at least one $...$ math block"
-            )
-            if (
+            if len(math_segments) < 1:
+                _add(
+                    tier_label,
+                    "prompt_math_segment",
+                    "prompt_sa_latex must contain at least one $...$ math block",
+                    seed=seed,
+                )
+            elif (
                 grading_mode == GradingMode.SYMBOLIC_EXACT
                 and ui_input_type == "math_input"
                 and bundle.required_ast_form
@@ -933,27 +1559,33 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                         unsimp_parse = parse_sa_input(raw_prompt_expr, expected_arity=1)
                     except ValueError:
                         unsimp_parse = None
-                    if unsimp_parse and unsimp_parse.parsed_items:
+                    if unsimp_parse and unsimp_parse.parsed_items and target_exprs:
                         unsimp_outcome = verify_symbolic_equivalence(
                             user_exprs=unsimp_parse.parsed_items,
                             target_exprs=target_exprs,
                             required_form=bundle.required_ast_form,
                         )
-                        assert not unsimp_outcome.is_correct, (
-                            f"[{node_id} KP={kp} seed={seed}] Unsimplified prompt '{raw_prompt_expr}' "
-                            f"was falsely accepted as CORRECT!"
-                        )
+                        if unsimp_outcome.is_correct:
+                            _add(
+                                tier_label,
+                                "unsimplified_prompt_accepted",
+                                f"Unsimplified prompt {raw_prompt_expr!r} was falsely accepted as correct",
+                                seed=seed,
+                            )
 
-            # GATE 6: Socratic Sub-Step Answers Must Never Collide with Misconception Keys
+            # Gate 6: Socratic Sub-Step Answers Must Never Collide with Misconception Keys
             for soc_step in bundle.socratic_steps:
                 for sub_str in soc_step.expected_sub_answer_exprs:
                     if sub_str in set(bundle.canonical_expr_strings):
                         continue
-                    assert sub_str not in bundle.misconception_diagnostics, (
-                        f"[{node_id} KP={kp} seed={seed}] Socratic sub-step answer '{sub_str}' "
-                        f"collided directly with misconception key"
-                    )
-                    if grading_mode == GradingMode.SYMBOLIC_EXACT and ui_input_type == "math_input":
+                    if sub_str in bundle.misconception_diagnostics:
+                        _add(
+                            tier_label,
+                            "socratic_misconception_collision",
+                            f"Socratic sub-step answer {sub_str!r} collided directly with misconception key",
+                            seed=seed,
+                        )
+                    elif grading_mode == GradingMode.SYMBOLIC_EXACT and ui_input_type == "math_input":
                         try:
                             sub_parse = parse_sa_input(sub_str, expected_arity=1)
                         except ValueError:
@@ -962,66 +1594,224 @@ def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
                             collided_msg = match_student_misconception(
                                 sub_parse.parsed_items[0], bundle.misconception_diagnostics
                             )
-                            assert collided_msg is None, (
-                                f"[{node_id} KP={kp} seed={seed}] Socratic sub-step answer '{sub_str}' "
-                                f"collided with misconception key: {collided_msg}"
-                            )
+                            if collided_msg is not None:
+                                _add(
+                                    tier_label,
+                                    "socratic_misconception_collision",
+                                    f"Socratic sub-step answer {sub_str!r} collided with misconception key: {collided_msg}",
+                                    seed=seed,
+                                )
 
-            # GATE 7: Prompt Purity & Display Fraction (\dfrac) Enforcement
+            # Gate 7: Prompt Purity & Display Fraction (\dfrac) Enforcement
             for banned in BANNED_PROMPT_SUBSTRINGS:
-                assert banned not in bundle.prompt_sa_latex, (
-                    f"[{node_id} KP={kp} seed={seed}] Banned workaround phrase '{banned}' "
-                    f"found in prompt_sa_latex: {bundle.prompt_sa_latex}"
-                )
-            for tex_check in (
+                if banned in bundle.prompt_sa_latex:
+                    _add(
+                        tier_label,
+                        "banned_prompt_phrase",
+                        f"Banned workaround phrase {banned!r} found in prompt_sa_latex",
+                        seed=seed,
+                    )
+            tex_checks = [
                 bundle.prompt_sa_latex,
-                we.example_prompt_sa_latex,
-                we.faded_step_prompt_latex,
-                *[s.step_latex for s in we.modelled_steps],
                 *(bundle.solution_steps_sa_latex or []),
-            ):
-                assert r"\frac{" not in tex_check, (
-                    f"[{node_id} KP={kp} seed={seed}] Use display-style \\dfrac{{}}{{}} instead of "
-                    f"cramped inline \\frac{{}}{{}} in: {tex_check}"
+            ]
+            if we is not None:
+                tex_checks.extend(
+                    [
+                        we.example_prompt_sa_latex,
+                        we.faded_step_prompt_latex,
+                        *[s.step_latex for s in we.modelled_steps],
+                    ]
+                )
+            for tex_check in tex_checks:
+                if r"\frac{" in tex_check:
+                    _add(
+                        tier_label,
+                        "inline_frac_ban",
+                        f"Use display-style \\dfrac{{}}{{}} instead of cramped inline \\frac{{}}{{}} in: {tex_check}",
+                        seed=seed,
+                    )
+
+            # Gate 8: Misconception Dictionary Coverage (At Least Two Distinct Traps per Tier)
+            if len(bundle.misconception_diagnostics) < 2:
+                _add(
+                    tier_label,
+                    "misconception_coverage",
+                    f"Expected at least 2 entries in misconception_diagnostics, got {len(bundle.misconception_diagnostics)}",
+                    seed=seed,
                 )
 
-            # GATE 8: Misconception Dictionary Coverage (At Least 2 Distinct Traps Per KP)
-            assert len(bundle.misconception_diagnostics) >= 2, (
-                f"[{node_id} KP={kp} seed={seed}] Expected at least 2 entries in "
-                f"misconception_diagnostics, got {len(bundle.misconception_diagnostics)}"
-            )
-
-            # GATE 9: Non-Duplication Between Misconception Feedback and Socratic Hints
-            assert len(bundle.socratic_steps) >= 2, (
-                f"[{node_id} KP={kp} seed={seed}] Expected at least 2 socratic_steps"
-            )
+            # Gate 9: Non-Duplication Between Misconception Feedback and Socratic Hints
+            if len(bundle.socratic_steps) < 2:
+                _add(
+                    tier_label,
+                    "socratic_step_coverage",
+                    f"Expected at least 2 socratic_steps, got {len(bundle.socratic_steps)}",
+                    seed=seed,
+                )
             soc_texts = {s.hint_sa_latex.strip() for s in bundle.socratic_steps}
             for misc_msg in bundle.misconception_diagnostics.values():
-                assert misc_msg.strip() not in soc_texts, (
-                    f"[{node_id} KP={kp} seed={seed}] Misconception message duplicates Socratic hint: {misc_msg}"
-                )
+                if misc_msg.strip() in soc_texts:
+                    _add(
+                        tier_label,
+                        "misconception_socratic_duplication",
+                        f"Misconception message duplicates Socratic hint: {misc_msg}",
+                        seed=seed,
+                    )
 
-            total_checked += 1
+            result.total_checked += 1
 
+        # Guard 1: MCQ Answer Diversity (tier-level across all sampled seeds)
+        mcq_finding = check_mcq_answer_diversity(node_id, kp, tier_bundles)
+        if mcq_finding is not None:
+            result.findings.append(mcq_finding)
+
+        # Guard 5: Prompt-Skeleton Diversity (tier-level across all sampled seeds)
+        skel_finding, skel_stats = check_prompt_skeleton_diversity(node_id, kp, tier_prompts)
+        result.tier_skeleton_stats[kp] = skel_stats
+        if skel_finding is not None:
+            result.findings.append(skel_finding)
+
+    return result
+
+
+def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
+    """Run all 9 Math Academy Quality Gates and 5 Layer 1 Guards across KP1–KP4."""
+    result = audit_node(node_id, seeds_per_kp=seeds_per_kp)
+    if not result.passed:
+        first = result.findings[0]
+        seed_info = f" seed={first.seed}" if first.seed is not None else ""
+        raise AssertionError(
+            f"[{node_id} {first.tier}{seed_info}] {first.guard}: {first.detail} "
+            f"(+{len(result.findings) - 1} additional finding(s))"
+        )
     print(
-        f"PASS: Node '{node_id}' passed all 9 Math Academy Quality Gates across {total_checked} seeds (KP 1..4)!"
+        f"Pass: Node '{node_id}' passed all quality gates and guards across "
+        f"{result.total_checked} seeds (KP1–KP4)."
     )
+
+
+def _escape_md_cell(value: str, *, max_len: int = 160) -> str:
+    """Escape pipe characters and line breaks for Markdown table cells."""
+    cleaned = re.sub(r"\s+", " ", value).strip().replace("|", r"\|")
+    if len(cleaned) > max_len:
+        cleaned = cleaned[: max_len - 3] + "..."
+    return cleaned
+
+
+def render_audit_report(
+    results: Sequence[NodeAuditResult],
+    *,
+    seeds_per_kp: int,
+) -> str:
+    """Render a consolidated Markdown Layer 1 audit report using Title Case headings."""
+    total_nodes = len(results)
+    passed_nodes = [r.node_id for r in results if r.passed]
+    flagged_results = [r for r in results if not r.passed]
+
+    # Aggregate findings by (node_id, tier, guard) to keep the summary table concise and concrete.
+    grouped: dict[tuple[str, str, str], list[AuditFinding]] = {}
+    for res in flagged_results:
+        for finding in res.findings:
+            key = (finding.node_id, finding.tier, finding.guard)
+            grouped.setdefault(key, []).append(finding)
+
+    guard_node_sets: dict[str, set[str]] = {}
+    guard_row_counts: Counter[str] = Counter()
+    for (nid, _tier, guard), items in grouped.items():
+        guard_node_sets.setdefault(guard, set()).add(nid)
+        guard_row_counts[guard] += 1
+
+    lines: list[str] = [
+        "# Layer 1 Verification Audit Report",
+        "",
+        "## Audit Summary",
+        "",
+        f"- **Total Nodes Scanned:** {total_nodes}",
+        f"- **Nodes Passed (Zero Findings):** {len(passed_nodes)}",
+        f"- **Nodes Flagged:** {len(flagged_results)}",
+        f"- **Seeds Sampled per Tier:** {seeds_per_kp} ({seeds_per_kp * 4} per node across KP1–KP4)",
+        f"- **Unique Flagged (Node, Tier, Guard) Rows:** {len(grouped)}",
+        "",
+    ]
+
+    if guard_row_counts:
+        lines.extend(
+            [
+                "## Guard Breakdown",
+                "",
+                "| Guard | Flagged Nodes | Flagged Node-Tier Rows |",
+                "| --- | ---: | ---: |",
+            ]
+        )
+        for guard_name in sorted(guard_row_counts.keys()):
+            lines.append(
+                f"| `{guard_name}` | {len(guard_node_sets[guard_name])} | {guard_row_counts[guard_name]} |"
+            )
+        lines.append("")
+
+    lines.extend(
+        [
+            "## Flagged Nodes Summary",
+            "",
+        ]
+    )
+    if grouped:
+        lines.extend(
+            [
+                "| Node | Tier | Guard | Occurrences | Concrete Example / Metric |",
+                "| --- | --- | --- | ---: | --- |",
+            ]
+        )
+        for (nid, tier, guard) in sorted(grouped.keys()):
+            items = grouped[(nid, tier, guard)]
+            first = items[0]
+            seed_suffix = f" (seed={first.seed})" if first.seed is not None else ""
+            example_text = _escape_md_cell(f"{first.metric or first.detail}{seed_suffix}")
+            distinct_seeds = {it.seed for it in items if it.seed is not None}
+            if distinct_seeds:
+                occ_str = f"{len(items)} ({len(distinct_seeds)}/{seeds_per_kp} seeds)"
+            else:
+                occ_str = str(len(items))
+            lines.append(f"| `{nid}` | {tier} | `{guard}` | {occ_str} | {example_text} |")
+        lines.append("")
+    else:
+        lines.extend(["No findings recorded across any scanned node.", ""])
+
+    lines.extend(
+        [
+            "## Clean Nodes Passing All Gates",
+            "",
+        ]
+    )
+    if passed_nodes:
+        for nid in sorted(passed_nodes):
+            lines.append(f"- `{nid}`")
+    else:
+        lines.append("- None")
+    lines.append("")
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> None:
     raw_args = list(sys.argv[1:] if argv is None else argv)
     seeds_per_kp = 50
+    report_path: Path | None = None
     filtered: list[str] = []
     i = 0
     while i < len(raw_args):
         tok = raw_args[i]
         if tok == "--seeds" and i + 1 < len(raw_args):
-            total_seeds = int(raw_args[i + 1])
-            seeds_per_kp = max(1, total_seeds // 4)
+            seeds_per_kp = max(1, int(raw_args[i + 1]))
             i += 2
         elif tok.startswith("--seeds="):
-            total_seeds = int(tok.split("=", 1)[1])
-            seeds_per_kp = max(1, total_seeds // 4)
+            seeds_per_kp = max(1, int(tok.split("=", 1)[1]))
+            i += 1
+        elif tok == "--report" and i + 1 < len(raw_args):
+            report_path = Path(raw_args[i + 1])
+            i += 2
+        elif tok.startswith("--report="):
+            report_path = Path(tok.split("=", 1)[1])
             i += 1
         elif tok in ("--node", "--nodes"):
             i += 1
@@ -1058,8 +1848,51 @@ def main(argv: list[str] | None = None) -> None:
         )
     else:
         targets = filtered
+
+    results: list[NodeAuditResult] = []
     for nid in targets:
-        verify_node(nid, seeds_per_kp=seeds_per_kp)
+        try:
+            res = audit_node(nid, seeds_per_kp=seeds_per_kp)
+        except Exception as exc:
+            res = NodeAuditResult(
+                node_id=nid,
+                seeds_per_kp=seeds_per_kp,
+                findings=[
+                    AuditFinding(
+                        node_id=nid,
+                        tier="Node",
+                        guard="unexpected_error",
+                        detail=f"{type(exc).__name__}: {exc}",
+                    )
+                ],
+            )
+        results.append(res)
+        if res.passed:
+            print(
+                f"Pass: Node '{nid}' passed all quality gates and guards across "
+                f"{res.total_checked} seeds (KP1–KP4)."
+            )
+        else:
+            guards_hit = sorted({f.guard for f in res.findings})
+            print(
+                f"Flagged: Node '{nid}' reported {len(res.findings)} finding(s) "
+                f"across guards: {', '.join(guards_hit)}."
+            )
+
+    passed_count = sum(1 for r in results if r.passed)
+    flagged_count = len(results) - passed_count
+    print(
+        f"Summary: Scanned {len(results)} node(s) — {passed_count} passed, {flagged_count} flagged."
+    )
+
+    if report_path is not None:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_md = render_audit_report(results, seeds_per_kp=seeds_per_kp)
+        report_path.write_text(report_md, encoding="utf-8")
+        print(f"Report written to {report_path}")
+
+    if flagged_count > 0:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
