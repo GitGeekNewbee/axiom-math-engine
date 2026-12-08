@@ -1,0 +1,607 @@
+{
+  "node_id": "gr9_equ_003",
+  "title": "Equations With Variables in the Denominator and Restrictions",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Equations",
+  "generator_module": "generators.grade9.equations_variable_denominators",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 80,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_equ_003_monomial_var_denom",
+      "cognitive_level": 1,
+      "title": "Equations With a Monomial Variable in the Denominator",
+      "rule_summary_sa_latex": "State the restriction $x \\neq 0$ first, multiply every term (including constants) by the algebraic LCD, solve the linear equation, and verify $x \\neq 0$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{4}{x} + 2 = \\dfrac{10}{x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 0$",
+            "explanation_short": "Zero-Denominator Test: $x = 0$ gives $\\dfrac{4}{0}$ (undefined), so $x \\neq 0$."
+          },
+          {
+            "step_latex": "$\\dfrac{4}{x} + \\dfrac{2}{1} = \\dfrac{10}{x}$",
+            "explanation_short": "Write the whole number $2$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{4}{\\cancel{x}_{1}} + \\dfrac{x}{1} \\times \\dfrac{2}{1} = \\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{10}{\\cancel{x}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{x}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$4 + 2x = 10$",
+            "explanation_short": "Write the cleared linear equation."
+          },
+          {
+            "step_latex": "$2x = 6$",
+            "explanation_short": "Subtract $4$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 6$ (with $x \\neq 0$), find $x = \\square$",
+        "faded_step_canonical_answer": "3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{5}{2x} + \\dfrac{1}{x} = \\dfrac{7}{4}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 0$",
+            "explanation_short": "Zero-Denominator Test: $2x = 0$ gives $x = 0$ (undefined), so $x \\neq 0$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{4x}^{2}}{1} \\times \\dfrac{5}{\\cancel{2x}_{1}} + \\dfrac{4\\cancel{x}^{1}}{1} \\times \\dfrac{1}{\\cancel{x}_{1}} = \\dfrac{\\cancel{4}^{1}x}{1} \\times \\dfrac{7}{\\cancel{4}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{4x}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$10 + 4 = 7x$",
+            "explanation_short": "Write the cleared linear equation."
+          },
+          {
+            "step_latex": "$14 = 7x$",
+            "explanation_short": "Simplify the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $14 = 7x$ (with $x \\neq 0$), find $x = \\square$",
+        "faded_step_canonical_answer": "2"
+      }
+    },
+    {
+      "kp_id": "kp_equ_003_binomial_var_denom",
+      "cognitive_level": 2,
+      "title": "Equations With a Binomial Variable Denominator",
+      "rule_summary_sa_latex": "Run the Zero-Denominator Test to state the restriction on Line 1, write whole numbers over $1$, multiply every term by $\\dfrac{\\text{LCD}}{1}$ with cancellation, expand carefully, and check the restriction.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{2}{x + 1} = \\dfrac{4}{x + 1} - 1$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq -1$",
+            "explanation_short": "Zero-Denominator Test: $x + 1 = 0$ gives $x = -1$, which makes $\\dfrac{2}{0}$ (undefined)."
+          },
+          {
+            "step_latex": "$\\dfrac{2}{x + 1} = \\dfrac{4}{x + 1} - \\dfrac{1}{1}$",
+            "explanation_short": "Write the whole number $1$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{(x + 1)}^{1}}{1} \\times \\dfrac{2}{\\cancel{(x + 1)}_{1}} = \\dfrac{\\cancel{(x + 1)}^{1}}{1} \\times \\dfrac{4}{\\cancel{(x + 1)}_{1}} - \\dfrac{x + 1}{1} \\times \\dfrac{1}{1}$",
+            "explanation_short": "Multiply every term by $\\dfrac{x + 1}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$2 = 4 - 1(x + 1)$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$2 = 3 - x$",
+            "explanation_short": "Expand $-1(x + 1)$ to $-x - 1$ and simplify $4 - 1 = 3$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2 = 3 - x$ (with $x \\neq -1$), find $x = \\square$",
+        "faded_step_canonical_answer": "1"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{3}{x - 2} + 2 = \\dfrac{7}{x - 2}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 2$",
+            "explanation_short": "Zero-Denominator Test: $x - 2 = 0$ gives $x = 2$, which makes $\\dfrac{3}{0}$ (undefined)."
+          },
+          {
+            "step_latex": "$\\dfrac{3}{x - 2} + \\dfrac{2}{1} = \\dfrac{7}{x - 2}$",
+            "explanation_short": "Write the whole number $2$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{(x - 2)}^{1}}{1} \\times \\dfrac{3}{\\cancel{(x - 2)}_{1}} + \\dfrac{x - 2}{1} \\times \\dfrac{2}{1} = \\dfrac{\\cancel{(x - 2)}^{1}}{1} \\times \\dfrac{7}{\\cancel{(x - 2)}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{x - 2}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$3 + 2(x - 2) = 7$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$2x = 8$",
+            "explanation_short": "Expand $2(x - 2)$ to $2x - 4$, simplify $2x - 1 = 7$, and add $1$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 8$ (with $x \\neq 2$), find $x = \\square$",
+        "faded_step_canonical_answer": "4"
+      }
+    },
+    {
+      "kp_id": "kp_equ_003_extraneous_zero",
+      "cognitive_level": 3,
+      "title": "Identifying Extraneous Zero Solutions",
+      "rule_summary_sa_latex": "If solving the cleared linear equation gives $x = 0$ while $x \\neq 0$ is required by the Zero-Denominator Test, reject $x = 0$ and conclude No Solution.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $5 + \\dfrac{8}{x} = \\dfrac{2(x + 4)}{x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 0$",
+            "explanation_short": "Zero-Denominator Test: $x = 0$ makes $\\dfrac{8}{0}$ (undefined), so $x \\neq 0$."
+          },
+          {
+            "step_latex": "$\\dfrac{x}{1} \\times \\dfrac{5}{1} + \\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{8}{\\cancel{x}_{1}} = \\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{2(x + 4)}{\\cancel{x}_{1}}$",
+            "explanation_short": "Write $5 = \\dfrac{5}{1}$, multiply every term by $\\dfrac{x}{1}$, and cancel."
+          },
+          {
+            "step_latex": "$5x + 8 = 2x + 8$",
+            "explanation_short": "Write the cleared equation and expand $2(x + 4)$."
+          },
+          {
+            "step_latex": "$3x = 0$",
+            "explanation_short": "Subtract $2x$ and $8$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 0$, find the candidate root $x = \\square$",
+        "faded_step_canonical_answer": "0"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{4}{x} + 3 = \\dfrac{x + 4}{x}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 0$",
+            "explanation_short": "Zero-Denominator Test: $x = 0$ makes $\\dfrac{4}{0}$ (undefined), so $x \\neq 0$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{4}{\\cancel{x}_{1}} + \\dfrac{x}{1} \\times \\dfrac{3}{1} = \\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{x + 4}{\\cancel{x}_{1}}$",
+            "explanation_short": "Write $3 = \\dfrac{3}{1}$, multiply every term by $\\dfrac{x}{1}$, and cancel."
+          },
+          {
+            "step_latex": "$4 + 3x = x + 4$",
+            "explanation_short": "Write the cleared linear equation."
+          },
+          {
+            "step_latex": "$2x = 0$",
+            "explanation_short": "Balance $x$-terms and constants."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 0$, find the candidate root $x = \\square$",
+        "faded_step_canonical_answer": "0"
+      }
+    },
+    {
+      "kp_id": "kp_equ_003_extraneous_binomial",
+      "cognitive_level": 4,
+      "title": "Testing Candidate Roots Against Binomial Restrictions",
+      "rule_summary_sa_latex": "Always compare your candidate root to the Zero-Denominator Test restriction $x \\neq a$; if the candidate equals $a$, the original equation has No Solution.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{x}{x - 2} - \\dfrac{2}{x - 2} = 5$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 2$",
+            "explanation_short": "Zero-Denominator Test: $x - 2 = 0$ gives $x = 2$, which produces $\\dfrac{2}{0}$ (undefined)."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{(x - 2)}^{1}}{1} \\times \\dfrac{x}{\\cancel{(x - 2)}_{1}} - \\dfrac{\\cancel{(x - 2)}^{1}}{1} \\times \\dfrac{2}{\\cancel{(x - 2)}_{1}} = \\dfrac{x - 2}{1} \\times \\dfrac{5}{1}$",
+            "explanation_short": "Write $5 = \\dfrac{5}{1}$, multiply every term by $\\dfrac{x - 2}{1}$, and cancel."
+          },
+          {
+            "step_latex": "$x - 2 = 5(x - 2)$",
+            "explanation_short": "Write the cleared equation with brackets."
+          },
+          {
+            "step_latex": "$8 = 4x$",
+            "explanation_short": "Expand $5x - 10$ and collect like terms."
+          }
+        ],
+        "faded_step_prompt_latex": "What value of $x$ makes $\\dfrac{x}{x - 2}$ undefined? $x = \\square$",
+        "faded_step_canonical_answer": "2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{3}{x - 5} + \\dfrac{x}{x - 5} = \\dfrac{8}{x - 5}$",
+        "modelled_steps": [
+          {
+            "step_latex": "Restriction: $x \\neq 5$",
+            "explanation_short": "Zero-Denominator Test: $x - 5 = 0$ gives $x = 5$, which produces $\\dfrac{3}{0}$ (undefined)."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{(x - 5)}^{1}}{1} \\times \\dfrac{3}{\\cancel{(x - 5)}_{1}} + \\dfrac{\\cancel{(x - 5)}^{1}}{1} \\times \\dfrac{x}{\\cancel{(x - 5)}_{1}} = \\dfrac{\\cancel{(x - 5)}^{1}}{1} \\times \\dfrac{8}{\\cancel{(x - 5)}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{x - 5}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$3 + x = 8$",
+            "explanation_short": "Write the cleared linear equation."
+          }
+        ],
+        "faded_step_prompt_latex": "What value of $x$ makes $\\dfrac{3}{x - 5}$ undefined? $x = \\square$",
+        "faded_step_canonical_answer": "5"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "solve_var_denom_monomial",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "b": {
+              "choices": [2, 3, 4, 5]
+            },
+            "x_sol": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "c": {
+              "derived": "a + b * x_sol"
+            },
+            "diff": {
+              "derived": "c - a"
+            },
+            "step1": {
+              "derived": "f'{a} + {b}x = {c}'"
+            },
+            "step2": {
+              "derived": "f'{b}x = {diff}'"
+            },
+            "constraints": [
+              "c <= 35",
+              "not (a == 4 and b == 2 and c == 10)"
+            ]
+          },
+          "prompt_template": "State the domain restriction on Line 1, then clear the denominators and solve for $x$ step by step: $\\dfrac{[[a]]}{x} + [[b]] = \\dfrac{[[c]]}{x}$",
+          "target_answer": [
+            "x != 0",
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Zero-Denominator Test: $x = 0$ gives $\\dfrac{[[a]]}{0}$ (undefined), so $x \\neq 0$.",
+            "Write $[[b]] = \\dfrac{[[b]]}{1}$, multiply every term by $\\dfrac{x}{1}$, and cancel:",
+            "$\\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{[[a]]}{\\cancel{x}_{1}} + \\dfrac{x}{1} \\times \\dfrac{[[b]]}{1} = \\dfrac{\\cancel{x}^{1}}{1} \\times \\dfrac{[[c]]}{\\cancel{x}_{1}}$",
+            "$[[step1]]$",
+            "Subtract $[[a]]$ from both sides:",
+            "$[[step2]]$",
+            "Divide by $[[b]]$ and verify $[[x_sol]] \\neq 0$:",
+            "$x = [[x_sol]]$"
+          ]
+        },
+        {
+          "task_id": "solve_var_denom_monomial_lcd",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [2, 3]
+            },
+            "d": {
+              "choices": [2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [3, 4, 5, 7]
+            },
+            "b": {
+              "choices": [1, 2, 3]
+            },
+            "x_sol": {
+              "choices": [2, 3, 4, 5]
+            },
+            "L_num": {
+              "derived": "lcm(k, d)"
+            },
+            "mk": {
+              "derived": "L_num // k"
+            },
+            "m1": {
+              "derived": "L_num"
+            },
+            "md": {
+              "derived": "L_num // d"
+            },
+            "lhs_num": {
+              "derived": "mk * a + m1 * b"
+            },
+            "c": {
+              "derived": "lhs_num // (md * x_sol)"
+            },
+            "rhs_cx": {
+              "derived": "md * c"
+            },
+            "rhs_cx_str": {
+              "derived": "'x' if rhs_cx == 1 else f'{rhs_cx}x'"
+            },
+            "t1": {
+              "derived": "mk * a"
+            },
+            "t2": {
+              "derived": "m1 * b"
+            },
+            "step1": {
+              "derived": "f'{t1} + {t2} = {rhs_cx_str}'"
+            },
+            "step2": {
+              "derived": "f'{lhs_num} = {rhs_cx_str}'"
+            },
+            "constraints": [
+              "gcd(a, k) == 1",
+              "lhs_num % (md * x_sol) == 0",
+              "c >= 1",
+              "rhs_cx >= 2",
+              "gcd(c, d) == 1",
+              "not (k == 2 and d == 4 and a == 5 and b == 1 and c == 7)"
+            ]
+          },
+          "prompt_template": "State the domain restriction on Line 1, then clear the denominators using the algebraic LCD and solve for $x$ step by step: $\\dfrac{[[a]]}{[[k]]x} + \\dfrac{[[b]]}{x} = \\dfrac{[[c]]}{[[d]]}$",
+          "target_answer": [
+            "x != 0",
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Zero-Denominator Test: $[[k]]x = 0$ makes $\\dfrac{[[a]]}{0}$ (undefined), therefore $x \\neq 0$.",
+            "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{[[L_num]]x}{1}$ and cancel:",
+            "$\\dfrac{\\cancel{[[L_num]]x}^{[[mk]]}}{1} \\times \\dfrac{[[a]]}{\\cancel{[[k]]x}_{1}} + \\dfrac{[[L_num]]\\cancel{x}^{1}}{1} \\times \\dfrac{[[b]]}{\\cancel{x}_{1}} = \\dfrac{\\cancel{[[L_num]]}^{[[md]]}x}{1} \\times \\dfrac{[[c]]}{\\cancel{[[d]]}_{1}}$",
+            "$[[step1]]$",
+            "Add the constants on the $\\text{LHS}$:",
+            "$[[step2]]$",
+            "Divide by $[[rhs_cx]]$ and verify $[[x_sol]] \\neq 0$:",
+            "$x = [[x_sol]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "state_restriction_value",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "num": {
+              "choices": [2, 3, 4, 5, 7]
+            },
+            "k": {
+              "choices": [1, 2, 3]
+            },
+            "a": {
+              "choices": [-7, -6, -4, -3, -2, -1, 1, 2, 3, 4, 6, 7]
+            },
+            "a_in": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "ka": {
+              "derived": "k * a"
+            },
+            "ka_disp": {
+              "derived": "f'+ {ka}' if ka > 0 else f'- {-ka}'"
+            },
+            "kx_str": {
+              "derived": "'x' if k == 1 else f'{k}x'"
+            },
+            "restricted_val": {
+              "derived": "-a"
+            },
+            "constraints": [
+              "restricted_val != 5",
+              "restricted_val != -1",
+              "restricted_val != 2"
+            ]
+          },
+          "prompt_template": "For what restricted value of $x$ is the expression $\\frac{[[num]]}{[[kx_str]] [[ka_disp]]}$ undefined? Enter only the number.",
+          "target_answer": "[[restricted_val]]",
+          "solution_steps_template": [
+            "An expression is undefined when its denominator equals $0$:",
+            "$[[kx_str]] [[ka_disp]] = 0$",
+            "Solve for $x$:",
+            "$x = [[restricted_val]]$"
+          ]
+        },
+        {
+          "task_id": "solve_var_denom_binomial_valid",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [-4, -3, -2, -1, 1, 2, 3, 4]
+            },
+            "p": {
+              "choices": [1, 2, 3, 4]
+            },
+            "k": {
+              "choices": [2, 3, 4]
+            },
+            "x_sol": {
+              "choices": [-3, -2, -1, 1, 2, 3, 4, 5, 6]
+            },
+            "q": {
+              "derived": "p + k * (x_sol + a)"
+            },
+            "restricted_val": {
+              "derived": "-a"
+            },
+            "ka": {
+              "derived": "k * a"
+            },
+            "const_lhs": {
+              "derived": "p + ka"
+            },
+            "const_lhs_disp": {
+              "derived": "f'+ {const_lhs}' if const_lhs > 0 else f'- {-const_lhs}'"
+            },
+            "rhs_const": {
+              "derived": "q - const_lhs"
+            },
+            "a_in": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "step1": {
+              "derived": "f'{p} + {k}(x {a_in}) = {q}'"
+            },
+            "step2": {
+              "derived": "f'{k}x {const_lhs_disp} = {q}'"
+            },
+            "step3": {
+              "derived": "f'{k}x = {rhs_const}'"
+            },
+            "constraints": [
+              "x_sol + a != 0",
+              "const_lhs != 0",
+              "q > 0",
+              "q <= 30",
+              "q != p",
+              "not (a == -2 and p == 3 and k == 2 and q == 7)",
+              "not (a == 1 and p == 2 and k == -1 and q == 4)"
+            ]
+          },
+          "prompt_template": "State the domain restriction on Line 1, then clear the denominators and solve for $x$ step by step: $\\dfrac{[[p]]}{x [[a_in]]} + [[k]] = \\dfrac{[[q]]}{x [[a_in]]}$",
+          "target_answer": [
+            "x != [[restricted_val]]",
+            "[[step1]]",
+            "[[step2]]",
+            "[[step3]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Zero-Denominator Test: set denominator $x [[a_in]] = 0$.",
+            "Substituting $x = [[restricted_val]]$ gives $\\dfrac{[[p]]}{0}$ (undefined), so $x \\neq [[restricted_val]]$.",
+            "Write $[[k]] = \\dfrac{[[k]]}{1}$, multiply every term by $\\dfrac{x [[a_in]]}{1}$, and cancel:",
+            "$\\dfrac{\\cancel{(x [[a_in]])}^{1}}{1} \\times \\dfrac{[[p]]}{\\cancel{(x [[a_in]])}_{1}} + \\dfrac{x [[a_in]]}{1} \\times \\dfrac{[[k]]}{1} = \\dfrac{\\cancel{(x [[a_in]])}^{1}}{1} \\times \\dfrac{[[q]]}{\\cancel{(x [[a_in]])}_{1}}$",
+            "$[[step1]]$",
+            "Expand the bracket and collect constants on the $\\text{LHS}$:",
+            "$[[step2]]$",
+            "Isolate the $x$-term on the $\\text{LHS}$:",
+            "$[[step3]]$",
+            "Divide by $[[k]]$ and verify $[[x_sol]] \\neq [[restricted_val]]$:",
+            "$x = [[x_sol]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "solve_var_denom_extraneous_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "set_classification",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [3, 4, 5, 6, 7]
+            },
+            "p": {
+              "choices": [2, 3, 4, 5]
+            },
+            "is_extraneous": {
+              "choices": [true, true, false]
+            },
+            "q": {
+              "derived": "(p + a) if is_extraneous else (p + a + 2)"
+            },
+            "cand": {
+              "derived": "q - p"
+            },
+            "alt1": {
+              "derived": "-a"
+            },
+            "alt2": {
+              "derived": "p + q"
+            },
+            "choices": {
+              "derived": "['No Solution', f'x = {a}', f'x = {alt1}', f'x = {alt2}'] if is_extraneous else ['No Solution', f'x = {cand}', f'x = {a}', f'x = {alt1}']"
+            },
+            "correct_choice": {
+              "derived": "'No Solution' if is_extraneous else f'x = {cand}'"
+            },
+            "correct_choice_disp": {
+              "derived": "'No Solution' if is_extraneous else f'$x = {cand}$'"
+            },
+            "constraints": [
+              "a != cand or is_extraneous",
+              "cand != alt1",
+              "cand != alt2",
+              "alt2 != a",
+              "not (a == 5 and p == 3 and q == 8)"
+            ]
+          },
+          "prompt_template": "Solve the equation and check the domain restriction: $\\frac{[[p]]}{x - [[a]]} + \\frac{x}{x - [[a]]} = \\frac{[[q]]}{x - [[a]]}$",
+          "target_answer": "[[correct_choice]]",
+          "solution_steps_template": [
+            "Zero-Denominator Test: set denominator $x - [[a]] = 0$.",
+            "Substituting $x = [[a]]$ gives $\\dfrac{[[p]]}{0}$ (undefined), so $x \\neq [[a]]$.",
+            "Multiply every term by $\\dfrac{x - [[a]]}{1}$ and cancel:",
+            "$\\dfrac{\\cancel{(x - [[a]])}^{1}}{1} \\times \\dfrac{[[p]]}{\\cancel{(x - [[a]])}_{1}} + \\dfrac{\\cancel{(x - [[a]])}^{1}}{1} \\times \\dfrac{x}{\\cancel{(x - [[a]])}_{1}} = \\dfrac{\\cancel{(x - [[a]])}^{1}}{1} \\times \\dfrac{[[q]]}{\\cancel{(x - [[a]])}_{1}}$",
+            "$[[p]] + x = [[q]]$",
+            "Solve for the candidate root:",
+            "$x = [[cand]]$",
+            "Check the restriction $x \\neq [[a]]$: the final answer is [[correct_choice_disp]]."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "accepted_extraneous_root",
+      "applies_to_tasks": [
+        "solve_var_denom_extraneous_mcq"
+      ],
+      "trigger_condition": "is_extraneous and submitted_answer == f'x = {a}'",
+      "feedback": "Always check your candidate root against the domain restriction! Here x = a makes the denominator zero, so the equation has No Solution."
+    },
+    {
+      "trap_id": "wrong_sign_binomial_restriction",
+      "applies_to_tasks": [
+        "state_restriction_value",
+        "solve_var_denom_extraneous_mcq"
+      ],
+      "trigger_condition": "(task_id == 'state_restriction_value' and submitted_final == a) or (task_id == 'solve_var_denom_extraneous_mcq' and submitted_answer == f'x = {alt1}')",
+      "feedback": "Check the sign of the restriction! Solve denominator = 0 (so x + a = 0 gives x = -a, and x - a = 0 gives x = a)."
+    },
+    {
+      "trap_id": "forgot_lcd_on_constant_var_denom",
+      "applies_to_tasks": [
+        "solve_var_denom_monomial",
+        "solve_var_denom_binomial_valid"
+      ],
+      "trigger_condition": "(task_id == 'solve_var_denom_monomial' and submitted_final == c - a - b) or (task_id == 'solve_var_denom_binomial_valid' and submitted_final == q - p - k)",
+      "feedback": "Multiply every term (including the whole-number constant) by the algebraic LCD before solving!"
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_equ_002",
+    "gr9_alg_013",
+    "gr9_num_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_equ_002": 0.5,
+    "gr9_alg_013": 0.35,
+    "gr9_num_001": 0.15
+  },
+  "fire_credit_weights": {
+    "gr9_equ_002": 0.35,
+    "gr9_alg_013": 0.25,
+    "gr9_num_001": 0.1
+  },
+  "is_diagnostic_anchor": true
+}

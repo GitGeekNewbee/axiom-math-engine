@@ -188,9 +188,74 @@ _ALG_MULTILINE_TASKS = (
     | _ALG_FACTOR_MULTILINE_TASKS
     | _ALG_FRAC_MULTILINE_TASKS
 )
+_VAR_DENOM_RESTRICTION_TASKS = frozenset(
+    {
+        "solve_var_denom_monomial",
+        "solve_var_denom_monomial_lcd",
+        "solve_var_denom_binomial_valid",
+    }
+)
+_LINEAR_EQUATION_CLEAR_DENOM_TASKS = frozenset(
+    {
+        "solve_frac_sum_const",
+        "solve_frac_cross_binomial",
+        "solve_frac_binomial_sub_const",
+        "solve_frac_three_terms_mixed",
+        "solve_var_denom_monomial",
+        "solve_var_denom_monomial_lcd",
+        "solve_var_denom_binomial_valid",
+    }
+)
+_LINEAR_EQUATION_BRACKET_EXPAND_TASKS = frozenset(
+    {
+        "solve_linear_single_brackets",
+        "solve_linear_negative_bracket",
+    }
+)
+_LINEAR_EQUATION_MULTILINE_TASKS = (
+    frozenset(
+        {
+            "solve_linear_both_sides",
+            "solve_linear_nested_brackets",
+        }
+    )
+    | _LINEAR_EQUATION_BRACKET_EXPAND_TASKS
+    | _LINEAR_EQUATION_CLEAR_DENOM_TASKS
+)
+_QUAD_EQUATION_MULTILINE_TASKS = frozenset(
+    {
+        "quad_prefactored_roots",
+        "quad_hcf_rearrange",
+        "quad_dots_rearrange",
+        "quad_trinomial_rearrange",
+        "quad_expand_non_zero_rhs",
+    }
+)
+_QUAD_EQUATION_PART_ROLES: dict[str, tuple[str, ...]] = {
+    "quad_prefactored_roots": ("root", "root"),
+    "quad_hcf_rearrange": ("std_zero", "fact_zero", "root", "root"),
+    "quad_dots_rearrange": ("fact_zero", "root", "root"),
+    "quad_trinomial_rearrange": ("std_zero", "fact_zero", "root", "root"),
+    "quad_expand_non_zero_rhs": ("std_zero", "fact_zero", "root", "root"),
+}
+_WORD_PROBLEM_MULTIPART_TASKS = frozenset(
+    {
+        "word_consecutive_integers",
+        "word_number_translation",
+        "word_rectangle_perimeter",
+        "word_consecutive_even_odd",
+        "word_age_future_ratio",
+    }
+)
+_WORD_CONSECUTIVE_LIST_TASKS = frozenset(
+    {
+        "word_consecutive_integers",
+        "word_consecutive_even_odd",
+    }
+)
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
-    r"\s*(?:%|km/h|km|kpa|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|m\\ell|\\ell|rands|rand|usd|eur|gbp)\s*$",
+    r"\s*(?:\\text\{\s*(?:cm|mm|m|km|years|year|yrs|yr)\s*\}|%|km/h|km|kpa|cm|mm|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|m\\ell|\\ell|rands|rand|usd|eur|gbp)\s*$",
     flags=re.IGNORECASE,
 )
 _CURRENCY_PREFIX_RE = re.compile(
@@ -266,9 +331,9 @@ def _normalize_text_choice(raw: str) -> str:
     s = re.sub(r"^\$+|\$+$", "", s).strip()
     s = s.replace(r"\dfrac", r"\frac")
     s = re.sub(r"\s+", " ", s)
-    # Normalize spacing around unary/binary minus and inequality operators inside math
+    # Normalize spacing around unary/binary minus, equals, and inequality operators inside math
     s = re.sub(r"-\s+(\d)", r"-\1", s)
-    s = re.sub(r"\s*([<>])\s*", r" \1 ", s)
+    s = re.sub(r"\s*([<>=])\s*", r" \1 ", s)
     return s.strip().lower()
 
 
@@ -1073,6 +1138,1028 @@ def _is_hcf_factored_two_fraction_step(expr: sympy.Expr) -> bool:
     return has_factored_hcf_den
 
 
+def _has_nested_bracket_product(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` still contains a nested bracket product like ``2(3 - 2(x - 1))``."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Mul):
+            for arg in sub.args:
+                if isinstance(arg, sympy.Add) and arg.free_symbols:
+                    if _has_unexpanded_bracket_product(arg):
+                        return True
+    return False
+
+
+def _has_any_fraction_denominator(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` contains any un-cleared fraction or negative-power denominator."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1].is_number:
+            try:
+                if float(sub.args[1]) < 0:
+                    return True
+            except Exception:
+                continue
+        if isinstance(sub, sympy.Rational) and not isinstance(sub, sympy.Integer):
+            return True
+    return False
+
+
+def _is_simplified_numeric_root(expr: sympy.Expr) -> tuple[bool, str | None]:
+    """Verify a variable-free numeric root is fully simplified (integer, reduced fraction, or decimal)."""
+    if expr.free_symbols:
+        return False, "Isolate the variable completely so your final value contains only a number."
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1] != -1:
+            return False, "Evaluate powers completely to give a simplified final number."
+    ok, msg = is_simplified_rational_ast(expr, require_expanded_numerator=False)
+    if not ok:
+        return False, msg or "Simplify your final fraction to lowest terms."
+    return True, None
+
+
+_THEREFORE_PREFIX_RE = re.compile(
+    r"^\s*(?:\\therefore|∴|therefore\b)\s*", flags=re.IGNORECASE
+)
+_CANCEL_CMD_RE = re.compile(r"\\cancel\{([^{}]+)\}(?:[\^_]\{[^{}]*\})*")
+_RESTRICTION_LABEL_RE = re.compile(
+    r"^\s*(?:\\text\{\s*(?:domain\s+)?restriction\s*:?\s*\}|(?:domain\s+)?restriction\s*:?)\s*",
+    flags=re.IGNORECASE,
+)
+_NEQ_SPLIT_RE = re.compile(r"(?:\\neq|≠|!=|=/=|<>)", flags=re.IGNORECASE)
+_OR_CLAUSE_SPLIT_RE = re.compile(r"(?:\\text\{\s*or\s*\}|\bor\b)", flags=re.IGNORECASE)
+_ROOTS_CLAUSE_SPLIT_RE = re.compile(
+    r"(?:\\text\{\s*or\s*\}|\bor\b|;|(?<!\d),|,(?!\d))", flags=re.IGNORECASE
+)
+
+
+def _strip_math_decorations(raw: str) -> str:
+    """Strip surrounding '$', optional '\\therefore' / '∴', '\\quad', and '\\cancel{...}' markup."""
+    s = re.sub(r"^\$+|\$+$", "", raw.strip()).strip()
+    s = _THEREFORE_PREFIX_RE.sub("", s).strip()
+    s = s.replace(r"\qquad", " ").replace(r"\quad", " ")
+    s = _CANCEL_CMD_RE.sub(r"\1", s)
+    return s.strip()
+
+
+def _parse_equation_sides(raw_eq: str) -> tuple[sympy.Expr, sympy.Expr] | None:
+    """Parse an equation string containing strictly one '=' into ``(lhs_ast, rhs_ast)``."""
+    cleaned = _strip_math_decorations(raw_eq)
+    sides = [s.strip() for s in cleaned.split("=")]
+    if len(sides) != 2 or not sides[0] or not sides[1]:
+        return None
+    try:
+        lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
+        rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
+    except ValueError:
+        return None
+    if (
+        lhs_p.is_format_intercept
+        or rhs_p.is_format_intercept
+        or not lhs_p.parsed_items
+        or not rhs_p.parsed_items
+    ):
+        return None
+    return lhs_p.parsed_items[0], rhs_p.parsed_items[0]
+
+
+def _parse_restriction_line(raw_line: str) -> tuple[sympy.Expr | None, str | None]:
+    """Parse a domain restriction line (e.g. 'x != 2', 'x ≠ 2', 'Restriction: x ≠ 2')."""
+    s = re.sub(r"^\$+|\$+$", "", raw_line.strip()).strip()
+    s = _RESTRICTION_LABEL_RE.sub("", s).strip()
+    s = re.sub(r"^\$+|\$+$", "", s).strip()
+    if not _NEQ_SPLIT_RE.search(s):
+        return None, "State the domain restriction on Step 1 using 'x != k' or 'x ≠ k'."
+    parts = [p.strip() for p in _NEQ_SPLIT_RE.split(s)]
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        return None, "Write the domain restriction clearly as 'x != k' (for example, x != 0)."
+    try:
+        lhs_p = parse_sa_input(parts[0], expected_arity=1, allow_decimal_point=True)
+        rhs_p = parse_sa_input(parts[1], expected_arity=1, allow_decimal_point=True)
+    except ValueError:
+        return None, "Could not parse your domain restriction. Write it as 'x != k'."
+    if (
+        lhs_p.is_format_intercept
+        or rhs_p.is_format_intercept
+        or not lhs_p.parsed_items
+        or not rhs_p.parsed_items
+    ):
+        return None, "Write a valid domain restriction such as 'x != 0' or 'x != 2'."
+    lhs_e, rhs_e = lhs_p.parsed_items[0], rhs_p.parsed_items[0]
+    x_sym = sympy.Symbol("x")
+    if lhs_e == x_sym and not rhs_e.free_symbols:
+        return sympy.simplify(rhs_e.doit()), None
+    if rhs_e == x_sym and not lhs_e.free_symbols:
+        return sympy.simplify(lhs_e.doit()), None
+    return None, "Solve the domain restriction for x on Step 1 (for example, x != 2 instead of x - 2 != 0)."
+
+
+def _is_explicit_lcd_clearing_line(lhs: sympy.Expr, rhs: sympy.Expr) -> bool:
+    """Return True if every additive term on both sides simplifies to a denominator-free polynomial.
+
+    Accepts explicit South African board-method LCD clearing lines such as
+    ``(6/1)*(x/2) + (6/1)*(x/3) = (6/1)*(5/1)`` or ``(x/1)*(4/x) + (x/1)*(2/1) = (x/1)*(10/x)``
+    while rejecting un-cleared echoes like ``x/2 + x/3 = 5`` or ``4/x + 2 = 10/x``.
+    """
+    for side in (lhs, rhs):
+        for term in _flatten_add_terms(side):
+            try:
+                simp = sympy.cancel(term.doit())
+                _, den = sympy.fraction(simp)
+                if sympy.simplify(den) != 1:
+                    return False
+                # Ensure all rational numeric coefficients are integers (denominator 1)
+                for atom in sympy.preorder_traversal(simp):
+                    if isinstance(atom, sympy.Rational) and not isinstance(atom, sympy.Integer):
+                        return False
+            except Exception:
+                return False
+    return True
+
+
+def _linear_equation_unique_root(lhs: sympy.Expr, rhs: sympy.Expr) -> sympy.Expr | None:
+    """Return the unique rational/symbolic root in ``x`` if ``lhs = rhs`` is a valid linear equation in ``x``."""
+    x_sym = sympy.Symbol("x")
+    all_syms = lhs.free_symbols | rhs.free_symbols
+    if x_sym not in all_syms or (all_syms - {x_sym}):
+        return None
+    try:
+        diff = sympy.cancel(lhs.doit() - rhs.doit())
+        num, den = sympy.fraction(diff)
+        poly = sympy.Poly(sympy.expand(num), x_sym)
+        if poly.degree() != 1:
+            return None
+        a_coeff = poly.nth(1)
+        b_const = poly.nth(0)
+        if a_coeff == 0:
+            return None
+        root = sympy.simplify(-b_const / a_coeff)
+        if sympy.simplify(den.subs(x_sym, root)) == 0:
+            return None
+        return root
+    except Exception:
+        return None
+
+
+def _is_trivial_solved_equation(lhs: sympy.Expr, rhs: sympy.Expr) -> bool:
+    """Return True if ``lhs = rhs`` is already in solved form ``x = k`` or ``k = x``."""
+    x_sym = sympy.Symbol("x")
+    return (lhs == x_sym and not rhs.free_symbols) or (rhs == x_sym and not lhs.free_symbols)
+
+
+def _grade_linear_equation_steps(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+    *,
+    task_id: str,
+    seed_parameters: dict[str, Any] | None = None,
+) -> GradingOutcome:
+    """Grade multi-line linear equation progressions (gr9_equ_001–003) with algebraic-equivalence checks."""
+    user_steps = _split_multi_line_steps(raw_input)
+    if not user_steps:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+
+    # For gr9_equ_003 variable-denominator tasks, Line 1 MUST state the domain restriction.
+    step_offset = 0
+    eq_targets = list(target_answers)
+    if task_id in _VAR_DENOM_RESTRICTION_TASKS:
+        expected_restr, t_restr_err = _parse_restriction_line(target_answers[0])
+        if expected_restr is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", t_restr_err or "Invalid target restriction.")
+        user_restr, u_restr_err = _parse_restriction_line(user_steps[0])
+        if user_restr is None:
+            return GradingOutcome(False, "FORM_MISMATCH", f"Step 1: {u_restr_err}")
+        if sympy.simplify(user_restr - expected_restr) != 0:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Step 1: Check your domain restriction! Set the denominator equal to 0 and solve for x.",
+            )
+        user_steps = user_steps[1:]
+        eq_targets = list(target_answers[1:])
+        step_offset = 1
+
+    # Extract exact target root from eq_targets[-1] (e.g. "x = 16/5" or "3")
+    t_final_clean = _strip_math_decorations(eq_targets[-1])
+    mt = _LEADING_EQ_VAR_RE.match(t_final_clean)
+    if mt:
+        t_final_clean = mt.group(1).strip()
+    try:
+        t_root_p = parse_sa_input(t_final_clean, expected_arity=1, allow_decimal_point=True)
+    except ValueError:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target root configuration.")
+    if not t_root_p.parsed_items:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target root configuration.")
+    x_target = sympy.simplify(t_root_p.parsed_items[0].doit())
+    x_sym = sympy.Symbol("x")
+
+    if len(user_steps) < 2:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Show at least one intermediate clearing/balancing step before writing the final value of x.",
+        )
+
+    max_allowed_steps = len(eq_targets) + 4
+    if len(user_steps) > max_allowed_steps:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"Too many working lines (expected around {len(target_answers)} steps, got {len(user_steps) + step_offset}).",
+        )
+
+    is_clear_denom = task_id in _LINEAR_EQUATION_CLEAR_DENOM_TASKS
+    saw_denominator_free_step = not is_clear_denom
+
+    # 1. Validate every intermediate line (steps 1 .. N-1 of equation working)
+    for idx in range(len(user_steps) - 1):
+        step_num = idx + 1 + step_offset
+        u_line = _strip_math_decorations(user_steps[idx])
+        eq_sides = _parse_equation_sides(u_line)
+        if eq_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Write this step as an equation with one '=' sign (LHS = RHS).",
+            )
+        u_lhs, u_rhs = eq_sides
+
+        # Reject trivial jump to final answer on the first equation step
+        if idx == 0 and _is_trivial_solved_equation(u_lhs, u_rhs):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Show your intermediate algebraic step before stating the final value of x.",
+            )
+
+        # Verify solution-set preservation
+        step_root = _linear_equation_unique_root(u_lhs, u_rhs)
+        if step_root is None or sympy.simplify(step_root - x_target) != 0:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: This equation is not equivalent to the original equation. Check your signs and balancing.",
+            )
+
+        if is_clear_denom:
+            has_frac = _has_any_fraction_denominator(u_lhs) or _has_any_fraction_denominator(u_rhs)
+            if not has_frac:
+                saw_denominator_free_step = True
+            elif idx == 0:
+                if not _is_explicit_lcd_clearing_line(u_lhs, u_rhs):
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        f"Step {step_num}: Clear all denominators first by multiplying every term by the LCD.",
+                    )
+            elif not saw_denominator_free_step and not _is_explicit_lcd_clearing_line(u_lhs, u_rhs):
+                return GradingOutcome(
+                    False,
+                    "FORM_MISMATCH",
+                    f"Step {step_num}: Multiply every term by the LCD so all denominators cancel to 1.",
+                )
+
+        # Step 1 structural progress & literal prompt-to-grader alignment
+        if idx == 0:
+            if task_id == "solve_linear_nested_brackets":
+                if _has_nested_bracket_product(u_lhs) or _has_nested_bracket_product(u_rhs):
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        f"Step {step_num}: Expand the inner bracket first before simplifying further.",
+                    )
+            elif task_id in _LINEAR_EQUATION_BRACKET_EXPAND_TASKS:
+                if _has_unexpanded_bracket_product(u_lhs) or _has_unexpanded_bracket_product(u_rhs):
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        f"Step {step_num}: Expand all brackets first using the Distributive Law.",
+                    )
+            elif task_id == "solve_linear_both_sides" and seed_parameters:
+                try:
+                    p_lhs = sympy.Integer(int(seed_parameters["a"])) * x_sym + sympy.Integer(
+                        int(seed_parameters["b"])
+                    )
+                    p_rhs = sympy.Integer(int(seed_parameters["c"])) * x_sym + sympy.Integer(
+                        int(seed_parameters["d"])
+                    )
+                    same_dir = (
+                        sympy.simplify(sympy.expand(u_lhs.doit() - p_lhs)) == 0
+                        and sympy.simplify(sympy.expand(u_rhs.doit() - p_rhs)) == 0
+                    )
+                    swap_dir = (
+                        sympy.simplify(sympy.expand(u_lhs.doit() - p_rhs)) == 0
+                        and sympy.simplify(sympy.expand(u_rhs.doit() - p_lhs)) == 0
+                    )
+                    if same_dir or swap_dir:
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            f"Step {step_num}: Move variable terms to one side and constant terms to the other instead of repeating the given equation.",
+                        )
+                except Exception:
+                    pass
+
+    if is_clear_denom and not saw_denominator_free_step:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Show the cleared equation without denominators before stating your final value for x.",
+        )
+
+    # 2. Validate the final line (must isolate x = <simplified value>, <simplified value> = x, or bare <simplified value>)
+    final_step_num = len(user_steps) + step_offset
+    final_line = _strip_math_decorations(user_steps[-1])
+    if "=" in final_line:
+        f_sides = _parse_equation_sides(final_line)
+        if f_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {final_step_num} (Final Answer): Write your final answer as x = <value>.",
+            )
+        f_lhs, f_rhs = f_sides
+        if f_lhs == x_sym and not f_rhs.free_symbols:
+            final_val_expr = f_rhs
+        elif f_rhs == x_sym and not f_lhs.free_symbols:
+            final_val_expr = f_lhs
+        else:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {final_step_num} (Final Answer): Isolate x completely on the final line (e.g. x = 3).",
+            )
+    else:
+        try:
+            f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=True)
+        except ValueError:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {final_step_num} (Final Answer): Could not parse your final value for x.",
+            )
+        if f_parse.is_format_intercept or not f_parse.parsed_items:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {final_step_num} (Final Answer): Enter a valid simplified value for x.",
+            )
+        final_val_expr = f_parse.parsed_items[0]
+
+    simp_ok, simp_msg = _is_simplified_numeric_root(final_val_expr)
+    if not simp_ok:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            f"Step {final_step_num} (Final Answer): {simp_msg}",
+        )
+
+    if sympy.simplify(final_val_expr.doit() - x_target) != 0:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"Step {final_step_num} (Final Answer): Check your final value for x.",
+        )
+
+    return GradingOutcome(True, "MATCH")
+
+
+def _parse_single_root_expr(raw_part: str) -> tuple[sympy.Expr | None, str | None]:
+    """Parse a root or numeric part accepting bare ``r``, ``x = r``, ``r = x``, and optional trailing units."""
+    s = re.sub(r"^\$+|\$+$", "", raw_part.strip()).strip()
+    m_lead = _LEADING_EQ_VAR_RE.match(s)
+    if m_lead:
+        s = m_lead.group(1).strip()
+    else:
+        m_trail = _TRAILING_EQ_VAR_RE.match(s)
+        if m_trail:
+            s = m_trail.group(1).strip()
+    s = _UNIT_SUFFIX_RE.sub("", s).strip()
+    if not s:
+        return None, "Please enter a numeric value."
+    try:
+        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+    except ValueError:
+        return None, f"Could not parse '{raw_part}' as a valid number or fraction."
+    if parsed.is_format_intercept or not parsed.parsed_items:
+        return None, parsed.format_hint_message or "Enter a valid number or fraction."
+    return parsed.parsed_items[0], None
+
+
+def _grade_quadratic_multipart(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+    *,
+    task_id: str,
+) -> GradingOutcome:
+    """Grade multi-part quadratic factorisation tasks (gr9_equ_004) with standard/factored AST guards."""
+    roles = _QUAD_EQUATION_PART_ROLES[task_id]
+    parts = _split_multi_part(raw_input, len(target_answers))
+    if len(parts) != len(target_answers):
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            f"Expected {len(target_answers)} answers separated by a semicolon (;), got {len(parts)}.",
+        )
+
+    for idx, (u_part, t_part, role) in enumerate(
+        zip(parts, target_answers, roles, strict=True), start=1
+    ):
+        if role in ("std_zero", "fact_zero"):
+            u_sides = _parse_equation_sides(u_part)
+            t_sides = _parse_equation_sides(t_part)
+            if u_sides is None:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx}): Write a complete equation set equal to zero (... = 0).",
+                )
+            if t_sides is None:
+                return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx}): Invalid target equation.")
+            u_lhs, u_rhs = u_sides
+            t_lhs, t_rhs = t_sides
+
+            # Enforce zero-form: one side must literally be 0
+            if u_rhs == 0 and u_lhs != 0:
+                u_expr = u_lhs
+            elif u_lhs == 0 and u_rhs != 0:
+                u_expr = u_rhs
+            else:
+                return GradingOutcome(
+                    False,
+                    "FORM_MISMATCH",
+                    f"Part ({idx}): Set the equation equal to 0 on one side (for example, ... = 0).",
+                )
+
+            t_expr = t_lhs if t_rhs == 0 else t_rhs
+
+            if role == "std_zero":
+                exp_ok, exp_msg = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                if not exp_ok:
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        f"Part ({idx}): Write the expanded standard form set to zero ({exp_msg}).",
+                    )
+            else:
+                fact_ok, fact_msg = is_completely_factored_ast(u_expr)
+                if not fact_ok:
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        f"Part ({idx}): {fact_msg or 'Write the quadratic in completely factorised product form equal to zero.'}",
+                    )
+
+            diff_same = sympy.simplify(sympy.expand(u_expr.doit() - t_expr.doit()))
+            diff_neg = sympy.simplify(sympy.expand(u_expr.doit() + t_expr.doit()))
+            if diff_same != 0 and diff_neg != 0:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx}): Check the terms and signs of your quadratic equation.",
+                )
+        else:
+            u_root, err_msg = _parse_single_root_expr(u_part)
+            if u_root is None:
+                return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx}): {err_msg}")
+            simp_ok, simp_msg = _is_simplified_numeric_root(u_root)
+            if not simp_ok:
+                return GradingOutcome(False, "FORM_MISMATCH", f"Part ({idx}): {simp_msg}")
+            t_root, t_err = _parse_single_root_expr(t_part)
+            if t_root is None:
+                return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx}): Invalid target root ({t_err}).")
+            if sympy.simplify(u_root.doit() - t_root.doit()) != 0:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx}): Check the value and ordering of this root.",
+                )
+
+    return GradingOutcome(True, "MATCH")
+
+
+def _parse_quad_roots_line(raw_line: str) -> tuple[list[sympy.Expr] | None, str | None]:
+    """Parse a quadratic final roots line such as 'x = -1/2 or x = 3' (accepting 'or', ',', ';', optional '∴')."""
+    cleaned = _strip_math_decorations(raw_line)
+    if not cleaned:
+        return None, "Write both roots (for example, x = -1/2 or x = 3)."
+    clauses = [c.strip() for c in _ROOTS_CLAUSE_SPLIT_RE.split(cleaned) if c.strip()]
+    if not clauses or len(clauses) > 2:
+        return None, "Write your final roots separated by 'or' (for example, x = -1/2 or x = 3)."
+    x_sym = sympy.Symbol("x")
+    roots: list[sympy.Expr] = []
+    for clause in clauses:
+        c_clean = _strip_math_decorations(clause)
+        if "=" in c_clean:
+            sides = _parse_equation_sides(c_clean)
+            if sides is None:
+                return None, "Write each root cleanly as x = <value>."
+            lhs_e, rhs_e = sides
+            if lhs_e == x_sym and not rhs_e.free_symbols:
+                r_expr = rhs_e
+            elif rhs_e == x_sym and not lhs_e.free_symbols:
+                r_expr = lhs_e
+            else:
+                return None, "Isolate x completely for each root (for example, x = -1/2 or x = 3)."
+        else:
+            r_expr, err = _parse_single_root_expr(c_clean)
+            if r_expr is None:
+                return None, err or "Enter simplified numeric roots."
+        simp_ok, simp_msg = _is_simplified_numeric_root(r_expr)
+        if not simp_ok:
+            return None, simp_msg or "Simplify each root fraction to lowest terms."
+        roots.append(r_expr)
+    return roots, None
+
+
+def _is_proportional_poly(expr_a: sympy.Expr, expr_b: sympy.Expr) -> bool:
+    """Return True if ``expand(expr_a)`` is a non-zero constant multiple of ``expand(expr_b)``."""
+    try:
+        ea = sympy.expand(expr_a.doit())
+        eb = sympy.expand(expr_b.doit())
+        if ea == 0 or eb == 0:
+            return False
+        ratio = sympy.cancel(ea / eb)
+        return not ratio.free_symbols and sympy.simplify(ratio) != 0
+    except Exception:
+        return False
+
+
+def _grade_quadratic_equation_steps(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+    *,
+    task_id: str,
+    seed_parameters: dict[str, Any] | None = None,
+) -> GradingOutcome:
+    """Grade multi-line SA CAPS quadratic factorisation steps (gr9_equ_004)."""
+    _ = seed_parameters
+    user_steps = _split_multi_line_steps(raw_input)
+    if not user_steps:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+
+    x_sym = sympy.Symbol("x")
+    # 1. Extract expected roots and target polynomial from canonical target_answers
+    exp_roots_raw, t_root_err = _parse_quad_roots_line(target_answers[-1])
+    if exp_roots_raw is None:
+        return GradingOutcome(False, "VALUE_MISMATCH", t_root_err or "Invalid target roots.")
+    expected_root_set = {sympy.simplify(r.doit()) for r in exp_roots_raw}
+
+    requires_std_zero = task_id != "quad_prefactored_roots"
+    requires_fact_zero = task_id != "quad_prefactored_roots"
+
+    target_poly: sympy.Expr | None = None
+    if requires_std_zero:
+        t0_sides = _parse_equation_sides(target_answers[0])
+        if t0_sides is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target standard equation.")
+        target_poly = sympy.expand(t0_sides[0].doit() - t0_sides[1].doit())
+    else:
+        # Derive target polynomial from canonical zero-product line "factor1 = 0 or factor2 = 0"
+        t_zp_clauses = [c.strip() for c in _OR_CLAUSE_SPLIT_RE.split(target_answers[0]) if c.strip()]
+        if len(t_zp_clauses) != 2:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target zero-product step.")
+        f1 = _parse_equation_sides(t_zp_clauses[0])
+        f2 = _parse_equation_sides(t_zp_clauses[1])
+        if f1 is None or f2 is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target zero-product factors.")
+        target_poly = sympy.expand((f1[0].doit() - f1[1].doit()) * (f2[0].doit() - f2[1].doit()))
+
+    min_lines = 4 if requires_std_zero else 2
+    if len(user_steps) < min_lines:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            (
+                "Show all CAPS steps: standard form (... = 0), factored form (... = 0), "
+                "zero-product line (factor1 = 0 or factor2 = 0), and final roots (x = r1 or x = r2)."
+                if requires_std_zero
+                else "Show the zero-product line (factor1 = 0 or factor2 = 0) and then both final roots (x = r1 or x = r2)."
+            ),
+        )
+
+    # 2. Validate working lines in strict CAPS progression
+    cursor = 0
+    work_lines = user_steps[:-1]
+
+    # Optional leading expansion line for quad_expand_non_zero_rhs (e.g. x^2 + 10x = -21)
+    if task_id == "quad_expand_non_zero_rhs" and cursor < len(work_lines):
+        cand_sides = _parse_equation_sides(work_lines[cursor])
+        if cand_sides is not None:
+            c_lhs, c_rhs = cand_sides
+            if c_lhs != 0 and c_rhs != 0:
+                lhs_ok, _ = validate_ast_form(c_lhs, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                if lhs_ok and _is_proportional_poly(c_lhs - c_rhs, target_poly):
+                    cursor += 1
+
+    # Stage A: Standard form (... = 0)
+    if requires_std_zero:
+        if cursor >= len(work_lines):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                "Write the expanded standard form set equal to zero (... = 0) first.",
+            )
+        step_num = cursor + 1
+        u_sides = _parse_equation_sides(work_lines[cursor])
+        if u_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Write the standard quadratic equation set equal to 0 (... = 0).",
+            )
+        u_lhs, u_rhs = u_sides
+        if u_rhs == 0 and u_lhs != 0:
+            u_std = u_lhs
+        elif u_lhs == 0 and u_rhs != 0:
+            u_std = u_rhs
+        else:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Set the equation equal to 0 on one side (for example, ... = 0).",
+            )
+        exp_ok, exp_msg = validate_ast_form(u_std, RequiredASTForm.EXPANDED_POLYNOMIAL)
+        if not exp_ok:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Write the expanded standard form set equal to zero ({exp_msg}).",
+            )
+        if not _is_proportional_poly(u_std, target_poly):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Check the terms and signs of your standard quadratic equation.",
+            )
+        cursor += 1
+
+    # Stage B: Completely factored form (... = 0)
+    if requires_fact_zero:
+        if cursor >= len(work_lines):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                "Show the completely factorised equation (... = 0) before applying the Zero-Product Property.",
+            )
+        step_num = cursor + 1
+        u_sides = _parse_equation_sides(work_lines[cursor])
+        if u_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Write the factorised quadratic equation equal to 0 (... = 0).",
+            )
+        u_lhs, u_rhs = u_sides
+        if u_rhs == 0 and u_lhs != 0:
+            u_fact = u_lhs
+        elif u_lhs == 0 and u_rhs != 0:
+            u_fact = u_rhs
+        else:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Keep the factorised equation set equal to 0 (... = 0).",
+            )
+        fact_ok, fact_msg = is_completely_factored_ast(u_fact)
+        if not fact_ok:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: {fact_msg or 'Write the quadratic in completely factorised product form equal to zero.'}",
+            )
+        if not _is_proportional_poly(u_fact, target_poly):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Your factorised expression does not expand back to the quadratic equation.",
+            )
+        cursor += 1
+
+    # Stage C: Zero-product line (factor1 = 0 or factor2 = 0, in any order, optional ∴)
+    if cursor >= len(work_lines):
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Show the zero-product line (factor1 = 0 or factor2 = 0) before stating the final roots.",
+        )
+    step_num = cursor + 1
+    zp_clean = _strip_math_decorations(work_lines[cursor])
+    zp_clauses = [c.strip() for c in _OR_CLAUSE_SPLIT_RE.split(zp_clean) if c.strip()]
+    if len(expected_root_set) == 1 and len(zp_clauses) == 1:
+        eq0 = _parse_equation_sides(zp_clauses[0])
+        if eq0 is None or (eq0[0] != 0 and eq0[1] != 0):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Set the linear factor equal to 0 (for example, x - 7 = 0).",
+            )
+        fac = eq0[0] if eq0[1] == 0 else eq0[1]
+        if not _is_proportional_poly(fac**2, target_poly):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Check your linear factor in the zero-product line.",
+            )
+    else:
+        if len(zp_clauses) != 2:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Set both factors equal to 0 on one line separated by 'or' (e.g. factor1 = 0 or factor2 = 0).",
+            )
+        eq1 = _parse_equation_sides(zp_clauses[0])
+        eq2 = _parse_equation_sides(zp_clauses[1])
+        if eq1 is None or eq2 is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Write both zero-product factors as equations separated by 'or'.",
+            )
+        if not ((eq1[0] == 0 or eq1[1] == 0) and (eq2[0] == 0 or eq2[1] == 0)):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                f"Step {step_num}: Set each factor literally equal to 0 on the zero-product line (e.g. 2x + 1 = 0 or x - 3 = 0).",
+            )
+        f1_expr = eq1[0] if eq1[1] == 0 else eq1[1]
+        f2_expr = eq2[0] if eq2[1] == 0 else eq2[1]
+        try:
+            deg1 = sympy.Poly(sympy.expand(f1_expr.doit()), x_sym).degree()
+            deg2 = sympy.Poly(sympy.expand(f2_expr.doit()), x_sym).degree()
+        except Exception:
+            deg1 = deg2 = 0
+        if deg1 != 1 or deg2 != 1 or not _is_proportional_poly(f1_expr * f2_expr, target_poly):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: The factors set to 0 do not match the factorised quadratic equation.",
+            )
+    cursor += 1
+
+    # Optional Stage D: Intermediate linear balancing line (e.g. ∴ 2x = -1 or x = 3)
+    while cursor < len(work_lines):
+        step_num = cursor + 1
+        lin_clean = _strip_math_decorations(work_lines[cursor])
+        lin_clauses = [c.strip() for c in _OR_CLAUSE_SPLIT_RE.split(lin_clean) if c.strip()]
+        if len(lin_clauses) not in (1, 2):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Write each intermediate linear equation separated by 'or'.",
+            )
+        lin_roots: set[sympy.Expr] = set()
+        for cl in lin_clauses:
+            l_sides = _parse_equation_sides(cl)
+            if l_sides is None:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Check the syntax of your linear equation step.",
+                )
+            r_val = _linear_equation_unique_root(l_sides[0], l_sides[1])
+            if r_val is None:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Step {step_num}: Each equation on this line must be a valid linear equation in x.",
+                )
+            lin_roots.add(sympy.simplify(r_val))
+        if lin_roots != expected_root_set:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {step_num}: Check your signs and balancing on this intermediate linear step.",
+            )
+        cursor += 1
+
+    # 3. Validate the final roots line (order-independent, accepting 'or', ',', ';', optional ∴)
+    final_step_num = len(user_steps)
+    u_roots, u_err = _parse_quad_roots_line(user_steps[-1])
+    if u_roots is None:
+        return GradingOutcome(False, "VALUE_MISMATCH", f"Step {final_step_num} (Final Roots): {u_err}")
+    user_root_list = [sympy.simplify(r.doit()) for r in u_roots]
+    user_root_set = set(user_root_list)
+    if len(expected_root_set) == 2:
+        if len(user_root_list) != 2 or user_root_set != expected_root_set:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {final_step_num} (Final Roots): Provide both distinct roots of the quadratic equation (order does not matter).",
+            )
+    else:
+        if len(user_root_list) not in (1, 2) or user_root_set != expected_root_set:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Step {final_step_num} (Final Roots): Check the repeated root value.",
+            )
+
+    return GradingOutcome(True, "MATCH")
+
+
+def _extract_contextual_integers(raw: str) -> list[int] | None:
+    """Extract a list of integers from a contextual answer like '29, 31 and 33' or 'The integers are 29, 31, 33'."""
+    s = re.sub(r"^\$+|\$+$", "", raw.strip()).strip()
+    if not s:
+        return None
+    # Reject decimal points or fractions in integer list answers
+    if re.search(r"\d\.\d|/", s):
+        return None
+    # Strip optional leading prose up to 'is' / 'are' (so 'The 3 integers are 29, 31 and 33' -> '29, 31 and 33')
+    s = re.sub(r"^.*?\b(?:are|is)\b\s*:?\s*", "", s, flags=re.IGNORECASE).strip()
+    s = s.rstrip(".")
+    # Replace word separators ('and', '&') with commas and split
+    tokens = [tok.strip() for tok in re.split(r"(?:,|\band\b|&|\s+)+", s, flags=re.IGNORECASE) if tok.strip()]
+    if not tokens:
+        return None
+    ints: list[int] = []
+    for tok in tokens:
+        if not re.fullmatch(r"-?\d+", tok):
+            return None
+        ints.append(int(tok))
+    return ints
+
+
+def _parse_contextual_scalar(raw_part: str) -> tuple[sympy.Expr | None, str | None]:
+    """Parse a contextual numeric answer accepting plain values, 'x = 8', '8 cm', '10 years old', or 'The number is 5'."""
+    s = re.sub(r"^\$+|\$+$", "", raw_part.strip()).strip().rstrip(".")
+    s = re.sub(r"^.*?\b(?:is|are)\b\s*:?\s*", "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s*years\s+old\s*$", "", s, flags=re.IGNORECASE).strip()
+    return _parse_single_root_expr(s)
+
+
+def _grade_word_problem_multipart(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+    *,
+    task_id: str | None = None,
+) -> GradingOutcome:
+    """Grade 3-stage CAPS linear word problems (gr9_equ_005):
+    Part (1) Set Up Equation, Part (2) Multi-line Solving Steps, Part (3..N) Final Answer in Context.
+    """
+    parts = _split_multi_part(raw_input, len(target_answers))
+    if len(parts) != len(target_answers):
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            f"Expected {len(target_answers)} answers separated by a semicolon (;), got {len(parts)}.",
+        )
+
+    # Part (1): algebraically equivalent non-trivial linear equation in x
+    u_sides = _parse_equation_sides(parts[0])
+    t_sides = _parse_equation_sides(target_answers[0])
+    if u_sides is None:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Part (1) — Set Up the Equation: Write a valid linear equation in x with one '=' sign.",
+        )
+    if t_sides is None:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Part (1): Invalid target equation.")
+
+    u_lhs, u_rhs = u_sides
+    t_lhs, t_rhs = t_sides
+    if _is_trivial_solved_equation(u_lhs, u_rhs):
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Part (1) — Set Up the Equation: Write the modelling equation from the word problem, not just the final value of x.",
+        )
+
+    u_root = _linear_equation_unique_root(u_lhs, u_rhs)
+    t_root = _linear_equation_unique_root(t_lhs, t_rhs)
+    if u_root is None or t_root is None or sympy.simplify(u_root - t_root) != 0:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Part (1) — Set Up the Equation: Your equation in x does not match the relationships given in the word problem.",
+        )
+
+    # Part (2): multi-line linear solving steps down to x = k
+    solve_lines = [line.strip() for line in parts[1].splitlines() if line.strip()]
+    if len(solve_lines) < 2:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Part (2) — Solve Step by Step: Enter at least two lines showing your balancing steps down to x = <value>.",
+        )
+    if len(solve_lines) > 8:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"Part (2) — Solve Step by Step: Too many working lines ({len(solve_lines)}).",
+        )
+    x_sym = sympy.Symbol("x")
+    norm_setup = re.sub(r"\s+", "", _strip_math_decorations(parts[0])).lower()
+    saw_progress = False
+    for s_idx in range(len(solve_lines) - 1):
+        line_num = s_idx + 1
+        line_clean = _strip_math_decorations(solve_lines[s_idx])
+        s_sides = _parse_equation_sides(line_clean)
+        if s_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Part (2) Line {line_num}: Write each solving step as an equation (LHS = RHS).",
+            )
+        if s_idx == 0 and _is_trivial_solved_equation(s_sides[0], s_sides[1]):
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                "Part (2) Line 1: Show your intermediate balancing step before writing the final value of x.",
+            )
+        s_root = _linear_equation_unique_root(s_sides[0], s_sides[1])
+        if s_root is None or sympy.simplify(s_root - t_root) != 0:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Part (2) Line {line_num}: This step is not equivalent to the word-problem equation. Check your balancing.",
+            )
+        if re.sub(r"\s+", "", line_clean).lower() != norm_setup:
+            saw_progress = True
+
+    if not saw_progress:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Part (2) — Solve Step by Step: Show at least one simplified/balanced equation step beyond repeating Part (1).",
+        )
+
+    final_solve_line = _strip_math_decorations(solve_lines[-1])
+    if "=" in final_solve_line:
+        f_sides = _parse_equation_sides(final_solve_line)
+        if f_sides is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Part (2) Final Line: Isolate x cleanly as x = <value>.",
+            )
+        if f_sides[0] == x_sym and not f_sides[1].free_symbols:
+            f_val = f_sides[1]
+        elif f_sides[1] == x_sym and not f_sides[0].free_symbols:
+            f_val = f_sides[0]
+        else:
+            return GradingOutcome(
+                False,
+                "FORM_MISMATCH",
+                "Part (2) Final Line: Finish by isolating x = <value>.",
+            )
+    else:
+        f_val, f_err = _parse_single_root_expr(final_solve_line)
+        if f_val is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", f"Part (2) Final Line: {f_err}")
+
+    simp_ok, simp_msg = _is_simplified_numeric_root(f_val)
+    if not simp_ok:
+        return GradingOutcome(False, "FORM_MISMATCH", f"Part (2) Final Line: {simp_msg}")
+    if sympy.simplify(f_val.doit() - t_root) != 0:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Part (2) Final Line: Check your solved value of x.",
+        )
+
+    # Parts (3..N): Final Answer in Context
+    for idx in range(2, len(target_answers)):
+        t_part = target_answers[idx]
+        u_part = parts[idx]
+        if (task_id in _WORD_CONSECUTIVE_LIST_TASKS) or ("," in t_part):
+            t_ints = _extract_contextual_integers(t_part)
+            u_ints = _extract_contextual_integers(u_part)
+            if t_ints is None:
+                return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx + 1}): Invalid target integer list.")
+            if u_ints is None or len(u_ints) != len(t_ints):
+                return GradingOutcome(
+                    False,
+                    "FORM_MISMATCH",
+                    f"Part ({idx + 1}): List all three integers in full (for example, 29, 31, 33 or 29, 31 and 33).",
+                )
+            if sorted(u_ints) != sorted(t_ints):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx + 1}): Check all three consecutive integers carefully.",
+                )
+        else:
+            u_val, err_msg = _parse_contextual_scalar(u_part)
+            if u_val is None:
+                return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx + 1}): {err_msg}")
+            if u_val.free_symbols:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx + 1}): Enter a numeric value for this contextual answer.",
+                )
+            t_val, _ = _parse_contextual_scalar(t_part)
+            if t_val is None or sympy.simplify(u_val.doit() - t_val.doit()) != 0:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    f"Part ({idx + 1}): Check your calculated value in context.",
+                )
+
+    return GradingOutcome(True, "MATCH")
+
+
 def grade_multi_line_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
@@ -1081,6 +2168,20 @@ def grade_multi_line_steps(
     seed_parameters: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Grade guided multi-line equation or algebraic simplification steps with step-level validation."""
+    if task_id in _LINEAR_EQUATION_MULTILINE_TASKS:
+        return _grade_linear_equation_steps(
+            raw_input,
+            target_answers,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
+        )
+    if task_id in _QUAD_EQUATION_MULTILINE_TASKS:
+        return _grade_quadratic_equation_steps(
+            raw_input,
+            target_answers,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
+        )
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
@@ -1757,6 +2858,12 @@ def grade_symbolic_exact(
             seed_parameters=seed_parameters,
         )
 
+    if ui_input_type == "multi_part_inputs":
+        if task_id in _QUAD_EQUATION_PART_ROLES:
+            return _grade_quadratic_multipart(raw_input, target_answers, task_id=task_id)
+        if task_id in _WORD_PROBLEM_MULTIPART_TASKS:
+            return _grade_word_problem_multipart(raw_input, target_answers, task_id=task_id)
+
     # Single-select MCQ or conceptual/inequality label check
     if ui_input_type == "single_select_mcq" or (
         len(target_answers) == 1 and _is_plain_text_or_inequality_target(target_answers[0])
@@ -2012,8 +3119,22 @@ def grade_set_classification(
     part_grading_modes: Sequence[str] | None = None,
     **_extra: Any,
 ) -> GradingOutcome:
-    """Grade multi-select number-system classification chips via exact set equality."""
-    _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes
+    """Grade multi-select number-system classification chips or single-select MCQ choices."""
+    _ = required_form, rounding, part_grading_modes
+    if ui_input_type == "single_select_mcq":
+        user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+        user_clean = user_str.strip()
+        if correct_option_id and user_clean.upper() == correct_option_id.upper():
+            return GradingOutcome(True, "MATCH")
+        if target_answers and _normalize_text_choice(user_clean) == _normalize_text_choice(
+            target_answers[0]
+        ):
+            return GradingOutcome(True, "MATCH")
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "That choice does not match the correct answer.",
+        )
     user_set = _normalize_set_selection(raw_input)
     target_set = _normalize_set_selection(target_answers)
     if not user_set:
@@ -2136,6 +3257,12 @@ def grade_per_task(
             task_id=task_id,
             seed_parameters=seed_parameters,
         )
+
+    if ui_input_type == "multi_part_inputs":
+        if task_id in _QUAD_EQUATION_PART_ROLES:
+            return _grade_quadratic_multipart(raw_input, target_answers, task_id=task_id)
+        if task_id in _WORD_PROBLEM_MULTIPART_TASKS:
+            return _grade_word_problem_multipart(raw_input, target_answers, task_id=task_id)
 
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):

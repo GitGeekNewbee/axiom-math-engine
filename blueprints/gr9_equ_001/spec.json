@@ -1,0 +1,573 @@
+{
+  "node_id": "gr9_equ_001",
+  "title": "Linear Equations: Balancing, Brackets and Negative Signs",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Equations",
+  "generator_module": "generators.grade9.linear_equations_brackets",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_equ_001_balance_both_sides",
+      "cognitive_level": 1,
+      "title": "Balancing Variables on Both Sides",
+      "rule_summary_sa_latex": "Collect all variable terms on one side and all constant terms on the other using inverse operations, then divide both sides by the variable's coefficient.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $5x + 2 = 2x + 11$",
+        "modelled_steps": [
+          {
+            "step_latex": "$5x - 2x = 11 - 2$",
+            "explanation_short": "Subtract $2x$ and $2$ from both sides to group like terms."
+          },
+          {
+            "step_latex": "$3x = 9$",
+            "explanation_short": "Simplify both the $\\text{LHS}$ and the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 9$, find $x = \\square$",
+        "faded_step_canonical_answer": "3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $6x - 2 = 4x + 10$",
+        "modelled_steps": [
+          {
+            "step_latex": "$6x - 4x = 10 + 2$",
+            "explanation_short": "Subtract $4x$ and add $2$ on both sides to balance the equation."
+          },
+          {
+            "step_latex": "$2x = 12$",
+            "explanation_short": "Collect like terms on both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 12$, find $x = \\square$",
+        "faded_step_canonical_answer": "6"
+      }
+    },
+    {
+      "kp_id": "kp_equ_001_single_brackets",
+      "cognitive_level": 2,
+      "title": "Solving Linear Equations With Single Brackets",
+      "rule_summary_sa_latex": "Apply the Distributive Law to expand all brackets first, then balance variable and constant terms across the equals sign.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $2(x + 3) = 10$",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x + 6 = 10$",
+            "explanation_short": "Multiply $2$ by every term inside the bracket."
+          },
+          {
+            "step_latex": "$2x = 4$",
+            "explanation_short": "Subtract $6$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 4$, find $x = \\square$",
+        "faded_step_canonical_answer": "2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $3(x - 4) = 5(x + 2)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x - 12 = 5x + 10$",
+            "explanation_short": "Expand both brackets using the Distributive Law."
+          },
+          {
+            "step_latex": "$-22 = 2x$",
+            "explanation_short": "Subtract $3x$ and subtract $10$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $-22 = 2x$, find $x = \\square$",
+        "faded_step_canonical_answer": "-11"
+      }
+    },
+    {
+      "kp_id": "kp_equ_001_negative_brackets",
+      "cognitive_level": 3,
+      "title": "Distributing Negative Signs Across Brackets",
+      "rule_summary_sa_latex": "A negative sign or negative coefficient in front of a bracket must multiply every term inside the bracket, flipping both signs when multiplying by $-1$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $15 - (2x - 4) = 3(x + 1)$",
+        "modelled_steps": [
+          {
+            "step_latex": "$15 - 2x + 4 = 3x + 3$",
+            "explanation_short": "Distribute $-1$ across $(2x - 4)$ and $3$ across $(x + 1)$."
+          },
+          {
+            "step_latex": "$19 - 2x = 3x + 3$",
+            "explanation_short": "Add the constant terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$16 = 5x$",
+            "explanation_short": "Add $2x$ and subtract $3$ on both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $16 = 5x$, find $x = \\square$",
+        "faded_step_canonical_answer": "16/5"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $(x + 7) - (2x - 3) = 12$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 7 - 2x + 3 = 12$",
+            "explanation_short": "Distribute $-1$ across $(2x - 3)$ so $-1 \\times (-3) = +3$."
+          },
+          {
+            "step_latex": "$-x + 10 = 12$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$-x = 2$",
+            "explanation_short": "Subtract $10$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $-x = 2$, find $x = \\square$",
+        "faded_step_canonical_answer": "-2"
+      }
+    },
+    {
+      "kp_id": "kp_equ_001_nested_brackets",
+      "cognitive_level": 4,
+      "title": "Solving Equations With Nested Brackets (BODMAS)",
+      "rule_summary_sa_latex": "Simplify nested brackets from the inside out: expand the inner bracket first, collect like terms inside the outer bracket, then distribute the outer factor.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $2[3 - 2(x - 1)] = 4x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$2(3 - 2x + 2) = 4x$",
+            "explanation_short": "Expand the inner bracket $-2(x - 1)$ first."
+          },
+          {
+            "step_latex": "$2(5 - 2x) = 4x$",
+            "explanation_short": "Collect constant terms inside the bracket."
+          },
+          {
+            "step_latex": "$10 - 4x = 4x$",
+            "explanation_short": "Multiply the outer $2$ into $(5 - 2x)$."
+          },
+          {
+            "step_latex": "$10 = 8x$",
+            "explanation_short": "Add $4x$ to both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $10 = 8x$, find $x = \\square$",
+        "faded_step_canonical_answer": "5/4"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $2[x - (3x + 1)] = 10$",
+        "modelled_steps": [
+          {
+            "step_latex": "$2(x - 3x - 1) = 10$",
+            "explanation_short": "Distribute $-1$ across the inner bracket $(3x + 1)$."
+          },
+          {
+            "step_latex": "$2(-2x - 1) = 10$",
+            "explanation_short": "Collect $x$-terms inside the bracket."
+          },
+          {
+            "step_latex": "$-4x - 2 = 10$",
+            "explanation_short": "Multiply the outer $2$ into $(-2x - 1)$."
+          },
+          {
+            "step_latex": "$-4x = 12$",
+            "explanation_short": "Add $2$ to both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $-4x = 12$, find $x = \\square$",
+        "faded_step_canonical_answer": "-3"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "solve_linear_both_sides",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {
+              "choices": [2, 3, 4]
+            },
+            "diff": {
+              "choices": [2, 3, 4, 5]
+            },
+            "a": {
+              "derived": "c + diff"
+            },
+            "x_sol": {
+              "choices": [-5, -4, -3, -2, 2, 3, 4, 5, 6]
+            },
+            "b": {
+              "choices": [-9, -7, -5, -3, 2, 4, 6, 8]
+            },
+            "d": {
+              "derived": "diff * x_sol + b"
+            },
+            "rhs_const": {
+              "derived": "diff * x_sol"
+            },
+            "b_disp": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "d_disp": {
+              "derived": "f'+ {d}' if d > 0 else f'- {-d}'"
+            },
+            "neg_b_disp": {
+              "derived": "f'- {b}' if b > 0 else f'+ {-b}'"
+            },
+            "step0": {
+              "derived": "f'{a}x - {c}x = {d} {neg_b_disp}'"
+            },
+            "step1": {
+              "derived": "f'{diff}x = {rhs_const}'"
+            },
+            "constraints": [
+              "d != 0",
+              "b != d",
+              "not (a == 5 and b == 2 and c == 2 and d == 11)",
+              "not (a == 6 and b == -2 and c == 4 and d == 10)"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step: $[[a]]x [[b_disp]] = [[c]]x [[d_disp]]$",
+          "target_answer": [
+            "[[step0]]",
+            "[[step1]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Subtract $[[c]]x$ from both sides and move $[[b_disp]]$ to the $\\text{RHS}$:",
+            "$[[step0]]$",
+            "Collect like terms on both sides:",
+            "$[[step1]]$",
+            "Divide both sides by $[[diff]]$:",
+            "$x = [[x_sol]]$"
+          ]
+        },
+        {
+          "task_id": "solve_linear_single_brackets",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [4, 5, 6, 7]
+            },
+            "q": {
+              "choices": [2, 3, 4]
+            },
+            "a": {
+              "choices": [-5, -4, -3, -2, 2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [-5, -4, -3, -2, 2, 3, 4, 5]
+            },
+            "pa": {
+              "derived": "p * a"
+            },
+            "qb": {
+              "derived": "q * b"
+            },
+            "diff": {
+              "derived": "p - q"
+            },
+            "diff_x_str": {
+              "derived": "'x' if diff == 1 else f'{diff}x'"
+            },
+            "rhs_const": {
+              "derived": "qb - pa"
+            },
+            "x_sol": {
+              "derived": "rhs_const // diff"
+            },
+            "a_in": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "pa_disp": {
+              "derived": "f'+ {pa}' if pa > 0 else f'- {-pa}'"
+            },
+            "qb_disp": {
+              "derived": "f'+ {qb}' if qb > 0 else f'- {-qb}'"
+            },
+            "step1": {
+              "derived": "f'{p}x {pa_disp} = {q}x {qb_disp}'"
+            },
+            "step2": {
+              "derived": "f'{diff_x_str} = {rhs_const}'"
+            },
+            "constraints": [
+              "diff >= 2",
+              "a != b",
+              "rhs_const != 0",
+              "rhs_const % diff == 0",
+              "not (p == 3 and a == -4 and q == 5 and b == 2)"
+            ]
+          },
+          "prompt_template": "Expand the brackets and solve for $x$ step by step: $[[p]](x [[a_in]]) = [[q]](x [[b_in]])$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Expand both brackets using the Distributive Law:",
+            "$[[step1]]$",
+            "Collect $x$-terms on the $\\text{LHS}$ and constants on the $\\text{RHS}$:",
+            "$[[step2]]$",
+            "Divide both sides by $[[diff]]$:",
+            "$x = [[x_sol]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "solve_linear_negative_bracket",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [10, 12, 14, 15, 16, 18]
+            },
+            "m": {
+              "choices": [1, 2, 3]
+            },
+            "a": {
+              "choices": [2, 3]
+            },
+            "b": {
+              "choices": [-5, -4, -3, -2, -1, 1, 2, 3, 4]
+            },
+            "c": {
+              "choices": [2, 3, 4]
+            },
+            "d": {
+              "choices": [-3, -2, -1, 1, 2, 3]
+            },
+            "ma": {
+              "derived": "m * a"
+            },
+            "neg_mb": {
+              "derived": "-m * b"
+            },
+            "cd": {
+              "derived": "c * d"
+            },
+            "lhs_c": {
+              "derived": "k + neg_mb"
+            },
+            "num": {
+              "derived": "lhs_c - cd"
+            },
+            "den": {
+              "derived": "c + ma"
+            },
+            "g": {
+              "derived": "gcd(abs(num), den)"
+            },
+            "s_num": {
+              "derived": "num // g"
+            },
+            "s_den": {
+              "derived": "den // g"
+            },
+            "x_ans": {
+              "derived": "f'{s_num}' if s_den == 1 else f'{s_num}/{s_den}'"
+            },
+            "x_ans_latex": {
+              "derived": "f'{s_num}' if s_den == 1 else (f'-\\\\frac{{{-s_num}}}{{{s_den}}}' if s_num < 0 else f'\\\\frac{{{s_num}}}{{{s_den}}}')"
+            },
+            "m_str": {
+              "derived": "'' if m == 1 else f'{m}'"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "d_in": {
+              "derived": "f'+ {d}' if d > 0 else f'- {-d}'"
+            },
+            "nmb_disp": {
+              "derived": "f'+ {neg_mb}' if neg_mb > 0 else f'- {-neg_mb}'"
+            },
+            "cd_disp": {
+              "derived": "f'+ {cd}' if cd > 0 else f'- {-cd}'"
+            },
+            "step1": {
+              "derived": "f'{k} - {ma}x {nmb_disp} = {c}x {cd_disp}'"
+            },
+            "step2": {
+              "derived": "f'{num} = {den}x'"
+            },
+            "constraints": [
+              "num != 0",
+              "lhs_c != 0",
+              "s_den > 1",
+              "not (k == 15 and m == 1 and a == 2 and b == -4 and c == 3 and d == 1)"
+            ]
+          },
+          "prompt_template": "Solve for $x$ step by step (leave your answer as a simplified fraction): $[[k]] - [[m_str]]([[a]]x [[b_in]]) = [[c]](x [[d_in]])$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_ans]]"
+          ],
+          "solution_steps_template": [
+            "Expand both brackets, watching the negative sign in front of $([[a]]x [[b_in]])$:",
+            "$[[step1]]$",
+            "Collect constants on the $\\text{LHS}$ and $x$-terms on the $\\text{RHS}$:",
+            "$[[step2]]$",
+            "Divide both sides by $[[den]]$ and simplify:",
+            "$x = [[x_ans_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "solve_linear_nested_brackets",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3]
+            },
+            "q": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "r": {
+              "choices": [2, 3]
+            },
+            "s": {
+              "choices": [-4, -3, -2, -1, 1, 2, 3]
+            },
+            "t": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "neg_rs": {
+              "derived": "-r * s"
+            },
+            "inner_c": {
+              "derived": "q + neg_rs"
+            },
+            "p_inner_c": {
+              "derived": "p * inner_c"
+            },
+            "pr": {
+              "derived": "p * r"
+            },
+            "den": {
+              "derived": "t + pr"
+            },
+            "g": {
+              "derived": "gcd(abs(p_inner_c), den)"
+            },
+            "s_num": {
+              "derived": "p_inner_c // g"
+            },
+            "s_den": {
+              "derived": "den // g"
+            },
+            "x_ans": {
+              "derived": "f'{s_num}' if s_den == 1 else f'{s_num}/{s_den}'"
+            },
+            "x_ans_latex": {
+              "derived": "f'{s_num}' if s_den == 1 else (f'-\\\\frac{{{-s_num}}}{{{s_den}}}' if s_num < 0 else f'\\\\frac{{{s_num}}}{{{s_den}}}')"
+            },
+            "s_in": {
+              "derived": "f'+ {s}' if s > 0 else f'- {-s}'"
+            },
+            "nrs_disp": {
+              "derived": "f'+ {neg_rs}' if neg_rs > 0 else f'- {-neg_rs}'"
+            },
+            "step1": {
+              "derived": "f'{p}({q} - {r}x {nrs_disp}) = {t}x'"
+            },
+            "step2": {
+              "derived": "f'{p}({inner_c} - {r}x) = {t}x'"
+            },
+            "step3": {
+              "derived": "f'{p_inner_c} - {pr}x = {t}x'"
+            },
+            "constraints": [
+              "inner_c != 0",
+              "p_inner_c != 0",
+              "not (p == 2 and q == 3 and r == 2 and s == -1 and t == 4)"
+            ]
+          },
+          "prompt_template": "Work from the inside out and solve for $x$ in 4 explicit steps (expand inner bracket, simplify inside, expand outer bracket, solve): $[[p]][[[q]] - [[r]](x [[s_in]])] = [[t]]x$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "[[step3]]",
+            "x = [[x_ans]]"
+          ],
+          "solution_steps_template": [
+            "Expand the inner bracket $-[[r]](x [[s_in]])$ first:",
+            "$[[step1]]$",
+            "Collect constant terms inside the bracket:",
+            "$[[step2]]$",
+            "Multiply the outer $[[p]]$ across the bracket:",
+            "$[[step3]]$",
+            "Add $[[pr]]x$ to both sides:",
+            "$[[p_inner_c]] = [[den]]x$",
+            "Divide both sides by $[[den]]$ and simplify:",
+            "$x = [[x_ans_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "negative_bracket_sign_drop",
+      "applies_to_tasks": [
+        "solve_linear_negative_bracket",
+        "solve_linear_nested_brackets"
+      ],
+      "trigger_condition": "(task_id == 'solve_linear_negative_bracket' and submitted_final == (k + m * b - c * d) / (c + m * a)) or (task_id == 'solve_linear_nested_brackets' and submitted_final == (p * (q + r * s)) / (t + p * r))",
+      "feedback": "Watch the negative sign in front of the bracket! It must multiply both terms inside the bracket, flipping the sign of the second term too."
+    },
+    {
+      "trap_id": "inverse_operation_sign_error",
+      "applies_to_tasks": [
+        "solve_linear_both_sides",
+        "solve_linear_single_brackets"
+      ],
+      "trigger_condition": "(task_id == 'solve_linear_both_sides' and submitted_final == (d + b) / diff) or (task_id == 'solve_linear_single_brackets' and submitted_final == (qb + pa) / diff)",
+      "feedback": "Check your balancing sign! When moving a term across the equals sign, always apply the inverse operation to both sides."
+    },
+    {
+      "trap_id": "nested_bracket_outer_before_inner",
+      "applies_to_tasks": [
+        "solve_linear_nested_brackets"
+      ],
+      "trigger_condition": "submitted_final == (p * q - p * r * s) / (t + p * p * r)",
+      "feedback": "Follow BODMAS from the inside out: expand the inner bracket and collect like terms inside before multiplying by the outer factor."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_alg_002",
+    "gr9_int_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_alg_002": 0.65,
+    "gr9_int_001": 0.35
+  },
+  "fire_credit_weights": {
+    "gr9_alg_002": 0.4,
+    "gr9_int_001": 0.25
+  },
+  "is_diagnostic_anchor": true
+}

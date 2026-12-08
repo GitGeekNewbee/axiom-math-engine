@@ -1,0 +1,783 @@
+{
+  "node_id": "gr9_equ_002",
+  "title": "Linear Equations With Numerical Fractions",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Equations",
+  "generator_module": "generators.grade9.linear_equations_fractions",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_equ_002_clear_lcd_const",
+      "cognitive_level": 1,
+      "title": "Clearing Numerical Denominators With a Constant Term",
+      "rule_summary_sa_latex": "Find the LCD of all denominators (treating whole numbers as having denominator $1$) and multiply every single term on both sides by that LCD.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{x}{2} + \\dfrac{x}{3} = 5$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{x}{2} + \\dfrac{x}{3} = \\dfrac{5}{1}$",
+            "explanation_short": "Write the whole number $5$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{6}^{3}}{1} \\times \\dfrac{x}{\\cancel{2}_{1}} + \\dfrac{\\cancel{6}^{2}}{1} \\times \\dfrac{x}{\\cancel{3}_{1}} = \\dfrac{6}{1} \\times \\dfrac{5}{1}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{6}{1}$ and cancel denominators to $1$."
+          },
+          {
+            "step_latex": "$3x + 2x = 30$",
+            "explanation_short": "Write the cleared whole-number equation."
+          },
+          {
+            "step_latex": "$5x = 30$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $5x = 30$, find $x = \\square$",
+        "faded_step_canonical_answer": "6"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{2x - 10}{4} = 2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{2x - 10}{4} = \\dfrac{2}{1}$",
+            "explanation_short": "Write the whole number $2$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{4}^{1}}{1} \\times \\dfrac{2x - 10}{\\cancel{4}_{1}} = \\dfrac{4}{1} \\times \\dfrac{2}{1}$",
+            "explanation_short": "Multiply both sides by $\\dfrac{\\text{LCD}}{1} = \\dfrac{4}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$2x - 10 = 8$",
+            "explanation_short": "Write the cleared whole-number equation."
+          },
+          {
+            "step_latex": "$2x = 8 + 10$",
+            "explanation_short": "Add $10$ to both sides to isolate the $x$-term."
+          },
+          {
+            "step_latex": "$2x = 18$",
+            "explanation_short": "Simplify the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 18$, find $x = \\square$",
+        "faded_step_canonical_answer": "9"
+      }
+    },
+    {
+      "kp_id": "kp_equ_002_cross_binomial_frac",
+      "cognitive_level": 2,
+      "title": "Cross-Equated Binomial Fractions",
+      "rule_summary_sa_latex": "Multiply both sides by $\\dfrac{\\text{LCD}}{1}$, cancel each denominator to $1$, and place brackets around each binomial numerator before expanding.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{x + 1}{2} = \\dfrac{x - 1}{3}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{\\cancel{6}^{3}}{1} \\times \\dfrac{x + 1}{\\cancel{2}_{1}} = \\dfrac{\\cancel{6}^{2}}{1} \\times \\dfrac{x - 1}{\\cancel{3}_{1}}$",
+            "explanation_short": "Multiply both sides by $\\dfrac{\\text{LCD}}{1} = \\dfrac{6}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$3(x + 1) = 2(x - 1)$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$3x + 3 = 2x - 2$",
+            "explanation_short": "Expand the brackets on both sides."
+          },
+          {
+            "step_latex": "$3x - 2x = -2 - 3$",
+            "explanation_short": "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x - 2x = -2 - 3$, find $x = \\square$",
+        "faded_step_canonical_answer": "-5"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{x - 1}{3} = \\dfrac{x + 1}{5}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{\\cancel{15}^{5}}{1} \\times \\dfrac{x - 1}{\\cancel{3}_{1}} = \\dfrac{\\cancel{15}^{3}}{1} \\times \\dfrac{x + 1}{\\cancel{5}_{1}}$",
+            "explanation_short": "Multiply both sides by $\\dfrac{\\text{LCD}}{1} = \\dfrac{15}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$5(x - 1) = 3(x + 1)$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$5x - 5 = 3x + 3$",
+            "explanation_short": "Expand both brackets."
+          },
+          {
+            "step_latex": "$5x - 3x = 3 + 5$",
+            "explanation_short": "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$2x = 8$",
+            "explanation_short": "Collect like terms on both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 8$, find $x = \\square$",
+        "faded_step_canonical_answer": "4"
+      }
+    },
+    {
+      "kp_id": "kp_equ_002_sub_binomial_brackets",
+      "cognitive_level": 3,
+      "title": "Subtracting Binomial Numerators With Bracket Protection",
+      "rule_summary_sa_latex": "Write whole numbers over $1$, multiply every term by $\\dfrac{\\text{LCD}}{1}$ with cancellation, and wrap subtracted numerators in brackets before expanding.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{x + 2}{2} - \\dfrac{x - 1}{4} = 2$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{x + 2}{2} - \\dfrac{x - 1}{4} = \\dfrac{2}{1}$",
+            "explanation_short": "Write the whole number $2$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{4}^{2}}{1} \\times \\dfrac{x + 2}{\\cancel{2}_{1}} - \\dfrac{\\cancel{4}^{1}}{1} \\times \\dfrac{x - 1}{\\cancel{4}_{1}} = \\dfrac{4}{1} \\times \\dfrac{2}{1}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{4}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$2(x + 2) - 1(x - 1) = 8$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$2x + 4 - x + 1 = 8$",
+            "explanation_short": "Expand both brackets, turning $-1 \\times (-1)$ into $+1$."
+          },
+          {
+            "step_latex": "$x + 5 = 8$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x + 5 = 8$, find $x = \\square$",
+        "faded_step_canonical_answer": "3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{2x + 1}{2} - 3 = \\dfrac{x - 1}{4}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{2x + 1}{2} - \\dfrac{3}{1} = \\dfrac{x - 1}{4}$",
+            "explanation_short": "Write the whole number $3$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{4}^{2}}{1} \\times \\dfrac{2x + 1}{\\cancel{2}_{1}} - \\dfrac{4}{1} \\times \\dfrac{3}{1} = \\dfrac{\\cancel{4}^{1}}{1} \\times \\dfrac{x - 1}{\\cancel{4}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{4}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$2(2x + 1) - 12 = x - 1$",
+            "explanation_short": "Write the cleared whole-number equation."
+          },
+          {
+            "step_latex": "$4x + 2 - 12 = x - 1$",
+            "explanation_short": "Expand the bracket on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$4x - x = -1 + 10$",
+            "explanation_short": "Simplify $2 - 12 = -10$ and balance across the equals sign."
+          },
+          {
+            "step_latex": "$3x = 9$",
+            "explanation_short": "Collect like terms on both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 9$, find $x = \\square$",
+        "faded_step_canonical_answer": "3"
+      }
+    },
+    {
+      "kp_id": "kp_equ_002_multi_denom_mixed",
+      "cognitive_level": 4,
+      "title": "Multi-Denominator Equations and Fractional Answers",
+      "rule_summary_sa_latex": "Write whole numbers over $1$, multiply every term by $\\dfrac{\\text{LCD}}{1}$ with cancellation, balance carefully, and leave non-integer solutions as simplified improper fractions.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{3x - 2}{4} + \\dfrac{4x - 1}{5} = \\dfrac{x + 1}{20}$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{\\cancel{20}^{5}}{1} \\times \\dfrac{3x - 2}{\\cancel{4}_{1}} + \\dfrac{\\cancel{20}^{4}}{1} \\times \\dfrac{4x - 1}{\\cancel{5}_{1}} = \\dfrac{\\cancel{20}^{1}}{1} \\times \\dfrac{x + 1}{\\cancel{20}_{1}}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{20}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$5(3x - 2) + 4(4x - 1) = 1(x + 1)$",
+            "explanation_short": "Write the cleared equation with protective brackets."
+          },
+          {
+            "step_latex": "$15x - 10 + 16x - 4 = x + 1$",
+            "explanation_short": "Expand all brackets carefully."
+          },
+          {
+            "step_latex": "$31x - 14 = x + 1$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$31x - x = 1 + 14$",
+            "explanation_short": "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$30x = 15$",
+            "explanation_short": "Simplify both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $30x = 15$, find $x = \\square$",
+        "faded_step_canonical_answer": "1/2"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $\\dfrac{2x + 1}{5} = \\dfrac{x + 1}{2} + 1$",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{2x + 1}{5} = \\dfrac{x + 1}{2} + \\dfrac{1}{1}$",
+            "explanation_short": "Write the whole number $1$ as a fraction over $1$."
+          },
+          {
+            "step_latex": "$\\dfrac{\\cancel{10}^{2}}{1} \\times \\dfrac{2x + 1}{\\cancel{5}_{1}} = \\dfrac{\\cancel{10}^{5}}{1} \\times \\dfrac{x + 1}{\\cancel{2}_{1}} + \\dfrac{10}{1} \\times \\dfrac{1}{1}$",
+            "explanation_short": "Multiply every term by $\\dfrac{\\text{LCD}}{1} = \\dfrac{10}{1}$ and cancel."
+          },
+          {
+            "step_latex": "$2(2x + 1) = 5(x + 1) + 10$",
+            "explanation_short": "Write the cleared whole-number equation."
+          },
+          {
+            "step_latex": "$4x + 2 = 5x + 5 + 10$",
+            "explanation_short": "Expand both brackets."
+          },
+          {
+            "step_latex": "$4x - 5x = 15 - 2$",
+            "explanation_short": "Collect $5 + 10 = 15$ and balance across the equals sign."
+          },
+          {
+            "step_latex": "$-x = 13$",
+            "explanation_short": "Simplify both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $-x = 13$, find $x = \\square$",
+        "faded_step_canonical_answer": "-13"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "solve_frac_sum_const",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "x_sol": {
+              "choices": [2, 3, 4, 5, 6, 8, 9, 10, 12]
+            },
+            "L": {
+              "derived": "lcm(a, b)"
+            },
+            "ma": {
+              "derived": "L // a"
+            },
+            "mb": {
+              "derived": "L // b"
+            },
+            "sum_m": {
+              "derived": "ma + mb"
+            },
+            "c": {
+              "derived": "(sum_m * x_sol) // L"
+            },
+            "rhs_prod": {
+              "derived": "c * L"
+            },
+            "ma_str": {
+              "derived": "'x' if ma == 1 else f'{ma}x'"
+            },
+            "mb_str": {
+              "derived": "'x' if mb == 1 else f'{mb}x'"
+            },
+            "step1": {
+              "derived": "f'{ma_str} + {mb_str} = {rhs_prod}'"
+            },
+            "step2": {
+              "derived": "f'{sum_m}x = {rhs_prod}'"
+            },
+            "constraints": [
+              "a != b",
+              "(sum_m * x_sol) % L == 0",
+              "c >= 2",
+              "c <= 20",
+              "not (a == 2 and b == 3 and c == 5)"
+            ]
+          },
+          "prompt_template": "Clear the denominators using the LCD and solve for $x$ step by step: $\\frac{x}{[[a]]} + \\frac{x}{[[b]]} = [[c]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_sol]]"
+          ],
+          "solution_steps_template": [
+            "Write $[[c]]$ as a fraction over $1$ and multiply every term by $\\dfrac{[[L]]}{1}$:",
+            "$\\dfrac{\\cancel{[[L]]}^{[[ma]]}}{1} \\times \\dfrac{x}{\\cancel{[[a]]}_{1}} + \\dfrac{\\cancel{[[L]]}^{[[mb]]}}{1} \\times \\dfrac{x}{\\cancel{[[b]]}_{1}} = \\dfrac{[[L]]}{1} \\times \\dfrac{[[c]]}{1}$",
+            "Write the cleared equation:",
+            "$[[step1]]$",
+            "Collect like terms on the $\\text{LHS}$:",
+            "$[[step2]]$",
+            "Divide both sides by $[[sum_m]]$:",
+            "$x = [[x_sol]]$"
+          ]
+        },
+        {
+          "task_id": "solve_frac_cross_binomial",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3, 4, 5]
+            },
+            "q": {
+              "choices": [2, 3, 4, 5]
+            },
+            "a": {
+              "choices": [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]
+            },
+            "L": {
+              "derived": "lcm(p, q)"
+            },
+            "mp": {
+              "derived": "L // p"
+            },
+            "mq": {
+              "derived": "L // q"
+            },
+            "mpa": {
+              "derived": "mp * a"
+            },
+            "mqb": {
+              "derived": "mq * b"
+            },
+            "diff": {
+              "derived": "mp - mq"
+            },
+            "diff_x_str": {
+              "derived": "'x' if diff == 1 else ('-x' if diff == -1 else f'{diff}x')"
+            },
+            "rhs_const": {
+              "derived": "mqb - mpa"
+            },
+            "g": {
+              "derived": "gcd(abs(rhs_const), abs(diff))"
+            },
+            "s_num": {
+              "derived": "(rhs_const // g) if diff > 0 else (-rhs_const // g)"
+            },
+            "s_den": {
+              "derived": "abs(diff) // g"
+            },
+            "x_ans": {
+              "derived": "f'{s_num}' if s_den == 1 else f'{s_num}/{s_den}'"
+            },
+            "x_ans_latex": {
+              "derived": "f'{s_num}' if s_den == 1 else (f'-\\\\frac{{{-s_num}}}{{{s_den}}}' if s_num < 0 else f'\\\\frac{{{s_num}}}{{{s_den}}}')"
+            },
+            "a_in": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "mpa_disp": {
+              "derived": "f'+ {mpa}' if mpa > 0 else f'- {-mpa}'"
+            },
+            "mqb_disp": {
+              "derived": "f'+ {mqb}' if mqb > 0 else f'- {-mqb}'"
+            },
+            "mp_str": {
+              "derived": "'' if mp == 1 else f'{mp}'"
+            },
+            "mq_str": {
+              "derived": "'' if mq == 1 else f'{mq}'"
+            },
+            "mpx_str": {
+              "derived": "'x' if mp == 1 else f'{mp}x'"
+            },
+            "mqx_str": {
+              "derived": "'x' if mq == 1 else f'{mq}x'"
+            },
+            "step1": {
+              "derived": "f'{mp_str}(x {a_in}) = {mq_str}(x {b_in})'"
+            },
+            "step2": {
+              "derived": "f'{mpx_str} {mpa_disp} = {mqx_str} {mqb_disp}'"
+            },
+            "neg_mpa_disp": {
+              "derived": "f'- {mpa}' if mpa > 0 else f'+ {-mpa}'"
+            },
+            "balance_step": {
+              "derived": "f'{mpx_str} - {mqx_str} = {mqb} {neg_mpa_disp}'"
+            },
+            "constraints": [
+              "p != q",
+              "mp != mq",
+              "rhs_const != 0",
+              "not (p == 2 and q == 3 and a == 1 and b == -1)",
+              "not (p == 3 and q == 5 and a == -1 and b == 1)"
+            ]
+          },
+          "prompt_template": "Clear the denominators using the LCD and solve for $x$ step by step: $\\frac{x [[a_in]]}{[[p]]} = \\frac{x [[b_in]]}{[[q]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_ans]]"
+          ],
+          "solution_steps_template": [
+            "Multiply both sides by $\\dfrac{\\text{LCD}}{1} = \\dfrac{[[L]]}{1}$ and cancel:",
+            "$\\dfrac{\\cancel{[[L]]}^{[[mp]]}}{1} \\times \\dfrac{x [[a_in]]}{\\cancel{[[p]]}_{1}} = \\dfrac{\\cancel{[[L]]}^{[[mq]]}}{1} \\times \\dfrac{x [[b_in]]}{\\cancel{[[q]]}_{1}}$",
+            "Write the cleared equation with protective brackets:",
+            "$[[step1]]$",
+            "Expand the brackets on both sides:",
+            "$[[step2]]$",
+            "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$:",
+            "$[[balance_step]]$",
+            "Collect like terms on both sides:",
+            "$[[diff_x_str]] = [[rhs_const]]$",
+            "Solve for $x$:",
+            "$x = [[x_ans_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "solve_frac_binomial_sub_const",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3, 4, 5]
+            },
+            "q": {
+              "choices": [2, 3, 4, 5, 6]
+            },
+            "a": {
+              "choices": [-4, -3, -2, -1, 1, 2, 3, 4]
+            },
+            "b": {
+              "choices": [-4, -3, -2, -1, 1, 2, 3, 4]
+            },
+            "c": {
+              "choices": [1, 2, 3, 4]
+            },
+            "L": {
+              "derived": "lcm(p, q)"
+            },
+            "mp": {
+              "derived": "L // p"
+            },
+            "mq": {
+              "derived": "L // q"
+            },
+            "cL": {
+              "derived": "c * L"
+            },
+            "mpa": {
+              "derived": "mp * a"
+            },
+            "neg_mqb": {
+              "derived": "-mq * b"
+            },
+            "lhs_c": {
+              "derived": "mpa + neg_mqb"
+            },
+            "lhs_c_disp": {
+              "derived": "f'+ {lhs_c}' if lhs_c > 0 else f'- {-lhs_c}'"
+            },
+            "diff": {
+              "derived": "mp - mq"
+            },
+            "diff_x_str": {
+              "derived": "'x' if diff == 1 else ('-x' if diff == -1 else f'{diff}x')"
+            },
+            "rhs_const": {
+              "derived": "cL - lhs_c"
+            },
+            "g": {
+              "derived": "gcd(abs(rhs_const), abs(diff))"
+            },
+            "s_num": {
+              "derived": "(rhs_const // g) if diff > 0 else (-rhs_const // g)"
+            },
+            "s_den": {
+              "derived": "abs(diff) // g"
+            },
+            "x_ans": {
+              "derived": "f'{s_num}' if s_den == 1 else f'{s_num}/{s_den}'"
+            },
+            "x_ans_latex": {
+              "derived": "f'{s_num}' if s_den == 1 else (f'-\\\\frac{{{-s_num}}}{{{s_den}}}' if s_num < 0 else f'\\\\frac{{{s_num}}}{{{s_den}}}')"
+            },
+            "a_in": {
+              "derived": "f'+ {a}' if a > 0 else f'- {-a}'"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "mp_str": {
+              "derived": "'' if mp == 1 else f'{mp}'"
+            },
+            "mq_str": {
+              "derived": "'' if mq == 1 else f'{mq}'"
+            },
+            "mpx_str": {
+              "derived": "'x' if mp == 1 else f'{mp}x'"
+            },
+            "mqx_str": {
+              "derived": "'x' if mq == 1 else f'{mq}x'"
+            },
+            "mpa_disp": {
+              "derived": "f'+ {mpa}' if mpa > 0 else f'- {-mpa}'"
+            },
+            "nmqb_disp": {
+              "derived": "f'+ {neg_mqb}' if neg_mqb > 0 else f'- {-neg_mqb}'"
+            },
+            "step1": {
+              "derived": "f'{mp_str}(x {a_in}) - {mq_str}(x {b_in}) = {cL}'"
+            },
+            "step2": {
+              "derived": "f'{mpx_str} {mpa_disp} - {mqx_str} {nmqb_disp} = {cL}'"
+            },
+            "neg_lhs_c_disp": {
+              "derived": "f'- {lhs_c}' if lhs_c > 0 else f'+ {-lhs_c}'"
+            },
+            "balance_step": {
+              "derived": "f'{diff_x_str} = {cL} {neg_lhs_c_disp}'"
+            },
+            "constraints": [
+              "p != q",
+              "mp != mq",
+              "lhs_c != 0",
+              "rhs_const != 0",
+              "not (p == 2 and q == 4 and a == 2 and b == -1 and c == 2)"
+            ]
+          },
+          "prompt_template": "Clear the denominators using the LCD and solve for $x$ step by step: $\\frac{x [[a_in]]}{[[p]]} - \\frac{x [[b_in]]}{[[q]]} = [[c]]$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_ans]]"
+          ],
+          "solution_steps_template": [
+            "Write $[[c]]$ as $\\dfrac{[[c]]}{1}$, multiply every term by $\\dfrac{[[L]]}{1}$, and cancel:",
+            "$\\dfrac{\\cancel{[[L]]}^{[[mp]]}}{1} \\times \\dfrac{x [[a_in]]}{\\cancel{[[p]]}_{1}} - \\dfrac{\\cancel{[[L]]}^{[[mq]]}}{1} \\times \\dfrac{x [[b_in]]}{\\cancel{[[q]]}_{1}} = \\dfrac{[[L]]}{1} \\times \\dfrac{[[c]]}{1}$",
+            "Write the cleared equation with protective brackets:",
+            "$[[step1]]$",
+            "Expand both brackets, distributing $-[[mq]]$ across $(x [[b_in]])$:",
+            "$[[step2]]$",
+            "Collect like terms on the $\\text{LHS}$:",
+            "$[[diff_x_str]] [[lhs_c_disp]] = [[cL]]$",
+            "Balance constants to the $\\text{RHS}$:",
+            "$[[balance_step]]$",
+            "Simplify the $\\text{RHS}$:",
+            "$[[diff_x_str]] = [[rhs_const]]$",
+            "Solve for $x$:",
+            "$x = [[x_ans_latex]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "solve_frac_three_terms_mixed",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [2, 3, 4]
+            },
+            "q": {
+              "choices": [3, 4, 5]
+            },
+            "a": {
+              "choices": [2, 3]
+            },
+            "b": {
+              "choices": [-3, -2, -1, 1, 2, 3]
+            },
+            "c": {
+              "choices": [1, 2]
+            },
+            "d": {
+              "choices": [-3, -2, -1, 1, 2, 3]
+            },
+            "k": {
+              "choices": [1, 2, 3]
+            },
+            "r": {
+              "derived": "lcm(p, q)"
+            },
+            "mp": {
+              "derived": "r // p"
+            },
+            "mq": {
+              "derived": "r // q"
+            },
+            "kr": {
+              "derived": "k * r"
+            },
+            "mpa": {
+              "derived": "mp * a"
+            },
+            "mpb": {
+              "derived": "mp * b"
+            },
+            "neg_mqc": {
+              "derived": "-mq * c"
+            },
+            "neg_mqd": {
+              "derived": "-mq * d"
+            },
+            "x_coeff": {
+              "derived": "mpa + neg_mqc - 1"
+            },
+            "x_coeff_str": {
+              "derived": "'x' if x_coeff == 1 else ('-x' if x_coeff == -1 else f'{x_coeff}x')"
+            },
+            "const_lhs": {
+              "derived": "mpb + neg_mqd"
+            },
+            "rhs_const": {
+              "derived": "kr - const_lhs"
+            },
+            "g": {
+              "derived": "gcd(abs(rhs_const), abs(x_coeff))"
+            },
+            "s_num": {
+              "derived": "(rhs_const // g) if x_coeff > 0 else (-rhs_const // g)"
+            },
+            "s_den": {
+              "derived": "abs(x_coeff) // g"
+            },
+            "x_ans": {
+              "derived": "f'{s_num}' if s_den == 1 else f'{s_num}/{s_den}'"
+            },
+            "x_ans_latex": {
+              "derived": "f'{s_num}' if s_den == 1 else (f'-\\\\frac{{{-s_num}}}{{{s_den}}}' if s_num < 0 else f'\\\\frac{{{s_num}}}{{{s_den}}}')"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "d_in": {
+              "derived": "f'+ {d}' if d > 0 else f'- {-d}'"
+            },
+            "cx_str": {
+              "derived": "'x' if c == 1 else f'{c}x'"
+            },
+            "mq_str": {
+              "derived": "'' if mq == 1 else f'{mq}'"
+            },
+            "mpb_disp": {
+              "derived": "f'+ {mpb}' if mpb > 0 else f'- {-mpb}'"
+            },
+            "mqc_abs": {
+              "derived": "mq * c"
+            },
+            "mqc_x_str": {
+              "derived": "'x' if mqc_abs == 1 else f'{mqc_abs}x'"
+            },
+            "nmqd_disp": {
+              "derived": "f'+ {neg_mqd}' if neg_mqd > 0 else f'- {-neg_mqd}'"
+            },
+            "step1": {
+              "derived": "f'{mp}({a}x {b_in}) - {mq_str}({cx_str} {d_in}) = {kr} + x'"
+            },
+            "step2": {
+              "derived": "f'{mpa}x {mpb_disp} - {mqc_x_str} {nmqd_disp} = {kr} + x'"
+            },
+            "lhs_x": {
+              "derived": "mpa + neg_mqc"
+            },
+            "balance_step": {
+              "derived": "(f'-x = {kr}' if const_lhs == 0 else (f'-x = {kr} - {const_lhs}' if const_lhs > 0 else f'-x = {kr} + {-const_lhs}')) if lhs_x == 0 else (f'{lhs_x}x - x = {kr}' if const_lhs == 0 else (f'{lhs_x}x - x = {kr} - {const_lhs}' if const_lhs > 0 else f'{lhs_x}x - x = {kr} + {-const_lhs}'))"
+            },
+            "constraints": [
+              "p != q",
+              "x_coeff != 0",
+              "rhs_const != 0",
+              "r <= 20",
+              "not (p == 4 and q == 5)"
+            ]
+          },
+          "prompt_template": "Clear all denominators using the LCD (remember to multiply $[[k]]$ as well) and solve for $x$: $\\frac{[[a]]x [[b_in]]}{[[p]]} - \\frac{[[cx_str]] [[d_in]]}{[[q]]} = [[k]] + \\frac{x}{[[r]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[step2]]",
+            "x = [[x_ans]]"
+          ],
+          "solution_steps_template": [
+            "Write $[[k]]$ as $\\dfrac{[[k]]}{1}$, multiply every term by $\\dfrac{[[r]]}{1}$, and cancel:",
+            "$\\dfrac{\\cancel{[[r]]}^{[[mp]]}}{1} \\times \\dfrac{[[a]]x [[b_in]]}{\\cancel{[[p]]}_{1}} - \\dfrac{\\cancel{[[r]]}^{[[mq]]}}{1} \\times \\dfrac{[[cx_str]] [[d_in]]}{\\cancel{[[q]]}_{1}} = \\dfrac{[[r]]}{1} \\times \\dfrac{[[k]]}{1} + \\dfrac{\\cancel{[[r]]}^{1}}{1} \\times \\dfrac{x}{\\cancel{[[r]]}_{1}}$",
+            "Write the cleared equation with protective brackets:",
+            "$[[step1]]$",
+            "Expand both brackets, watching the minus sign in front of $[[mq]]$:",
+            "$[[step2]]$",
+            "Collect like terms and balance across the equals sign:",
+            "$[[balance_step]]$",
+            "Simplify both sides:",
+            "$[[x_coeff_str]] = [[rhs_const]]$",
+            "Solve for $x$:",
+            "$x = [[x_ans_latex]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "forgot_lcd_on_constant",
+      "applies_to_tasks": [
+        "solve_frac_sum_const",
+        "solve_frac_binomial_sub_const",
+        "solve_frac_three_terms_mixed"
+      ],
+      "trigger_condition": "(task_id == 'solve_frac_sum_const' and submitted_final == c / sum_m) or (task_id == 'solve_frac_binomial_sub_const' and submitted_final == (c - lhs_c) / diff) or (task_id == 'solve_frac_three_terms_mixed' and submitted_final == (k - const_lhs) / x_coeff)",
+      "feedback": "Every term in the equation must be multiplied by the LCD! Do not forget to multiply the standalone whole-number constant by the LCD too."
+    },
+    {
+      "trap_id": "dropped_brackets_after_minus_fraction",
+      "applies_to_tasks": [
+        "solve_frac_binomial_sub_const",
+        "solve_frac_three_terms_mixed"
+      ],
+      "trigger_condition": "(task_id == 'solve_frac_binomial_sub_const' and submitted_final == (cL - (mpa + mq * b)) / diff) or (task_id == 'solve_frac_three_terms_mixed' and submitted_final == (kr - (mpb + mq * d)) / x_coeff)",
+      "feedback": "Protect the second numerator with brackets! A minus sign in front of a fraction applies to every term in that numerator."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_equ_001",
+    "gr9_num_004",
+    "gr9_alg_012"
+  ],
+  "prerequisite_weights": {
+    "gr9_equ_001": 0.5,
+    "gr9_num_004": 0.2,
+    "gr9_alg_012": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_equ_001": 0.35,
+    "gr9_num_004": 0.15,
+    "gr9_alg_012": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

@@ -79,9 +79,24 @@ def has_legacy_curly_placeholder(text: str) -> bool:
     return "{{" in cleaned or bool(re.search(r"\{[a-zA-Z_]\w*\}", cleaned))
 
 
+_QUADRATIC_OR_SEP_RE = re.compile(r"(?:\\text\{\s*or\s*\}|(?<=\s)or(?=\s))")
+
+
 def count_math_equals(line: str) -> int:
     cleaned = re.sub(r"(==|!=|<=|>=|\\neq|\\leq|\\geq|\\le|\\ge)", "", line)
     return cleaned.count("=")
+
+
+def has_forbidden_multiple_equals(line: str) -> bool:
+    """Enforce one '=' per line, exempting two separate equations joined by '\\text{or}' or ' or '."""
+    eq_count = count_math_equals(line)
+    if eq_count <= 1:
+        return False
+    if eq_count == 2:
+        parts = _QUADRATIC_OR_SEP_RE.split(line)
+        if len(parts) == 2 and all(count_math_equals(part) == 1 for part in parts):
+            return False
+    return True
 
 
 def lint_lesson_md(md_path: Path) -> list[str]:
@@ -129,13 +144,13 @@ def lint_lesson_md(md_path: Path) -> list[str]:
             )
 
         # Enforce single '=' per line on displayed equations ($$ ... $$) and left-hand Working Steps cells
-        if stripped.startswith("$$") and "\\quad" not in stripped and count_math_equals(stripped) > 1:
+        if stripped.startswith("$$") and "\\quad" not in stripped and has_forbidden_multiple_equals(stripped):
             errors.append(
                 f"lesson.md line {idx}: More than one '=' sign in displayed equation -> {stripped}"
             )
         elif stripped.startswith("|"):
             cells = [c.strip() for c in stripped.strip("|").split("|")]
-            if cells and count_math_equals(cells[0]) > 1:
+            if cells and has_forbidden_multiple_equals(cells[0]):
                 errors.append(
                     f"lesson.md line {idx}: More than one '=' sign in Working Steps cell -> {cells[0]}"
                 )
@@ -319,7 +334,7 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
             for s_idx, step in enumerate(steps, start=1):
                 if "â‡’" in step or "\\Rightarrow" in step:
                     errors.append(f"spec.json [{tid}] step {s_idx}: Forbidden arrow found.")
-                if count_math_equals(step) > 1:
+                if has_forbidden_multiple_equals(step):
                     errors.append(
                         f"spec.json [{tid}] step {s_idx}: More than one '=' sign on one line -> {step}"
                     )

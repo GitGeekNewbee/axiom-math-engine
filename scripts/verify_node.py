@@ -1,4 +1,4 @@
-"""CLI wrapper so ``python scripts/verify_node.py <node_id> --seeds 200`` works from repo root."""
+"""CLI wrapper so ``python scripts/verify_node.py --all --seeds 50`` works from repo root."""
 
 from __future__ import annotations
 
@@ -13,11 +13,23 @@ if str(_REPO_ROOT) not in sys.path:
 _spec = importlib.util.spec_from_file_location("_root_verify_node", _REPO_ROOT / "verify_node.py")
 assert _spec is not None and _spec.loader is not None
 _mod = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = _mod
 _spec.loader.exec_module(_mod)
 
+AuditFinding = _mod.AuditFinding
+NodeAuditResult = _mod.NodeAuditResult
+audit_node = _mod.audit_node
+check_faded_step_input_guard = _mod.check_faded_step_input_guard
+check_generic_step_labels = _mod.check_generic_step_labels
+check_mcq_answer_diversity = _mod.check_mcq_answer_diversity
+check_prompt_skeleton_diversity = _mod.check_prompt_skeleton_diversity
+check_rule10_set_notation_spoiler = _mod.check_rule10_set_notation_spoiler
+main = _mod.main
+normalise_prompt_skeleton = _mod.normalise_prompt_skeleton
+normalise_set_notation_tokens = _mod.normalise_set_notation_tokens
+render_audit_report = _mod.render_audit_report
 validate_worked_example_faded_step = _mod.validate_worked_example_faded_step
 verify_node = _mod.verify_node
-main = _mod.main
 
 if __name__ == "__main__":
     main()

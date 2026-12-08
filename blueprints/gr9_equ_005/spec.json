@@ -1,0 +1,602 @@
+{
+  "node_id": "gr9_equ_005",
+  "title": "Solving Word Problems Using Linear Equations",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Equations",
+  "generator_module": "generators.grade9.word_problems_linear",
+  "working_mode": "multi_part_scenario",
+  "mastery_streak_required": 3,
+  "streak_reset_policy": "soft_decrement",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 120,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_equ_005_consecutive_integers",
+      "cognitive_level": 1,
+      "title": "Consecutive Integer Number Problems",
+      "rule_summary_sa_latex": "Represent three consecutive integers as $x$, $x + 1$, and $x + 2$, set up the sum equation, show every solving step down to $x$, and state all three integers in context.",
+      "worked_example": {
+        "example_prompt_sa_latex": "The sum of three consecutive integers is $72$. Let the smallest be $x$. Set up the equation, solve step by step, and state all three integers.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + (x + 1) + (x + 2) = 72$",
+            "explanation_short": "Stage 1: Add the three consecutive integers $x$, $x + 1$, and $x + 2$."
+          },
+          {
+            "step_latex": "$3x + 3 = 72$",
+            "explanation_short": "Stage 2: Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 72 - 3$",
+            "explanation_short": "Subtract $3$ from both sides."
+          },
+          {
+            "step_latex": "$3x = 69$",
+            "explanation_short": "Simplify the $\\text{RHS}$ before dividing by $3$ (the three integers are $23$, $24$, and $25$)."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 69$, find the smallest integer $x = \\square$",
+        "faded_step_canonical_answer": "23"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "The sum of three consecutive integers is $126$. Let the smallest be $x$. Set up the equation, solve step by step, and state all three integers.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + (x + 1) + (x + 2) = 126$",
+            "explanation_short": "Stage 1: Translate the sum of three consecutive integers into an equation."
+          },
+          {
+            "step_latex": "$3x + 3 = 126$",
+            "explanation_short": "Stage 2: Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 126 - 3$",
+            "explanation_short": "Subtract $3$ from both sides."
+          },
+          {
+            "step_latex": "$3x = 123$",
+            "explanation_short": "Simplify the $\\text{RHS}$ before dividing by $3$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 123$, find the smallest integer $x = \\square$",
+        "faded_step_canonical_answer": "41"
+      }
+    },
+    {
+      "kp_id": "kp_equ_005_consecutive_even_odd",
+      "cognitive_level": 2,
+      "title": "Consecutive Even and Odd Integer Problems",
+      "rule_summary_sa_latex": "Both consecutive even and consecutive odd integers increase by $2$ each step, so represent three consecutive even or odd integers as $x$, $x + 2$, and $x + 4$, solve step by step, and state all three integers.",
+      "worked_example": {
+        "example_prompt_sa_latex": "The sum of three consecutive even integers is $108$. Let the smallest be $x$. Set up, solve step by step, and find all three integers.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + (x + 2) + (x + 4) = 108$",
+            "explanation_short": "Stage 1: Even integers jump by $+2$, so use $x$, $x + 2$, and $x + 4$."
+          },
+          {
+            "step_latex": "$3x + 6 = 108$",
+            "explanation_short": "Stage 2: Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 108 - 6$",
+            "explanation_short": "Subtract $6$ from both sides."
+          },
+          {
+            "step_latex": "$3x = 102$",
+            "explanation_short": "Simplify the $\\text{RHS}$ before dividing by $3$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 102$, find the smallest even integer $x = \\square$",
+        "faded_step_canonical_answer": "34"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "The sum of three consecutive odd integers is $87$. Let the smallest be $x$. Set up, solve step by step, and find all three integers.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + (x + 2) + (x + 4) = 87$",
+            "explanation_short": "Stage 1: Odd integers also jump by $+2$, so use $x$, $x + 2$, and $x + 4$."
+          },
+          {
+            "step_latex": "$3x + 6 = 87$",
+            "explanation_short": "Stage 2: Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 87 - 6$",
+            "explanation_short": "Subtract $6$ from both sides."
+          },
+          {
+            "step_latex": "$3x = 81$",
+            "explanation_short": "Simplify the $\\text{RHS}$ before dividing by $3$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 81$, find the smallest odd integer $x = \\square$",
+        "faded_step_canonical_answer": "27"
+      }
+    },
+    {
+      "kp_id": "kp_equ_005_rectangle_perimeter",
+      "cognitive_level": 3,
+      "title": "Geometric Rectangle Perimeter Problems",
+      "rule_summary_sa_latex": "Let the width be $x$, express the length in terms of $x$, substitute into $2(\\text{length}) + 2(\\text{width}) = \\text{Perimeter}$, show every solving step, and state both width and length in $\\text{cm}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A rectangle's length is $5\\text{ cm}$ more than its width $x$, and its perimeter is $42\\text{ cm}$. Set up, solve step by step, and find both dimensions.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2(x + 5) + 2x = 42$",
+            "explanation_short": "Stage 1: Substitute width $x$ and length $x + 5$ into $2l + 2b = P$."
+          },
+          {
+            "step_latex": "$2x + 10 + 2x = 42$",
+            "explanation_short": "Stage 2: Expand $2(x + 5)$ using the Distributive Law."
+          },
+          {
+            "step_latex": "$4x + 10 = 42$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$4x = 32$",
+            "explanation_short": "Subtract $10$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $4x = 32$, find the width $x = \\square$",
+        "faded_step_canonical_answer": "8"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A rectangle's length is $4\\text{ cm}$ more than its width $x$, and its perimeter is $36\\text{ cm}$. Set up, solve step by step, and find both dimensions.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2(x + 4) + 2x = 36$",
+            "explanation_short": "Stage 1: Substitute width $x$ and length $x + 4$ into $2l + 2b = P$."
+          },
+          {
+            "step_latex": "$2x + 8 + 2x = 36$",
+            "explanation_short": "Stage 2: Expand $2(x + 4)$ using the Distributive Law."
+          },
+          {
+            "step_latex": "$4x + 8 = 36$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$4x = 28$",
+            "explanation_short": "Subtract $8$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $4x = 28$, find the width $x = \\square$",
+        "faded_step_canonical_answer": "7"
+      }
+    },
+    {
+      "kp_id": "kp_equ_005_age_problems",
+      "cognitive_level": 4,
+      "title": "Age Problems With Future Shifts",
+      "rule_summary_sa_latex": "Let the younger person's current age be $x$, add the time shift $n$ to both people's ages, wrap $(x + n)$ in brackets when multiplying, show every solving step, and state both current ages.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A mother is $3$ times as old as her son ($x$). In $10$ years she will be twice as old as her son. Set up, solve step by step, and find their current ages.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x + 10 = 2(x + 10)$",
+            "explanation_short": "Stage 1: Add $10$ years to both $3x$ and $x$, wrapping $(x + 10)$ in brackets."
+          },
+          {
+            "step_latex": "$3x + 10 = 2x + 20$",
+            "explanation_short": "Stage 2: Expand $2(x + 10)$ on the $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$3x - 2x = 20 - 10$",
+            "explanation_short": "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x - 2x = 20 - 10$, find the son's current age $x = \\square$",
+        "faded_step_canonical_answer": "10"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A father is $4$ times as old as his daughter ($x$). In $6$ years he will be $3$ times as old as her. Set up, solve step by step, and find their current ages.",
+        "modelled_steps": [
+          {
+            "step_latex": "$4x + 6 = 3(x + 6)$",
+            "explanation_short": "Stage 1: Add $6$ years to both $4x$ and $x$."
+          },
+          {
+            "step_latex": "$4x + 6 = 3x + 18$",
+            "explanation_short": "Stage 2: Expand $3(x + 6)$ on the $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$4x - 3x = 18 - 6$",
+            "explanation_short": "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $4x - 3x = 18 - 6$, find the daughter's current age $x = \\square$",
+        "faded_step_canonical_answer": "12"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "scenario_1_standard": {
+      "tasks": [
+        {
+          "task_id": "word_consecutive_integers",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "part_labels": [
+            "Set Up the Equation",
+            "Solve Step by Step (multi-line working)",
+            "All Three Integers (in full)"
+          ],
+          "parameters": {
+            "x_val": {
+              "choices": [11, 13, 14, 16, 17, 19, 21, 25, 28, 31, 35, 38, 44]
+            },
+            "total": {
+              "derived": "3 * x_val + 3"
+            },
+            "rhs_sub": {
+              "derived": "total - 3"
+            },
+            "middle": {
+              "derived": "x_val + 1"
+            },
+            "largest": {
+              "derived": "x_val + 2"
+            },
+            "eq_str": {
+              "derived": "f'x + (x + 1) + (x + 2) = {total}'"
+            },
+            "solve_steps": {
+              "derived": "f'3x + 3 = {total}\\n3x = {rhs_sub}\\nx = {x_val}'"
+            },
+            "all_three": {
+              "derived": "f'{x_val}, {middle}, {largest}'"
+            },
+            "constraints": [
+              "x_val != 23",
+              "x_val != 41"
+            ]
+          },
+          "prompt_template": "The sum of three consecutive integers is $[[total]]$. Let the smallest integer be $x$. Enter: (1) Set Up the Equation (in $x$), (2) Solve Step by Step (multi-line working down to $x = k$), and (3) All Three Integers (in full).",
+          "target_answer": [
+            "[[eq_str]]",
+            "[[solve_steps]]",
+            "[[all_three]]"
+          ],
+          "solution_steps_template": [
+            "Stage 1 — Let the three consecutive integers be $x$, $x + 1$, and $x + 2$:",
+            "$[[eq_str]]$",
+            "Stage 2 — Collect like terms on the $\\text{LHS}$:",
+            "$3x + 3 = [[total]]$",
+            "Subtract $3$ from both sides:",
+            "$3x = [[total]] - 3$",
+            "$3x = [[rhs_sub]]$",
+            "Divide both sides by $3$:",
+            "$x = [[x_val]]$",
+            "Stage 3 — The three consecutive integers are $[[x_val]]$, $[[middle]]$, and $[[largest]]$."
+          ]
+        },
+        {
+          "task_id": "word_number_translation",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "part_labels": [
+            "Set Up the Equation",
+            "Solve Step by Step (multi-line working)",
+            "The Number"
+          ],
+          "parameters": {
+            "k": {
+              "choices": [3, 4, 5, 6, 7, 8, 9]
+            },
+            "m": {
+              "choices": [4, 5, 6, 7, 8, 9, 11, 12]
+            },
+            "x_val": {
+              "choices": [3, 4, 5, 6, 7, 8, 9]
+            },
+            "rhs": {
+              "derived": "k * x_val - m"
+            },
+            "kx": {
+              "derived": "k * x_val"
+            },
+            "eq_str": {
+              "derived": "f'{k}x - {m} = {rhs}'"
+            },
+            "solve_steps": {
+              "derived": "f'{k}x = {kx}\\nx = {x_val}'"
+            },
+            "constraints": [
+              "rhs > 5",
+              "not (k == 7 and m == 8 and x_val == 4)"
+            ]
+          },
+          "prompt_template": "When $[[k]]$ times a number $x$ is decreased by $[[m]]$, the result is $[[rhs]]$. Enter: (1) Set Up the Equation (in $x$), (2) Solve Step by Step (multi-line working down to $x = k$), and (3) The Number.",
+          "target_answer": [
+            "[[eq_str]]",
+            "[[solve_steps]]",
+            "[[x_val]]"
+          ],
+          "solution_steps_template": [
+            "Stage 1 — Translate the sentence into an equation in $x$:",
+            "$[[eq_str]]$",
+            "Stage 2 — Add $[[m]]$ to both sides:",
+            "$[[k]]x = [[rhs]] + [[m]]$",
+            "$[[k]]x = [[kx]]$",
+            "Divide both sides by $[[k]]$:",
+            "$x = [[x_val]]$",
+            "Stage 3 — The unknown number is $[[x_val]]$."
+          ]
+        }
+      ]
+    },
+    "scenario_2_fractional_or_rounding": {
+      "tasks": [
+        {
+          "task_id": "word_rectangle_perimeter",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "part_labels": [
+            "Set Up the Equation",
+            "Solve Step by Step (multi-line working)",
+            "Width (cm)",
+            "Length (cm)"
+          ],
+          "parameters": {
+            "width": {
+              "choices": [5, 6, 7, 8, 9, 10, 11, 12, 14, 15]
+            },
+            "diff": {
+              "choices": [2, 3, 4, 5, 6, 7, 8, 9]
+            },
+            "length": {
+              "derived": "width + diff"
+            },
+            "perim": {
+              "derived": "2 * length + 2 * width"
+            },
+            "two_diff": {
+              "derived": "2 * diff"
+            },
+            "four_w": {
+              "derived": "4 * width"
+            },
+            "eq_str": {
+              "derived": "f'2(x + {diff}) + 2x = {perim}'"
+            },
+            "solve_steps": {
+              "derived": "f'2x + {two_diff} + 2x = {perim}\\n4x + {two_diff} = {perim}\\n4x = {four_w}\\nx = {width}'"
+            },
+            "constraints": [
+              "not (width == 8 and diff == 5)",
+              "not (width == 7 and diff == 4)"
+            ]
+          },
+          "prompt_template": "The length of a rectangle is $[[diff]]\\text{ cm}$ more than its width. Its perimeter is $[[perim]]\\text{ cm}$. Let the width be $x\\text{ cm}$. Enter: (1) Set Up the Equation (in $x$), (2) Solve Step by Step (multi-line working down to $x = k$), (3) Width (cm), and (4) Length (cm).",
+          "target_answer": [
+            "[[eq_str]]",
+            "[[solve_steps]]",
+            "[[width]]",
+            "[[length]]"
+          ],
+          "solution_steps_template": [
+            "Stage 1 — Let the width be $x\\text{ cm}$ and the length be $(x + [[diff]])\\text{ cm}$:",
+            "$[[eq_str]]$",
+            "Stage 2 — Expand the bracket on the $\\text{LHS}$:",
+            "$2x + [[two_diff]] + 2x = [[perim]]$",
+            "Collect like terms on the $\\text{LHS}$:",
+            "$4x + [[two_diff]] = [[perim]]$",
+            "Subtract $[[two_diff]]$ from both sides:",
+            "$4x = [[perim]] - [[two_diff]]$",
+            "$4x = [[four_w]]$",
+            "Divide both sides by $4$:",
+            "$x = [[width]]$",
+            "Stage 3 — The width of the rectangle is $[[width]]\\text{ cm}$ and the length is $[[length]]\\text{ cm}$."
+          ]
+        }
+      ]
+    },
+    "scenario_3_exam_twist": {
+      "tasks": [
+        {
+          "task_id": "word_consecutive_even_odd",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "part_labels": [
+            "Set Up the Equation",
+            "Solve Step by Step (multi-line working)",
+            "All Three Integers (in full)"
+          ],
+          "parameters": {
+            "parity": {
+              "choices": ["even", "odd"]
+            },
+            "k": {
+              "choices": [6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20]
+            },
+            "x_val": {
+              "derived": "(2 * k) if parity == 'even' else (2 * k + 1)"
+            },
+            "middle": {
+              "derived": "x_val + 2"
+            },
+            "largest": {
+              "derived": "x_val + 4"
+            },
+            "total": {
+              "derived": "3 * x_val + 6"
+            },
+            "rhs_sub": {
+              "derived": "total - 6"
+            },
+            "eq_str": {
+              "derived": "f'x + (x + 2) + (x + 4) = {total}'"
+            },
+            "solve_steps": {
+              "derived": "f'3x + 6 = {total}\\n3x = {rhs_sub}\\nx = {x_val}'"
+            },
+            "all_three": {
+              "derived": "f'{x_val}, {middle}, {largest}'"
+            },
+            "constraints": [
+              "not (parity == 'even' and x_val == 34)",
+              "not (parity == 'odd' and x_val == 27)"
+            ]
+          },
+          "prompt_template": "The sum of three consecutive [[parity]] integers is $[[total]]$. Let the smallest [[parity]] integer be $x$. Enter: (1) Set Up the Equation (in $x$), (2) Solve Step by Step (multi-line working down to $x = k$), and (3) All Three Integers (in full).",
+          "target_answer": [
+            "[[eq_str]]",
+            "[[solve_steps]]",
+            "[[all_three]]"
+          ],
+          "solution_steps_template": [
+            "Stage 1 — Consecutive [[parity]] integers step by $+2$: $x$, $x + 2$, and $x + 4$:",
+            "$[[eq_str]]$",
+            "Stage 2 — Collect like terms on the $\\text{LHS}$:",
+            "$3x + 6 = [[total]]$",
+            "Subtract $6$ from both sides:",
+            "$3x = [[total]] - 6$",
+            "$3x = [[rhs_sub]]$",
+            "Divide both sides by $3$:",
+            "$x = [[x_val]]$",
+            "Stage 3 — The three consecutive [[parity]] integers are $[[x_val]]$, $[[middle]]$, and $[[largest]]$."
+          ]
+        },
+        {
+          "task_id": "word_age_future_ratio",
+          "ui_input_type": "multi_part_inputs",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "part_labels": [
+            "Set Up the Equation",
+            "Solve Step by Step (multi-line working)",
+            "Child's Current Age (years)",
+            "Parent's Current Age (years)"
+          ],
+          "parameters": {
+            "k2": {
+              "choices": [2, 3]
+            },
+            "k1": {
+              "choices": [3, 4, 5]
+            },
+            "years": {
+              "choices": [4, 5, 6, 8, 9, 10, 12, 14]
+            },
+            "diff_k": {
+              "derived": "k1 - k2"
+            },
+            "diff_k_x": {
+              "derived": "'x' if diff_k == 1 else f'{diff_k}x'"
+            },
+            "rhs_num": {
+              "derived": "(k2 - 1) * years"
+            },
+            "child_age": {
+              "derived": "rhs_num // diff_k"
+            },
+            "parent_age": {
+              "derived": "k1 * child_age"
+            },
+            "k2y": {
+              "derived": "k2 * years"
+            },
+            "eq_str": {
+              "derived": "f'{k1}x + {years} = {k2}(x + {years})'"
+            },
+            "bal_step": {
+              "derived": "f'{k1}x - {k2}x = {k2y} - {years}'"
+            },
+            "solve_steps": {
+              "derived": "(f'{k1}x + {years} = {k2}x + {k2y}\\n{bal_step}\\nx = {child_age}') if diff_k == 1 else (f'{k1}x + {years} = {k2}x + {k2y}\\n{bal_step}\\n{diff_k_x} = {rhs_num}\\nx = {child_age}')"
+            },
+            "constraints": [
+              "k1 > k2",
+              "rhs_num % diff_k == 0",
+              "child_age >= 5",
+              "child_age <= 18",
+              "parent_age >= 24",
+              "parent_age - child_age >= 18",
+              "not (k1 == 3 and k2 == 2 and years == 10)",
+              "not (k1 == 4 and k2 == 3 and years == 6)"
+            ]
+          },
+          "prompt_template": "A parent is $[[k1]]$ times as old as their child. In $[[years]]$ years, the parent will be $[[k2]]$ times as old as the child. Let the child's current age be $x$ years. Enter: (1) Set Up the Equation (in $x$), (2) Solve Step by Step (multi-line working down to $x = k$), (3) Child's Current Age (years), and (4) Parent's Current Age (years).",
+          "target_answer": [
+            "[[eq_str]]",
+            "[[solve_steps]]",
+            "[[child_age]]",
+            "[[parent_age]]"
+          ],
+          "solution_steps_template": [
+            "Stage 1 — Let the child's age be $x$ and the parent's age be $[[k1]]x$; add $[[years]]$ to both:",
+            "$[[eq_str]]$",
+            "Stage 2 — Expand the bracket on the $\\text{RHS}$:",
+            "$[[k1]]x + [[years]] = [[k2]]x + [[k2y]]$",
+            "Balance $x$-terms to the $\\text{LHS}$ and constants to the $\\text{RHS}$:",
+            "$[[bal_step]]$",
+            "Simplify both sides:",
+            "$[[diff_k_x]] = [[rhs_num]]$",
+            "Solve for $x$:",
+            "$x = [[child_age]]$",
+            "Stage 3 — The child is currently $[[child_age]]$ years old and the parent is currently $[[parent_age]]$ years old."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "even_odd_step_one_trap",
+      "applies_to_tasks": [
+        "word_consecutive_even_odd"
+      ],
+      "trigger_condition": "abs(submitted_solved_x - (total - 3) / 3) < 1e-6",
+      "feedback": "Consecutive even or odd integers jump by 2 each time, not 1! Represent them as x, x + 2, and x + 4."
+    },
+    {
+      "trap_id": "half_perimeter_trap",
+      "applies_to_tasks": [
+        "word_rectangle_perimeter"
+      ],
+      "trigger_condition": "abs(submitted_solved_x - (perim - diff) / 2) < 1e-6 or abs(submitted_part_3 - (perim - diff) / 2) < 1e-6",
+      "feedback": "A rectangle's perimeter includes two widths and two lengths: 2(x + diff) + 2x = perimeter, not just one length plus one width."
+    },
+    {
+      "trap_id": "age_shift_one_person_only",
+      "applies_to_tasks": [
+        "word_age_future_ratio"
+      ],
+      "trigger_condition": "abs(submitted_solved_x - years / (k2 - k1)) < 1e-6 or abs(submitted_part_3 - years / (k2 - k1)) < 1e-6",
+      "feedback": "In N years, both the parent and the child grow older! Remember to write (x + years) inside brackets for the child's future age."
+    },
+    {
+      "trap_id": "stopped_at_x_instead_of_context",
+      "applies_to_tasks": [
+        "word_consecutive_integers",
+        "word_consecutive_even_odd",
+        "word_rectangle_perimeter",
+        "word_age_future_ratio"
+      ],
+      "trigger_condition": "(task_id in ('word_consecutive_integers', 'word_consecutive_even_odd') and submitted_part_3_ints == [x_val]) or (task_id == 'word_rectangle_perimeter' and submitted_part_4 == width) or (task_id == 'word_age_future_ratio' and submitted_part_4 == child_age)",
+      "feedback": "Solving for x is only Stage 2! Always complete Stage 3 by giving all three consecutive integers, both rectangle dimensions, or both current ages."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_equ_001",
+    "gr9_alg_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_equ_001": 0.7,
+    "gr9_alg_001": 0.3
+  },
+  "fire_credit_weights": {
+    "gr9_equ_001": 0.45,
+    "gr9_alg_001": 0.25
+  },
+  "is_diagnostic_anchor": true
+}

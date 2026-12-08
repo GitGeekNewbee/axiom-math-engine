@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 38,
-  "edge_count": 70,
+  "node_count": 43,
+  "edge_count": 84,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -204,6 +204,76 @@
       "weight": 0.1
     },
     {
+      "prerequisite_id": "gr9_alg_002",
+      "target_id": "gr9_equ_001",
+      "weight": 0.65
+    },
+    {
+      "prerequisite_id": "gr9_int_001",
+      "target_id": "gr9_equ_001",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_equ_002",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_num_004",
+      "target_id": "gr9_equ_002",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_alg_012",
+      "target_id": "gr9_equ_002",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_equ_002",
+      "target_id": "gr9_equ_003",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_alg_013",
+      "target_id": "gr9_equ_003",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_num_001",
+      "target_id": "gr9_equ_003",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_equ_004",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_alg_006",
+      "target_id": "gr9_equ_004",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_alg_008",
+      "target_id": "gr9_equ_004",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_alg_009",
+      "target_id": "gr9_equ_004",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_equ_005",
+      "weight": 0.7
+    },
+    {
+      "prerequisite_id": "gr9_alg_001",
+      "target_id": "gr9_equ_005",
+      "weight": 0.3
+    },
+    {
       "prerequisite_id": "gr9_int_002",
       "target_id": "gr9_exp_001",
       "weight": 0.4
@@ -394,7 +464,8 @@
         "gr9_fnc_001": 0.2
       },
       "unlocks": [
-        "gr9_alg_002"
+        "gr9_alg_002",
+        "gr9_equ_005"
       ]
     },
     "gr9_alg_002": {
@@ -440,7 +511,8 @@
         "gr9_alg_005",
         "gr9_alg_006",
         "gr9_alg_007",
-        "gr9_alg_012"
+        "gr9_alg_012",
+        "gr9_equ_001"
       ]
     },
     "gr9_alg_003": {
@@ -608,7 +680,8 @@
         "gr9_alg_009",
         "gr9_alg_010",
         "gr9_alg_012",
-        "gr9_alg_013"
+        "gr9_alg_013",
+        "gr9_equ_004"
       ]
     },
     "gr9_alg_007": {
@@ -688,7 +761,8 @@
       },
       "unlocks": [
         "gr9_alg_010",
-        "gr9_alg_011"
+        "gr9_alg_011",
+        "gr9_equ_004"
       ]
     },
     "gr9_alg_009": {
@@ -725,7 +799,8 @@
       },
       "unlocks": [
         "gr9_alg_010",
-        "gr9_alg_011"
+        "gr9_alg_011",
+        "gr9_equ_004"
       ]
     },
     "gr9_alg_010": {
@@ -869,7 +944,8 @@
         "gr9_num_004": 0.15
       },
       "unlocks": [
-        "gr9_alg_013"
+        "gr9_alg_013",
+        "gr9_equ_002"
       ]
     },
     "gr9_alg_013": {
@@ -915,6 +991,208 @@
         "gr9_alg_010": 0.2,
         "gr9_alg_007": 0.15,
         "gr9_alg_006": 0.1
+      },
+      "unlocks": [
+        "gr9_equ_003"
+      ]
+    },
+    "gr9_equ_001": {
+      "node_id": "gr9_equ_001",
+      "title": "Linear Equations: Balancing, Brackets and Negative Signs",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Equations",
+      "generator_module": "generators.grade9.linear_equations_brackets",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "prerequisite_ids": [
+        "gr9_alg_002",
+        "gr9_int_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_alg_002",
+          "weight": 0.65
+        },
+        {
+          "prerequisite_id": "gr9_int_001",
+          "weight": 0.35
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_alg_002": 0.4,
+        "gr9_int_001": 0.25
+      },
+      "unlocks": [
+        "gr9_equ_002",
+        "gr9_equ_004",
+        "gr9_equ_005"
+      ]
+    },
+    "gr9_equ_002": {
+      "node_id": "gr9_equ_002",
+      "title": "Linear Equations With Numerical Fractions",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Equations",
+      "generator_module": "generators.grade9.linear_equations_fractions",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "prerequisite_ids": [
+        "gr9_equ_001",
+        "gr9_num_004",
+        "gr9_alg_012"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_num_004",
+          "weight": 0.2
+        },
+        {
+          "prerequisite_id": "gr9_alg_012",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_equ_001": 0.35,
+        "gr9_num_004": 0.15,
+        "gr9_alg_012": 0.2
+      },
+      "unlocks": [
+        "gr9_equ_003"
+      ]
+    },
+    "gr9_equ_003": {
+      "node_id": "gr9_equ_003",
+      "title": "Equations With Variables in the Denominator and Restrictions",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Equations",
+      "generator_module": "generators.grade9.equations_variable_denominators",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 80,
+      "prerequisite_ids": [
+        "gr9_equ_002",
+        "gr9_alg_013",
+        "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_equ_002",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_alg_013",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.15
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_equ_002": 0.35,
+        "gr9_alg_013": 0.25,
+        "gr9_num_001": 0.1
+      },
+      "unlocks": []
+    },
+    "gr9_equ_004": {
+      "node_id": "gr9_equ_004",
+      "title": "Quadratic Equations Solved by Factorisation",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Equations",
+      "generator_module": "generators.grade9.quadratic_equations_factorisation",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "prerequisite_ids": [
+        "gr9_equ_001",
+        "gr9_alg_006",
+        "gr9_alg_008",
+        "gr9_alg_009"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_alg_006",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_alg_008",
+          "weight": 0.2
+        },
+        {
+          "prerequisite_id": "gr9_alg_009",
+          "weight": 0.2
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_equ_001": 0.25,
+        "gr9_alg_006": 0.2,
+        "gr9_alg_008": 0.15,
+        "gr9_alg_009": 0.15
+      },
+      "unlocks": []
+    },
+    "gr9_equ_005": {
+      "node_id": "gr9_equ_005",
+      "title": "Solving Word Problems Using Linear Equations",
+      "grade": 9,
+      "term": 2,
+      "topic": "Algebraic Equations",
+      "generator_module": "generators.grade9.word_problems_linear",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 120,
+      "prerequisite_ids": [
+        "gr9_equ_001",
+        "gr9_alg_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.7
+        },
+        {
+          "prerequisite_id": "gr9_alg_001",
+          "weight": 0.3
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_equ_001": 0.45,
+        "gr9_alg_001": 0.25
       },
       "unlocks": []
     },
@@ -1332,6 +1610,7 @@
       "unlocks": [
         "gr9_alg_001",
         "gr9_alg_003",
+        "gr9_equ_001",
         "gr9_int_002"
       ]
     },
@@ -1394,6 +1673,7 @@
       "prerequisite_edges": [],
       "fire_credit_weights": {},
       "unlocks": [
+        "gr9_equ_003",
         "gr9_num_002",
         "gr9_num_003",
         "gr9_num_004"
@@ -1489,6 +1769,7 @@
       "unlocks": [
         "gr9_alg_006",
         "gr9_alg_012",
+        "gr9_equ_002",
         "gr9_rat_001"
       ]
     },

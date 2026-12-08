@@ -344,7 +344,7 @@ def _classify_blueprint_strand(node_id: str, topic: str) -> MacroStrandEnum:
     prefix = node_id.split("_")[1].lower()
     if prefix == "fin" or "financial" in topic.lower():
         return MacroStrandEnum.FINANCE
-    if prefix in {"num", "rat", "int", "alg", "exp"}:
+    if prefix in {"num", "rat", "int", "alg", "exp", "equ"}:
         return MacroStrandEnum.NUMBERS_ALGEBRA
     return classify_macro_strand(node_id, 9, topic, topic)
 

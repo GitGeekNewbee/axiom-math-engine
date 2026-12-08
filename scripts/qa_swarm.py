@@ -862,6 +862,11 @@ _SUBMISSION_VARS = frozenset(
         "submitted_final",
         "submitted_choice",
         "selected_choice",
+        "submitted_answer",
+        "submitted_part_1",
+        "submitted_part_2",
+        "submitted_part_3",
+        "submitted_part_4",
         "submitted_ratio",
         "selected_sets",
         "submitted_share_1",
@@ -982,6 +987,10 @@ def _part_index_for_var(var_name: str, task_id: str | None) -> int | None:
         "submitted_status": -1,
         "submitted_final": -1,
         "submitted_c": 1,
+        "submitted_part_1": 0,
+        "submitted_part_2": 1,
+        "submitted_part_3": 2,
+        "submitted_part_4": 3,
     }
     return mapping.get(var_name)
 
@@ -1251,6 +1260,23 @@ def synthesize_trap_inputs_for_bundle(
 
             # Pattern C: var == expr  OR  var.lower() == expr
             if isinstance(op, ast.Eq):
+                # Pattern C0: submitted_part_I == submitted_part_J (copy canonical part J onto part I)
+                if (
+                    isinstance(left, ast.Name)
+                    and isinstance(right, ast.Name)
+                    and left.id in _SUBMISSION_VARS
+                    and right.id in _SUBMISSION_VARS
+                ):
+                    l_idx = _part_index_for_var(left.id, bundle.task_id)
+                    r_idx = _part_index_for_var(right.id, bundle.task_id)
+                    if (
+                        l_idx is not None
+                        and r_idx is not None
+                        and 0 <= r_idx < len(bundle.canonical_expr_strings)
+                    ):
+                        solved_vars[left.id] = bundle.canonical_expr_strings[r_idx].replace("{,}", ",")
+                        continue
+
                 var_name: str | None = None
                 rhs_node: ast.AST | None = None
                 if isinstance(left, ast.Name) and left.id in _SUBMISSION_VARS:
@@ -1395,7 +1421,37 @@ def synthesize_trap_inputs_for_bundle(
                 else:
                     direct_part_overrides[p_idx] = _format_num_for_sa(val)
             else:
-                if vname in ("submitted_choice", "selected_choice", "submitted_ratio"):
+                if vname == "submitted_answer":
+                    val_str = str(val).strip()
+                    if bundle.ui_input_type == "single_select_mcq" and bundle.mc_options:
+                        norm_target = re.sub(
+                            r"\s+",
+                            " ",
+                            re.sub(
+                                r"\s*=\s*",
+                                " = ",
+                                re.sub(r"^\$+|\$+$", "", val_str).strip(),
+                            ),
+                        ).lower()
+                        for opt in bundle.mc_options:
+                            norm_lbl = re.sub(
+                                r"\s+",
+                                " ",
+                                re.sub(
+                                    r"\s*=\s*",
+                                    " = ",
+                                    re.sub(r"^\$+|\$+$", "", opt.label_sa_latex).strip(),
+                                ),
+                            ).lower()
+                            if (
+                                norm_lbl == norm_target
+                                or opt.option_id.strip().lower() == norm_target
+                            ):
+                                candidates.append(opt.label_sa_latex)
+                                candidates.append(opt.option_id)
+                                break
+                    candidates.append(val_str)
+                elif vname in ("submitted_choice", "selected_choice", "submitted_ratio"):
                     candidates.append(str(val))
                 else:
                     candidates.append(_format_num_for_sa(val))

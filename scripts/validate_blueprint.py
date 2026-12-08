@@ -17,8 +17,21 @@ SKIP_DECIMAL_KEYS = {
 
 DECIMAL_POINT_RE = re.compile(r"(?<![A-Za-z0-9_\\])\d+\.\d+(?![A-Za-z0-9_])")
 CHAINED_EQUALS_RE = re.compile(r"(?<![<>!=])=(?![=>]).*(?<![<>!=])=(?![=>])")
+QUADRATIC_OR_SEP_RE = re.compile(r"(?:\\text\{\s*or\s*\}|(?<=\s)or(?=\s))")
 ALL_CAPS_TITLE_RE = re.compile(r"\b[A-Z]{4,}\b")
 ALLOWED_ACRONYMS = {"CAPS", "FIRE", "HCF", "LCM", "LCD", "DOTS", "FOIL", "LHS", "RHS", "EFAL", "BODMAS", "BEDMAS", "HTML", "JSON", "STEM"}
+
+
+def _count_math_equals(line: str) -> int:
+    cleaned = re.sub(r"(==|!=|<=|>=|\\neq|\\leq|\\geq|\\le|\\ge)", "", line)
+    return cleaned.count("=")
+
+
+def _is_allowed_quadratic_or_line(line: str) -> bool:
+    if _count_math_equals(line) != 2:
+        return False
+    parts = QUADRATIC_OR_SEP_RE.split(line)
+    return len(parts) == 2 and all(_count_math_equals(part) == 1 for part in parts)
 
 
 def walk_strings(obj: object, path: str = "") -> list[tuple[str, str, str]]:
@@ -64,10 +77,10 @@ def validate_spec(spec_path: Path) -> tuple[list[str], list[str]]:
                     f"{field_path}: contains a decimal point (check SA decimal comma rule) -> {text[:80]!r}"
                 )
 
-        # 2. Chained equals on a single line (e.g. "2x = 6 = 3")
+        # 2. Chained equals on a single line (e.g. "2x = 6 = 3"), exempting SA quadratic 'or' lines
         if key_name in {"step", "steps", "solution", "working", "latex", "expression", "answer"}:
             for line in text.splitlines():
-                if CHAINED_EQUALS_RE.search(line):
+                if CHAINED_EQUALS_RE.search(line) and not _is_allowed_quadratic_or_line(line):
                     warnings.append(
                         f"{field_path}: multiple '=' signs on one line -> {line[:80]!r}"
                     )

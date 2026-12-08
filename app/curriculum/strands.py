@@ -181,7 +181,7 @@ def classify_macro_strand(
     prefix = extract_topic_prefix(node_id)
     text_lower = f"{topic} {micro_concept}".lower()
 
-    if prefix in {"alg", "exp"}:
+    if prefix in {"alg", "exp", "equ"}:
         return MacroStrandEnum.NUMBERS_ALGEBRA
     if prefix in {"pat", "fnc", "cal"}:
         return MacroStrandEnum.FUNCTIONS_PATTERNS_CALCULUS
@@ -210,7 +210,7 @@ def classify_exam_paper(node_id: str, grade: int) -> int | None:
     if grade < 10:
         return None
     prefix = extract_topic_prefix(node_id)
-    if prefix in {"alg", "pat", "fnc", "fin", "cal", "prb"}:
+    if prefix in {"alg", "equ", "pat", "fnc", "fin", "cal", "prb"}:
         return 1
     if prefix in {"sta", "ana", "trg", "geo"}:
         return 2
@@ -247,6 +247,6 @@ def classify_assessment_modality(
         kw in concept_lower for kw in VISUAL_KEYWORDS
     ):
         return AssessmentModalityEnum.VISUAL_PARAMETRIC_JSON
-    if prefix in {"alg", "pfa", "cal"}:
+    if prefix in {"alg", "equ", "pfa", "cal"}:
         return AssessmentModalityEnum.SYMPY_SYMBOLIC
     return AssessmentModalityEnum.SYMPY_NUMERIC

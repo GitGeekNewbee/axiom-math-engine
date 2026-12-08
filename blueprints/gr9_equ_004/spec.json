@@ -1,0 +1,605 @@
+{
+  "node_id": "gr9_equ_004",
+  "title": "Quadratic Equations Solved by Factorisation",
+  "grade": 9,
+  "term": 2,
+  "topic": "Algebraic Equations",
+  "generator_module": "generators.grade9.quadratic_equations_factorisation",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_equ_004_zero_product",
+      "cognitive_level": 1,
+      "title": "Pre-Factorised Products Set to Zero",
+      "rule_summary_sa_latex": "By the Zero-Product Property, if $(ax + b)(cx + d) = 0$, set both factors equal to zero on the same line separated by $\\text{or}$, then solve both linear equations using $\\therefore$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $(2x + 1)(x - 3) = 0$",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x + 1 = 0 \\quad \\text{or} \\quad x - 3 = 0$",
+            "explanation_short": "Apply the Zero-Product Property to both factors on the same line."
+          },
+          {
+            "step_latex": "$\\therefore 2x = -1 \\quad \\text{or} \\quad x = 3$",
+            "explanation_short": "Isolate the linear term on the first factor and solve the second."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = -1/2 or x = 3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $(x - 3)(x + 5) = 0$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x - 3 = 0 \\quad \\text{or} \\quad x + 5 = 0$",
+            "explanation_short": "Set both linear factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = 3 or x = -5"
+      }
+    },
+    {
+      "kp_id": "kp_equ_004_hcf_zero",
+      "cognitive_level": 2,
+      "title": "Monomial HCF Quadratic Equations",
+      "rule_summary_sa_latex": "Never divide both sides by $x$. Always move all terms to one side to set the equation to zero, factor out the monomial HCF, set both factors to zero on the same line, and solve.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $x^2 = 12x$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 - 12x = 0$",
+            "explanation_short": "Subtract $12x$ from both sides so the $\\text{RHS}$ is zero."
+          },
+          {
+            "step_latex": "$x(x - 12) = 0$",
+            "explanation_short": "Factor out $\\text{HCF} = x$."
+          },
+          {
+            "step_latex": "$x = 0 \\quad \\text{or} \\quad x - 12 = 0$",
+            "explanation_short": "Set both factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = 0 or x = 12"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $x^2 - 5x = 0$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x(x - 5) = 0$",
+            "explanation_short": "Factor out $\\text{HCF} = x$."
+          },
+          {
+            "step_latex": "$x = 0 \\quad \\text{or} \\quad x - 5 = 0$",
+            "explanation_short": "Set both factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = 0 or x = 5"
+      }
+    },
+    {
+      "kp_id": "kp_equ_004_dots_quad",
+      "cognitive_level": 3,
+      "title": "Quadratic Equations Using Difference of Two Squares",
+      "rule_summary_sa_latex": "Rearrange into $a^2x^2 - b^2 = 0$, factorise using Difference of Two Squares as $(ax + b)(ax - b) = 0$, set both factors to zero on the same line, and solve for both roots.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $25x^2 - 16 = 0$",
+        "modelled_steps": [
+          {
+            "step_latex": "$(5x + 4)(5x - 4) = 0$",
+            "explanation_short": "Factorise using Difference of Two Squares."
+          },
+          {
+            "step_latex": "$5x + 4 = 0 \\quad \\text{or} \\quad 5x - 4 = 0$",
+            "explanation_short": "Set both factors equal to zero on the same line."
+          },
+          {
+            "step_latex": "$\\therefore 5x = -4 \\quad \\text{or} \\quad 5x = 4$",
+            "explanation_short": "Isolate the linear terms in both equations."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = -4/5 or x = 4/5"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $x^2 = 64$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 - 64 = 0$",
+            "explanation_short": "Set the equation equal to zero first."
+          },
+          {
+            "step_latex": "$(x + 8)(x - 8) = 0$",
+            "explanation_short": "Factorise using Difference of Two Squares."
+          },
+          {
+            "step_latex": "$x + 8 = 0 \\quad \\text{or} \\quad x - 8 = 0$",
+            "explanation_short": "Set both factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = -8 or x = 8"
+      }
+    },
+    {
+      "kp_id": "kp_equ_004_trinomial_rearrange",
+      "cognitive_level": 4,
+      "title": "Expanding and Factorising Quadratic Trinomials",
+      "rule_summary_sa_latex": "If the RHS is not zero, expand any brackets and rearrange into $ax^2 + bx + c = 0$, factorise the trinomial, set both brackets to zero on the same line, and state both roots.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $x(x + 10) = -21$",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 + 10x = -21$",
+            "explanation_short": "Expand the bracket on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$x^2 + 10x + 21 = 0$",
+            "explanation_short": "Add $21$ to both sides to set the equation to zero."
+          },
+          {
+            "step_latex": "$(x + 7)(x + 3) = 0$",
+            "explanation_short": "Factorise the trinomial using $+7$ and $+3$."
+          },
+          {
+            "step_latex": "$x + 7 = 0 \\quad \\text{or} \\quad x + 3 = 0$",
+            "explanation_short": "Set both factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Both roots}:\\ \\square$",
+        "faded_step_canonical_answer": "x = -7 or x = -3"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Solve for $x$: $x^2 - 14x + 49 = 0$",
+        "modelled_steps": [
+          {
+            "step_latex": "$(x - 7)(x - 7) = 0$",
+            "explanation_short": "Factorise the perfect-square trinomial."
+          },
+          {
+            "step_latex": "$x - 7 = 0 \\quad \\text{or} \\quad x - 7 = 0$",
+            "explanation_short": "Set both identical factors equal to zero on the same line."
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Repeated root}:\\ \\square$",
+        "faded_step_canonical_answer": "x = 7"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "quad_prefactored_roots",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [-5, -3, -1, 1, 3, 5]
+            },
+            "c": {
+              "choices": [-6, -5, -4, -2, -1, 1, 2, 4, 5, 6]
+            },
+            "neg_b": {
+              "derived": "-b"
+            },
+            "g": {
+              "derived": "gcd(a, abs(b))"
+            },
+            "r1_num": {
+              "derived": "-b // g"
+            },
+            "r1_den": {
+              "derived": "a // g"
+            },
+            "r2": {
+              "derived": "-c"
+            },
+            "r1_str": {
+              "derived": "f'{r1_num}' if r1_den == 1 else f'{r1_num}/{r1_den}'"
+            },
+            "r1_latex": {
+              "derived": "f'{r1_num}' if r1_den == 1 else (f'-\\\\dfrac{{{-r1_num}}}{{{r1_den}}}' if r1_num < 0 else f'\\\\dfrac{{{r1_num}}}{{{r1_den}}}')"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "c_in": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "zero_prod_eq": {
+              "derived": "f'{a}x {b_in} = 0 or x {c_in} = 0'"
+            },
+            "roots_eq": {
+              "derived": "f'x = {r1_str} or x = {r2}'"
+            },
+            "constraints": [
+              "gcd(a, abs(b)) == 1",
+              "r1_num != r2 * r1_den",
+              "-b != c * a",
+              "not (a == 2 and b == 1 and c == -3)"
+            ]
+          },
+          "prompt_template": "Solve $([[a]]x [[b_in]])(x [[c_in]]) = 0$ for $x$ step by step using the Zero-Product Property.",
+          "target_answer": [
+            "[[zero_prod_eq]]",
+            "[[roots_eq]]"
+          ],
+          "solution_steps_template": [
+            "Apply the Zero-Product Property to both factors on the same line:",
+            "$[[a]]x [[b_in]] = 0 \\quad \\text{or} \\quad x [[c_in]] = 0$",
+            "Isolate the linear term in the first equation and solve the second:",
+            "$\\therefore [[a]]x = [[neg_b]] \\quad \\text{or} \\quad x = [[r2]]$",
+            "Divide by $[[a]]$ to state both roots:",
+            "$\\therefore x = [[r1_latex]] \\quad \\text{or} \\quad x = [[r2]]$"
+          ]
+        },
+        {
+          "task_id": "quad_hcf_rearrange",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "k": {
+              "choices": [-15, -11, -9, -7, -6, -4, 4, 6, 7, 8, 9, 11, 14]
+            },
+            "k_disp": {
+              "derived": "f'- {k}' if k > 0 else f'+ {-k}'"
+            },
+            "k_in": {
+              "derived": "f'- {k}' if k > 0 else f'+ {-k}'"
+            },
+            "std_eq": {
+              "derived": "f'x^2 {k_disp}x = 0'"
+            },
+            "fact_eq": {
+              "derived": "f'x(x {k_in}) = 0'"
+            },
+            "zero_prod_eq": {
+              "derived": "f'x = 0 or x {k_in} = 0'"
+            },
+            "roots_eq": {
+              "derived": "f'x = 0 or x = {k}'"
+            },
+            "constraints": [
+              "k != 5",
+              "k != 12"
+            ]
+          },
+          "prompt_template": "Solve $x^2 = [[k]]x$ for $x$ step by step by setting the equation to zero and factoring out the HCF.",
+          "target_answer": [
+            "[[std_eq]]",
+            "[[fact_eq]]",
+            "[[zero_prod_eq]]",
+            "[[roots_eq]]"
+          ],
+          "solution_steps_template": [
+            "Subtract $[[k]]x$ from both sides to set the equation to zero:",
+            "$[[std_eq]]$",
+            "Factorise using $\\text{HCF} = x$:",
+            "$[[fact_eq]]$",
+            "Set both factors equal to zero on the same line:",
+            "$x = 0 \\quad \\text{or} \\quad x [[k_in]] = 0$",
+            "Solve both linear equations:",
+            "$\\therefore x = 0 \\quad \\text{or} \\quad x = [[k]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "quad_dots_rearrange",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [1, 2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [2, 3, 4, 5, 7, 9]
+            },
+            "a2": {
+              "derived": "a * a"
+            },
+            "b2": {
+              "derived": "b * b"
+            },
+            "neg_b": {
+              "derived": "-b"
+            },
+            "a2_str": {
+              "derived": "'' if a == 1 else f'{a2}'"
+            },
+            "a_str": {
+              "derived": "'' if a == 1 else f'{a}'"
+            },
+            "g": {
+              "derived": "gcd(a, b)"
+            },
+            "sn": {
+              "derived": "b // g"
+            },
+            "sd": {
+              "derived": "a // g"
+            },
+            "r_pos": {
+              "derived": "f'{sn}' if sd == 1 else f'{sn}/{sd}'"
+            },
+            "r_neg": {
+              "derived": "f'-{sn}' if sd == 1 else f'-{sn}/{sd}'"
+            },
+            "r_pos_latex": {
+              "derived": "f'{sn}' if sd == 1 else f'\\\\dfrac{{{sn}}}{{{sd}}}'"
+            },
+            "r_neg_latex": {
+              "derived": "f'-{sn}' if sd == 1 else f'-\\\\dfrac{{{sn}}}{{{sd}}}'"
+            },
+            "std_eq": {
+              "derived": "f'{a2_str}x^2 - {b2} = 0'"
+            },
+            "fact_eq": {
+              "derived": "f'({a_str}x + {b})({a_str}x - {b}) = 0'"
+            },
+            "zero_prod_eq": {
+              "derived": "f'{a_str}x + {b} = 0 or {a_str}x - {b} = 0'"
+            },
+            "roots_eq": {
+              "derived": "f'x = {r_neg} or x = {r_pos}'"
+            },
+            "constraints": [
+              "gcd(a, b) == 1",
+              "not (a == 5 and b == 4)",
+              "not (a == 1 and b == 8)"
+            ]
+          },
+          "prompt_template": "Solve $[[a2_str]]x^2 = [[b2]]$ for $x$ step by step by setting to zero and factoring with Difference of Two Squares.",
+          "target_answer": [
+            "[[std_eq]]",
+            "[[fact_eq]]",
+            "[[zero_prod_eq]]",
+            "[[roots_eq]]"
+          ],
+          "solution_steps_template": [
+            "Subtract $[[b2]]$ from both sides to set to zero:",
+            "$[[std_eq]]$",
+            "Factorise using Difference of Two Squares:",
+            "$[[fact_eq]]$",
+            "Set both factors equal to zero on the same line:",
+            "$[[a_str]]x + [[b]] = 0 \\quad \\text{or} \\quad [[a_str]]x - [[b]] = 0$",
+            "Solve both linear equations:",
+            "$\\therefore x = [[r_neg_latex]] \\quad \\text{or} \\quad x = [[r_pos_latex]]$"
+          ]
+        },
+        {
+          "task_id": "quad_trinomial_rearrange",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [-8, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]
+            },
+            "q": {
+              "choices": [-7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7]
+            },
+            "b": {
+              "derived": "p + q"
+            },
+            "c": {
+              "derived": "p * q"
+            },
+            "neg_c": {
+              "derived": "-c"
+            },
+            "r1": {
+              "derived": "-p"
+            },
+            "r2": {
+              "derived": "-q"
+            },
+            "b_disp": {
+              "derived": "f'+ {b}x' if b > 0 else f'- {-b}x'"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "p_in": {
+              "derived": "f'+ {p}' if p > 0 else f'- {-p}'"
+            },
+            "q_in": {
+              "derived": "f'+ {q}' if q > 0 else f'- {-q}'"
+            },
+            "std_eq": {
+              "derived": "f'x^2 {b_disp} {c_disp} = 0'"
+            },
+            "fact_eq": {
+              "derived": "f'(x {p_in})(x {q_in}) = 0'"
+            },
+            "zero_prod_eq": {
+              "derived": "f'x {p_in} = 0 or x {q_in} = 0'"
+            },
+            "roots_eq": {
+              "derived": "f'x = {r1} or x = {r2}'"
+            },
+            "constraints": [
+              "p != q",
+              "b != 0",
+              "b != 1",
+              "b != -1",
+              "not (p == 3 and q == 2)",
+              "not (p == 7 and q == 3)"
+            ]
+          },
+          "prompt_template": "Rearrange $x^2 [[b_disp]] = [[neg_c]]$ to zero and solve for $x$ step by step by factorisation.",
+          "target_answer": [
+            "[[std_eq]]",
+            "[[fact_eq]]",
+            "[[zero_prod_eq]]",
+            "[[roots_eq]]"
+          ],
+          "solution_steps_template": [
+            "Move $[[neg_c]]$ to the $\\text{LHS}$ to set the equation to zero:",
+            "$[[std_eq]]$",
+            "Factorise the quadratic trinomial:",
+            "$[[fact_eq]]$",
+            "Set both factors equal to zero on the same line:",
+            "$x [[p_in]] = 0 \\quad \\text{or} \\quad x [[q_in]] = 0$",
+            "Solve both linear equations:",
+            "$\\therefore x = [[r1]] \\quad \\text{or} \\quad x = [[r2]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "quad_expand_non_zero_rhs",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "p": {
+              "choices": [-7, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8]
+            },
+            "q": {
+              "choices": [-6, -4, -3, -2, 1, 2, 3, 4, 5, 6]
+            },
+            "b": {
+              "derived": "p + q"
+            },
+            "c": {
+              "derived": "p * q"
+            },
+            "neg_c": {
+              "derived": "-c"
+            },
+            "r1": {
+              "derived": "-p"
+            },
+            "r2": {
+              "derived": "-q"
+            },
+            "b_in": {
+              "derived": "f'+ {b}' if b > 0 else f'- {-b}'"
+            },
+            "b_disp": {
+              "derived": "f'+ {b}x' if b > 0 else f'- {-b}x'"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "p_in": {
+              "derived": "f'+ {p}' if p > 0 else f'- {-p}'"
+            },
+            "q_in": {
+              "derived": "f'+ {q}' if q > 0 else f'- {-q}'"
+            },
+            "std_eq": {
+              "derived": "f'x^2 {b_disp} {c_disp} = 0'"
+            },
+            "fact_eq": {
+              "derived": "f'(x {p_in})(x {q_in}) = 0'"
+            },
+            "zero_prod_eq": {
+              "derived": "f'x {p_in} = 0 or x {q_in} = 0'"
+            },
+            "roots_eq": {
+              "derived": "f'x = {r1} or x = {r2}'"
+            },
+            "constraints": [
+              "p != q",
+              "abs(b) >= 2",
+              "c != 0",
+              "r1 != neg_c",
+              "r2 != neg_c",
+              "r1 != neg_c - b",
+              "r2 != neg_c - b",
+              "not (p == 7 and q == 3)"
+            ]
+          },
+          "prompt_template": "Expand the bracket, set the equation to zero, and solve $x(x [[b_in]]) = [[neg_c]]$ for $x$ step by step.",
+          "target_answer": [
+            "[[std_eq]]",
+            "[[fact_eq]]",
+            "[[zero_prod_eq]]",
+            "[[roots_eq]]"
+          ],
+          "solution_steps_template": [
+            "Expand $x(x [[b_in]])$ on the $\\text{LHS}$:",
+            "$x^2 [[b_disp]] = [[neg_c]]$",
+            "Move $[[neg_c]]$ to the $\\text{LHS}$ to set the equation to zero:",
+            "$[[std_eq]]$",
+            "Factorise the quadratic trinomial:",
+            "$[[fact_eq]]$",
+            "Set both factors equal to zero on the same line:",
+            "$x [[p_in]] = 0 \\quad \\text{or} \\quad x [[q_in]] = 0$",
+            "Solve both linear equations:",
+            "$\\therefore x = [[r1]] \\quad \\text{or} \\quad x = [[r2]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "zero_product_non_zero_rhs",
+      "applies_to_tasks": [
+        "quad_expand_non_zero_rhs"
+      ],
+      "trigger_condition": "any(abs(r - neg_c) < 1e-6 for r in submitted_roots) or any(abs(r - (neg_c - b)) < 1e-6 for r in submitted_roots)",
+      "feedback": "You can only set factors equal to zero when the RHS is 0! Expand x(x + b) first and move all terms to the LHS so the RHS equals 0."
+    },
+    {
+      "trap_id": "forgot_sign_flip_on_factor_root",
+      "applies_to_tasks": [
+        "quad_prefactored_roots",
+        "quad_trinomial_rearrange",
+        "quad_expand_non_zero_rhs"
+      ],
+      "trigger_condition": "(task_id in ('quad_trinomial_rearrange', 'quad_expand_non_zero_rhs') and len(submitted_roots) == 2 and any(abs(r - p) < 1e-6 for r in submitted_roots) and any(abs(r - q) < 1e-6 for r in submitted_roots)) or (task_id == 'quad_prefactored_roots' and any(abs(r - c) < 1e-6 for r in submitted_roots))",
+      "feedback": "Check the signs of your roots! Set each bracket equal to zero and solve (for example, x + a = 0 gives x = -a, not +a)."
+    },
+    {
+      "trap_id": "dropped_zero_or_negative_root",
+      "applies_to_tasks": [
+        "quad_hcf_rearrange",
+        "quad_dots_rearrange"
+      ],
+      "trigger_condition": "(task_id == 'quad_hcf_rearrange' and len(submitted_roots) >= 1 and all(abs(r - k) < 1e-6 for r in submitted_roots)) or (task_id == 'quad_dots_rearrange' and len(submitted_roots) >= 1 and all(abs(r - (sn / sd)) < 1e-6 for r in submitted_roots))",
+      "feedback": "Quadratic equations of these forms have two distinct roots! Never divide by x (which loses x = 0), and always include both the negative and positive Difference of Two Squares roots."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_equ_001",
+    "gr9_alg_006",
+    "gr9_alg_008",
+    "gr9_alg_009"
+  ],
+  "prerequisite_weights": {
+    "gr9_equ_001": 0.35,
+    "gr9_alg_006": 0.25,
+    "gr9_alg_008": 0.2,
+    "gr9_alg_009": 0.2
+  },
+  "fire_credit_weights": {
+    "gr9_equ_001": 0.25,
+    "gr9_alg_006": 0.2,
+    "gr9_alg_008": 0.15,
+    "gr9_alg_009": 0.15
+  },
+  "is_diagnostic_anchor": true
+}

@@ -70,6 +70,7 @@ logger = logging.getLogger(__name__)
 
 INSPECTOR_UUID_PREFIX = "00000000-0000-4000-8000-"
 _LEADING_VAR_EQ_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
+_TRAILING_VAR_EQ_RE = re.compile(r"^(.+?)\s*=\s*(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])$")
 SAST_TZ = timezone(timedelta(hours=2))
 
 EXPONENTS_SPINE_NODE_IDS: tuple[str, ...] = (
@@ -1488,10 +1489,17 @@ async def submit_practice_attempt(
             )
         else:
             eval_status = EvaluationStatusEnum.INCORRECT
+            trap_raw_input = payload.raw_input
+            if ui_input_type_str == "single_select_mcq":
+                raw_opt_key = payload.raw_input.strip().upper()
+                for opt in sol_data.get("mc_options") or []:
+                    if str(opt.get("option_id", "")).upper() == raw_opt_key:
+                        trap_raw_input = str(opt.get("label_sa_latex", payload.raw_input))
+                        break
             spec_trap_msg = evaluate_trap_diagnostics(
                 sol_data.get("trap_diagnostics_spec"),
                 task_id=sol_data.get("task_id"),
-                raw_input=payload.raw_input,
+                raw_input=trap_raw_input,
                 seed_parameters=session_row.seed_parameters,
             )
             if spec_trap_msg is not None:
@@ -1560,6 +1568,10 @@ async def submit_practice_attempt(
             m_eq = _LEADING_VAR_EQ_RE.match(cleaned_input)
             if m_eq:
                 cleaned_input = m_eq.group(1).strip()
+            else:
+                m_trail = _TRAILING_VAR_EQ_RE.match(cleaned_input)
+                if m_trail:
+                    cleaned_input = m_trail.group(1).strip()
         if required_form == RequiredASTForm.SCIENTIFIC_NOTATION:
             cleaned_input = normalize_scientific_input(cleaned_input)
 

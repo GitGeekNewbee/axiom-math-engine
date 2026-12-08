@@ -367,7 +367,7 @@ def _try_parse_float_part(raw: str) -> float | None:
         flags=re.IGNORECASE,
     ).strip()
     s = re.sub(
-        r"\s*(?:%|km/h|km|kpa|min|minutes|hours|hrs|hr|h|years|year|days|day|litres|litre|l|ml|rands|rand)\s*$",
+        r"\s*(?:\\text\{\s*(?:cm|mm|m|km|years|year|yrs|yr)\s*\}|%|km/h|km|kpa|cm|mm|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|rands|rand)\s*$",
         "",
         s,
         flags=re.IGNORECASE,
@@ -387,7 +387,7 @@ def _try_parse_float_part(raw: str) -> float | None:
         if not parsed.is_format_intercept and parsed.parsed_items:
             expr = parsed.parsed_items[0]
             if not expr.free_symbols:
-                return float(sympy.N(expr))
+                return float(expr.evalf(25))
     except Exception:
         pass
     return None
@@ -678,6 +678,51 @@ def _flex_lcm(*args: Any) -> int:
     return math.lcm(*(int(x) for x in args))
 
 
+_WORD_PROBLEM_SE_TASKS = frozenset(
+    {
+        "word_consecutive_integers",
+        "word_number_translation",
+        "word_rectangle_perimeter",
+        "word_consecutive_even_odd",
+        "word_age_future_ratio",
+    }
+)
+_TRAP_THEREFORE_RE = re.compile(r"^\s*(?:\\therefore|∴|therefore\b)\s*", flags=re.IGNORECASE)
+_TRAP_ROOT_SPLIT_RE = re.compile(
+    r"(?:\\text\{\s*or\s*\}|\bor\b|;|(?<!\d),|,(?!\d))", flags=re.IGNORECASE
+)
+
+
+def _extract_submitted_roots(final_line: str) -> list[float]:
+    """Extract numeric root values from a quadratic final roots line (e.g. '∴ x = -1/2 or x = 3')."""
+    s = re.sub(r"^\$+|\$+$", "", final_line.strip()).strip()
+    s = _TRAP_THEREFORE_RE.sub("", s).strip()
+    s = s.replace(r"\qquad", " ").replace(r"\quad", " ")
+    if not s:
+        return []
+    out: list[float] = []
+    for clause in _TRAP_ROOT_SPLIT_RE.split(s):
+        c = _TRAP_THEREFORE_RE.sub("", clause.strip()).strip()
+        if not c:
+            continue
+        val = _try_parse_float_part(c)
+        if val is not None and math.isfinite(val):
+            out.append(val)
+    return out
+
+
+def _extract_part_int_list(raw_part: str) -> list[int]:
+    """Extract integer values from a contextual multi-integer answer (e.g. '29, 31 and 33' or '29')."""
+    s = re.sub(r"^\$+|\$+$", "", raw_part.strip()).strip().rstrip(".")
+    if not s or re.search(r"\d\.\d|/", s):
+        return []
+    s = re.sub(r"^.*?\b(?:are|is)\b\s*:?\s*", "", s, flags=re.IGNORECASE).strip()
+    tokens = [tok.strip() for tok in re.split(r"(?:,|\band\b|&|\s+)+", s, flags=re.IGNORECASE) if tok.strip()]
+    if not tokens or not all(re.fullmatch(r"-?\d+", tok) for tok in tokens):
+        return []
+    return [int(tok) for tok in tokens]
+
+
 def evaluate_trap_diagnostics(
     trap_specs: list[dict[str, Any]] | None,
     *,
@@ -696,7 +741,11 @@ def evaluate_trap_diagnostics(
 
     params = dict(seed_parameters or {})
     cleaned = raw_input.strip()
-    parts = _split_raw_steps(cleaned) or [cleaned]
+    eff_task_id = task_id or str(params.get("task_id", ""))
+    if eff_task_id in _WORD_PROBLEM_SE_TASKS and not (cleaned.startswith("[") and cleaned.endswith("]")):
+        parts = [seg.strip() for seg in cleaned.split(";") if seg.strip()] if ";" in cleaned else [cleaned]
+    else:
+        parts = _split_raw_steps(cleaned) or [cleaned]
     part_floats = [_try_parse_float_part(p) for p in parts]
     first_float = part_floats[0] if part_floats else None
     sci_parsed = parse_scientific_notation_raw(cleaned)
@@ -747,6 +796,8 @@ def evaluate_trap_diagnostics(
     # Build a rich, safe evaluation namespace matching all spec.json trigger_condition schemas
     ns: dict[str, Any] = {
         "abs": abs,
+        "all": all,
+        "any": any,
         "round": round,
         "min": min,
         "max": max,
@@ -873,12 +924,33 @@ def evaluate_trap_diagnostics(
         ns["d1"] = params["p1"]
         ns["w2"] = params["v2"]
 
+    def _exact_pf(idx: int) -> float:
+        if 0 <= idx < len(part_floats) and part_floats[idx] is not None:
+            return float(part_floats[idx])  # type: ignore[arg-type]
+        return float("nan")
+
     # Submitted value bindings
     val_scalar = first_float if first_float is not None else float("nan")
     ns["submitted_val"] = val_scalar
     ns["submitted_value"] = val_scalar
     ns["submitted_choice"] = cleaned
     ns["selected_choice"] = cleaned
+    norm_answer = re.sub(r"^\$+|\$+$", "", cleaned).strip()
+    norm_answer = re.sub(r"\s*=\s*", " = ", norm_answer)
+    norm_answer = re.sub(r"\s+", " ", norm_answer)
+    ns["submitted_answer"] = norm_answer
+    ns["submitted_part_1"] = _exact_pf(0)
+    ns["submitted_part_2"] = _exact_pf(1)
+    ns["submitted_part_3"] = _exact_pf(2)
+    ns["submitted_part_4"] = _exact_pf(3)
+    ns["submitted_roots"] = _extract_submitted_roots(parts[-1]) if parts else []
+    if len(parts) > 1:
+        p2_lines = [ln.strip() for ln in parts[1].splitlines() if ln.strip()]
+        solved_x_val = _try_parse_float_part(p2_lines[-1]) if p2_lines else None
+        ns["submitted_solved_x"] = float(solved_x_val) if solved_x_val is not None else float("nan")
+    else:
+        ns["submitted_solved_x"] = float("nan")
+    ns["submitted_part_3_ints"] = _extract_part_int_list(parts[2]) if len(parts) > 2 else []
     ns["submitted_ratio"] = re.sub(r"^\$+|\$+$", "", cleaned).replace(" ", "")
     ns["selected_sets"] = {
         re.sub(r"^\$+|\$+$", "", tok.strip()).strip()
@@ -933,6 +1005,8 @@ def evaluate_trap_diagnostics(
     if "asked_metric" not in ns and task_id:
         ns["asked_metric"] = "HCF" if "hcf" in task_id else ("LCM" if "lcm" in task_id else "")
 
+    eval_globals: dict[str, Any] = {"__builtins__": {}, **ns}
+
     for trap in trap_specs:
         applies = trap.get("applies_to_tasks") or []
         if task_id and applies and task_id not in applies:
@@ -946,7 +1020,7 @@ def evaluate_trap_diagnostics(
         except SyntaxError:
             continue
         try:
-            matched = bool(eval(compiled, {"__builtins__": {}}, ns))  # noqa: S307
+            matched = bool(eval(compiled, eval_globals))  # noqa: S307
         except NameError:
             # Multi-task 'or' conditions (e.g. "clause_task_a or clause_task_b") may reference
             # parameters belonging to the sibling task in the second branch. Evaluate each
@@ -959,7 +1033,7 @@ def evaluate_trap_diagnostics(
                 for branch in branches:
                     try:
                         b_code = compile(branch.strip(), "<trap_branch>", "eval")
-                        b_res = bool(eval(b_code, {"__builtins__": {}}, ns))  # noqa: S307
+                        b_res = bool(eval(b_code, eval_globals))  # noqa: S307
                         evaluated_any = True
                         if b_res:
                             matched = True
