@@ -108,3 +108,26 @@
   ```powershell
   .\.venv\Scripts\python.exe scripts\build_context_packs.py
   ```
+
+## Target Architectural Standards (Math Academy Way — Tracked for Post-Wave-4 Audit)
+
+The six architectural standards below define the post-Wave-4 adaptive-engine roadmap. Each entry explicitly separates what is **Implemented** in the current codebase from what remains **Planned / Post-Wave-4 Audit** so documentation never claims unbuilt functionality.
+
+- **Two-Stage Retrieval:**
+  - **Implemented:** Blocked retrieval practice is live across each node's 4 KPs — locked consecutive mastery streaks (`5` consecutive with `hard_reset` for `single_answer` / `guided_steps`; `3` consecutive with `soft_decrement` for `multi_part_scenario` in `app/adaptive/perseverance_fsm.py`), `worked_example` → faded-step check → `twin_example` scaffolding fade (`LessonPlayer.tsx`, `TeachersNotebook.tsx`), and FSRS v5 due-review scheduling (`app/adaptive/fsrs_fire.py`, `app/adaptive/router.py` Priority 2).
+  - **Planned / Post-Wave-4 Audit:** Audit all pre-Wave-4A generators to enforce exact `sub_variant` parity on concept-matched twins across every node, and introduce true interleaved spaced retrieval sessions layered through downstream skills rather than serving overdue reviews strictly one node at a time.
+- **Two-Strike KP Remediation:**
+  - **Implemented:** The Productive Perseverance FSM (`app/adaptive/perseverance_fsm.py`) tracks intra-problem retries (`S0_ACTIVE` → `S1_SOCRATIC_RETRY` → `S4_DOWNGRADE_L1` automatic same-KP remediation rep) and defines `FSMStateEnum.S5_PREREQ_REGRESS` alongside node-level `_select_weakest_prerequisite()`; `spec.json` currently records node-level `prerequisites` only.
+  - **Planned / Post-Wave-4 Audit:** Introduce KP-level `key_prerequisites` metadata in `spec.json` (distinct from general node prerequisites). Implement true two-strike KP remediation: Fail #1 halts the active task and detours the learner to parallel frontier strands; Fail #2 at the same KP triggers remedial review on that KP's Key Prerequisites.
+- **Closed-Book Overall-Timed Quizzes:**
+  - **Implemented:** `POST /v1/practice/submit` persists optional `response_time_ms` to `fsrs_review_events` alongside per-node `target_seconds_per_item` (`app/api/practice.py`, `app/db/models.py`), and `app/adaptive/fsrs_fire.py` does **not** dock FSRS stability or FIRe credit for slower processing speed on accurate responses.
+  - **Planned / Post-Wave-4 Audit:** Build a dedicated closed-book, broad-coverage quiz mode (backend quiz sessions/endpoints and frontend quiz UI) with lesson notes and hints locked and an overall quiz timer, preserving the rule that accurate responses are never penalised in stability or FIRe credit solely for slower speed.
+- **HSRS (FIRe + Spaced Repetition Compression):**
+  - **Implemented:** Weighted prerequisite edges (`prerequisite_weights` / `fire_credit_weights`) compile into `curriculum_graph.json` (`app/curriculum/graph.py`), and `propagate_fire_implicit_credit()` (`app/adaptive/fsrs_fire.py`) propagates 24-hour-gated, depth-decayed (`gamma^d * prod(w)`) fractional credit into ancestor `implicit_credit_buffer`s to extend ancestor FSRS stability and `next_due_at`.
+  - **Planned / Post-Wave-4 Audit:** Separate encompassing weights cleanly from prerequisite-unlocking edges in the schema and graph compiler; audit downstream generators across waves to verify every encompassed subskill is genuinely exercised; implement full HSRS review compression so higher-level mastery actively knocks out redundant due reviews while leaf strands reliably receive explicit spaced reviews.
+- **Non-Interference:**
+  - **Implemented:** `app/curriculum/strands.py` classifies nodes into 6 canonical macro-strands, and `app/adaptive/router.py` (Priority 3) selects unlocked frontier nodes from the active strand with the fewest mastered nodes first.
+  - **Planned / Post-Wave-4 Audit:** Implement explicit macro-interleaving across dissimilar CAPS strands on the learner dashboard and practice queue (currently `/v1/practice/dashboard` and `LearnerDashboard.tsx` group cards by curriculum module/topic sequence, and Priority 1/2 routing does not enforce cross-strand spacing) so learners are not served long consecutive blocks of closely related topics.
+- **Prerequisite-Driven Progression:**
+  - **Implemented:** `unlock_eligible_successors()` (`app/adaptive/router.py`) unlocks nodes once all prerequisites are `MASTERED`, subject to `enrolled_grade` and per-strand `LearnerStrandOverride` ceilings (`G_max(L, M)` via `app/api/teacher.py`), alongside multi-strand diagnostic placement (`app/adaptive/placement.py`).
+  - **Planned / Post-Wave-4 Audit:** Once Grades 4–8 blueprints are compiled, make readiness purely prerequisite-driven by default and refactor `enrolled_grade_ceiling` into an opt-in school/teacher constraint rather than an automatic grade cap.
