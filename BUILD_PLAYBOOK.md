@@ -1,10 +1,10 @@
-# Axiom Build Playbook (Waves 1–3E Verified)
+# Axiom Build Playbook (Waves 1–4A Verified)
 
 ## 1. Proven Pipeline Rules (Keep Locked for All Future Waves)
 
 - **One-File Dump Workflow (Never Copy Block-by-Block):** In Google AI Studio, copy the full output into a single file (`waveX_dump.txt`), trim any self-audit footer below `=== END ===` (or split on `=== END ===` in Python), unpack into flat `blueprints/<node_id>/` folders (`lesson.md` + `spec.json`), and delete the dump file immediately. Never create nested `blueprints/grade9/` folders.
 - **Pre-Flight Validate, Lint & Compile Before Spending Antigravity Quota:** Run `.\.venv\Scripts\python.exe scripts\validate_blueprint.py <node_ids>` followed by `.\.venv\Scripts\python.exe scripts\lint_blueprint.py blueprints` until every node prints `Total issues: 0`, then compile the graph with `.\.venv\Scripts\python.exe scripts\build_graph.py blueprints` (`0 cycles`) before opening Antigravity.
-- **Standardised Gate Execution (`Invoke-AxiomGate.ps1`):** Run wave, full-ship, and seeding gates via `.\scripts\Invoke-AxiomGate.ps1 -Mode Wave -Nodes <wave_ids>`, `.\scripts\Invoke-AxiomGate.ps1 -Mode Full -Nodes <wave_ids>`, and `.\scripts\Invoke-AxiomGate.ps1 -Mode Seed` under `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. **Never** invoke PowerShell scripts with `powershell -ExecutionPolicy Bypass -File ...`, which triggers Norton Behavioral Protection (`IDP.Generic`).
+- **Standardised Gate Execution (`Invoke-AxiomGate.ps1`):** Run wave, full-ship, and seeding gates via `.\scripts\Invoke-AxiomGate.ps1 -Mode Wave -Nodes <wave_ids>`, `.\scripts\Invoke-AxiomGate.ps1 -Mode Full -Nodes <wave_ids>`, and `.\scripts\Invoke-AxiomGate.ps1 -Mode Seed` (requires exact uppercase `YES`) under `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. **Never** invoke PowerShell scripts with `powershell -ExecutionPolicy Bypass -File ...`, which triggers Norton Behavioral Protection (`IDP.Generic`).
 - **Strict `spec.json` Compiler Contract:**
   - Use `[[param]]` placeholders everywhere (never `{param}`, which collides with LaTeX braces).
   - Include an explicit `target_answer` on every task.
@@ -12,9 +12,9 @@
   - Enforce locked mastery rules: 5 consecutive with `hard_reset` for `single_answer` / `guided_steps`; 3 consecutive with `soft_decrement` for `multi_part_scenario`.
 - **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 10 quality gates across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, and full Rule 10 faded-step self-verification).
 - **Split Backend and Frontend Antigravity Passes:** Run Pass 1 strictly on `axiom-math-engine` (generators, graders, `verify_node.py`, `pytest`, `qa_swarm.py`), stop `uvicorn` to release the Windows file lock on `axiom_local.db`, discard `axiom_local.db` (`git checkout -- axiom_local.db`), seed PostgreSQL (`.\.venv\Scripts\python.exe scripts/seed_curriculum.py`), push, and restart `uvicorn`. Then run Pass 2 strictly on `axiom-frontend` (`app/page.tsx`, `LearnerDashboard.tsx`, `LessonPlayer.tsx`, `TeachersNotebook.tsx`, `tsc`, `lint`, `npx next build --webpack`).
-- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
+- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. With **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** complete and tagged `v0.4a-wave4a-stable`, the next target wave is **Wave 4B** (Grade 9 Term 2 Geometry). Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
 
-## 2. Hard Anti-Bug Rules (Caught in Waves 1–3E — Never Repeat)
+## 2. Hard Anti-Bug Rules (Caught in Waves 1–4A — Never Repeat)
 
 - **Deterministic Task Rotation & Slot Occurrence Indexing:** Generators must cycle deterministically across all task types and sub-variants within each tier, and repeated slots in `_TIER_SLOTS` must strictly increment occurrence counts in `_select_cycled_slot` to prevent `duplicate_prompt_streak` (`HIGH`) flags in `qa_swarm.py`.
 - **Branch `solution_steps_template` in Python:** Never put conditional `If x > 0 / If x = 0` prose into a single template string. Select the exact step list matching the generated seed.
@@ -31,7 +31,7 @@
 - **SA Notation & LaTeX Hygiene:**
   - Wrap decimal commas as `{,}` in LaTeX so `SaLatexMath` does not insert a list space (`12,23`, not `12, 23`).
   - Never place raw `$` currency symbols inside `$...$` math blocks (use `\text{USD}\,` or `\text{R}`).
-  - Strictly one `=` sign per line in all worked steps, `solution_steps_template` entries, and tables.
+  - Strictly one `=` sign per line in all worked steps, `solution_steps_template` entries, and tables — with the sole linter/validator exemption allowing two `=` signs on one line *only* when joined by `\text{or}` or ` or ` (e.g., `$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$`).
   - Never place `=` directly before an inequality (`<`, `>`, `≤`, `≥`); use a colon (`:\ \square$`).
   - Never render raw Markdown asterisks (`**`) inside Key Rule boxes.
 - **Symbolic, Algebraic & Factorisation Grading (Waves 3C–3D):**
@@ -50,6 +50,19 @@
   - `modelled_steps[-1]` must never spoil the canonical answer string, yet must mathematically agree with `faded_step_canonical_answer`. Any violation fails `verify_node.py` and raises a `CRITICAL` defect in Agent 1.
 - **Rational & Algebraic-Fraction Grading & Preview (Wave 3E):** Enforce rational/algebraic-fraction AST grading so unsimplified or uncancelled algebraic fractions are rejected while mathematically equivalent simplified forms pass. In the frontend (`LessonPlayer.tsx`), use `algebraic_fraction_steps` multi-line mode, render inline fractions cleanly via `convertBalancedInlineFractions`, and grade faded-step checks with `parseRationalCanonical`.
 - **Literal Prompt-to-Grader Alignment on `multi_line_steps`:** Whenever a task prompt or step-guidance pill instructs a specific opening step, the grader must accept that literal Step 1 alongside mathematically equivalent condensed valid progressions.
+- **Algebraic Equations & CAPS Pedagogy (Wave 4A — `gr9_equ_001`–`gr9_equ_005`):**
+  - **Fraction Clearing Board Method (`gr9_equ_002` / `gr9_equ_003`):** Always write whole-number terms over $1$ ($\frac{c}{1}$), multiply every term by $\frac{\text{LCD}}{1}$, and show physical cancellation with KaTeX `\cancel{}` (e.g., `$\frac{\cancel{6}^{3}}{1} \times \frac{x}{\cancel{2}_{1}}$`). Never skip clearing or balancing steps in worked examples.
+  - **Domain Restrictions (`gr9_equ_003`):** Explain *why* a restriction exists using the explicit Zero-Denominator Test (set denominator to $0$, show division by zero is undefined). Never spoil `(where x ≠ ...)` in practice prompts when the learner must identify the restriction; require Line 1 to state the restriction (`x ≠ k` / `x != k`).
+  - **SA CAPS Quadratic Layout (`gr9_equ_004`):** Set both factors to zero on the same line (`$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$`) followed by `\therefore` on subsequent lines. The linter/validator exemption allows two `=` signs on one line *only* when joined by `\text{or}` or ` or `. Never use "Smaller Root" / "Larger Root" boxes for EFAL Grade 9 learners—use `multi_line_steps` accepting roots in any order, require both roots on faded checks, and format negative fractions as `-\frac{a}{b}` / `-\dfrac{a}{b}` (never `\frac{-a}{b}`).
+  - **Explicit 3-Stage Word Problems (`gr9_equ_005`):** Use `multi_part_inputs` to test all three CAPS stages: Part 1 (Set Up the Equation), Part 2 (Solve Step by Step in a multi-line textarea preserving internal `\n` newlines when serialised with `"; "`), and Part 3+ (Final Answer in Context with explicit contextual labels—never generic "First Value" / "Second Value").
+  - **Degenerate-Equation Guards:** Always add parameter inequality constraints (such as `a != b`) so identical-bracket equations like `7(x + 4) = 4(x + 4)` cannot be generated.
+- **Frontend KaTeX & Markdown Rendering Guardrails (Wave 4A):**
+  - Preserve `.katex svg` / `.katex svg line` strokes for `\cancel{}`.
+  - Support multi-line `>` blockquotes and `<ol start={...}>` numbering across `$$...$$` display math.
+  - Isolate trailing prompt equations after a colon onto their own `whitespace-nowrap` line.
+  - Avoid vertical scrollbars on tall `\dfrac` prompts/previews (`overflow-y-hidden` + vertical padding).
+  - Keep `whitespace-nowrap` on short Variable Ledger algebra expressions.
+  - Treat multi-line step counts as flexible ranges so valid extra CAPS steps never trigger premature `Final` warnings.
 - **Pre-Swarm Hygiene (Worked-Example Exclusion, EFAL Glossary & Step Width):**
   - Exclude all `lesson.md` worked-example number/parameter tuples in generators so live practice seeds never duplicate a lesson worked example.
   - Define every rule or prompt abbreviation and technical term in the EFAL Key Cards (`Key Vocabulary` / `Core Rules`).
@@ -73,17 +86,21 @@
 ## 5. Zero-Student-Tester Policy & 5-Agent QA Swarm Gate
 
 - **Core Rule — Never Use Students as Testers:** Every node must pass the full deterministic gates, the 5-Agent QA Swarm, and a Principal Browser Smoke Test before any learner sees it.
-- **Standardised Gate Execution (`Invoke-AxiomGate.ps1`):** Run `.\.venv\Scripts\python.exe scripts\validate_blueprint.py <node_ids>` followed by `.\.venv\Scripts\python.exe scripts\lint_blueprint.py blueprints` before code generation, and execute verification gates via `.\scripts\Invoke-AxiomGate.ps1 -Mode Wave|Full|Seed` under `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. **Never** use `powershell -ExecutionPolicy Bypass -File ...` (triggers Norton Behavioral Protection `IDP.Generic`).
-- **5-Agent Adaptive QA Swarm (`scripts/qa_swarm.py`):** Run `cmd /c .venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids>` after Backend Pass 1 and before Frontend Pass 2. *(If `gemini-3.8-flash` or `gemini-3.6-flash` hits 503/429 quota limits, pass `--model gemini-3.5-flash-lite --concurrency 2`.)*
-- **`429` Fallback Triage Rule (`gemini-3.5-flash-lite`):** When `qa_swarm.py` falls back to `gemini-3.5-flash-lite` due to `429` quota limits, verify any Blind Solver `CRITICAL` findings manually against deterministic SymPy targets before patching generators or blueprints.
+- **Standardised Gate Execution (`Invoke-AxiomGate.ps1`):** Run `.\.venv\Scripts\python.exe scripts\validate_blueprint.py <node_ids>` followed by `.\.venv\Scripts\python.exe scripts\lint_blueprint.py blueprints` before code generation, and execute verification gates via `.\scripts\Invoke-AxiomGate.ps1 -Mode Wave|Full|Seed` under `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (note that `-Mode Seed` requires exact uppercase `YES`). **Never** use `powershell -ExecutionPolicy Bypass -File ...` (triggers Norton Behavioral Protection `IDP.Generic`).
+- **5-Agent Adaptive QA Swarm (`scripts/qa_swarm.py`):** Always run `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` after Backend Pass 1 and before Frontend Pass 2. *(Fall back to `--model gemini-3.6-flash` or `gemini-3.5-flash-lite` during `503`/`429` spikes.)* Agent 1 now supports `submitted_answer` (MCQ) and `submitted_part_1..4` (`multi_part_inputs`) trap synthesis.
+- **`503` / `429` Fallback Triage Rule (`gemini-3.5-flash-lite`):** When `qa_swarm.py` falls back to `gemini-3.5-flash-lite` during `503`/`429` spikes, manually verify any Blind Solver `CRITICAL` flags against deterministic SymPy targets before editing generators or blueprints.
 - **Triage Gate (`qa_reports/SUMMARY_DASHBOARD.md`):** `BLOCK` (deterministic failure, any `critical`, or Blind Solver `< 100%`) must be fixed before moving on. `INSPECT` (`high`/`medium` only, `0` criticals, `Det=PASS`) or `SHIP` may proceed to Frontend Pass 2.
 - **Windows Antigravity & Cleanup Rules:** Prefix Windows commands with `cmd /c`, build Next.js 16 on Node v26 with `cmd /c npx next build --webpack`, and delete all temporary scratch files (`wave*_dump.txt`, `verify_preview.js`, `next-panic-*.log`) before committing.
 - **Principal Browser Smoke Test (Before Committing Frontend):** Verify in Inspector God Mode: Dashboard node count and Title Case headings, Example 1–4 tab switching + Check Step sync, SA decimal comma & inequality Live Math Preview (`<`, `>`, `≤`, `≥`), `Auto-Fill Answer`, dynamic `multi_line_steps` count, Stage 4 Question 5 mastery transition, `Instant Master Node`, and `response_time_ms` in `/v1/practice/submit`.
 
-## 6. Phase 1 Workflow Automation & Antigravity CLI (Wave 3E+)
+## 6. Phase 1 Workflow Automation & Antigravity CLI (Wave 4A+)
 
 ### 6.1 Rollback Safety Baseline
-* Both `axiom-math-engine` and `axiom-frontend` are tagged at `v0.3e-wave3e-stable` representing the verified 38-node / 70 weighted-edge Waves 1–3E baseline (superseding the `v0.3d-wave3d-stable` tag and local `backup/pre-phase1` branches from the 34-node Waves 1–3D baseline).
+* Both `axiom-math-engine` and `axiom-frontend` are tagged at `v0.4a-wave4a-stable` representing the verified **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** baseline (superseding `v0.3e-wave3e-stable` and the earlier `v0.3d-wave3d-stable` tag / `backup/pre-phase1` branches):
+  * **43** compiled Grade 9 blueprints (`84` weighted blueprint edges, `0` cycles)
+  * **648** total seeded PostgreSQL nodes (`605` CAPS nodes + `43` compiled blueprints) and **1,016** directed edges (`943` full `weight=1.0`, `73` partial `weight<1.0`)
+  * **112** passing backend `pytest` tests (including QA Batch 1 + Layer 1 guards + Wave 4A)
+* Next target wave: **Wave 4B** (Grade 9 Term 2 Geometry).
 * Before any major infrastructure or schema upgrade, create an annotated Git tag in both repositories before editing files.
 
 ### 6.2 Split Context Packs (`scripts\build_context_packs.py`)
