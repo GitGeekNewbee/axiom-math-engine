@@ -273,22 +273,139 @@ def test_example_concept_alignment_passes_aligned_and_flags_mismatches() -> None
 
 
 def test_example_concept_alignment_real_gr9_alg_010_distinguishes_we_vs_twin() -> None:
-    """Real gr9_alg_010 KP1 s1: generator worked_example aligns, _notebook_extras twin_example mismatches."""
+    """Real gr9_alg_010 KP1: both worked_example and _notebook_extras twin_example align with zero mismatches."""
+    from app.api.practice import _notebook_extras
+
     spec = load_node_spec("gr9_alg_010")
     node = SimpleNamespace(id="gr9_alg_010")
-    b1 = generate_problem_for_node(node, cognitive_level=1, seed=1, is_placement_mc=False)
-    issues = qa_swarm.audit_example_concept_alignment(
-        "gr9_alg_010",
-        spec,
-        [qa_swarm.SampledBundle(kp=1, seed=1, bundle=b1)],
+    samples: list[qa_swarm.SampledBundle] = []
+
+    for seed in range(1, 13):
+        b = generate_problem_for_node(node, cognitive_level=1, seed=seed, is_placement_mc=False)
+        samples.append(qa_swarm.SampledBundle(kp=1, seed=seed, bundle=b))
+        twin = _notebook_extras(node, b, seed)["twin_example"]
+        assert twin is not None
+        assert b.worked_example is not None
+        # Anti-spoiler: distinct prompt and distinct final canonical answer from both active and worked_example
+        active_prompt = b.prompt_sa_latex.strip()
+        we_prompt = b.worked_example.example_prompt_sa_latex.strip()
+        twin_prompt = twin.example_prompt_sa_latex.strip()
+        assert twin_prompt != active_prompt
+        assert twin_prompt != we_prompt
+        active_final = (
+            b.canonical_expr_strings[-1]
+            if b.ui_input_type == "multi_line_steps"
+            else "; ".join(b.canonical_expr_strings)
+        ).strip().lower()
+        we_ans = (b.worked_example.faded_step_canonical_answer or "").strip().lower()
+        twin_ans = (twin.faded_step_canonical_answer or "").strip().lower()
+        assert twin_ans != active_final
+        assert twin_ans != we_ans
+
+        # Concept alignment: simplification gets simplification twin; restriction gets restriction twin
+        twin_low = twin_prompt.lower()
+        if b.task_id == "simp_restriction_find":
+            assert "undefined" in twin_low
+        else:
+            assert "simplify" in twin_low
+            assert "undefined" not in twin_low
+
+    issues = qa_swarm.audit_example_concept_alignment("gr9_alg_010", spec, samples)
+    assert issues == [], f"Expected zero example_concept_mismatch findings on gr9_alg_010 KP1, got: {issues}"
+
+
+def test_notebook_extras_prefers_same_task_and_sub_variant_with_diff_task_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """_notebook_extras prefers same task_id + sub_variant with distinct prompt/answer, falling back to diff_task only if needed."""
+    from app.api import practice
+
+    node = SimpleNamespace(id="gr9_alg_008")
+    # Real multi-task / sub_variant node check (gr9_alg_008 KP2 has sub_variants)
+    for seed in range(1, 9):
+        b = generate_problem_for_node(node, cognitive_level=2, seed=seed, is_placement_mc=False)
+        twin = practice._notebook_extras(node, b, seed)["twin_example"]
+        assert twin is not None
+        assert b.worked_example is not None
+        assert twin.example_prompt_sa_latex.strip() != b.prompt_sa_latex.strip()
+        assert twin.example_prompt_sa_latex.strip() != b.worked_example.example_prompt_sa_latex.strip()
+        active_final = (
+            b.canonical_expr_strings[-1]
+            if b.ui_input_type == "multi_line_steps"
+            else "; ".join(b.canonical_expr_strings)
+        ).strip().lower()
+        assert (twin.faded_step_canonical_answer or "").strip().lower() != active_final
+        assert (
+            (twin.faded_step_canonical_answer or "").strip().lower()
+            != (b.worked_example.faded_step_canonical_answer or "").strip().lower()
+        )
+
+    # Synthetic verification of priority order:
+    # 1) same_task + same_sub_variant beats same_task + diff_sub_variant and diff_task
+    active = _make_bundle(
+        task_id="task_a",
+        prompt="Simplify: $2x + 4$",
+        canonical=["2(x + 2)"],
+        worked_example=_make_we("Simplify: $3x + 6$", "3(x + 2)"),
+        seed_parameters={"task_id": "task_a", "sub_variant": "sv1"},
     )
-    assert not any("worked_example" in i.location for i in issues)
-    assert any(
-        i.category == "example_concept_mismatch"
-        and "twin_example" in i.location
-        and "_notebook_extras" in i.summary
-        for i in issues
+    cand_diff_task = _make_bundle(
+        task_id="task_b",
+        prompt="Other: $9x$",
+        canonical=["9x"],
+        worked_example=_make_we("Other: $7x$", "7x"),
+        seed_parameters={"task_id": "task_b", "sub_variant": "sv1"},
     )
+    cand_same_task_diff_sv = _make_bundle(
+        task_id="task_a",
+        prompt="Simplify: $4x - 8$",
+        canonical=["4(x - 2)"],
+        worked_example=_make_we("Simplify: $4x - 8$", "4(x - 2)"),
+        seed_parameters={"task_id": "task_a", "sub_variant": "sv2"},
+    )
+    cand_same_task_same_sv = _make_bundle(
+        task_id="task_a",
+        prompt="Simplify: $5x + 10$",
+        canonical=["5(x + 2)"],
+        worked_example=_make_we("Simplify: $5x + 10$", "5(x + 2)"),
+        seed_parameters={"task_id": "task_a", "sub_variant": "sv1"},
+    )
+    cand_spoiler_same_ans = _make_bundle(
+        task_id="task_a",
+        prompt="Simplify: $2x + 4$ (alt)",
+        canonical=["2(x + 2)"],
+        worked_example=_make_we("Simplify: $2x + 4$ (alt)", "2(x + 2)"),
+        seed_parameters={"task_id": "task_a", "sub_variant": "sv1"},
+    )
+
+    seq = [cand_spoiler_same_ans, cand_diff_task, cand_same_task_diff_sv, cand_same_task_same_sv]
+
+    def _fake_gen(_node, *, cognitive_level, seed, is_placement_mc=False):
+        _ = cognitive_level, is_placement_mc
+        idx = (seed - (1 + practice.TWIN_SEED_OFFSET)) % len(seq)
+        return seq[idx]
+
+    monkeypatch.setattr(practice, "generate_problem_for_node", _fake_gen)
+    chosen = practice._notebook_extras(SimpleNamespace(id="gr9_test_001"), active, 1)["twin_example"]
+    assert chosen is not None
+    assert chosen.example_prompt_sa_latex == "Simplify: $5x + 10$"
+    assert chosen.faded_step_canonical_answer == "5(x + 2)"
+
+    # 2) Fallback to diff_task ONLY when every same_task candidate collides with active/WE prompt or answer
+    fallback_seq = [cand_spoiler_same_ans, cand_diff_task]
+
+    def _fake_gen_fallback(_node, *, cognitive_level, seed, is_placement_mc=False):
+        _ = cognitive_level, is_placement_mc
+        idx = (seed - (1 + practice.TWIN_SEED_OFFSET)) % len(fallback_seq)
+        return fallback_seq[idx]
+
+    monkeypatch.setattr(practice, "generate_problem_for_node", _fake_gen_fallback)
+    fallback_chosen = practice._notebook_extras(SimpleNamespace(id="gr9_test_001"), active, 1)[
+        "twin_example"
+    ]
+    assert fallback_chosen is not None
+    assert fallback_chosen.example_prompt_sa_latex == "Other: $7x$"
+    assert fallback_chosen.faded_step_canonical_answer == "7x"
 
 
 # ---------------------------------------------------------------------------

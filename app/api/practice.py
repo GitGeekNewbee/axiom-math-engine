@@ -513,17 +513,48 @@ def _leading_nonzero_digit(prompt_latex: str) -> str | None:
     return d.group(0) if d else None
 
 
+def _extract_sub_variant(bundle: GeneratedProblemBundle) -> str | None:
+    """Return normalized sub_variant / variant key from seed_parameters when present."""
+    params = bundle.seed_parameters or {}
+    raw = params.get("sub_variant") or params.get("variant")
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None
+
+
+def _normalize_answer_key(raw: str) -> str:
+    """Normalize a canonical answer string for anti-spoiler comparison."""
+    return re.sub(r"\s+", "", (raw or "").strip().strip("$")).lower()
+
+
+def _prompt_number_signature(prompt_latex: str) -> tuple[str, ...]:
+    """Return the sequence of numeric literals appearing in a prompt."""
+    return tuple(re.findall(r"\d+(?:[.,]\d+)?", prompt_latex or ""))
+
+
 def _notebook_extras(node, bundle: GeneratedProblemBundle, seed: int) -> dict:
-    """Template-matched twin worked example (different numbers & leading digit) and EAL tokens."""
+    """Concept-matched, anti-spoiler twin worked example and EAL tokens."""
     twin: InteractiveWorkedExample | None = None
     if bundle.worked_example is not None:
         target_sig = _template_signature(bundle)
+        active_sv = _extract_sub_variant(bundle)
         active_prompt = (bundle.prompt_sa_latex or "").strip()
         ido_prompt = bundle.worked_example.example_prompt_sa_latex.strip()
         active_lead = _leading_nonzero_digit(active_prompt)
-        active_canonical = "; ".join(bundle.canonical_expr_strings).strip().lower()
+        active_nums = _prompt_number_signature(active_prompt)
+        ido_nums = _prompt_number_signature(ido_prompt)
+        ui_type = bundle.ui_input_type or "math_input"
+        if ui_type == "multi_line_steps" and bundle.canonical_expr_strings:
+            active_canonical_raw = bundle.canonical_expr_strings[-1]
+        else:
+            active_canonical_raw = "; ".join(bundle.canonical_expr_strings)
+        active_canonical = _normalize_answer_key(active_canonical_raw)
+        ido_canonical = _normalize_answer_key(
+            bundle.worked_example.faded_step_canonical_answer or ""
+        )
         is_spec_node = bundle.task_id is not None
-        best_rank = 99
+        best_rank = 999
         best_twin: InteractiveWorkedExample | None = None
         for offset in range(TWIN_SEED_OFFSET, TWIN_SEED_OFFSET + 80):
             try:
@@ -539,29 +570,43 @@ def _notebook_extras(node, bundle: GeneratedProblemBundle, seed: int) -> dict:
             if cand is None:
                 continue
             cand_prompt = cand.example_prompt_sa_latex.strip()
-            if cand_prompt == active_prompt:
+            diff_prompt = bool(cand_prompt) and cand_prompt != active_prompt
+            if not diff_prompt:
                 continue
-            cand_ans = (cand.faded_step_canonical_answer or "").strip().lower()
-            diff_answer = bool(active_canonical) and cand_ans != active_canonical
-            diff_task = is_spec_node and twin_bundle.task_id != bundle.task_id
-            same_variant = _template_signature(twin_bundle) == target_sig
+            cand_ans = _normalize_answer_key(cand.faded_step_canonical_answer or "")
+            diff_active_ans = (not active_canonical) or (cand_ans != active_canonical)
+            diff_ido_ans = (not ido_canonical) or (cand_ans != ido_canonical)
+            diff_answer = diff_active_ans and diff_ido_ans
             diff_ido = cand_prompt != ido_prompt
+            same_task = is_spec_node and twin_bundle.task_id == bundle.task_id
+            cand_sv = _extract_sub_variant(twin_bundle)
+            same_sub_variant = active_sv is None or cand_sv == active_sv
+            same_variant = _template_signature(twin_bundle) == target_sig
             cand_lead = _leading_nonzero_digit(cand_prompt)
             diff_lead = (
                 active_lead is None
                 or cand_lead is None
                 or cand_lead != active_lead
             )
+            cand_nums = _prompt_number_signature(cand_prompt)
+            diff_nums = (
+                (not active_nums or cand_nums != active_nums)
+                and (not ido_nums or cand_nums != ido_nums)
+            )
             if is_spec_node:
-                # Anti-spoiler: for compiled blueprint nodes, never show the exact
-                # same task variant/answer on the left as the live practice question.
-                if diff_answer and diff_task and diff_ido:
+                # Anti-spoiler: never duplicate the active question's or worked_example's
+                # prompt or canonical answer. Prefer a concept-matched same-task (and
+                # same-sub_variant when present) example with distinct numbers; fall back
+                # to diff_task only if no distinct same-task candidate exists.
+                if not diff_ido or not diff_answer:
+                    continue
+                if same_task and same_sub_variant and diff_nums and diff_lead:
                     best_twin = cand
                     break
                 rank = (
-                    (0 if diff_answer else 8)
-                    + (0 if diff_task else 4)
-                    + (0 if diff_ido else 2)
+                    (0 if same_task else 8)
+                    + (0 if same_sub_variant else 4)
+                    + (0 if diff_nums else 2)
                     + (0 if diff_lead else 1)
                 )
             else:

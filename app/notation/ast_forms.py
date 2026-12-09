@@ -237,14 +237,15 @@ def _check_flat_product_simplified(
     if not factors:
         return True, None
     non_unit_ints: list[int] = []
+    pos_one_count = 0
     neg_one_count = 0
+    has_symbolic_factor = any(f.free_symbols for f in factors)
     seen_sym_bases: set[sympy.Symbol] = set()
     for factor in factors:
         if isinstance(factor, sympy.Integer):
             val = int(factor)
             if val == 1:
-                if len(factors) > 1 or not is_numerator:
-                    return False, "Omit trivial factor 1 from your simplified expression."
+                pos_one_count += 1
             elif val == -1:
                 neg_one_count += 1
                 if neg_one_count > 1:
@@ -265,6 +266,14 @@ def _check_flat_product_simplified(
             if factor.args[0] in seen_sym_bases:
                 return False, "Combine powers with the same variable base."
             seen_sym_bases.add(factor.args[0])
+    if pos_one_count > 1:
+        return False, "Omit trivial factor 1 from your simplified expression."
+    if pos_one_count == 1:
+        if len(factors) == 1:
+            if not is_numerator:
+                return False, "Omit trivial factor 1 from your simplified expression."
+        elif not (has_symbolic_factor and not non_unit_ints):
+            return False, "Omit trivial factor 1 from your simplified expression."
     if len(non_unit_ints) > 1 or (neg_one_count >= 1 and any(v < 0 for v in non_unit_ints)):
         return False, "Multiply numerical coefficients together completely."
     return True, None
@@ -352,10 +361,16 @@ def is_simplified_rational_ast(
         exp_ok, exp_msg = _check_expanded_poly_terms_simplified(num_to_check)
         if not exp_ok:
             return False, exp_msg
-    elif isinstance(num_expr, sympy.Add):
-        exp_ok, exp_msg = _check_expanded_poly_terms_simplified(num_expr)
-        if not exp_ok:
-            return False, exp_msg
+    else:
+        non_unit_num = [
+            f
+            for f in num_factors
+            if not (isinstance(f, sympy.Integer) and abs(int(f)) == 1)
+        ]
+        if len(non_unit_num) == 1 and isinstance(non_unit_num[0], sympy.Add):
+            exp_ok, exp_msg = _check_expanded_poly_terms_simplified(non_unit_num[0])
+            if not exp_ok:
+                return False, exp_msg
 
     # 4. Check for remaining common numerical or polynomial factors between numerator and denominator
     if den_factors:

@@ -1,4 +1,4 @@
-"""Focused regression tests for QA Items #8–#11 (gr9_alg_010 & multi-line grading)."""
+"""Focused regression tests for QA Items #8–#12 (gr9_alg_010, multi-line grading & leading-1 fractions)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pytest
 from app.db.models import ActiveProblemSession, EvaluationStatusEnum, Profile
 from app.generators.grading import grade_multi_line_steps, grade_submission
 from app.generators.registry import generate_problem_for_node
+from app.generators.spec_engine import evaluate_trap_diagnostics, load_node_spec
 from app.notation.ast_forms import RequiredASTForm
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -327,3 +328,174 @@ async def test_item11_live_submit_unbalanced_bracket_returns_format_intercept(
     good_data = good_submit.json()
     assert good_data["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
     assert good_data["counted_for_mastery"] is True
+
+
+# ---------------------------------------------------------------------------
+# Item #12: Redundant leading '1' in simplified algebraic fractions
+# ---------------------------------------------------------------------------
+
+
+def test_item12_leading_one_in_simplified_algebraic_fraction_passes_and_hcf_trap_preserved() -> None:
+    """Fully reduced answers with redundant leading '1' pass; genuine HCF > 1 still triggers HCF trap."""
+    spec_010 = load_node_spec("gr9_alg_010")
+    hcf_trap_feedback = next(
+        t["feedback"]
+        for t in spec_010["trap_diagnostics"]
+        if t["trap_id"] == "left_hcf_uncancelled"
+    )
+    assert (
+        "You cancelled the common binomial factor, but a numerical HCF still divides into both the numerator and denominator"
+        in hcf_trap_feedback
+    )
+
+    # Exact QA Item #12 scenario: (3(x + 2)(x + 3)) / (9(x + 3)(x - 3)) -> (x + 2)/(3(x - 3))
+    step1 = "(3(x + 2)(x + 3))/(9(x + 3)(x - 3))"
+    canonical_targets = [step1, "(x + 2)/(3(x - 3))"]
+    seed_params = {"task_id": "simp_hcf_trinomial_over_hcf_dots", "final_expr": "(x + 2)/(3(x - 3))"}
+
+    for valid_final in (
+        "1(x + 2)/(3(x - 3))",
+        "(1(x + 2))/(3(x - 3))",
+        "1*(x + 2)/(3*(x - 3))",
+        r"\frac{1(x + 2)}{3(x - 3)}",
+        r"\dfrac{1(x + 2)}{3(x - 3)}",
+    ):
+        res = grade_submission(
+            raw_input=f"{step1}\n{valid_final}",
+            target_answers=canonical_targets,
+            grading_mode="symbolic_exact",
+            required_form=RequiredASTForm.SIMPLIFIED_RATIONAL,
+            ui_input_type="multi_line_steps",
+            task_id="simp_hcf_trinomial_over_hcf_dots",
+            seed_parameters=seed_params,
+        )
+        assert res.is_correct, f"Expected {valid_final!r} to pass: {res}"
+        # Trap diagnostic must NOT fire on a fully reduced answer with a redundant leading 1
+        trap_msg = evaluate_trap_diagnostics(
+            spec_010["trap_diagnostics"],
+            task_id="simp_hcf_trinomial_over_hcf_dots",
+            raw_input=f"{step1}\n{valid_final}",
+            seed_parameters=seed_params,
+            strict=True,
+        )
+        assert trap_msg is None, f"Unexpected trap for {valid_final!r}: {trap_msg!r}"
+
+    # Genuine numerical HCF > 1 still fails AND still triggers the numerical-HCF trap
+    unreduced_input = f"{step1}\n3(x + 2)/(9(x - 3))"
+    res_unreduced = grade_submission(
+        raw_input=unreduced_input,
+        target_answers=canonical_targets,
+        grading_mode="symbolic_exact",
+        required_form=RequiredASTForm.SIMPLIFIED_RATIONAL,
+        ui_input_type="multi_line_steps",
+        task_id="simp_hcf_trinomial_over_hcf_dots",
+        seed_parameters=seed_params,
+    )
+    assert not res_unreduced.is_correct
+    assert res_unreduced.reason == "FORM_MISMATCH"
+    trap_unreduced = evaluate_trap_diagnostics(
+        spec_010["trap_diagnostics"],
+        task_id="simp_hcf_trinomial_over_hcf_dots",
+        raw_input=unreduced_input,
+        seed_parameters=seed_params,
+        strict=True,
+    )
+    assert trap_unreduced == hcf_trap_feedback
+
+    # Still reject genuinely unsimplified / malformed forms with '1'
+    for bad_final in (
+        "1*1(x + 2)/(3(x - 3))",
+        "1(x + 2 + 0)/(3(x - 3))",
+        "1(x + 2)/(3(x - 3))",  # tested on Step 1 skip below
+    )[:2]:
+        res_bad = grade_multi_line_steps(
+            f"{step1}\n{bad_final}",
+            canonical_targets,
+            task_id="simp_hcf_trinomial_over_hcf_dots",
+        )
+        assert not res_bad.is_correct, f"Expected {bad_final!r} to be rejected"
+
+    # Skipping Step 1 by putting 1(x + 2)/(3(x - 3)) on both lines is still rejected
+    res_skip = grade_multi_line_steps(
+        "1(x + 2)/(3(x - 3))\n1(x + 2)/(3(x - 3))",
+        canonical_targets,
+        task_id="simp_hcf_trinomial_over_hcf_dots",
+    )
+    assert not res_skip.is_correct
+
+
+def test_item12_leading_one_consistent_across_all_alg_frac_factor_cancel_tasks() -> None:
+    """Every task in _ALG_FRAC_FACTOR_CANCEL_TASKS handles redundant leading '1' consistently."""
+    node_010 = SimpleNamespace(id="gr9_alg_010")
+    node_011 = SimpleNamespace(id="gr9_alg_011")
+
+    def _find(node: SimpleNamespace, task_id: str):
+        for kp in (1, 2, 3, 4):
+            for seed in range(1, 30):
+                b = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+                if b.task_id == task_id:
+                    return b
+        raise AssertionError(f"Task {task_id} not found on {node.id}")
+
+    # 1. simp_hcf_over_monomial -> x + m accepts 1(x + m) and 1x + m, rejects (x + m)/1
+    b_hcf = _find(node_010, "simp_hcf_over_monomial")
+    p_hcf = b_hcf.seed_parameters
+    assert _grade(b_hcf, [p_hcf["step1"], f"1({p_hcf['expected']})"]).is_correct
+    assert _grade(b_hcf, [p_hcf["step1"], f"1{p_hcf['expected']}"]).is_correct
+    assert not _grade(b_hcf, [p_hcf["step1"], f"({p_hcf['expected']})/1"]).is_correct
+
+    # 2. simp_trinomial_over_dots -> (x + r)/(x + rem) accepts 1(x + r)/(x + rem) & (x + r)/(1(x + rem))
+    b_tri = _find(node_010, "simp_trinomial_over_dots")
+    p_tri = b_tri.seed_parameters
+    assert _grade(
+        b_tri, [p_tri["step1"], f"1(x {p_tri['r_str']})/(x {p_tri['rem_str']})"]
+    ).is_correct
+    assert _grade(
+        b_tri, [p_tri["step1"], f"(1(x {p_tri['r_str']}))/(x {p_tri['rem_str']})"]
+    ).is_correct
+    assert _grade(
+        b_tri, [p_tri["step1"], f"(x {p_tri['r_str']})/(1(x {p_tri['rem_str']}))"]
+    ).is_correct
+
+    # 3. simp_hcf_trinomial_over_hcf_dots (real generated bundle)
+    b_ht = _find(node_010, "simp_hcf_trinomial_over_hcf_dots")
+    p_ht = b_ht.seed_parameters
+    assert _grade(
+        b_ht, [p_ht["step1"], f"1(x {p_ht['r_str']})/({p_ht['m']}(x {p_ht['rem_str']}))"]
+    ).is_correct
+    assert _grade(
+        b_ht, [p_ht["step1"], f"(1(x {p_ht['r_str']}))/({p_ht['m']}(x {p_ht['rem_str']}))"]
+    ).is_correct
+    unred = f"{p_ht['step1']}\n{p_ht['h']}(x {p_ht['r_str']})/({p_ht['den_lead']}(x {p_ht['rem_str']}))"
+    assert not _grade(b_ht, unred).is_correct
+
+    # 4. simp_dots_over_sign_change -> -x - a accepts -1(x + a) and -(1(x + a))
+    b_sc = _find(node_010, "simp_dots_over_sign_change")
+    p_sc = b_sc.seed_parameters
+    assert _grade(b_sc, [p_sc["step1"], f"-1(x + {p_sc['a']})"]).is_correct
+    assert _grade(b_sc, [p_sc["step1"], f"-(1(x + {p_sc['a']}))"]).is_correct
+
+    # 5. mul_trinomial_sign_change -> -x - p accepts -1(x + p) and -(1(x + p))
+    b_mul = _find(node_011, "mul_trinomial_sign_change")
+    p_mul = b_mul.seed_parameters
+    assert _grade(b_mul, [p_mul["step1"], f"-1(x {p_mul['p_str']})"]).is_correct
+    assert _grade(b_mul, [p_mul["step1"], f"-(1(x {p_mul['p_str']}))"]).is_correct
+
+    # 6. div_hcf_trinomial_dots_exp -> x^(e-1)/m accepts (1x^(e-1))/m and 1(x^(e-1))/m
+    b_div_exp = _find(node_011, "div_hcf_trinomial_dots_exp")
+    p_de = b_div_exp.seed_parameters
+    e_m1 = p_de["e_minus_1"]
+    assert _grade(b_div_exp, [p_de["step1"], f"(1x^{e_m1})/{p_de['m']}"]).is_correct
+    assert _grade(b_div_exp, [p_de["step1"], f"1(x^{e_m1})/{p_de['m']}"]).is_correct
+    # Still rejects unreduced numerical HCF h / mh
+    assert not _grade(
+        b_div_exp, [p_de["step1"], f"({p_de['h']}x^{e_m1})/{p_de['mh']}"]
+    ).is_correct
+
+    # 7. div_dots_hcf_invert -> (kx(x +/- a))/n: uncombined 1*k is rejected, reduced passes
+    b_div_d = _find(node_011, "div_dots_hcf_invert")
+    p_dd = b_div_d.seed_parameters
+    assert _grade(b_div_d, [p_dd["step1"], p_dd["final_expr"]]).is_correct
+    assert not _grade(
+        b_div_d, [p_dd["step1"], f"(1*{p_dd['k']}x(x {p_dd['rem_str']}))/{p_dd['n']}"]
+    ).is_correct
