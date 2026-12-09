@@ -42,26 +42,16 @@ $$5x + 2 = 2x + 11$$
 **Solution:**
 
 1. Subtract $2x$ from both sides and subtract $2$ from both sides so $x$-terms sit on the $\text{LHS}$ and constants sit on the $\text{RHS}$:
-
-$$5x - 2x = 11 - 2$$
-
+   $$5x - 2x = 11 - 2$$
 2. Collect like terms on both sides:
-
-$$3x = 9$$
-
+   $$3x = 9$$
 3. Divide both sides by $3$:
-
-$$x = 3$$
-
+   $$x = 3$$
 4. Verify with $\text{LHS}$ and $\text{RHS}$:
-
-$$\text{LHS} = 5(3) + 2$$
-
-$$\text{LHS} = 17$$
-
-$$\text{RHS} = 2(3) + 11$$
-
-$$\text{RHS} = 17$$
+   $$\text{LHS} = 5(3) + 2$$
+   $$\text{LHS} = 17$$
+   $$\text{RHS} = 2(3) + 11$$
+   $$\text{RHS} = 17$$
 
 Since $\text{LHS} = \text{RHS}$, the solution $x = 3$ is correct.
 
@@ -78,16 +68,11 @@ $$2(x + 3) = 10$$
 **Solution:**
 
 1. Apply the Distributive Law to expand $2(x + 3)$:
-
-$$2x + 6 = 10$$
-
+   $$2x + 6 = 10$$
 2. Subtract $6$ from both sides:
-
-$$2x = 4$$
-
+   $$2x = 4$$
 3. Divide both sides by $2$:
-
-$$x = 2$$
+   $$x = 2$$
 
 **Twin Practice Check:** Solve $3(x - 4) = 5(x + 2)$.
 *(Expanded step: $3x - 12 = 5x + 10$.)*
@@ -102,20 +87,13 @@ $$15 - (2x - 4) = 3(x + 1)$$
 **Solution:**
 
 1. Distribute $-1$ across $(2x - 4)$ on the $\text{LHS}$ and $3$ across $(x + 1)$ on the $\text{RHS}$:
-
-$$15 - 2x + 4 = 3x + 3$$
-
+   $$15 - 2x + 4 = 3x + 3$$
 2. Collect constant terms on the $\text{LHS}$ ($15 + 4 = 19$):
-
-$$19 - 2x = 3x + 3$$
-
+   $$19 - 2x = 3x + 3$$
 3. Add $2x$ to both sides and subtract $3$ from both sides:
-
-$$16 = 5x$$
-
+   $$16 = 5x$$
 4. Divide both sides by $5$ (leave as a simplified improper fraction):
-
-$$x = \frac{16}{5}$$
+   $$x = \frac{16}{5}$$
 
 **Twin Practice Check:** Solve $(x + 7) - (2x - 3) = 12$.
 *(Expanded step: $x + 7 - 2x + 3 = 12$.)*
@@ -130,22 +108,14 @@ $$2[3 - 2(x - 1)] = 4x$$
 **Solution:**
 
 1. Expand the inner bracket $-2(x - 1) = -2x + 2$ first:
-
-$$2(3 - 2x + 2) = 4x$$
-
+   $$2(3 - 2x + 2) = 4x$$
 2. Collect like terms inside the outer bracket ($3 + 2 = 5$):
-
-$$2(5 - 2x) = 4x$$
-
+   $$2(5 - 2x) = 4x$$
 3. Distribute the outer factor $2$ across $(5 - 2x)$:
-
-$$10 - 4x = 4x$$
-
+   $$10 - 4x = 4x$$
 4. Add $4x$ to both sides, then divide by $8$ and simplify:
-
-$$10 = 8x$$
-
-$$x = \frac{5}{4}$$
+   $$10 = 8x$$
+   $$x = \frac{5}{4}$$
 
 **Twin Practice Check:** Solve $2[x - (3x + 1)] = 10$.
 *(Inner simplified step: $2(-2x - 1) = 10$.)*

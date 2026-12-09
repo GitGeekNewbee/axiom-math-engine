@@ -225,6 +225,40 @@ def _clean_render(task: dict[str, Any], params: dict[str, Any]) -> tuple[str, li
     return prompt_sa, target_list, steps_sa, ledger
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "lin_pat_find_tn_positive_d": [
+        "Set up constant difference",
+        "Evaluate constant difference d",
+        "Substitute T_1 and n = 1",
+        "Form equation for c",
+        "Solve for constant c",
+        "Write general term rule",
+    ],
+    "lin_pat_find_tn_negative_values": [
+        "Set up constant difference",
+        "Evaluate constant difference d",
+        "Substitute T_1 and n = 1",
+        "Form equation for c",
+        "Solve for constant c",
+        "Write general term rule",
+    ],
+    "lin_pat_evaluate_high_term": [
+        "Determine general rule",
+        "Substitute position n",
+        "Set up term calculation",
+        "Multiply before adding or subtracting",
+    ],
+    "lin_pat_solve_for_n": [
+        "Determine general rule",
+        "Set general term equal to value",
+        "Form linear equation in n",
+        "Isolate the n-term",
+        "Evaluate isolated n-term",
+        "Divide both sides by d",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class LinearPatternsGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_pat_002 matching blueprints/gr9_pat_002/spec.json."""
@@ -417,6 +451,7 @@ class LinearPatternsGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

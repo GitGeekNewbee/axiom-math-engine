@@ -145,6 +145,8 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=521 + retry))
         twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_we_steps = twin_steps
+        twin_step_labels: list[str] | None = None
 
         required_form = RequiredASTForm.ANY_EQUIVALENT
         expect_integer = False
@@ -198,8 +200,9 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
                 misconceptions[d] = (
                     f"Look closely at what changed from left to right: {d} does not match this transformation."
                 )
-            twin_faded = r"$\text{Number property} = \square$"
+            twin_faded = r"$\text{Number property}:\ \square$"
             twin_ans = twin_target[0]
+            twin_step_labels = ["Compare both sides of the equation"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -348,8 +351,23 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
                 misconceptions[f"${params['a']}$"] = (
                     "You cannot divide by zero — placing $0$ in the denominator makes the expression Undefined."
                 )
-            twin_faded = f"${twin_params['expr_latex']} = \\square$"
-            twin_ans = twin_target[0]
+            if twin_params["form"] == "zero_over_a":
+                twin_we_steps = [
+                    rf"Inspect $\dfrac{{0}}{{{twin_params['a']}}}$: zero sits in the numerator while the denominator is non-zero.",
+                    rf"$\dfrac{{0}}{{{twin_params['a']}}} = 0 \div {twin_params['a']}$",
+                    rf"$\dfrac{{0}}{{{twin_params['a']}}} = 0$",
+                ]
+                twin_step_labels = ["Locate zero in the fraction", "Rewrite fraction as division"]
+                twin_faded = rf"$\dfrac{{0}}{{{twin_params['a']}}} = \square$"
+                twin_ans = "0"
+            else:
+                twin_we_steps = [
+                    rf"Inspect $\dfrac{{{twin_params['a']}}}{{0}}$ to locate the zero.",
+                    "Zero is in the denominator (bottom of the fraction), and division by zero is not permitted.",
+                ]
+                twin_step_labels = ["Locate zero in the fraction", "Apply division-by-zero rule"]
+                twin_faded = rf"$\text{{Result for }} \dfrac{{{twin_params['a']}}}{{0}}:\ \square$"
+                twin_ans = "Undefined"
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -414,10 +432,11 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

@@ -83,12 +83,9 @@ Factorise completely: $x^2 + 3x - 2x - 6$
 
 1. Pair $(x^2 + 3x)$ and $(-2x - 6)$.
 2. Mini-factorise $x$ from the first pair and $-2$ from the second pair:
-
-$$x^2 + 3x - 2x - 6 = x(x + 3) - 2(x + 3)$$
-
+   $$x^2 + 3x - 2x - 6 = x(x + 3) - 2(x + 3)$$
 3. Extract the common bracket $(x + 3)$:
-
-$$x^2 + 3x - 2x - 6 = (x + 3)(x - 2)$$
+   $$x^2 + 3x - 2x - 6 = (x + 3)(x - 2)$$
 
 **Twin Practice Check:** Factorise $ax + ay + bx + by$. *(Step 1: $a(x + y) + b(x + y)$, final answer: $(x + y)(a + b)$.)*
 

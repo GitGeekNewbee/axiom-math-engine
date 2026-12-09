@@ -160,8 +160,24 @@ class DirectProportionGenerator(QuestionGenerator):
             misconceptions[w_flip] = (
                 "Check your proportion setup! More notebooks must cost proportionally more: multiply the unit price by the new quantity."
             )
-            twin_faded = r"$\text{(a) } k\text{ (R); (b) Cost (R)} = \square$"
-            twin_ans = f"{twin_params['k_sa']}; {twin_params['y2_sa']}"
+            y1_tex = twin_params["y1_sa"].replace(",", "{,}")
+            k_tex = twin_params["k_sa"].replace(",", "{,}")
+            y2_tex = twin_params["y2_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                r"(a) $k = \dfrac{y}{x}$",
+                rf"$k = \dfrac{{{y1_tex}}}{{{twin_params['x1']}}}$",
+                rf"$k = \text{{R}}{k_tex}$ per notebook",
+                rf"$\text{{Cost (R)}} = {twin_params['x2']} \times {k_tex}$",
+                rf"$\text{{Cost (R)}} = \text{{R}}{y2_tex}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Direct proportion ratio",
+                "Substitute cost and quantity",
+                "Evaluate unit cost k",
+                "Part (b) — Multiply quantity by k",
+            ]
+            twin_faded = r"$\text{Cost (R)} = \square$"
+            twin_ans = twin_params["y2_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -195,8 +211,27 @@ class DirectProportionGenerator(QuestionGenerator):
             misconceptions[w_drift] = (
                 "You rounded $k$ too early! Use cross-multiplication $\\dfrac{x_1}{y_1} = \\dfrac{x_2}{x}$ and keep full precision until the very last step."
             )
-            twin_faded = r"$\text{(a) } k\text{ (R); (b) Exact cost (R)} = \square$"
-            twin_ans = f"{twin_params['k_sa']}; {twin_params['y2_sa']}"
+            k_tex = twin_params["k_sa"].replace(",", "{,}")
+            y2_tex = twin_params["y2_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $k = \dfrac{{{twin_params['y1']}}}{{{twin_params['x1']}}}$",
+                rf"$k \approx \text{{R}}{k_tex}$",
+                rf"(b) Set up the direct proportion $\dfrac{{{twin_params['x1']}}}{{{twin_params['y1']}}} = \dfrac{{{twin_params['x2']}}}{{x}}$.",
+                rf"${twin_params['x1']}x = {twin_params['x2']} \times {twin_params['y1']}$",
+                rf"${twin_params['x1']}x = {twin_params['prod']}$",
+                rf"$\text{{Cost (R)}} = \dfrac{{{twin_params['prod']}}}{{{twin_params['x1']}}}$",
+                rf"$\text{{Cost (R)}} = \text{{R}}{y2_tex}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Find constant ratio k",
+                "Round k to two decimal places",
+                "Part (b) — Set up direct proportion",
+                "Cross-multiply both sides",
+                "Simplify product",
+                "Divide to find exact cost",
+            ]
+            twin_faded = r"$\text{Cost (R)} = \square$"
+            twin_ans = twin_params["y2_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -229,6 +264,19 @@ class DirectProportionGenerator(QuestionGenerator):
             misconceptions[w_mul] = (
                 f"Set up $\\dfrac{{{l100_sa}}}{{100}} = \\dfrac{{{lav}}}{{x}}$ and solve for $x$ rather than multiplying the two litre amounts."
             )
+            l100_tex = twin_params["litres_100_sa"].replace(",", "{,}")
+            dist_tex = twin_params["dist_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"Set up the direct proportion $\dfrac{{{l100_tex}}}{{100}} = \dfrac{{{twin_params['litres_avail']}}}{{x}}$.",
+                rf"${l100_tex}x = {twin_params['prod']}$",
+                rf"$\text{{Distance (km)}} = \dfrac{{{twin_params['prod']}}}{{{l100_tex}}}$",
+                rf"$\text{{Distance (km)}} = {dist_tex}\text{{ km}}$",
+            ]
+            twin_step_labels = [
+                "Set up direct proportion",
+                "Cross-multiply both sides",
+                "Divide to solve for distance",
+            ]
             twin_faded = r"$\text{Distance (km)} = \square$"
             twin_ans = twin_params["dist_sa"]
             socratic_steps = [
@@ -264,8 +312,29 @@ class DirectProportionGenerator(QuestionGenerator):
             misconceptions[w_graph] = (
                 "A hyperbola is for indirect proportion. A direct proportion graph has a constant ratio and forms a straight line."
             )
-            twin_faded = r"$\text{(a) m}\ell\text{; (b) Cost (R); (c) Graph shape} = \square$"
-            twin_ans = f"{twin_params['ml_1']}; {twin_params['cost_2_sa']}; Straight line"
+            l1_tex = twin_params["litres_1_sa"].replace(",", "{,}")
+            c1_tex = twin_params["cost_1_sa"].replace(",", "{,}")
+            prod_tex = twin_params["prod_sa"].replace(",", "{,}")
+            c2_tex = twin_params["cost_2_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $\text{{Volume}}_1 = {l1_tex} \times 1\,000$",
+                rf"$\text{{Volume}}_1 = {twin_params['ml_1']}\text{{ m}}\ell$",
+                r"(c) The graph of a direct proportion is a straight line through the origin.",
+                rf"(b) Set up the direct proportion $\dfrac{{{twin_params['ml_1']}}}{{{c1_tex}}} = \dfrac{{{twin_params['ml_2']}}}{{x}}$.",
+                rf"${twin_params['ml_1']}x = {prod_tex}$",
+                rf"$\text{{Cost (R)}} = \dfrac{{{prod_tex}}}{{{twin_params['ml_1']}}}$",
+                rf"$\text{{Cost (R)}} = \text{{R}}{c2_tex}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Convert litres to millilitres",
+                "Evaluate volume in millilitres",
+                "Part (c) — Identify direct proportion graph",
+                "Part (b) — Set up direct proportion",
+                "Cross-multiply both sides",
+                "Divide to find cost",
+            ]
+            twin_faded = r"$\text{Cost (R)} = \square$"
+            twin_ans = twin_params["cost_2_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -287,10 +356,11 @@ class DirectProportionGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

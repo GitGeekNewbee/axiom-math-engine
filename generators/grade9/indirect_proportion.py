@@ -189,8 +189,19 @@ class IndirectProportionGenerator(QuestionGenerator):
             misconceptions[w_dir] = (
                 "In indirect proportion, when $x$ doubles, $y$ must halve (not double) so that $x \\times y$ stays constant."
             )
-            twin_faded = r"$\text{(a) } k\text{; (b) } a\text{; (c) } b = \square$"
-            twin_ans = f"{twin_params['k']}; {twin_params['a']}; {twin_params['b']}"
+            twin_we_steps = twin_steps
+            twin_step_labels = [
+                "Part (a) — Constant product formula",
+                "Substitute known pair",
+                "Evaluate constant product k",
+                "Part (b) — Constant product for a",
+                "Divide k by x",
+                "Evaluate value of a",
+                "Part (c) — Constant product for b",
+                "Divide k by x",
+            ]
+            twin_faded = r"$b = \square$"
+            twin_ans = str(twin_params["b"])
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -226,6 +237,13 @@ class IndirectProportionGenerator(QuestionGenerator):
             misconceptions[w_add] = (
                 "Use the constant product $x_1 y_1 = x_2 y_2$ rather than adding or subtracting the difference in workers."
             )
+            twin_we_steps = twin_steps
+            twin_step_labels = [
+                "Identify indirect proportion",
+                "Substitute into constant product",
+                "Multiply worker-days",
+                "Divide by new workers",
+            ]
             twin_faded = r"$\text{Days} = \square$"
             twin_ans = str(twin_params["d2"])
             socratic_steps = [
@@ -273,8 +291,24 @@ class IndirectProportionGenerator(QuestionGenerator):
             misconceptions[w_quot] = (
                 "Remember the constant product for indirect proportion is $k = x \\times y$ (speed multiplied by time), not speed divided by time."
             )
-            twin_faded = r"$\text{(a) Distance (km); (b) Time (h)} = \square$"
-            twin_ans = f"{twin_params['dist_sa']}; {twin_params['t2_sa']}"
+            t1_tex = twin_params["t1_sa"].replace(",", "{,}")
+            dist_tex = twin_params["dist_sa"].replace(",", "{,}")
+            t2_tex = twin_params["t2_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $k = {twin_params['s1']} \times {t1_tex}$",
+                rf"$k = {dist_tex}\text{{ km}}$",
+                rf"(b) ${twin_params['s2']} \times x = {dist_tex}$",
+                rf"$\text{{Time (h)}} = \dfrac{{{dist_tex}}}{{{twin_params['s2']}}}$",
+                rf"$\text{{Time (h)}} = {t2_tex}\text{{ hours}}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Constant product (distance)",
+                "Evaluate total distance",
+                "Part (b) — Set up constant product",
+                "Divide distance by new speed",
+            ]
+            twin_faded = r"$\text{Time (h)} = \square$"
+            twin_ans = twin_params["t2_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -313,8 +347,26 @@ class IndirectProportionGenerator(QuestionGenerator):
             misconceptions[w_quot] = (
                 "Indirect proportion uses the constant product $k = x \\times y$, not the quotient $\\dfrac{y}{x}$."
             )
-            twin_faded = r"$\text{(a) } k\text{; (b) Pressure (kPa); (c) Graph} = \square$"
-            twin_ans = f"{twin_params['k']}; {twin_params['p2_sa']}; Hyperbola"
+            v1_tex = twin_params["v1_sa"].replace(",", "{,}")
+            v2_tex = twin_params["v2_sa"].replace(",", "{,}")
+            p2_tex = twin_params["p2_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $k = {v1_tex} \times {twin_params['p1']}$",
+                rf"$k = {twin_params['k']}$",
+                r"(c) The graph of an indirect proportion is a hyperbola.",
+                rf"(b) ${v2_tex} \times x = {twin_params['k']}$",
+                rf"$\text{{Pressure (kPa)}} = \dfrac{{{twin_params['k']}}}{{{v2_tex}}}$",
+                rf"$\text{{Pressure (kPa)}} = {p2_tex}\text{{ kPa}}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Constant product formula",
+                "Evaluate constant product k",
+                "Part (c) — Identify indirect proportion graph",
+                "Part (b) — Set up constant product",
+                "Divide k by new volume",
+            ]
+            twin_faded = r"$\text{Pressure (kPa)} = \square$"
+            twin_ans = twin_params["p2_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -335,10 +387,11 @@ class IndirectProportionGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

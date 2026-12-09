@@ -182,8 +182,22 @@ class HirePurchaseGenerator(QuestionGenerator):
             misconceptions[w_ci] = (
                 "Hire Purchase agreements always use Simple Interest A = P(1 + in), never Compound Interest A = P(1 + i)^n!"
             )
-            twin_faded = r"$\text{(a) Deposit; (b) } P\text{; (c) } A\text{; (d) Monthly} = \square$"
-            twin_ans = "; ".join(twin_target)
+            twin_we_steps = twin_steps[:-2] + [
+                rf"$\text{{Monthly instalment}} = \dfrac{{{twin_params['final_a_sa']}}}{{{twin_params['months']}}}$",
+                rf"$\text{{Monthly instalment}} = \text{{R}}{twin_params['monthly_sa']}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Calculate deposit",
+                "Evaluate deposit",
+                "Part (b) — Subtract deposit for balance",
+                "Evaluate balance P",
+                "Part (c) — Simple interest formula",
+                "Substitute into simple interest formula",
+                "Evaluate final loan amount A",
+                "Part (d) — Divide A by months",
+            ]
+            twin_faded = r"$\text{Monthly instalment} = \square$"
+            twin_ans = twin_params["monthly_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -210,8 +224,20 @@ class HirePurchaseGenerator(QuestionGenerator):
             misconceptions[w_ci] = (
                 "Hire Purchase agreements always use Simple Interest A = P(1 + in), never Compound Interest A = P(1 + i)^n!"
             )
-            twin_faded = r"$\text{(a) Deposit; (b) } A\text{; (c) Monthly} = \square$"
-            twin_ans = "; ".join(twin_target)
+            twin_we_steps = twin_steps[:-2] + [
+                rf"$\text{{Monthly instalment}} = \dfrac{{{twin_params['final_a_sa']}}}{{{twin_params['months']}}}$",
+                rf"$\text{{Monthly instalment}} = \text{{R}}{twin_params['monthly_sa']}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Calculate deposit",
+                "Evaluate deposit",
+                "Part (b) — Subtract deposit for P",
+                "Substitute into simple interest formula",
+                "Evaluate final loan amount A",
+                "Part (c) — Divide A by months",
+            ]
+            twin_faded = r"$\text{Monthly instalment} = \square$"
+            twin_ans = twin_params["monthly_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -236,8 +262,24 @@ class HirePurchaseGenerator(QuestionGenerator):
             misconceptions[w_ci] = (
                 "Hire Purchase agreements always use Simple Interest A = P(1 + in), never Compound Interest A = P(1 + i)^n!"
             )
-            twin_faded = r"$\text{(a) Monthly; (b) Total HP; (c) Extra Interest} = \square$"
-            twin_ans = "; ".join(twin_target)
+            twin_we_steps = twin_steps[:-2] + [
+                rf"$\text{{Extra interest}} = {twin_params['total_hp_sa']} - {twin_params['cash_price']}$",
+                rf"$\text{{Extra interest}} = \text{{R}}{twin_params['extra_int_sa']}$",
+            ]
+            twin_step_labels = [
+                "Calculate deposit",
+                "Subtract deposit for balance",
+                "Evaluate balance P",
+                "Substitute into simple interest formula",
+                "Evaluate final loan amount A",
+                "Part (a) — Divide A by months",
+                "Evaluate monthly instalment",
+                "Part (b) — Add deposit and A",
+                "Evaluate Total HP Price",
+                "Part (c) — Subtract cash price from Total HP",
+            ]
+            twin_faded = r"$\text{Extra interest} = \square$"
+            twin_ans = twin_params["extra_int_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -260,10 +302,11 @@ class HirePurchaseGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

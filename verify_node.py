@@ -12,7 +12,7 @@ import math
 import re
 import sys
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -116,7 +116,7 @@ _SET_TOKENS: frozenset[str] = frozenset(
 
 _EQ_SQUARE_RE = re.compile(r"=\s*(?:\\square|□)")
 _GENERIC_STEP_LABEL_RE = re.compile(r"^\s*Step\s+\d+\s*$", re.IGNORECASE)
-_PROMPT_NUMERIC_LITERAL_RE = re.compile(r"\d+(?:(?:\{,\}|[.,])\d+)?")
+_PROMPT_NUMERIC_LITERAL_RE = re.compile(r"\d+(?:\\[, ]\d{3})*(?:(?:\{,\}|[.,])\d+)?")
 _LATEX_COMMAND_RE = re.compile(r"\\[a-zA-Z]+")
 _MATH_FUNCTION_WORDS_RE = re.compile(
     r"\b(?:sqrt|cbrt|sin|cos|tan|log|ln|abs|exp|pi)\b", re.IGNORECASE
@@ -469,16 +469,45 @@ def check_rule10_set_notation_spoiler(
     return None
 
 
-def normalise_prompt_skeleton(prompt: str) -> str:
-    """Replace numeric literals (integers and decimals with '.', ',', or '{,}') with '<NUM>'."""
-    skeleton = _PROMPT_NUMERIC_LITERAL_RE.sub("<NUM>", prompt or "")
+def _extract_prompt_parts(item: Any) -> tuple[str, str | None]:
+    """Extract (prompt_text, prompt_latex) from a string, mapping, or bundle object."""
+    if isinstance(item, str):
+        return item, None
+    if isinstance(item, Mapping):
+        p_text = item.get("prompt_text")
+        p_latex = item.get("prompt_latex")
+        if p_text is not None or p_latex is not None:
+            return str(p_text or ""), str(p_latex) if p_latex else None
+        return str(item.get("prompt_sa_latex") or ""), None
+    p_text = getattr(item, "prompt_text", None)
+    p_latex = getattr(item, "prompt_latex", None)
+    if p_text is not None or p_latex is not None:
+        return str(p_text or ""), str(p_latex) if p_latex else None
+    return str(getattr(item, "prompt_sa_latex", "") or ""), None
+
+
+def normalise_prompt_skeleton(prompt: str, prompt_latex: str | None = None) -> str:
+    """Replace numeric literals with '<NUM>' while preserving structural mathematical tokens.
+
+    Combines ``prompt`` (``prompt_text`` / ``prompt_sa_latex``) and ``prompt_latex`` when
+    supplied separately so shared instruction stems (e.g. ``'Simplify completely:'``) are
+    distinguished by their algebraic structure (operators, fractions, brackets, exponents,
+    roots, variables, and sign patterns).
+    """
+    base = (prompt or "").strip()
+    extra = (prompt_latex or "").strip()
+    if extra and extra not in base:
+        combined = f"{base} {extra}".strip() if base else extra
+    else:
+        combined = base
+    skeleton = _PROMPT_NUMERIC_LITERAL_RE.sub("<NUM>", combined)
     return re.sub(r"\s+", " ", skeleton).strip()
 
 
 def check_prompt_skeleton_diversity(
     node_id: str,
     tier: int,
-    prompts: Sequence[str],
+    prompts: Sequence[Any],
     *,
     min_seeds: int = 20,
     max_top_share: float = 0.85,
@@ -488,7 +517,8 @@ def check_prompt_skeleton_diversity(
     if total == 0:
         return None, {"total": 0, "unique_count": 0, "top_share": 0.0, "top_skeleton": ""}
 
-    counts = Counter(normalise_prompt_skeleton(p) for p in prompts)
+    skeletons = [normalise_prompt_skeleton(*_extract_prompt_parts(p)) for p in prompts]
+    counts = Counter(skeletons)
     unique_count = len(counts)
     top_skeleton, top_count = counts.most_common(1)[0]
     top_share = top_count / total
@@ -1667,7 +1697,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             result.findings.append(mcq_finding)
 
         # Guard 5: Prompt-Skeleton Diversity (tier-level across all sampled seeds)
-        skel_finding, skel_stats = check_prompt_skeleton_diversity(node_id, kp, tier_prompts)
+        skel_finding, skel_stats = check_prompt_skeleton_diversity(node_id, kp, tier_bundles)
         result.tier_skeleton_stats[kp] = skel_stats
         if skel_finding is not None:
             result.findings.append(skel_finding)

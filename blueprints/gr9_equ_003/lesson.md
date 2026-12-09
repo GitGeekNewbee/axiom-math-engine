@@ -37,29 +37,17 @@ $$\frac{4}{x} + 2 = \frac{10}{x}$$
 **Solution:**
 
 1. **Zero-Denominator Test:** Setting $x = 0$ makes $\frac{4}{0}$ and $\frac{10}{0}$, which are undefined. Therefore state the restriction first:
-
-$$x \neq 0$$
-
+   $$x \neq 0$$
 2. Write the whole-number term $2$ as a fraction over $1$:
-
-$$\frac{4}{x} + \frac{2}{1} = \frac{10}{x}$$
-
+   $$\frac{4}{x} + \frac{2}{1} = \frac{10}{x}$$
 3. Multiply **every term** by $\frac{\text{LCD}}{1} = \frac{x}{1}$ and cancel each denominator $x$ to $1$:
-
-$$\frac{\cancel{x}^{1}}{1} \times \frac{4}{\cancel{x}_{1}} + \frac{x}{1} \times \frac{2}{1} = \frac{\cancel{x}^{1}}{1} \times \frac{10}{\cancel{x}_{1}}$$
-
+   $$\frac{\cancel{x}^{1}}{1} \times \frac{4}{\cancel{x}_{1}} + \frac{x}{1} \times \frac{2}{1} = \frac{\cancel{x}^{1}}{1} \times \frac{10}{\cancel{x}_{1}}$$
 4. Write the cleared linear equation:
-
-$$4 + 2x = 10$$
-
+   $$4 + 2x = 10$$
 5. Subtract $4$ from both sides and divide by $2$:
-
-$$2x = 10 - 4$$
-
-$$2x = 6$$
-
-$$x = 3$$
-
+   $$2x = 10 - 4$$
+   $$2x = 6$$
+   $$x = 3$$
 6. **Check the restriction:** Since $3 \neq 0$, the solution $x = 3$ is valid.
 
 **Twin Practice Check:** Solve $\frac{5}{2x} + \frac{1}{x} = \frac{7}{4}$.
@@ -75,33 +63,19 @@ $$\frac{2}{x + 1} = \frac{4}{x + 1} - 1$$
 **Solution:**
 
 1. **Zero-Denominator Test:** Solve $x + 1 = 0$ to get $x = -1$. Substituting $x = -1$ gives $\frac{2}{0}$, which is undefined. Therefore state the restriction first:
-
-$$x \neq -1$$
-
+   $$x \neq -1$$
 2. Write the whole-number term $1$ as a fraction over $1$:
-
-$$\frac{2}{x + 1} = \frac{4}{x + 1} - \frac{1}{1}$$
-
+   $$\frac{2}{x + 1} = \frac{4}{x + 1} - \frac{1}{1}$$
 3. Multiply **every term** by $\frac{\text{LCD}}{1} = \frac{x + 1}{1}$ and cancel each denominator $(x + 1)$ to $1$:
-
-$$\frac{\cancel{(x + 1)}^{1}}{1} \times \frac{2}{\cancel{(x + 1)}_{1}} = \frac{\cancel{(x + 1)}^{1}}{1} \times \frac{4}{\cancel{(x + 1)}_{1}} - \frac{x + 1}{1} \times \frac{1}{1}$$
-
+   $$\frac{\cancel{(x + 1)}^{1}}{1} \times \frac{2}{\cancel{(x + 1)}_{1}} = \frac{\cancel{(x + 1)}^{1}}{1} \times \frac{4}{\cancel{(x + 1)}_{1}} - \frac{x + 1}{1} \times \frac{1}{1}$$
 4. Write the cleared equation with protective brackets around $(x + 1)$:
-
-$$2 = 4 - 1(x + 1)$$
-
+   $$2 = 4 - 1(x + 1)$$
 5. Expand the bracket carefully ($-1 \times 1 = -1$):
-
-$$2 = 4 - x - 1$$
-
+   $$2 = 4 - x - 1$$
 6. Collect constants on the $\text{RHS}$ and solve for $x$:
-
-$$2 = 3 - x$$
-
-$$x = 3 - 2$$
-
-$$x = 1$$
-
+   $$2 = 3 - x$$
+   $$x = 3 - 2$$
+   $$x = 1$$
 7. **Check the restriction:** Since $1 \neq -1$, the solution $x = 1$ is valid.
 
 **Twin Practice Check:** Solve $\frac{3}{x - 2} + 2 = \frac{7}{x - 2}$.
@@ -117,27 +91,16 @@ $$5 + \frac{8}{x} = \frac{2(x + 4)}{x}$$
 **Solution:**
 
 1. **Zero-Denominator Test:** Setting $x = 0$ gives $\frac{8}{0}$, which is undefined, therefore:
-
-$$x \neq 0$$
-
+   $$x \neq 0$$
 2. Write the whole-number term $5$ as $\frac{5}{1}$, multiply every term by $\frac{x}{1}$, and cancel:
-
-$$\frac{x}{1} \times \frac{5}{1} + \frac{\cancel{x}^{1}}{1} \times \frac{8}{\cancel{x}_{1}} = \frac{\cancel{x}^{1}}{1} \times \frac{2(x + 4)}{\cancel{x}_{1}}$$
-
+   $$\frac{x}{1} \times \frac{5}{1} + \frac{\cancel{x}^{1}}{1} \times \frac{8}{\cancel{x}_{1}} = \frac{\cancel{x}^{1}}{1} \times \frac{2(x + 4)}{\cancel{x}_{1}}$$
 3. Write the cleared equation and expand:
-
-$$5x + 8 = 2(x + 4)$$
-
-$$5x + 8 = 2x + 8$$
-
+   $$5x + 8 = 2(x + 4)$$
+   $$5x + 8 = 2x + 8$$
 4. Balance $x$-terms and constants:
-
-$$5x - 2x = 8 - 8$$
-
-$$3x = 0$$
-
-$$x = 0$$
-
+   $$5x - 2x = 8 - 8$$
+   $$3x = 0$$
+   $$x = 0$$
 5. **Check the restriction:** The candidate $x = 0$ violates $x \neq 0$ because it causes division by zero, so there is **No Solution**.
 
 **Twin Practice Check:** Solve $\frac{4}{x} + 3 = \frac{x + 4}{x}$.
@@ -153,27 +116,16 @@ $$\frac{x}{x - 2} - \frac{2}{x - 2} = 5$$
 **Solution:**
 
 1. **Zero-Denominator Test:** Solve $x - 2 = 0$ to get $x = 2$. Substituting $x = 2$ gives $\frac{2}{0}$, which is undefined. Therefore state the restriction first:
-
-$$x \neq 2$$
-
+   $$x \neq 2$$
 2. Write the whole-number term $5$ as $\frac{5}{1}$, multiply every term by $\frac{x - 2}{1}$, and cancel:
-
-$$\frac{\cancel{(x - 2)}^{1}}{1} \times \frac{x}{\cancel{(x - 2)}_{1}} - \frac{\cancel{(x - 2)}^{1}}{1} \times \frac{2}{\cancel{(x - 2)}_{1}} = \frac{x - 2}{1} \times \frac{5}{1}$$
-
+   $$\frac{\cancel{(x - 2)}^{1}}{1} \times \frac{x}{\cancel{(x - 2)}_{1}} - \frac{\cancel{(x - 2)}^{1}}{1} \times \frac{2}{\cancel{(x - 2)}_{1}} = \frac{x - 2}{1} \times \frac{5}{1}$$
 3. Write the cleared equation and expand:
-
-$$x - 2 = 5(x - 2)$$
-
-$$x - 2 = 5x - 10$$
-
+   $$x - 2 = 5(x - 2)$$
+   $$x - 2 = 5x - 10$$
 4. Balance constants to the $\text{LHS}$ and $x$-terms to the $\text{RHS}$:
-
-$$-2 + 10 = 5x - x$$
-
-$$8 = 4x$$
-
-$$x = 2$$
-
+   $$-2 + 10 = 5x - x$$
+   $$8 = 4x$$
+   $$x = 2$$
 5. **Check the restriction:** Substituting $x = 2$ into $\frac{x}{x - 2}$ gives $\frac{2}{0}$ (undefined), which violates $x \neq 2$. Therefore there is **No Solution**.
 
 **Twin Practice Check:** Solve $\frac{3}{x - 5} + \frac{x}{x - 5} = \frac{8}{x - 5}$.

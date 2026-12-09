@@ -318,6 +318,30 @@ def _clean_render(
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "div_binomial_by_monomial_self_cancel": [
+        "Apply Butterfly Split",
+        "Separate each numerator term",
+        "Simplify and note self-cancellation",
+    ],
+    "div_trinomial_two_var_monomial": [
+        "Apply Butterfly Split",
+        "Write each fraction separately",
+        "Divide coefficients and subtract exponents",
+    ],
+    "div_poly_leaving_positive_denom": [
+        "Apply Butterfly Split",
+        "Separate each term over denominator",
+        "Keep positive exponent in denominator",
+    ],
+    "mixed_div_and_neg_distribution": [
+        "Divide polynomial and distribute",
+        "Expand both parts cleanly",
+        "Collect like terms in descending powers",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class PolynomialDivisionMixedGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_alg_005 matching blueprints/gr9_alg_005/spec.json."""
@@ -523,6 +547,7 @@ class PolynomialDivisionMixedGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[-1],
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

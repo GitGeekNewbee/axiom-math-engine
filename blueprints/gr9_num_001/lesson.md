@@ -46,7 +46,9 @@ Classify each of the following numbers into all sets to which they belong ($\mat
 
 **Solution:**
 
-**(a)** Simplify the expression under the root first:
+**(a)** Simplify the fraction inside the square root first:
+
+$$\frac{12}{3} = 4$$
 
 $$\sqrt{\frac{12}{3}} = \sqrt{4}$$
 
@@ -54,7 +56,9 @@ $$\sqrt{4} = 2$$
 
 Since $2$ is a positive counting number, it belongs to **$\mathbb{N}$, $\mathbb{N}_0$, $\mathbb{Z}$, $\mathbb{Q}$, and $\mathbb{R}$**.
 
-**(b)** Simplify the denominator first:
+**(b)** Evaluate the square root in the denominator first:
+
+$$\sqrt{4} = 2$$
 
 $$\frac{1}{\sqrt{4}} = \frac{1}{2}$$
 

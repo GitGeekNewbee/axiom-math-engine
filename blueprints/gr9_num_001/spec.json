@@ -88,6 +88,7 @@
           "parameters": {
             "k": {"min": 2, "max": 5, "step": 1},
             "s": {"min": 2, "max": 6, "step": 1},
+            "sq": {"derived": "s * s"},
             "num": {"derived": "k * s * s"},
             "expected_sets": {"derived": "['N', 'N0', 'Z', 'Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
@@ -96,9 +97,11 @@
           "prompt_template": "Simplify first, then select all number sets to which $\\sqrt{\\frac{[[num]]}{[[k]]}}$ belongs.",
           "target_answer": "[[expected_sets]]",
           "solution_steps_template": [
-            "Simplify the fraction inside the square root first:",
-            "$\\sqrt{\\frac{[[num]]}{[[k]]}} = \\sqrt{[[s]]^2}$",
-            "$\\sqrt{[[s]]^2} = [[s]]$",
+            "Divide inside the square root first:",
+            "$\\frac{[[num]]}{[[k]]} = [[sq]]$",
+            "Substitute the simplified value back under the square root:",
+            "$\\sqrt{\\frac{[[num]]}{[[k]]}} = \\sqrt{[[sq]]}$",
+            "$\\sqrt{[[sq]]} = [[s]]$",
             "Since $[[s]]$ is a positive counting number, it belongs to $\\mathbb{N}, \\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$."
           ]
         },
@@ -117,7 +120,9 @@
           "prompt_template": "Simplify first, then select all number sets to which $\\frac{1}{\\sqrt{[[sq]]}}$ belongs.",
           "target_answer": "[[expected_sets]]",
           "solution_steps_template": [
-            "Evaluate the square root in the denominator:",
+            "Evaluate the square root in the denominator first:",
+            "$\\sqrt{[[sq]]} = [[s]]$",
+            "Substitute the simplified denominator back into the fraction:",
             "$\\frac{1}{\\sqrt{[[sq]]}} = \\frac{1}{[[s]]}$",
             "Since $\\frac{1}{[[s]]}$ is a simplified fraction of integers with $[[s]] \\neq 0$, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$."
           ]

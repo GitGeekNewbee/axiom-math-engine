@@ -306,6 +306,24 @@ def _faded_prompt_for_task(task_id: str, twin_params: dict[str, Any]) -> str:
     return r"$\text{Answer} = \square$"
 
 
+def _step_labels_for_task(task_id: str, params: dict[str, Any]) -> list[str]:
+    if task_id == "std_to_sci_large":
+        return ["Place comma for mantissa", "Count decimal comma jumps", "Write in scientific notation"]
+    if task_id == "sci_to_std_large":
+        return ["Shift decimal comma right", "Write in standard form"]
+    if task_id == "std_to_sci_small_decimal":
+        return ["Place comma after first non-zero digit", "Assign negative exponent", "Write in scientific notation"]
+    if task_id == "sci_to_std_small_decimal":
+        return ["Shift decimal comma left", "Write in standard form"]
+    if task_id == "std_to_sci_three_sig_figs_or_zero_exp":
+        return ["Place comma for mantissa", "Count total comma jumps", "Write in scientific notation"]
+    if task_id == "sci_fix_invalid_mantissa":
+        if params.get("bad_form") == "tens_mantissa":
+            return ["Divide mantissa by 10", "Add 1 to exponent", "Write in scientific notation"]
+        return ["Multiply mantissa by 10", "Subtract 1 from exponent", "Write in scientific notation"]
+    raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
+
+
 @register_node_generator(NODE_ID)
 class ScientificNotationGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_exp_001 matching blueprints/gr9_exp_001/spec.json."""
@@ -557,6 +575,7 @@ class ScientificNotationGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_canonical_ascii,
             notebook_title=spec["title"],
+            step_labels=_step_labels_for_task(twin_slot[0], twin_params),
         )
 
         return build_spec_bundle(

@@ -32,17 +32,11 @@ $$\frac{x + 3}{4} + \frac{2x - 1}{6}$$
 **Solution:**
 
 1. Find $\text{LCD} = \text{LCM}(4, 6) = 12$. Multiply the first numerator by $3$ (since $4 \times 3 = 12$) and the second numerator by $2$ (since $6 \times 2 = 12$):
-
-$$\frac{x + 3}{4} + \frac{2x - 1}{6} = \frac{3(x + 3) + 2(2x - 1)}{12}$$
-
+   $$\frac{x + 3}{4} + \frac{2x - 1}{6} = \frac{3(x + 3) + 2(2x - 1)}{12}$$
 2. Expand both brackets in the numerator while keeping $12$ underneath:
-
-$$\frac{3(x + 3) + 2(2x - 1)}{12} = \frac{3x + 9 + 4x - 2}{12}$$
-
+   $$= \frac{3x + 9 + 4x - 2}{12}$$
 3. Collect like terms in the numerator:
-
-$$\frac{3x + 9 + 4x - 2}{12} = \frac{7x + 7}{12}$$
-
+   $$= \frac{7x + 7}{12}$$
 4. Check for a common factor between $7(x + 1)$ and $12$: $\text{HCF}(7, 12) = 1$, so the fraction is fully simplified.
 
 Final answer: $\frac{7x + 7}{12}$.
@@ -58,17 +52,11 @@ $$\frac{2x - 1}{3} - \frac{x - 4}{6}$$
 **Solution:**
 
 1. Find $\text{LCD} = \text{LCM}(3, 6) = 6$. Multiply the first numerator by $2$, and wrap $(x - 4)$ in **protective brackets** after the minus sign:
-
-$$\frac{2x - 1}{3} - \frac{x - 4}{6} = \frac{2(2x - 1) - (x - 4)}{6}$$
-
+   $$\frac{2x - 1}{3} - \frac{x - 4}{6} = \frac{2(2x - 1) - (x - 4)}{6}$$
 2. Distribute $2$ across $(2x - 1)$ and distribute $-1$ across $(x - 4)$ (notice $-(-4) = +4$):
-
-$$\frac{2(2x - 1) - (x - 4)}{6} = \frac{4x - 2 - x + 4}{6}$$
-
+   $$= \frac{4x - 2 - x + 4}{6}$$
 3. Collect like terms in the numerator:
-
-$$\frac{4x - 2 - x + 4}{6} = \frac{3x + 2}{6}$$
-
+   $$= \frac{3x + 2}{6}$$
 4. Check for a common factor: $3x + 2$ has no common factor with $6$ (remember: **never** cancel $3x$ with $6$ across the $+$ sign!).
 
 Final answer: $\frac{3x + 2}{6}$.
@@ -85,12 +73,9 @@ $$\frac{3}{2x} - \frac{5}{4x^2}$$
 
 1. Build the LCD: $\text{LCM}(2, 4) = 4$ and the highest power of $x$ is $x^2$, so $\text{LCD} = 4x^2$.
 2. The first denominator $2x$ needs to be multiplied by $2x$ to reach $4x^2$; the second denominator $4x^2$ already equals the LCD (multiplier $1$):
-
-$$\frac{3}{2x} - \frac{5}{4x^2} = \frac{3(2x) - 5(1)}{4x^2}$$
-
+   $$\frac{3}{2x} - \frac{5}{4x^2} = \frac{3(2x) - 5(1)}{4x^2}$$
 3. Simplify the numerator:
-
-$$\frac{3(2x) - 5(1)}{4x^2} = \frac{6x - 5}{4x^2}$$
+   $$= \frac{6x - 5}{4x^2}$$
 
 Final answer: $\frac{6x - 5}{4x^2}$ (where $x \neq 0$).
 
@@ -105,22 +90,14 @@ $$\frac{x + 3}{2x} - \frac{x - 3}{6x}$$
 **Solution:**
 
 1. Find $\text{LCD} = 6x$ and combine both bracketed numerators:
-
-$$\frac{x + 3}{2x} - \frac{x - 3}{6x} = \frac{3(x + 3) - (x - 3)}{6x}$$
-
+   $$\frac{x + 3}{2x} - \frac{x - 3}{6x} = \frac{3(x + 3) - (x - 3)}{6x}$$
 2. Expand both brackets carefully:
-
-$$\frac{3(x + 3) - (x - 3)}{6x} = \frac{3x + 9 - x + 3}{6x}$$
-
+   $$= \frac{3x + 9 - x + 3}{6x}$$
 3. Collect like terms:
-
-$$\frac{3x + 9 - x + 3}{6x} = \frac{2x + 12}{6x}$$
-
+   $$= \frac{2x + 12}{6x}$$
 4. **Final HCF check:** Both terms in $2x + 12$ share $\text{HCF} = 2$, which divides into $6x$:
-
-$$\frac{2x + 12}{6x} = \frac{2(x + 6)}{6x}$$
-
-$$\frac{2(x + 6)}{6x} = \frac{x + 6}{3x}$$
+   $$= \frac{2(x + 6)}{6x}$$
+   $$= \frac{x + 6}{3x}$$
 
 Final answer: $\frac{x + 6}{3x}$ (where $x \neq 0$).
 

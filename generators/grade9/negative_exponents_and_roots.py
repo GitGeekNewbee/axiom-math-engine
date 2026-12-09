@@ -321,6 +321,35 @@ def _faded_prompt_for_task(task_id: str, tp: dict[str, Any]) -> str:
     return r"$\text{Simplified} = \square$"
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "neg_exp_coeff_and_reciprocal": [
+        "Apply negative exponent reciprocal rule",
+    ],
+    "neg_exp_fraction_flip": [
+        "Flip fraction for positive exponent",
+        "Rewrite with positive exponent",
+    ],
+    "neg_exp_product_simplify": [
+        "Multiply coefficients and add exponents",
+        "Combine powers on matching bases",
+        "Move negative exponent to denominator",
+    ],
+    "root_of_algebraic_powers": [
+        "Take root of coefficient and divide exponents",
+        "Write quotient exponents",
+    ],
+    "neg_exp_quotient_sign_trap": [
+        "Divide coefficients and subtract exponents",
+        "Set up exponent subtractions",
+        "Simplify resulting exponents",
+    ],
+    "sqrt_square_exponent_trap": [
+        "Take root of coefficient and halve exponent",
+        "Divide exponent by 2",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class NegativeExponentsAndRootsGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_exp_003 matching blueprints/gr9_exp_003/spec.json."""
@@ -591,6 +620,7 @@ class NegativeExponentsAndRootsGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_canonical_ascii,
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

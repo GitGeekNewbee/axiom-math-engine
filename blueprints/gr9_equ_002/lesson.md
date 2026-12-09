@@ -34,24 +34,15 @@ $$\frac{x}{2} + \frac{x}{3} = 5$$
 **Solution:**
 
 1. Write the whole-number term $5$ as a fraction over $1$:
-
-$$\frac{x}{2} + \frac{x}{3} = \frac{5}{1}$$
-
+   $$\frac{x}{2} + \frac{x}{3} = \frac{5}{1}$$
 2. The denominators are $2$, $3$, and $1$, so $\text{LCD} = 6$. Multiply **every term** by $\frac{6}{1}$ and cancel each denominator to $1$:
-
-$$\frac{\cancel{6}^{3}}{1} \times \frac{x}{\cancel{2}_{1}} + \frac{\cancel{6}^{2}}{1} \times \frac{x}{\cancel{3}_{1}} = \frac{6}{1} \times \frac{5}{1}$$
-
+   $$\frac{\cancel{6}^{3}}{1} \times \frac{x}{\cancel{2}_{1}} + \frac{\cancel{6}^{2}}{1} \times \frac{x}{\cancel{3}_{1}} = \frac{6}{1} \times \frac{5}{1}$$
 3. Write the cleared whole-number equation:
-
-$$3x + 2x = 30$$
-
+   $$3x + 2x = 30$$
 4. Collect like terms on the $\text{LHS}$:
-
-$$5x = 30$$
-
+   $$5x = 30$$
 5. Divide both sides by $5$:
-
-$$x = 6$$
+   $$x = 6$$
 
 **Twin Practice Check:** Solve $\frac{2x - 10}{4} = 2$.
 *(Write $2 = \frac{2}{1}$, multiply by $\frac{4}{1}$, and cancel to get $2x - 10 = 8$, then $2x = 18$.)*
@@ -66,24 +57,15 @@ $$\frac{x + 1}{2} = \frac{x - 1}{3}$$
 **Solution:**
 
 1. The denominators are $2$ and $3$, so $\text{LCD} = 6$. Multiply both sides by $\frac{6}{1}$ and cancel each denominator to $1$:
-
-$$\frac{\cancel{6}^{3}}{1} \times \frac{x + 1}{\cancel{2}_{1}} = \frac{\cancel{6}^{2}}{1} \times \frac{x - 1}{\cancel{3}_{1}}$$
-
+   $$\frac{\cancel{6}^{3}}{1} \times \frac{x + 1}{\cancel{2}_{1}} = \frac{\cancel{6}^{2}}{1} \times \frac{x - 1}{\cancel{3}_{1}}$$
 2. Write the cleared equation with protective brackets around each binomial numerator:
-
-$$3(x + 1) = 2(x - 1)$$
-
+   $$3(x + 1) = 2(x - 1)$$
 3. Expand the brackets on both sides:
-
-$$3x + 3 = 2x - 2$$
-
+   $$3x + 3 = 2x - 2$$
 4. Balance $x$-terms to the $\text{LHS}$ and constants to the $\text{RHS}$:
-
-$$3x - 2x = -2 - 3$$
-
+   $$3x - 2x = -2 - 3$$
 5. Simplify both sides:
-
-$$x = -5$$
+   $$x = -5$$
 
 **Twin Practice Check:** Solve $\frac{x - 1}{3} = \frac{x + 1}{5}$.
 *(Multiply both sides by $\frac{15}{1}$ and cancel to get $5(x - 1) = 3(x + 1)$, then $5x - 5 = 3x + 3$, then $2x = 8$.)*
@@ -98,30 +80,18 @@ $$\frac{x + 2}{2} - \frac{x - 1}{4} = 2$$
 **Solution:**
 
 1. Write the whole-number term $2$ as a fraction over $1$:
-
-$$\frac{x + 2}{2} - \frac{x - 1}{4} = \frac{2}{1}$$
-
+   $$\frac{x + 2}{2} - \frac{x - 1}{4} = \frac{2}{1}$$
 2. The denominators are $2$, $4$, and $1$, so $\text{LCD} = 4$. Multiply **every term** by $\frac{4}{1}$ and cancel each denominator to $1$:
-
-$$\frac{\cancel{4}^{2}}{1} \times \frac{x + 2}{\cancel{2}_{1}} - \frac{\cancel{4}^{1}}{1} \times \frac{x - 1}{\cancel{4}_{1}} = \frac{4}{1} \times \frac{2}{1}$$
-
+   $$\frac{\cancel{4}^{2}}{1} \times \frac{x + 2}{\cancel{2}_{1}} - \frac{\cancel{4}^{1}}{1} \times \frac{x - 1}{\cancel{4}_{1}} = \frac{4}{1} \times \frac{2}{1}$$
 3. Write the cleared equation with protective brackets around both binomial numerators:
-
-$$2(x + 2) - 1(x - 1) = 8$$
-
+   $$2(x + 2) - 1(x - 1) = 8$$
 4. Expand both brackets carefully, noting $-1 \times (-1) = +1$:
-
-$$2x + 4 - x + 1 = 8$$
-
+   $$2x + 4 - x + 1 = 8$$
 5. Collect like terms on the $\text{LHS}$:
-
-$$x + 5 = 8$$
-
+   $$x + 5 = 8$$
 6. Subtract $5$ from both sides:
-
-$$x = 8 - 5$$
-
-$$x = 3$$
+   $$x = 8 - 5$$
+   $$x = 3$$
 
 **Twin Practice Check:** Solve $\frac{2x + 1}{2} - 3 = \frac{x - 1}{4}$.
 *(Write $3 = \frac{3}{1}$, multiply by $\frac{4}{1}$, and cancel to get $2(2x + 1) - 12 = x - 1$, then $4x - 10 = x - 1$, then $3x = 9$.)*
@@ -136,30 +106,18 @@ $$\frac{3x - 2}{4} + \frac{4x - 1}{5} = \frac{x + 1}{20}$$
 **Solution:**
 
 1. The denominators are $4$, $5$, and $20$, so $\text{LCD} = 20$. Multiply every term by $\frac{20}{1}$ and cancel each denominator to $1$:
-
-$$\frac{\cancel{20}^{5}}{1} \times \frac{3x - 2}{\cancel{4}_{1}} + \frac{\cancel{20}^{4}}{1} \times \frac{4x - 1}{\cancel{5}_{1}} = \frac{\cancel{20}^{1}}{1} \times \frac{x + 1}{\cancel{20}_{1}}$$
-
+   $$\frac{\cancel{20}^{5}}{1} \times \frac{3x - 2}{\cancel{4}_{1}} + \frac{\cancel{20}^{4}}{1} \times \frac{4x - 1}{\cancel{5}_{1}} = \frac{\cancel{20}^{1}}{1} \times \frac{x + 1}{\cancel{20}_{1}}$$
 2. Write the cleared equation with protective brackets:
-
-$$5(3x - 2) + 4(4x - 1) = 1(x + 1)$$
-
+   $$5(3x - 2) + 4(4x - 1) = 1(x + 1)$$
 3. Expand all brackets:
-
-$$15x - 10 + 16x - 4 = x + 1$$
-
+   $$15x - 10 + 16x - 4 = x + 1$$
 4. Collect like terms on the $\text{LHS}$:
-
-$$31x - 14 = x + 1$$
-
+   $$31x - 14 = x + 1$$
 5. Balance $x$-terms to the $\text{LHS}$ and constants to the $\text{RHS}$:
-
-$$31x - x = 1 + 14$$
-
-$$30x = 15$$
-
+   $$31x - x = 1 + 14$$
+   $$30x = 15$$
 6. Divide both sides by $30$ and simplify:
-
-$$x = \frac{1}{2}$$
+   $$x = \frac{1}{2}$$
 
 **Twin Practice Check:** Solve $\frac{2x + 1}{5} = \frac{x + 1}{2} + 1$.
 *(Write $1 = \frac{1}{1}$, multiply every term by $\frac{10}{1}$, and cancel to get $2(2x + 1) = 5(x + 1) + 10$, then $4x + 2 = 5x + 15$, then $-x = 13$.)*

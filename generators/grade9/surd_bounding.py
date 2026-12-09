@@ -132,6 +132,7 @@ class SurdBoundingGenerator(QuestionGenerator):
                     "than the surd, use the less-than symbol ($<$) pointing towards the smaller number."
                 ),
             }
+            twin_we_steps = twin_steps
             twin_faded_prompt = rf"$\text{{Correct inequality for }} \sqrt{{{twin_params['n']}}}:\ \square$"
             twin_faded_ans = twin_target[0]
             step_labels: list[str] | None = [
@@ -157,14 +158,29 @@ class SurdBoundingGenerator(QuestionGenerator):
                     "Bracket the radicand between perfect squares first, then simplify their square roots."
                 ),
             }
-            twin_faded_prompt = rf"$\text{{Consecutive integer bounds for }} \sqrt{{{twin_params['n']}}} = \square$"
-            twin_faded_ans = f"{twin_params['k']}; {twin_params['k_next']}"
-            step_labels = None
+            tk = twin_params["k"]
+            tk_next = twin_params["k_next"]
+            t_low = twin_params["low_sq"]
+            t_high = twin_params["high_sq"]
+            tn = twin_params["n"]
+            twin_we_steps = [
+                f"Bracket ${tn}$ between the nearest perfect squares: ${t_low} < {tn} < {t_high}$.",
+                rf"Take the square root of all three parts: $\sqrt{{{t_low}}} < \sqrt{{{tn}}} < \sqrt{{{t_high}}}$.",
+                rf"Evaluate the lower bounding square root: $\sqrt{{{t_low}}} = {tk}$, so the lower integer bound is ${tk}$. Now evaluate the upper bounding square root $\sqrt{{{t_high}}}$.",
+                rf"$\sqrt{{{t_high}}} = {tk_next}$",
+            ]
+            twin_faded_prompt = rf"$\sqrt{{{t_high}}} = \square$"
+            twin_faded_ans = str(tk_next)
+            step_labels = [
+                "Bracket between perfect squares",
+                "Take square roots of all parts",
+                "Evaluate lower bound and set up upper bound",
+            ]
 
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded_prompt,
             faded_step_canonical_answer=twin_faded_ans,
             notebook_title=spec["title"],

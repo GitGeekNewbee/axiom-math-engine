@@ -31,14 +31,10 @@ $$(2x + 1)(x - 3) = 0$$
 **Solution:**
 
 1. The equation is already factorised and set to zero. Apply the Zero-Product Property to both factors on the same line:
-
-$$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$$
-
+   $$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$$
 2. Solve each linear equation using $\therefore$:
-
-$$\therefore 2x = -1 \quad \text{or} \quad x = 3$$
-
-$$\therefore x = -\frac{1}{2} \quad \text{or} \quad x = 3$$
+   $$\therefore 2x = -1 \quad \text{or} \quad x = 3$$
+   $$\therefore x = -\frac{1}{2} \quad \text{or} \quad x = 3$$
 
 *(Note: Decimals in pre-factorised brackets work the exact same way, so $(x + 0{,}5)(x - 5) = 0$ gives $x = -0{,}5 \quad \text{or} \quad x = 5$.)*
 
@@ -55,18 +51,12 @@ $$x^2 = 12x$$
 **Solution:**
 
 1. Set the equation to zero by subtracting $12x$ from both sides:
-
-$$x^2 - 12x = 0$$
-
+   $$x^2 - 12x = 0$$
 2. Factorise using $\text{HCF} = x$:
-
-$$x(x - 12) = 0$$
-
+   $$x(x - 12) = 0$$
 3. Set both factors to zero on the same line and solve using $\therefore$:
-
-$$x = 0 \quad \text{or} \quad x - 12 = 0$$
-
-$$\therefore x = 0 \quad \text{or} \quad x = 12$$
+   $$x = 0 \quad \text{or} \quad x - 12 = 0$$
+   $$\therefore x = 0 \quad \text{or} \quad x = 12$$
 
 **Twin Practice Check:** Solve $x^2 - 5x = 0$.
 *(Factored form: $x(x - 5) = 0$; zero-product step: $x = 0 \quad \text{or} \quad x - 5 = 0$.)*
@@ -81,18 +71,12 @@ $$25x^2 - 16 = 0$$
 **Solution:**
 
 1. Recognise $25x^2$ as $(5x)^2$ and $16$ as $4^2$, separated by a minus sign. Factorise using Difference of Two Squares:
-
-$$(5x + 4)(5x - 4) = 0$$
-
+   $$(5x + 4)(5x - 4) = 0$$
 2. Set both factors to zero on the same line:
-
-$$5x + 4 = 0 \quad \text{or} \quad 5x - 4 = 0$$
-
+   $$5x + 4 = 0 \quad \text{or} \quad 5x - 4 = 0$$
 3. Solve both linear equations using $\therefore$:
-
-$$\therefore 5x = -4 \quad \text{or} \quad 5x = 4$$
-
-$$\therefore x = -\frac{4}{5} \quad \text{or} \quad x = \frac{4}{5}$$
+   $$\therefore 5x = -4 \quad \text{or} \quad 5x = 4$$
+   $$\therefore x = -\frac{4}{5} \quad \text{or} \quad x = \frac{4}{5}$$
 
 **Twin Practice Check:** Solve $x^2 = 64$.
 *(Standard form: $x^2 - 64 = 0$; factored form: $(x + 8)(x - 8) = 0$.)*
@@ -107,20 +91,13 @@ $$x(x + 10) = -21$$
 **Solution:**
 
 1. The $\text{RHS}$ is **not** zero! Expand the bracket first and add $21$ to both sides to set the equation to zero:
-
-$$x^2 + 10x = -21$$
-
-$$x^2 + 10x + 21 = 0$$
-
+   $$x^2 + 10x = -21$$
+   $$x^2 + 10x + 21 = 0$$
 2. Factorise the monic trinomial (find two numbers that multiply to $+21$ and add to $+10$, namely $+7$ and $+3$):
-
-$$(x + 7)(x + 3) = 0$$
-
+   $$(x + 7)(x + 3) = 0$$
 3. Set both factors to zero on the same line and solve using $\therefore$:
-
-$$x + 7 = 0 \quad \text{or} \quad x + 3 = 0$$
-
-$$\therefore x = -7 \quad \text{or} \quad x = -3$$
+   $$x + 7 = 0 \quad \text{or} \quad x + 3 = 0$$
+   $$\therefore x = -7 \quad \text{or} \quad x = -3$$
 
 **Twin Practice Check:** Solve $x^2 - 14x + 49 = 0$.
 *(Factored form: $(x - 7)(x - 7) = 0$; zero-product step: $x - 7 = 0 \quad \text{or} \quad x - 7 = 0$.)*

@@ -156,6 +156,49 @@ def _unique_int_distractors(target: int, candidates: list[int]) -> list[str]:
     return out
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "prime_factorise_exponential": [
+        "Divide repeatedly by primes (Ladder Method)",
+        "Group repeated primes with exponents",
+        "Write prime factorisation",
+    ],
+    "hcf_two_numbers": [
+        "Prime factorise both numbers",
+        "Select common primes with smallest powers",
+        "Multiply for HCF",
+    ],
+    "lcm_two_numbers": [
+        "Prime factorise both numbers",
+        "Select all unique primes with highest powers",
+        "Multiply for LCM",
+    ],
+    "hcf_three_numbers": [
+        "Prime factorise all three numbers",
+        "Select primes common to all three",
+        "Multiply for HCF",
+    ],
+    "lcm_three_numbers": [
+        "Prime factorise all three numbers",
+        "Select all unique primes with highest powers",
+        "Multiply for LCM",
+    ],
+    "lcm_asymmetric_unique_factors": [
+        "Prime factorise both numbers",
+        "Include every unique prime with highest power",
+        "Multiply for LCM",
+    ],
+    "hcf_single_common_prime": [
+        "Prime factorise both numbers",
+        "Identify single common prime factor",
+        "State HCF",
+    ],
+    "prime_factorise_with_larger_primes": [
+        "Divide by prime factors in order",
+        "Write prime factorisation",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_num_004 matching blueprints/gr9_num_004/spec.json."""
@@ -415,6 +458,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[task_id],
         )
 
         return build_spec_bundle(

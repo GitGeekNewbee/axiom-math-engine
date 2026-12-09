@@ -349,6 +349,30 @@ def _clean_render(
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "foil_monic_binomials": [
+        "Apply F-O-I-L products",
+        "Expand all four terms",
+        "Collect middle like terms",
+    ],
+    "foil_leading_coeff_binomials": [
+        "Apply F-O-I-L products",
+        "Expand all four terms",
+        "Combine middle like terms",
+    ],
+    "foil_two_variable_binomials": [
+        "Apply F-O-I-L in alphabetical order",
+        "Expand all four terms",
+        "Combine like ab terms",
+    ],
+    "double_distribution_binomial_trinomial": [
+        "Distribute both binomial terms",
+        "Expand all six products",
+        "Collect like terms in descending powers",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class BinomialMultiplicationGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_alg_003 matching blueprints/gr9_alg_003/spec.json."""
@@ -543,6 +567,7 @@ class BinomialMultiplicationGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[-1],
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

@@ -180,8 +180,40 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             misconceptions[w_no_side] = (
                 "Include both the monthly salary and the weekend work income in Total Income."
             )
-            twin_faded = r"$\text{(a) Income; (b) Expenses; (c) Diff; (d) Status} = \square$"
-            twin_ans = "; ".join(twin_target)
+            larger_sa = (
+                twin_params["tot_inc_sa"]
+                if twin_params["tot_inc"] >= twin_params["tot_exp"]
+                else twin_params["tot_exp_sa"]
+            )
+            smaller_sa = (
+                twin_params["tot_exp_sa"]
+                if twin_params["tot_inc"] >= twin_params["tot_exp"]
+                else twin_params["tot_inc_sa"]
+            )
+            status_step = (
+                "(d) Since Total Income exceeds Total Expenses, this is a Surplus."
+                if twin_params["status"] == "Surplus"
+                else "(d) Since Total Expenses exceed Total Income, this is a Deficit."
+            )
+            twin_we_steps = [
+                twin_steps[0],
+                twin_steps[1],
+                twin_steps[2],
+                twin_steps[3],
+                status_step,
+                rf"$\text{{Difference (R)}} = {larger_sa} - {smaller_sa}$",
+                rf"$\text{{Difference (R)}} = \text{{R}}{twin_params['diff_sa']}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Add income sources",
+                "Evaluate total income",
+                "Part (b) — Add all expenses",
+                "Evaluate total expenses",
+                "Part (d) — Compare income and expenses",
+                "Part (c) — Subtract smaller from larger total",
+            ]
+            twin_faded = r"$\text{Difference (R)} = \square$"
+            twin_ans = twin_params["diff_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -209,8 +241,21 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             misconceptions[w_same] = (
                 "Part (b) asks for the price increase only — subtract the current price from the future price."
             )
-            twin_faded = r"$\text{(a) Future Price; (b) Increase} = \square$"
-            twin_ans = "; ".join(twin_target)
+            twin_we_steps = [
+                twin_steps[0],
+                twin_steps[1],
+                twin_steps[2],
+                rf"$\text{{Increase (R)}} = {twin_params['future_a_sa']} - {twin_params['p_sa']}$",
+                rf"$\text{{Increase (R)}} = \text{{R}}{twin_params['increase_amt_sa']}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Compound inflation formula",
+                "Substitute inflation values",
+                "Evaluate future price",
+                "Part (b) — Subtract starting price from future price",
+            ]
+            twin_faded = r"$\text{Increase (R)} = \square$"
+            twin_ans = twin_params["increase_amt_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -242,8 +287,34 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             misconceptions[w_no_dep] = (
                 "Subtract the deposit from the VAT-inclusive cash price before calculating Hire Purchase simple interest!"
             )
-            twin_faded = r"$\text{(a) Base R; (b) Cash incl. VAT; (c) Monthly} = \square$"
-            twin_ans = "; ".join(twin_target)
+            dep_sa = format_sa_decimal(twin_params["deposit"], 2)
+            bal_sa = format_sa_decimal(twin_params["bal_p"], 2)
+            final_a_sa = format_sa_decimal(twin_params["final_a"], 2)
+            twin_we_steps = [
+                twin_steps[0],
+                twin_steps[1],
+                twin_steps[2],
+                twin_steps[3],
+                rf"(c) $\text{{Deposit}} = \text{{R}}{dep_sa}$",
+                rf"$P = \text{{R}}{bal_sa}$",
+                rf"$A = {bal_sa}(1 + ({twin_params['i_hp_sa']})({twin_params['years']}))$",
+                rf"$A = \text{{R}}{final_a_sa}$",
+                rf"$\text{{Monthly payment (R)}} = \dfrac{{{final_a_sa}}}{{{twin_params['months']}}}$",
+                rf"$\text{{Monthly payment (R)}} = \text{{R}}{twin_params['monthly_sa']}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Convert USD to Rands",
+                "Evaluate base Rand price",
+                "Part (b) — Apply discount then 15% VAT",
+                "Evaluate cash price incl. VAT",
+                "Part (c) — Calculate HP deposit",
+                "Find financed balance P",
+                "Substitute into simple interest formula",
+                "Evaluate final loan amount A",
+                "Divide loan total by months",
+            ]
+            twin_faded = r"$\text{Monthly payment (R)} = \square$"
+            twin_ans = twin_params["monthly_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -265,10 +336,11 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

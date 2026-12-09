@@ -154,8 +154,22 @@ class RateAndDstGenerator(QuestionGenerator):
             misconceptions[w_inv] = (
                 "Check the $D$-$S$-$T$ triangle! Distance ($D$) always goes on top: $S = \\dfrac{D}{T}$."
             )
-            twin_faded = r"$\text{(a) Time (h); (b) Speed (km/h)} = \square$"
-            twin_ans = f"{twin_params['hours_sa']}; {twin_params['speed_kmh']}"
+            hours_tex = twin_params["hours_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $\text{{Time (in hours)}} = \dfrac{{{twin_params['minutes']}}}{{60}}$",
+                rf"$\text{{Time (in hours)}} = {hours_tex}\text{{ h}}$",
+                r"(b) $S = \dfrac{D}{T}$",
+                rf"$\text{{Speed (km/h)}} = \dfrac{{{twin_params['distance']}}}{{{hours_tex}}}$",
+                rf"$\text{{Speed (km/h)}} = {twin_params['speed_kmh']}\text{{ km/h}}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Convert minutes to hours",
+                "Evaluate time in hours",
+                "Part (b) — Speed formula",
+                "Substitute distance and time",
+            ]
+            twin_faded = r"$\text{Speed (km/h)} = \square$"
+            twin_ans = str(twin_params["speed_kmh"])
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -178,6 +192,11 @@ class RateAndDstGenerator(QuestionGenerator):
             mc_options, correct_opt = build_mc_options(canonical_str, [w_div, w_add, w_sub], rng, wrap_math=True)
             misconceptions[w_div] = "To find Distance ($D$) from the $D$-$S$-$T$ triangle, multiply Speed by Time ($D = S \\times T$), do not divide."
             misconceptions[w_add] = "Distance is Speed multiplied by Time ($D = S \\times T$), not Speed plus Time."
+            twin_we_steps = twin_steps
+            twin_step_labels = [
+                "Distance formula",
+                "Substitute speed and time",
+            ]
             twin_faded = r"$D = \square$"
             twin_ans = str(twin_params["distance"])
             socratic_steps = [
@@ -214,8 +233,24 @@ class RateAndDstGenerator(QuestionGenerator):
             misconceptions[w_inv] = (
                 "Check the $D$-$S$-$T$ triangle! Distance ($D$) always goes on top: $T = \\dfrac{D}{S}$."
             )
-            twin_faded = r"$\text{Time (h); Whole hours; Remaining minutes} = \square$"
-            twin_ans = f"{twin_params['time_dec_sa']}; {twin_params['whole_h']}; {twin_params['rem_min']}"
+            time_dec_tex = twin_params["time_dec_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                r"(a) $T = \dfrac{D}{S}$",
+                rf"$T = \dfrac{{{twin_params['distance']}}}{{{twin_params['speed']}}}$",
+                rf"$T \approx {time_dec_tex}\text{{ h}}$",
+                rf"(b) Keep the whole-number part as ${twin_params['whole_h']}\text{{ hours}}$.",
+                rf"$\text{{Remaining minutes}} = \left(\dfrac{{{twin_params['distance']}}}{{{twin_params['speed']}}} - {twin_params['whole_h']}\right) \times 60$",
+                rf"$\text{{Remaining minutes}} = {twin_params['rem_min']}\text{{ min}}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Time formula",
+                "Substitute distance and speed",
+                "Evaluate decimal hours",
+                "Part (b) — Separate whole hours",
+                "Convert fractional hour to minutes",
+            ]
+            twin_faded = r"$\text{Remaining minutes} = \square$"
+            twin_ans = str(twin_params["rem_min"])
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -249,8 +284,28 @@ class RateAndDstGenerator(QuestionGenerator):
                 "Always convert your units before dividing! Divide millilitres by $1\\,000$ to get litres."
             )
             misconceptions[w_div100] = "Remember $1\\,\\ell = 1\\,000\\text{ m}\\ell$, so divide by $1\\,000$ (not $100$)."
-            twin_faded = r"$\text{(a) Litres; (b) Price/L; (c) Bundle cost} = \square$"
-            twin_ans = f"{twin_params['vol_l_sa']}; {twin_params['price_per_l_sa']}; {twin_params['bundle_price_sa']}"
+            vol_l_tex = twin_params["vol_l_sa"].replace(",", "{,}")
+            can_tex = twin_params["can_price_sa"].replace(",", "{,}")
+            ppl_tex = twin_params["price_per_l_sa"].replace(",", "{,}")
+            tl_tex = twin_params["target_litres_sa"].replace(",", "{,}")
+            bun_tex = twin_params["bundle_price_sa"].replace(",", "{,}")
+            twin_we_steps = [
+                rf"(a) $\text{{Volume in litres}} = \dfrac{{{twin_params['vol_ml']}}}{{1\,000}}$",
+                rf"$\text{{Volume in litres}} = {vol_l_tex}\text{{ }}\ell$",
+                rf"(b) $\text{{Price per litre}} = \dfrac{{{can_tex}}}{{{vol_l_tex}}}$",
+                rf"$\text{{Price per litre}} = \text{{R}}{ppl_tex}$",
+                rf"$\text{{Bundle cost (R)}} = {ppl_tex} \times {tl_tex}$",
+                rf"$\text{{Bundle cost (R)}} = \text{{R}}{bun_tex}$",
+            ]
+            twin_step_labels = [
+                "Part (a) — Convert millilitres to litres",
+                "Evaluate volume in litres",
+                "Part (b) — Divide price by litres",
+                "Evaluate price per litre",
+                "Part (c) — Multiply unit price by litres",
+            ]
+            twin_faded = r"$\text{Bundle cost (R)} = \square$"
+            twin_ans = twin_params["bundle_price_sa"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -271,10 +326,11 @@ class RateAndDstGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

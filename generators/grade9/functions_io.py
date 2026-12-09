@@ -219,6 +219,37 @@ def _clean_render(task: dict[str, Any], params: dict[str, Any]) -> tuple[str, li
     return prompt_sa, target_list, steps_sa, ledger
 
 
+def _step_labels_for_task(task_id: str, params: dict[str, Any]) -> list[str]:
+    if task_id == "fnc_eval_linear_neg_input":
+        return [
+            "Substitute negative input in brackets",
+            "Apply substitution",
+            "Multiply before adding or subtracting",
+        ]
+    if task_id == "fnc_find_input_inverse_steps":
+        return [
+            "Substitute given output y",
+            "Write equation in x",
+            "Isolate the x-term",
+            "Evaluate isolated x-term",
+            "Divide both sides by coefficient",
+        ]
+    if task_id == "fnc_eval_quadratic_neg_input":
+        if params.get("a") == 1:
+            return [
+                "Place negative input in brackets",
+                "Substitute input into rule",
+                "Evaluate square first",
+            ]
+        return [
+            "Place negative input in brackets",
+            "Substitute input into rule",
+            "Evaluate square before multiplying",
+            "Multiply before adding or subtracting",
+        ]
+    raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
+
+
 @register_node_generator(NODE_ID)
 class FunctionsIOGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_fnc_001 matching blueprints/gr9_fnc_001/spec.json."""
@@ -424,6 +455,7 @@ class FunctionsIOGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=_step_labels_for_task(twin_slot[0], twin_params),
         )
 
         return build_spec_bundle(

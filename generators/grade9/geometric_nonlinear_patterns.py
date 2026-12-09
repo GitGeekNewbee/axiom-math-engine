@@ -209,6 +209,42 @@ def _sample_task_params(
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "geom_find_general_rule": [
+        "Identify first term a",
+        "Set up constant ratio r",
+        "Evaluate constant ratio r",
+    ],
+    "geom_evaluate_term_tk": [
+        "Write geometric general rule",
+        "Substitute position n",
+        "Evaluate exponent (n − 1)",
+        "Calculate power before multiplying",
+    ],
+    "figure_table_find_rule": [
+        "Set up constant difference",
+        "Evaluate constant difference d",
+        "Substitute first term into rule",
+        "Form equation for c",
+        "Solve for constant c",
+    ],
+    "figure_table_find_figure_number": [
+        "Determine linear figure rule",
+        "Set rule equal to given beads",
+        "Isolate the n-term",
+    ],
+    "shifted_square_find_rule": [
+        "Compare terms with square numbers n²",
+        "Identify constant shift from n²",
+    ],
+    "geom_unit_fraction_general_term": [
+        "Identify first term a",
+        "Set up constant ratio r",
+        "Simplify unit-fraction ratio r",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class GeometricNonlinearPatternsGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_pat_003 matching blueprints/gr9_pat_003/spec.json."""
@@ -456,6 +492,7 @@ class GeometricNonlinearPatternsGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[0],
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

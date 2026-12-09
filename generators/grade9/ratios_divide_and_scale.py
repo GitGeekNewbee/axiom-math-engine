@@ -272,8 +272,18 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
                 "Always perform a sum-back check to confirm your shares add back up to the original total."
             )
             misconceptions[w2] = "Check the order of the ratio — match the first share to the first ratio number."
-            twin_faded = r"$\text{Shares (R)} = \square$"
-            twin_ans = f"{twin_params['share_1']}; {twin_params['share_2']}"
+            twin_we_steps = twin_steps[:8]
+            twin_step_labels = [
+                "Add ratio parts",
+                "Find total parts",
+                "Divide total by total parts",
+                "Value of 1 part",
+                "Set up first share",
+                "Calculate first share",
+                "Set up second share",
+            ]
+            twin_faded = r"$\text{Second share (R)} = \square$"
+            twin_ans = str(twin_params["share_2"])
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -320,8 +330,20 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
                 misconceptions[w2] = "Keep the three shares in the exact order given by the ratio."
             if len(misconceptions) < 2:
                 misconceptions[w3] = "Always perform a sum-back check and multiply each ratio part by the exact value of $1$ part."
-            twin_faded = r"$\text{Three shares} = \square$"
-            twin_ans = f"{twin_params['share_a']}; {twin_params['share_b']}; {twin_params['share_c']}"
+            twin_we_steps = twin_steps[:10]
+            twin_step_labels = [
+                "Add ratio parts",
+                "Find total parts",
+                "Divide total by total parts",
+                "Value of 1 part",
+                "Set up first share",
+                "Calculate first share",
+                "Set up second share",
+                "Calculate second share",
+                "Set up third share",
+            ]
+            twin_faded = r"$\text{Third share} = \square$"
+            twin_ans = str(twin_params["share_c"])
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -358,8 +380,18 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
                 if task_id == "scale_integer_in_ratio"
                 else format_sa_decimal(round((num * orig) / den + 1.0, 2), 2)
             )
+            extra_d1 = (
+                str(int(params["result"]) + num)
+                if task_id == "scale_integer_in_ratio"
+                else format_sa_decimal(round((num * orig) / den + 2.0, 2), 2)
+            )
+            extra_d2 = (
+                str(int(params["result"]) + num + den)
+                if task_id == "scale_integer_in_ratio"
+                else format_sa_decimal(round(max(0.5, (num * orig) / den - 1.0), 2), 2)
+            )
             mc_options, correct_opt = build_mc_options(
-                correct_str, [inv_str, diff_str, plus_one_str], rng, wrap_math=True
+                correct_str, [inv_str, diff_str, plus_one_str, extra_d1, extra_d2], rng, wrap_math=True
             )
             misconceptions[inv_str] = (
                 "Check whether the question asked for an increase or a decrease! "
@@ -368,7 +400,30 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
             misconceptions[diff_str] = (
                 "Scaling in a ratio uses multiplication by a fraction, not adding or subtracting the ratio numbers."
             )
-            twin_faded = r"$\text{New value} = \square$"
+            if task_id == "scale_decimal_price_in_ratio":
+                price_tex = twin_params["price_sa"].replace(",", "{,}")
+                new_price_tex = twin_params["new_price_sa"].replace(",", "{,}")
+                twin_we_steps = [
+                    twin_steps[0],
+                    rf"$\text{{New price (R)}} = \dfrac{{{twin_params['num']}}}{{{twin_params['den']}}} \times {price_tex}$",
+                    rf"$\text{{New price (R)}} = \text{{R}}{new_price_tex}$",
+                ]
+                twin_faded = r"$\text{New price (R)} = \square$"
+            elif task_id == "scale_trap_ascending_or_rounded":
+                res_tex = twin_params["result_sa"].replace(",", "{,}")
+                twin_we_steps = [
+                    twin_steps[0],
+                    twin_steps[1],
+                    rf"$\text{{New value}} = {res_tex}$",
+                ]
+                twin_faded = r"$\text{New value} = \square$"
+            else:
+                twin_we_steps = twin_steps
+                twin_faded = r"$\text{New value} = \square$"
+            twin_step_labels = [
+                "Choose ratio fraction",
+                "Multiply by ratio fraction",
+            ]
             twin_ans = twin_target[0]
             socratic_steps = [
                 SocraticStepServerOnly(
@@ -403,6 +458,12 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
             misconceptions[swapped] = (
                 "Keep the two sides of the ratio in the same left-to-right order as the original question."
             )
+            twin_we_steps = twin_steps
+            twin_step_labels = (
+                ["Find the LCD", "Clear fractions with LCD", "Divide by the HCF"]
+                if task_id == "simplify_fraction_ratio"
+                else ["Convert to improper fractions", "Clear fractions with LCD", "Divide by the HCF"]
+            )
             twin_faded = r"$\text{Simplified ratio} = \square$"
             twin_ans = twin_target[0]
             socratic_steps = [
@@ -425,10 +486,11 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=twin_prompt,
-            solution_steps=twin_steps,
+            solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
             notebook_title=spec["title"],
+            step_labels=twin_step_labels,
         )
 
         return build_spec_bundle(

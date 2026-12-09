@@ -394,6 +394,57 @@ def test_prompt_skeleton_diversity_allows_balanced_tiers_and_small_samples() -> 
     assert finding_small is None
 
 
+def test_prompt_skeleton_diversity_combines_prompt_text_and_prompt_latex_for_shared_stem() -> None:
+    """Shared concise instruction stem flags identical algebraic structure but passes distinct expression structures."""
+    # True positive: same instruction stem + same expression skeleton with only swapped numbers (must flag)
+    repetitive_items = [
+        {
+            "prompt_text": "Simplify completely:",
+            "prompt_latex": rf"$\dfrac{{{2 * i}x^2 - {3 * i}x}}{{{i}x}}$",
+        }
+        for i in range(1, 25)
+    ]
+    finding_tp, stats_tp = check_prompt_skeleton_diversity("gr9_alg_005", 3, repetitive_items)
+    assert finding_tp is not None
+    assert finding_tp.guard == "prompt_skeleton_diversity"
+    assert stats_tp["unique_count"] == 1
+    assert stats_tp["top_share"] == pytest.approx(1.0)
+
+    # True negative: same instruction stem + genuinely distinct algebraic expression skeletons (must pass)
+    varied_exprs = [
+        lambda k: rf"${k}(x + {k + 1}) - {k + 2}(x - 1)$",
+        lambda k: rf"$\dfrac{{{2 * k}x^2 - {4 * k}x}}{{{2 * k}x}}$",
+        lambda k: rf"$(x + {k})(x - {k + 2})$",
+        lambda k: rf"$-({k}x - {k + 1})^2$",
+    ]
+    varied_items = [
+        SimpleNamespace(
+            prompt_text="Simplify completely:",
+            prompt_latex=varied_exprs[i % len(varied_exprs)](i + 2),
+        )
+        for i in range(24)
+    ]
+    finding_tn, stats_tn = check_prompt_skeleton_diversity("gr9_alg_005", 3, varied_items)
+    assert finding_tn is None
+    assert stats_tn["unique_count"] == 4
+    assert stats_tn["top_share"] == pytest.approx(0.25)
+
+    # Also verify direct combined prompt_sa_latex strings with shared stem and varied structures pass
+    varied_strings = [
+        f"Simplify completely: {varied_exprs[i % len(varied_exprs)](i + 2)}"
+        for i in range(24)
+    ]
+    finding_str_tn, stats_str_tn = check_prompt_skeleton_diversity("gr9_alg_005", 3, varied_strings)
+    assert finding_str_tn is None
+    assert stats_str_tn["unique_count"] == 4
+
+    # SA thousands separator normalises cleanly to a single '<NUM>' token
+    assert normalise_prompt_skeleton(r"Convert $1\,000\text{ m}\ell$") == r"Convert $<NUM>\text{ m}\ell$"
+    assert normalise_prompt_skeleton("Simplify completely:", r"$\sqrt[3]{27x^6}$") != normalise_prompt_skeleton(
+        "Simplify completely:", r"$\sqrt{16x^4}$"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Sweep Execution & Report Generation
 # ---------------------------------------------------------------------------

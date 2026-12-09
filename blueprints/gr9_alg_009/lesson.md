@@ -70,12 +70,9 @@ Factorise completely: $2x^2 + 10x + 12$
 **Solution:**
 
 1. Extract $\text{HCF} = 2$ from all three terms to reveal a monic trinomial:
-
-$$2x^2 + 10x + 12 = 2(x^2 + 5x + 6)$$
-
+   $$2x^2 + 10x + 12 = 2(x^2 + 5x + 6)$$
 2. Factorise $x^2 + 5x + 6$ while keeping $2$ in front:
-
-$$2x^2 + 10x + 12 = 2(x + 3)(x + 2)$$
+   $$2x^2 + 10x + 12 = 2(x + 3)(x + 2)$$
 
 **Twin Practice Check:** Factorise $3x^2 - 3x - 18$. *(Step 1: $3(x^2 - x - 6)$, final answer: $3(x - 3)(x + 2)$.)*
 

@@ -389,11 +389,16 @@ class PatternsClassifyGenerator(QuestionGenerator):
         params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
         prompt_sa, target_list, steps_sa, ledger = _clean_steps(task, params)
 
-        # Anti-spoiler twin worked example
+        # Anti-spoiler twin worked example (prefer numeric next-term tasks so prose is never paired with '= \square')
         lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
+        numeric_alt_slots = [
+            s
+            for s in _TIER_SLOTS[lvl]
+            if s != (task_id, sub_variant) and s[0] != "pat_classify_sequence_mcq"
         ]
+        alt_slots = numeric_alt_slots or [
+            s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)
+        ] or [(task_id, sub_variant)]
         twin_slot = alt_slots[0]
         twin_task = _find_task_by_id(spec, twin_slot[0])
         twin_seed = (seed + 37) if seed is not None else None
@@ -595,7 +600,7 @@ class PatternsClassifyGenerator(QuestionGenerator):
                         break
 
         if twin_slot[0] == "pat_classify_sequence_mcq":
-            twin_faded = r"$\text{Classification} = \square$"
+            twin_faded = r"$\text{Classification}:\ \square$"
             twin_steps_for_we = [twin_steps[0]]
         elif twin_slot[0] == "pat_extend_fibonacci_style":
             twin_faded = r"$T_6 = \square$"

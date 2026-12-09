@@ -145,10 +145,12 @@ def _sample_task_params(
     if task_id == "classify_simplifiable_root_quotient":
         k = rng.randint(2, 5)
         s = rng.randint(2, 6)
+        sq = s * s
         return {
             "k": k,
             "s": s,
-            "num": k * s * s,
+            "sq": sq,
+            "num": k * sq,
             "expected_sets": ["N", "N0", "Z", "Q", "R"],
         }
 
@@ -212,18 +214,35 @@ def _sample_task_params(
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
+def _sa_latex_int(value: int) -> str:
+    """Format integers >= 10 000 with SA thin-space thousands separators for LaTeX."""
+    if abs(value) >= 10000:
+        return f"{value:,}".replace(",", r"\,")
+    return str(value)
+
+
+def _terminating_decimal_to_pow10_fraction(dec_str: str) -> tuple[int, int, int]:
+    """Convert an SA terminating decimal string (e.g. '3,1415') into (numerator, pow10, decimal_places)."""
+    clean = dec_str.replace("{,}", ",")
+    int_part, frac_part = clean.split(",", 1)
+    dp = len(frac_part)
+    pow10 = 10**dp
+    dec_num = int(int_part + frac_part)
+    return dec_num, pow10, dp
+
+
 def _build_branched_solution_steps(
     task_id: str,
     params: dict[str, Any],
     fallback_steps: list[str],
 ) -> list[str]:
-    """Return ONLY the solution branch matching the generated value/variant."""
+    """Return ONLY the solution branch matching the generated value/variant with all intermediate steps."""
     if task_id == "classify_signed_integer":
         n = int(params["n"])
         if n > 0:
             return [
                 f"${n}$ is a positive counting number (strictly greater than $0$).",
-                f"Every positive counting number starts in $\\mathbb{{N}}$ and sits inside $\\mathbb{{N}}_0, \\mathbb{{Z}}, \\mathbb{{Q}},$ and $\\mathbb{{R}}$.",
+                "Every positive counting number starts in $\\mathbb{N}$ and sits inside $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q},$ and $\\mathbb{R}$.",
                 f"Therefore, ${n}$ belongs to $\\mathbb{{N}}, \\mathbb{{N}}_0, \\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
             ]
         if n == 0:
@@ -238,6 +257,65 @@ def _build_branched_solution_steps(
             f"Therefore, ${n}$ belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
         ]
 
+    if task_id == "classify_fraction_or_terminating_decimal":
+        num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
+        if params["display_form"] == "terminating_decimal":
+            expr_tex = expr_latex.replace(",", "{,}")
+            dec_num, pow10, _ = _terminating_decimal_to_pow10_fraction(expr_latex)
+            if pow10 != den:
+                divisor = pow10 // den
+                return [
+                    f"Write the terminating decimal ${expr_tex}$ over a power of $10$:",
+                    rf"${expr_tex} = \dfrac{{{dec_num}}}{{{pow10}}}$",
+                    f"Simplify the fraction by dividing numerator and denominator by ${divisor}$:",
+                    rf"$\dfrac{{{dec_num}}}{{{pow10}}} = \dfrac{{{num}}}{{{den}}}$",
+                    f"Since $\\dfrac{{{num}}}{{{den}}}$ is a fraction of integers (${den} \\neq 0$) and is not a whole number, it does not belong to $\\mathbb{{N}}, \\mathbb{{N}}_0,$ or $\\mathbb{{Z}}$.",
+                    "Therefore, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
+                ]
+            return [
+                f"Write the terminating decimal ${expr_tex}$ as a fraction of integers:",
+                rf"${expr_tex} = \dfrac{{{num}}}{{{den}}}$",
+                f"Since $\\dfrac{{{num}}}{{{den}}}$ is not a whole number, it does not belong to $\\mathbb{{N}}, \\mathbb{{N}}_0,$ or $\\mathbb{{Z}}$.",
+                "Therefore, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
+            ]
+        return [
+            f"Inspect $\\dfrac{{{num}}}{{{den}}}$: both ${num}$ and ${den}$ are integers with ${den} \\neq 0$, and ${den}$ does not divide ${num}$ evenly.",
+            "Since it is a simplified fraction of integers and not a whole number, it does not belong to $\\mathbb{N}, \\mathbb{N}_0,$ or $\\mathbb{Z}$.",
+            f"Therefore, $\\dfrac{{{num}}}{{{den}}}$ belongs to $\\mathbb{{Q}}$ and $\\mathbb{{R}}$.",
+        ]
+
+    if task_id == "classify_basic_irrational_surd":
+        n = int(params["n"])
+        lo = math.isqrt(n)
+        hi = lo + 1
+        return [
+            f"Check whether ${n}$ is a perfect square: ${lo}^2 = {lo * lo}$ and ${hi}^2 = {hi * hi}$, so ${n}$ lies strictly between consecutive perfect squares.",
+            f"Since ${n}$ is not a perfect square, $\\sqrt{{{n}}}$ has a non-terminating, non-recurring decimal.",
+            f"Therefore, $\\sqrt{{{n}}}$ belongs to $\\mathbb{{Q}}'$ and $\\mathbb{{R}}$.",
+        ]
+
+    if task_id == "classify_simplifiable_root_quotient":
+        num, k, s, sq = params["num"], params["k"], params["s"], params["sq"]
+        return [
+            "Divide inside the square root first:",
+            rf"$\dfrac{{{num}}}{{{k}}} = {sq}$",
+            "Substitute the simplified value back under the square root:",
+            rf"$\sqrt{{\dfrac{{{num}}}{{{k}}}}} = \sqrt{{{sq}}}$",
+            f"Evaluate the exact square root (${s} \\times {s} = {sq}$):",
+            rf"$\sqrt{{{sq}}} = {s}$",
+            f"Since ${s}$ is a positive counting number, it belongs to $\\mathbb{{N}}, \\mathbb{{N}}_0, \\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
+        ]
+
+    if task_id == "classify_root_in_denominator":
+        s, sq = params["s"], params["sq"]
+        return [
+            f"Evaluate the square root in the denominator first (${s} \\times {s} = {sq}$):",
+            rf"$\sqrt{{{sq}}} = {s}$",
+            "Substitute the simplified denominator back into the fraction:",
+            rf"$\dfrac{{1}}{{\sqrt{{{sq}}}}} = \dfrac{{1}}{{{s}}}$",
+            f"Since $\\dfrac{{1}}{{{s}}}$ is a fraction of integers (${s} \\neq 0$) and is not a whole number, it belongs to $\\mathbb{{Q}}$ and $\\mathbb{{R}}$.",
+        ]
+
     if task_id == "classify_recurring_decimal_or_zero_numerator":
         if params["variant"] == "zero_over_den":
             den = params["den"]
@@ -249,7 +327,7 @@ def _build_branched_solution_steps(
             ]
         whole, rep = params["whole"], params["rep"]
         return [
-            f"Inspect ${whole}{{,}}\\overline{{{rep}}}$: the bar means the digits ${rep}$ repeat forever in a fixed pattern.",
+            f"Inspect ${whole}{{,}}\\overline{{{rep}}}$: the bar means the digits ${rep}$ repeat forever (${whole}{{,}}{rep}{rep}{rep}\\dots$).",
             "Every recurring decimal can be written as a fraction $\\dfrac{a}{b}$ of integers ($b \\neq 0$), and it is not an integer.",
             "Therefore, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
         ]
@@ -265,8 +343,20 @@ def _build_branched_solution_steps(
         base, rad_odd = params["base"], params["rad_odd"]
         return [
             f"Check the root index on $\\sqrt[3]{{-{rad_odd}}}$: this is an odd root (cube root) of a negative number, so it is Real.",
+            f"Find the negative integer whose cube is $-{rad_odd}$: $(-{base}) \\times (-{base}) \\times (-{base}) = -{rad_odd}$.",
             rf"$\sqrt[3]{{-{rad_odd}}} = -{base}$",
-            f"Since $-{base}$ is a negative integer, it belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
+            f"Since $-{base}$ is a negative integer (not in $\\mathbb{{N}}$ or $\\mathbb{{N}}_0$), it belongs to $\\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{R}}$.",
+        ]
+
+    if task_id == "classify_terminating_pi_lookalike":
+        decimal_str = params["decimal_str"]
+        dec_tex = decimal_str.replace(",", "{,}")
+        dec_num, pow10, dp = _terminating_decimal_to_pow10_fraction(decimal_str)
+        return [
+            f"Check whether ${dec_tex}$ has trailing ellipsis dots ($\\dots$): it stops after ${dp}$ decimal places, so it is a terminating decimal (not $\\pi$).",
+            f"Write ${dec_tex}$ as a fraction of integers:",
+            rf"${dec_tex} = \dfrac{{{_sa_latex_int(dec_num)}}}{{{_sa_latex_int(pow10)}}}$",
+            "Since it can be written as a fraction $\\dfrac{a}{b}$ with $a, b \\in \\mathbb{Z}$ and $b \\neq 0$, and it is not a whole number, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
         ]
 
     return fallback_steps
@@ -280,43 +370,59 @@ def _build_worked_example_payload(
     """Return spoiler-free modelled steps, descriptive labels, faded prompt, and canonical answer.
 
     For computational simplification items, the faded step is a numeric evaluation step
-    (ending in '= \\square$'). For non-computational classification items, the faded step
+    (ending in '= \\square$') and modelled steps explicitly show intermediate simplifications
+    plus the resulting number sets. For non-computational classification items, the faded step
     uses the non-equation colon prompt (':\\ \\square$') with spoiler-free English reasoning
     so LessonPlayer presents the number-set chip picker without leaking set symbols.
     """
     sets_label = _sets_to_label(canonical_sets)
 
     if task_id == "classify_simplifiable_root_quotient":
-        num, k, s = params["num"], params["k"], params["s"]
+        num, k, s, sq = params["num"], params["k"], params["s"], params["sq"]
         steps = [
-            "Simplify the fraction inside the square root before classifying:",
-            rf"$\sqrt{{\dfrac{{{num}}}{{{k}}}}} = \sqrt{{{s}^2}}$",
+            rf"Simplify the fraction inside the square root first: $\dfrac{{{num}}}{{{k}}} = {sq}$.",
+            "Because the simplified radicand is a perfect square, the positive counting-number result belongs to $\\mathbb{N}, \\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
+            rf"$\sqrt{{\dfrac{{{num}}}{{{k}}}}} = \sqrt{{{sq}}}$",
         ]
-        labels = ["Simplify inside the root", "Rewrite radicand as a square"]
-        return steps, labels, rf"$\sqrt{{{s}^2}} = \square$", str(s)
+        labels = [
+            "Simplify fraction inside root",
+            "State resulting number sets",
+            "Substitute simplified radicand",
+        ]
+        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s)
 
     if task_id == "classify_root_in_denominator":
         s, sq = params["s"], params["sq"]
         steps = [
-            "Evaluate the square root in the denominator before classifying the fraction:",
-            rf"$\sqrt{{{sq}}} = \sqrt{{{s}^2}}$",
+            rf"Inspect the denominator of $\dfrac{{1}}{{\sqrt{{{sq}}}}}$: ${sq}$ is a perfect square, so the expression simplifies to a unit fraction of integers.",
+            "Because a unit fraction between $0$ and $1$ is not a whole number, it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
+            rf"$\text{{Denominator}} = \sqrt{{{sq}}}$",
         ]
-        labels = ["Inspect denominator root", "Rewrite radicand as a square"]
+        labels = [
+            "Inspect denominator radicand",
+            "State resulting number sets",
+            "Isolate denominator root",
+        ]
         return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s)
 
     if task_id == "classify_recurring_decimal_or_zero_numerator":
         if params["variant"] == "zero_over_den":
             den = params["den"]
             steps = [
-                "Zero sits in the numerator while the denominator is non-zero, so this fraction has a real value.",
+                "Zero sits in the numerator while the denominator is non-zero, so this fraction has a real value and is not Undefined.",
+                "Its simplified value starts in Whole Numbers ($\\mathbb{N}_0$, not $\\mathbb{N}$) and belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
                 rf"$\dfrac{{0}}{{{den}}} = 0 \div {den}$",
             ]
-            labels = ["Check numerator versus denominator", "Rewrite fraction as division"]
+            labels = [
+                "Check numerator versus denominator",
+                "State resulting number sets",
+                "Rewrite fraction as division",
+            ]
             return steps, labels, rf"$\dfrac{{0}}{{{den}}} = \square$", "0"
         whole, rep = params["whole"], params["rep"]
         steps = [
-            f"Inspect ${whole}{{,}}\\overline{{{rep}}}$: the bar shows that the digits ${rep}$ repeat forever in a fixed pattern.",
-            "Every recurring decimal can be written as a fraction of integers with a non-zero denominator, so it is a rational real number.",
+            f"Expand the repeating bar on ${whole}{{,}}\\overline{{{rep}}}$: the digits ${rep}$ repeat forever (${whole}{{,}}{rep}{rep}{rep}\\dots$).",
+            "Every recurring decimal can be written as a fraction of integers with a non-zero denominator and is not an integer, so it is a rational real number.",
         ]
         labels = ["Identify recurring decimal bar", "Apply rational real rule"]
         return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
@@ -325,15 +431,20 @@ def _build_worked_example_payload(
         if params["root_type"] == "odd_cube_root":
             base, rad_odd = params["base"], params["rad_odd"]
             steps = [
-                "Check the root index: a cube root (odd root) of a negative number is a real negative integer.",
-                rf"$\sqrt[3]{{-{rad_odd}}} = \sqrt[3]{{(-{base})^3}}$",
+                f"Check the root index on $\\sqrt[3]{{-{rad_odd}}}$: a cube root (odd root) of a negative number is a real negative integer.",
+                "Because a negative integer is not in $\\mathbb{N}$ or $\\mathbb{N}_0$, the simplified value belongs to $\\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$.",
+                f"Find the negative integer whose cube equals $-{rad_odd}$ (since $(-) \\times (-) \\times (-) = -$).",
             ]
-            labels = ["Check odd root index", "Rewrite radicand as a cube"]
+            labels = [
+                "Check odd root index",
+                "State resulting number sets",
+                "Set up cube-root evaluation",
+            ]
             return steps, labels, rf"$\sqrt[3]{{-{rad_odd}}} = \square$", f"-{base}"
         rad_even = params["rad_even"]
         steps = [
             f"Check the root index on $\\sqrt{{-{rad_even}}}$: this is an even root (square root) of a negative number.",
-            "No real number multiplied by itself can produce a negative value, so this expression has no real value.",
+            "Because $(-) \\times (-) = +$ and $(+) \\times (+) = +$, no real number multiplied by itself can produce a negative value, so this expression has no real value.",
         ]
         labels = ["Check even root index", "Apply real-square rule"]
         return steps, labels, r"$\text{Classification}:\ \square$", sets_label
@@ -371,29 +482,59 @@ def _build_worked_example_payload(
 
     if task_id == "classify_fraction_or_terminating_decimal":
         num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
-        steps = [
-            rf"Write ${expr_latex}$ as a fraction of integers: $\dfrac{{{num}}}{{{den}}}$ with non-zero denominator.",
-            "Because it is a fraction of integers that does not simplify to an integer, it is a rational real number.",
-        ]
-        labels = ["Express as fraction of integers", "Apply rational real rule"]
+        if params["display_form"] == "terminating_decimal":
+            expr_tex = expr_latex.replace(",", "{,}")
+            dec_num, pow10, _ = _terminating_decimal_to_pow10_fraction(expr_latex)
+            if pow10 != den:
+                steps = [
+                    rf"Write the terminating decimal over a power of $10$: ${expr_tex} = \dfrac{{{dec_num}}}{{{pow10}}}$.",
+                    rf"Simplify to lowest terms: $\dfrac{{{dec_num}}}{{{pow10}}} = \dfrac{{{num}}}{{{den}}}$.",
+                    "Because it is a fraction of integers with a non-zero denominator and is not an integer, it is a rational real number.",
+                ]
+                labels = [
+                    "Convert decimal to power-of-10 fraction",
+                    "Simplify fraction to lowest terms",
+                    "Apply rational real rule",
+                ]
+            else:
+                steps = [
+                    rf"Write the terminating decimal as a fraction of integers: ${expr_tex} = \dfrac{{{num}}}{{{den}}}$.",
+                    "Because it is a fraction of integers with a non-zero denominator and is not an integer, it is a rational real number.",
+                ]
+                labels = ["Express decimal as fraction", "Apply rational real rule"]
+        else:
+            steps = [
+                rf"Inspect $\dfrac{{{num}}}{{{den}}}$: both ${num}$ and ${den}$ are integers with ${den} \neq 0$, and ${den}$ does not divide ${num}$ evenly.",
+                "Because it is a fraction of integers that does not simplify to an integer, it is a rational real number.",
+            ]
+            labels = ["Inspect fraction of integers", "Apply rational real rule"]
         return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
 
     if task_id == "classify_basic_irrational_surd":
-        n = params["n"]
+        n = int(params["n"])
+        lo = math.isqrt(n)
+        hi = lo + 1
         steps = [
-            f"Check whether ${n}$ is a perfect square: no integer squared equals ${n}$.",
+            f"Check whether ${n}$ is a perfect square: ${lo}^2 = {lo * lo}$ and ${hi}^2 = {hi * hi}$, so no integer squared equals ${n}$.",
             f"Because $\\sqrt{{{n}}}$ has a non-terminating, non-recurring decimal, it is an irrational real number.",
         ]
-        labels = ["Test for perfect square", "Apply irrational real rule"]
+        labels = ["Test against consecutive squares", "Apply irrational real rule"]
         return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
 
     if task_id == "classify_terminating_pi_lookalike":
         decimal_str = params["decimal_str"]
+        dec_tex = decimal_str.replace(",", "{,}")
+        dec_num, pow10, dp = _terminating_decimal_to_pow10_fraction(decimal_str)
         steps = [
-            f"Check whether ${decimal_str}$ has trailing ellipsis dots ($\\dots$): it stops after a finite number of decimal places.",
-            "Every terminating decimal can be written as a fraction of integers, so it is a rational real number.",
+            f"Check whether ${dec_tex}$ has trailing ellipsis dots ($\\dots$): it stops after ${dp}$ decimal places.",
+            rf"Write it as a fraction of integers: ${dec_tex} = \dfrac{{{_sa_latex_int(dec_num)}}}{{{_sa_latex_int(pow10)}}}$.",
+            "Every terminating decimal can be written as a fraction of integers and is not an integer, so it is a rational real number.",
         ]
-        labels = ["Check for terminating decimal", "Apply rational real rule"]
+        labels = [
+            "Check for terminating decimal",
+            "Express decimal as fraction",
+            "Apply rational real rule",
+        ]
         return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
 
     raise ValueError(f"Unhandled worked example task_id '{task_id}' in {NODE_ID}")

@@ -248,6 +248,31 @@ def _clean_render(
     raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
 
 
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "spec_prod_square_monic": [
+        "Apply Square–Double–Square",
+        "Write expanded terms",
+    ],
+    "spec_prod_sum_diff_monic": [
+        "Recognise Difference of Two Squares",
+        "Square each term and subtract",
+    ],
+    "spec_prod_square_coeff": [
+        "Apply Square–Double–Square",
+        "Square and double each term",
+    ],
+    "spec_prod_sum_diff_two_var": [
+        "Apply Difference of Two Squares",
+        "Square each term and subtract",
+    ],
+    "spec_prod_neg_outside_square": [
+        "Expand square inside brackets",
+        "Keep outer minus outside brackets",
+        "Distribute −1 to every term",
+    ],
+}
+
+
 @register_node_generator(NODE_ID)
 class SpecialProductsGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_alg_004 matching blueprints/gr9_alg_004/spec.json."""
@@ -469,6 +494,7 @@ class SpecialProductsGenerator(QuestionGenerator):
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[0],
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
         )
 
         return build_spec_bundle(

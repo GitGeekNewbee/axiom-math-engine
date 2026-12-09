@@ -335,6 +335,49 @@ def _build_steps_and_targets(
     raise ValueError(f"Unhandled task_id '{task_id}'")
 
 
+def _step_labels_for_task(task_id: str, params: dict[str, Any]) -> list[str]:
+    if task_id == "exp_eq_basic_or_linear_exponent":
+        if params.get("shift", 0) == 0:
+            return ["Prime factorise right-hand side", "Match both bases", "Equate the exponents"]
+        return [
+            "Prime factorise right-hand side",
+            "Match both bases",
+            "Equate the exponents",
+            "Set up linear equation",
+        ]
+    if task_id == "exp_eq_fraction_negative_exponent":
+        return [
+            "Rewrite fraction with negative exponent",
+            "Match both bases",
+            "Equate the exponents",
+        ]
+    if task_id == "exp_eq_with_coefficient":
+        if params.get("shift", 0) == 0:
+            return [
+                "Divide both sides by coefficient",
+                "Isolate exponential term",
+                "Rewrite with matching base",
+                "Match both bases",
+            ]
+        return [
+            "Divide both sides by coefficient",
+            "Isolate exponential term",
+            "Rewrite with matching base",
+            "Match both bases",
+            "Equate the exponents",
+        ]
+    if task_id == "exp_eq_change_both_bases":
+        return [
+            "Rewrite both sides with prime base",
+            "Express with common prime base",
+            "Apply power-of-a-power law",
+            "Expand exponent on left",
+            "Equate exponents",
+            "Set up linear equation",
+        ]
+    raise ValueError(f"Unhandled task_id '{task_id}' in {NODE_ID}")
+
+
 @register_node_generator(NODE_ID)
 class ExponentialEquationsGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_exp_004 matching blueprints/gr9_exp_004/spec.json."""
@@ -538,6 +581,7 @@ class ExponentialEquationsGenerator(QuestionGenerator):
             faded_step_prompt_latex=r"$x = \square$",
             faded_step_canonical_answer=twin_final_ascii,
             notebook_title=spec["title"],
+            step_labels=_step_labels_for_task(twin_slot[0], twin_params),
         )
 
         return build_spec_bundle(

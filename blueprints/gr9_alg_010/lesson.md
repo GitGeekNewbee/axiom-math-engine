@@ -4,7 +4,7 @@ An algebraic fraction is a quotient of two algebraic expressions, such as $\frac
 
 $$\frac{6}{9} = \frac{2 \times 3}{3 \times 3}$$
 
-$$\frac{2 \times 3}{3 \times 3} = \frac{2}{3}$$
+$$= \frac{2}{3}$$
 
 you simplify algebraic fractions by factorising the numerator and denominator completely and cancelling **identical factors**. Remember the golden classroom rule: **never cancel terms separated by $+$ or $-$ — only cancel identical factors**.
 
@@ -39,12 +39,9 @@ $$\frac{3x^2 - 6x}{3x}$$
 
 1. The denominator $3x$ equals $0$ when $x = 0$, so the restriction is $x \neq 0$.
 2. Because the numerator has two terms separated by $-$, extract $\text{HCF} = 3x$ first:
-
-$$\frac{3x^2 - 6x}{3x} = \frac{3x(x - 2)}{3x}$$
-
+   $$\frac{3x^2 - 6x}{3x} = \frac{3x(x - 2)}{3x}$$
 3. Cancel the identical factor $3x$ from the numerator and denominator:
-
-$$\frac{3x(x - 2)}{3x} = x - 2$$
+   $$= x - 2$$
 
 Final answer: $x - 2$, where $x \neq 0$.
 
@@ -60,18 +57,12 @@ $$\frac{x^2 - 9}{3 - x}$$
 
 1. Set the denominator equal to $0$: $3 - x = 0$ gives $x = 3$, so the restriction is $x \neq 3$.
 2. Factorise the numerator using Difference of Two Squares:
-
-$$\frac{x^2 - 9}{3 - x} = \frac{(x + 3)(x - 3)}{3 - x}$$
-
+   $$\frac{x^2 - 9}{3 - x} = \frac{(x + 3)(x - 3)}{3 - x}$$
 3. Notice that $3 - x$ is the reverse of $x - 3$. Apply the sign-change rule $3 - x = -(x - 3)$:
-
-$$\frac{(x + 3)(x - 3)}{3 - x} = \frac{(x + 3)(x - 3)}{-(x - 3)}$$
-
+   $$= \frac{(x + 3)(x - 3)}{-(x - 3)}$$
 4. Cancel the identical factor $(x - 3)$ and keep the negative sign:
-
-$$\frac{(x + 3)(x - 3)}{-(x - 3)} = -(x + 3)$$
-
-$$-(x + 3) = -x - 3$$
+   $$= -(x + 3)$$
+   $$= -x - 3$$
 
 Final answer: $-x - 3$ (or $-(x + 3)$), where $x \neq 3$.
 
@@ -86,13 +77,10 @@ $$\frac{x^2 + 5x + 6}{x^2 - 4}$$
 **Solution:**
 
 1. Factorise the monic trinomial in the numerator ($+3$ and $+2$ multiply to $6$ and add to $5$) and factorise the denominator using Difference of Two Squares:
-
-$$\frac{x^2 + 5x + 6}{x^2 - 4} = \frac{(x + 3)(x + 2)}{(x + 2)(x - 2)}$$
-
+   $$\frac{x^2 + 5x + 6}{x^2 - 4} = \frac{(x + 3)(x + 2)}{(x + 2)(x - 2)}$$
 2. The denominator equals $0$ when $x + 2 = 0$ or $x - 2 = 0$, so the restrictions are $x \neq -2$ and $x \neq 2$ (written concisely as $x \neq \pm 2$).
 3. Cancel the identical factor $(x + 2)$:
-
-$$\frac{(x + 3)(x + 2)}{(x + 2)(x - 2)} = \frac{x + 3}{x - 2}$$
+   $$= \frac{x + 3}{x - 2}$$
 
 Final answer: $\frac{x + 3}{x - 2}$, where $x \neq \pm 2$.
 
@@ -109,17 +97,12 @@ $$\frac{2x^2 - 2x - 12}{4x^2 - 36}$$
 **Solution:**
 
 1. Always extract the numerical HCF from both the numerator ($\text{HCF} = 2$) and the denominator ($\text{HCF} = 4$) first:
-
-$$\frac{2x^2 - 2x - 12}{4x^2 - 36} = \frac{2(x^2 - x - 6)}{4(x^2 - 9)}$$
-
+   $$\frac{2x^2 - 2x - 12}{4x^2 - 36} = \frac{2(x^2 - x - 6)}{4(x^2 - 9)}$$
 2. Factorise the inner monic trinomial and Difference of Two Squares completely:
-
-$$\frac{2(x^2 - x - 6)}{4(x^2 - 9)} = \frac{2(x - 3)(x + 2)}{4(x + 3)(x - 3)}$$
-
+   $$= \frac{2(x - 3)(x + 2)}{4(x + 3)(x - 3)}$$
 3. The denominator equals $0$ when $x = -3$ or $x = 3$, so $x \neq \pm 3$.
 4. Cancel the identical factor $(x - 3)$ **and** reduce the numerical HCF $\frac{2}{4} = \frac{1}{2}$:
-
-$$\frac{2(x - 3)(x + 2)}{4(x + 3)(x - 3)} = \frac{x + 2}{2(x + 3)}$$
+   $$= \frac{x + 2}{2(x + 3)}$$
 
 Final answer: $\frac{x + 2}{2(x + 3)}$, where $x \neq \pm 3$.
 

@@ -31,14 +31,10 @@ $$\frac{2x + 6}{5x} \times \frac{10x^2}{x + 3}$$
 **Solution:**
 
 1. Factorise $2x + 6$ by extracting $\text{HCF} = 2$:
-
-$$\frac{2x + 6}{5x} \times \frac{10x^2}{x + 3} = \frac{2(x + 3)}{5x} \times \frac{10x^2}{x + 3}$$
-
+   $$\frac{2x + 6}{5x} \times \frac{10x^2}{x + 3} = \frac{2(x + 3)}{5x} \times \frac{10x^2}{x + 3}$$
 2. Cancel the identical binomial $(x + 3)$ diagonally, and cancel $5x$ into $10x^2$ (using $\frac{10}{5} = 2$ and $\frac{x^2}{x} = x$):
-
-$$\frac{2(x + 3)}{5x} \times \frac{10x^2}{x + 3} = 2 \times 2x$$
-
-$$2 \times 2x = 4x$$
+   $$= 2 \times 2x$$
+   $$= 4x$$
 
 Final answer: $4x$ (where $x \neq 0, -3$).
 
@@ -53,16 +49,11 @@ $$\frac{x^2 - 16}{3x} \div \frac{2x + 8}{9x^2}$$
 **Solution:**
 
 1. **Flip before you factorise:** Keep the first fraction, change $\div$ to $\times$, and invert the divisor:
-
-$$\frac{x^2 - 16}{3x} \div \frac{2x + 8}{9x^2} = \frac{x^2 - 16}{3x} \times \frac{9x^2}{2x + 8}$$
-
+   $$\frac{x^2 - 16}{3x} \div \frac{2x + 8}{9x^2} = \frac{x^2 - 16}{3x} \times \frac{9x^2}{2x + 8}$$
 2. Factorise $x^2 - 16$ using Difference of Two Squares and extract $\text{HCF} = 2$ from $2x + 8$:
-
-$$= \frac{(x + 4)(x - 4)}{3x} \times \frac{9x^2}{2(x + 4)}$$
-
+   $$= \frac{(x + 4)(x - 4)}{3x} \times \frac{9x^2}{2(x + 4)}$$
 3. Cancel $(x + 4)$ diagonally and simplify $\frac{9x^2}{3x} = 3x$, then multiply the remaining factors:
-
-$$\frac{(x + 4)(x - 4)}{3x} \times \frac{9x^2}{2(x + 4)} = \frac{3x(x - 4)}{2}$$
+   $$= \frac{3x(x - 4)}{2}$$
 
 Final answer: $\frac{3x(x - 4)}{2}$ (where $x \neq 0, -4$).
 
@@ -77,18 +68,12 @@ $$\frac{x^2 + 5x + 6}{4 - x} \times \frac{x - 4}{x + 2}$$
 **Solution:**
 
 1. Factorise the trinomial $x^2 + 5x + 6 = (x + 3)(x + 2)$:
-
-$$= \frac{(x + 3)(x + 2)}{4 - x} \times \frac{x - 4}{x + 2}$$
-
+   $$= \frac{(x + 3)(x + 2)}{4 - x} \times \frac{x - 4}{x + 2}$$
 2. Apply the sign-change rule $4 - x = -(x - 4)$ so the diagonal factors match:
-
-$$= \frac{(x + 3)(x + 2)}{-(x - 4)} \times \frac{x - 4}{x + 2}$$
-
+   $$= \frac{(x + 3)(x + 2)}{-(x - 4)} \times \frac{x - 4}{x + 2}$$
 3. Cancel $(x + 2)$ and $(x - 4)$ diagonally, keeping the factor of $-1$ in the denominator:
-
-$$\frac{(x + 3)(x + 2)}{-(x - 4)} \times \frac{x - 4}{x + 2} = -(x + 3)$$
-
-$$-(x + 3) = -x - 3$$
+   $$= -(x + 3)$$
+   $$= -x - 3$$
 
 Final answer: $-x - 3$ (where $x \neq 4, -2$).
 
@@ -103,16 +88,11 @@ $$\frac{2x^2 + 10x + 12}{x^2 - 9} \div \frac{4x^2 + 8x}{x^4 - 3x^3}$$
 **Solution:**
 
 1. Invert the divisor immediately:
-
-$$= \frac{2x^2 + 10x + 12}{x^2 - 9} \times \frac{x^4 - 3x^3}{4x^2 + 8x}$$
-
+   $$= \frac{2x^2 + 10x + 12}{x^2 - 9} \times \frac{x^4 - 3x^3}{4x^2 + 8x}$$
 2. Extract all HCFs ($2$, $x^3$, and $4x$) and factorise the inner trinomial and Difference of Two Squares:
-
-$$= \frac{2(x + 3)(x + 2)}{(x + 3)(x - 3)} \times \frac{x^3(x - 3)}{4x(x + 2)}$$
-
+   $$= \frac{2(x + 3)(x + 2)}{(x + 3)(x - 3)} \times \frac{x^3(x - 3)}{4x(x + 2)}$$
 3. Cancel $(x + 3)$, $(x + 2)$, and $(x - 3)$, reduce $\frac{2}{4}$ to $\frac{1}{2}$, and apply the quotient law to simplify $\frac{x^3}{x} = x^2$:
-
-$$\frac{2(x + 3)(x + 2)}{(x + 3)(x - 3)} \times \frac{x^3(x - 3)}{4x(x + 2)} = \frac{x^2}{2}$$
+   $$= \frac{x^2}{2}$$
 
 Final answer: $\frac{x^2}{2}$ (where $x \neq 0, \pm 3, -2$).
 

@@ -34,16 +34,11 @@ $$\frac{3}{x + 2} + \frac{2}{x - 1}$$
 
 1. Neither denominator can be factorised further, and they share no common factor, so $\text{LCD} = (x + 2)(x - 1)$.
 2. Multiply $3$ by $(x - 1)$ and $2$ by $(x + 2)$ over the single factored LCD:
-
-$$\frac{3}{x + 2} + \frac{2}{x - 1} = \frac{3(x - 1) + 2(x + 2)}{(x + 2)(x - 1)}$$
-
+   $$\frac{3}{x + 2} + \frac{2}{x - 1} = \frac{3(x - 1) + 2(x + 2)}{(x + 2)(x - 1)}$$
 3. Expand the numerator while leaving $(x + 2)(x - 1)$ factored underneath:
-
-$$\frac{3(x - 1) + 2(x + 2)}{(x + 2)(x - 1)} = \frac{3x - 3 + 2x + 4}{(x + 2)(x - 1)}$$
-
+   $$= \frac{3x - 3 + 2x + 4}{(x + 2)(x - 1)}$$
 4. Collect like terms in the numerator:
-
-$$\frac{3x - 3 + 2x + 4}{(x + 2)(x - 1)} = \frac{5x + 1}{(x + 2)(x - 1)}$$
+   $$= \frac{5x + 1}{(x + 2)(x - 1)}$$
 
 Final answer: $\frac{5x + 1}{(x + 2)(x - 1)}$ (where $x \neq -2, 1$).
 
@@ -58,16 +53,11 @@ $$\frac{5}{x - 2} - \frac{2}{x + 3}$$
 **Solution:**
 
 1. Build $\text{LCD} = (x - 2)(x + 3)$ and wrap $(x - 2)$ in brackets after $-2$:
-
-$$\frac{5}{x - 2} - \frac{2}{x + 3} = \frac{5(x + 3) - 2(x - 2)}{(x - 2)(x + 3)}$$
-
+   $$\frac{5}{x - 2} - \frac{2}{x + 3} = \frac{5(x + 3) - 2(x - 2)}{(x - 2)(x + 3)}$$
 2. Expand both brackets carefully, noticing that $(-2) \times (-2) = +4$:
-
-$$\frac{5(x + 3) - 2(x - 2)}{(x - 2)(x + 3)} = \frac{5x + 15 - 2x + 4}{(x - 2)(x + 3)}$$
-
+   $$= \frac{5x + 15 - 2x + 4}{(x - 2)(x + 3)}$$
 3. Collect like terms in the numerator and keep the denominator factored:
-
-$$\frac{5x + 15 - 2x + 4}{(x - 2)(x + 3)} = \frac{3x + 19}{(x - 2)(x + 3)}$$
+   $$= \frac{3x + 19}{(x - 2)(x + 3)}$$
 
 Final answer: $\frac{3x + 19}{(x - 2)(x + 3)}$ (where $x \neq 2, -3$).
 
@@ -82,16 +72,11 @@ $$\frac{5}{x - 4} + \frac{2}{4 - x}$$
 **Solution:**
 
 1. Recognise that $4 - x$ is the opposite of $x - 4$. Apply the sign-change rule $4 - x = -(x - 4)$:
-
-$$\frac{5}{x - 4} + \frac{2}{4 - x} = \frac{5}{x - 4} + \frac{2}{-(x - 4)}$$
-
+   $$\frac{5}{x - 4} + \frac{2}{4 - x} = \frac{5}{x - 4} + \frac{2}{-(x - 4)}$$
 2. Adding a negative fraction is the same as subtracting a positive fraction, so the middle sign flips from $+$ to $-$:
-
-$$\frac{5}{x - 4} + \frac{2}{-(x - 4)} = \frac{5}{x - 4} - \frac{2}{x - 4}$$
-
+   $$= \frac{5}{x - 4} - \frac{2}{x - 4}$$
 3. Both fractions now share the single denominator $(x - 4)$:
-
-$$\frac{5}{x - 4} - \frac{2}{x - 4} = \frac{3}{x - 4}$$
+   $$= \frac{3}{x - 4}$$
 
 Final answer: $\frac{3}{x - 4}$ (where $x \neq 4$).
 
@@ -106,20 +91,13 @@ $$\frac{3x}{2x - 6} - \frac{x + 1}{x - 3}$$
 **Solution:**
 
 1. **Factorise the first denominator first** by extracting $\text{HCF} = 2$:
-
-$$\frac{3x}{2x - 6} - \frac{x + 1}{x - 3} = \frac{3x}{2(x - 3)} - \frac{x + 1}{x - 3}$$
-
+   $$\frac{3x}{2x - 6} - \frac{x + 1}{x - 3} = \frac{3x}{2(x - 3)} - \frac{x + 1}{x - 3}$$
 2. Notice that $(x - 3)$ is **shared**! The smallest LCD is simply $2(x - 3)$ — only the second fraction needs to be multiplied by $2$:
-
-$$\frac{3x}{2(x - 3)} - \frac{x + 1}{x - 3} = \frac{3x - 2(x + 1)}{2(x - 3)}$$
-
+   $$= \frac{3x - 2(x + 1)}{2(x - 3)}$$
 3. Distribute $-2$ carefully across $(x + 1)$:
-
-$$\frac{3x - 2(x + 1)}{2(x - 3)} = \frac{3x - 2x - 2}{2(x - 3)}$$
-
+   $$= \frac{3x - 2x - 2}{2(x - 3)}$$
 4. Collect like terms in the numerator and keep the denominator factored:
-
-$$\frac{3x - 2x - 2}{2(x - 3)} = \frac{x - 2}{2(x - 3)}$$
+   $$= \frac{x - 2}{2(x - 3)}$$
 
 Final answer: $\frac{x - 2}{2(x - 3)}$ (where $x \neq 3$).
 
