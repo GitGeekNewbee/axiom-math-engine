@@ -155,7 +155,7 @@
       "tasks": [
         {
           "task_id": "simp_hcf_over_monomial",
-          "ui_input_type": "math_input",
+          "ui_input_type": "multi_line_steps",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
@@ -180,6 +180,9 @@
             "den_latex": {
               "derived": "f'{k}x'"
             },
+            "step1": {
+              "derived": "f'({k}x(x {m_str}))/({k}x)'"
+            },
             "factored_latex": {
               "derived": "f'\\\\frac{{{k}x(x {m_str})}}{{{k}x}}'"
             },
@@ -191,8 +194,11 @@
               "(k != 4 or m != 3)"
             ]
           },
-          "prompt_template": "Simplify completely (where $x \\neq 0$): $\\frac{[[num_latex]]}{[[den_latex]]}$",
-          "target_answer": "[[expected]]",
+          "prompt_template": "Simplify completely step by step (where $x \\neq 0$): $\\frac{[[num_latex]]}{[[den_latex]]}$",
+          "target_answer": [
+            "[[step1]]",
+            "[[expected]]"
+          ],
           "solution_steps_template": [
             "Factor out $\\text{HCF} = [[den_latex]]$ from the numerator:",
             "$\\frac{[[num_latex]]}{[[den_latex]]} = [[factored_latex]]$",

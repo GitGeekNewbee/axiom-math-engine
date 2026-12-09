@@ -136,6 +136,7 @@ _ALG_FACTOR_MULTILINE_TASKS = (
 )
 _ALG_FRAC_FACTOR_CANCEL_TASKS = frozenset(
     {
+        "simp_hcf_over_monomial",
         "simp_trinomial_over_dots",
         "simp_hcf_trinomial_over_hcf_dots",
         "simp_dots_over_sign_change",
@@ -677,6 +678,43 @@ def _split_multi_line_steps(raw_input: str | Sequence[str]) -> list[str]:
     if ";" in cleaned:
         return [seg.strip() for seg in cleaned.split(";") if seg.strip()]
     return [cleaned]
+
+
+def _check_bracket_balance(raw_line: str, step_num: int) -> str | None:
+    """Return a specific 1-based line diagnostic if parentheses or square brackets are unbalanced."""
+    stripped = raw_line.replace(r"\left", "").replace(r"\right", "")
+    paren_depth = 0
+    square_depth = 0
+    for ch in stripped:
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth -= 1
+            if paren_depth < 0:
+                return (
+                    f"Step {step_num} has an unmatched ')' bracket — "
+                    f"check that every '(' has a matching ')'."
+                )
+        elif ch == "[":
+            square_depth += 1
+        elif ch == "]":
+            square_depth -= 1
+            if square_depth < 0:
+                return (
+                    f"Step {step_num} has an unmatched ']' bracket — "
+                    f"check that every '[' has a matching ']'."
+                )
+    if paren_depth > 0:
+        return (
+            f"Step {step_num} has an unmatched '(' bracket (missing ')') — "
+            f"check that every '(' has a matching ')'."
+        )
+    if square_depth > 0:
+        return (
+            f"Step {step_num} has an unmatched '[' bracket (missing ']') — "
+            f"check that every '[' has a matching ']'."
+        )
+    return None
 
 
 def _has_pow_in_denominator(expr: sympy.Expr) -> bool:
@@ -1316,6 +1354,10 @@ def _grade_linear_equation_steps(
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+    for b_idx, b_line in enumerate(user_steps, start=1):
+        bracket_err = _check_bracket_balance(b_line, b_idx)
+        if bracket_err is not None:
+            return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
     # For gr9_equ_003 variable-denominator tasks, Line 1 MUST state the domain restriction.
     step_offset = 0
@@ -1695,6 +1737,10 @@ def _grade_quadratic_equation_steps(
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+    for b_idx, b_line in enumerate(user_steps, start=1):
+        bracket_err = _check_bracket_balance(b_line, b_idx)
+        if bracket_err is not None:
+            return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
     x_sym = sympy.Symbol("x")
     # 1. Extract expected roots and target polynomial from canonical target_answers
@@ -2185,14 +2231,23 @@ def grade_multi_line_steps(
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
+    for b_idx, b_line in enumerate(user_steps, start=1):
+        bracket_err = _check_bracket_balance(b_line, b_idx)
+        if bracket_err is not None:
+            return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
     total_steps = len(target_answers)
     is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
     is_hcf_shared_binomial = task_id == "sub_hcf_shared_binomial_denom"
-    effective_total_steps = (
-        4 if (is_hcf_shared_binomial and len(user_steps) == 4) else total_steps
-    )
+    is_alg_frac_factor_cancel = task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS
+    if is_hcf_shared_binomial and len(user_steps) == 4:
+        effective_total_steps = 4
+    elif is_alg_frac_factor_cancel and total_steps <= len(user_steps) <= total_steps + 2:
+        effective_total_steps = len(user_steps)
+    else:
+        effective_total_steps = total_steps
     hcf_step1_was_factored_split = False
+    alg_frac_saw_full_factor_step = False
 
     # Validate each provided step against its target step so early mistakes give immediate step-level feedback
     # (and allow trap_diagnostics like multiplied_coefficient_into_base to fire even on partial submissions).
@@ -2459,6 +2514,7 @@ def grade_multi_line_steps(
                     # Step-by-step progression checks for Wave 3E algebraic fractions
                     if task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS:
                         if not is_final_step:
+                            is_last_intermediate = idx == effective_total_steps - 2
                             already_simp, _ = is_simplified_rational_ast(
                                 u_expr, require_expanded_numerator=False
                             )
@@ -2476,7 +2532,23 @@ def grade_multi_line_steps(
                                     f"Step {step_num}: Write the factored algebraic fraction before cancelling.",
                                 )
                             f_num, f_den, _ = parts_f
-                            if task_id == "simp_dots_over_sign_change":
+                            if task_id == "simp_hcf_over_monomial":
+                                if not isinstance(f_num, sympy.Mul):
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Factor out the highest common factor (HCF) from the numerator before cancelling.",
+                                    )
+                                num_full, _ = is_completely_factored_ast(f_num)
+                                if num_full:
+                                    alg_frac_saw_full_factor_step = True
+                                if is_last_intermediate and not alg_frac_saw_full_factor_step:
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Extract the full monomial HCF from the numerator before cancelling.",
+                                    )
+                            elif task_id == "simp_dots_over_sign_change":
                                 if not isinstance(f_num, sympy.Mul):
                                     return GradingOutcome(
                                         False,
@@ -2487,17 +2559,41 @@ def grade_multi_line_steps(
                                 "simp_trinomial_over_dots",
                                 "simp_hcf_trinomial_over_hcf_dots",
                             ):
-                                if not isinstance(f_num, sympy.Mul) or not isinstance(
+                                if not isinstance(f_num, sympy.Mul) and not isinstance(
                                     f_den, sympy.Mul
                                 ):
                                     return GradingOutcome(
                                         False,
                                         "FORM_MISMATCH",
-                                        f"Step {step_num}: Factorise both the numerator and the denominator before cancelling common factors.",
+                                        f"Step {step_num}: Factorise the numerator and denominator before cancelling common factors.",
+                                    )
+                                if isinstance(f_num, sympy.Mul) and isinstance(
+                                    f_den, sympy.Mul
+                                ):
+                                    num_full, _ = is_completely_factored_ast(f_num)
+                                    den_full, _ = is_completely_factored_ast(f_den)
+                                    if num_full and den_full:
+                                        alg_frac_saw_full_factor_step = True
+                                if is_last_intermediate and not alg_frac_saw_full_factor_step:
+                                    if not isinstance(f_num, sympy.Mul) or not isinstance(
+                                        f_den, sympy.Mul
+                                    ):
+                                        return GradingOutcome(
+                                            False,
+                                            "FORM_MISMATCH",
+                                            f"Step {step_num}: Factorise both the numerator and the denominator completely before cancelling common factors.",
+                                        )
+                                    return GradingOutcome(
+                                        False,
+                                        "FORM_MISMATCH",
+                                        f"Step {step_num}: Complete factorising both the numerator and denominator (including any Difference of Two Squares or trinomial) before cancelling.",
                                     )
                             else:
-                                # Multiplication / division tasks: ensure quadratics/higher powers are factorised
-                                if _has_unfactored_high_degree_add(u_expr):
+                                # Multiplication / division tasks: allow an earlier invert-only step when
+                                # followed by a completely factorised step before the final answer.
+                                if not _has_unfactored_high_degree_add(u_expr):
+                                    alg_frac_saw_full_factor_step = True
+                                elif is_last_intermediate and not alg_frac_saw_full_factor_step:
                                     return GradingOutcome(
                                         False,
                                         "FORM_MISMATCH",
@@ -2824,6 +2920,12 @@ def grade_multi_line_steps(
                 )
 
     if len(user_steps) != effective_total_steps:
+        if is_alg_frac_factor_cancel:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Expected {total_steps} to {total_steps + 2} steps (one per line), got {len(user_steps)}.",
+            )
         return GradingOutcome(
             False,
             "VALUE_MISMATCH",

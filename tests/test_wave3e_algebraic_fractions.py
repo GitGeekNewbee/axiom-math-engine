@@ -274,13 +274,15 @@ def test_gr9_alg_010_simplifying_fractions_ast_and_all_traps() -> None:
     node_id = "gr9_alg_010"
     tested_traps: set[str] = set()
 
-    # 1. simp_hcf_over_monomial
+    # 1. simp_hcf_over_monomial (multi_line_steps: factored HCF line -> final simplified binomial)
     b1 = _find_bundle(node_id, "simp_hcf_over_monomial")
     p1 = b1.seed_parameters
-    assert _grade_bundle(b1, p1["expected"]).is_correct
-    assert not _grade_bundle(b1, f"({p1['num_latex']})/({p1['den_latex']})").is_correct
-    assert not _grade_bundle(b1, f"({p1['k']}x(x {p1['m_str']}))/({p1['k']}x)").is_correct
-    trap_cancel_1 = f"x + {p1['k'] * p1['m']}x"
+    assert b1.ui_input_type == "multi_line_steps"
+    assert _grade_bundle(b1, [p1["step1"], p1["expected"]]).is_correct
+    assert not _grade_bundle(b1, p1["expected"]).is_correct
+    assert not _grade_bundle(b1, [f"({p1['num_latex']})/({p1['den_latex']})", p1["expected"]]).is_correct
+    assert not _grade_bundle(b1, [p1["step1"], p1["step1"]]).is_correct
+    trap_cancel_1 = f"{p1['step1']}\nx + {p1['k'] * p1['m']}x"
     assert not _grade_bundle(b1, trap_cancel_1).is_correct
     assert (
         evaluate_trap_diagnostics(
@@ -292,7 +294,7 @@ def test_gr9_alg_010_simplifying_fractions_ast_and_all_traps() -> None:
         )
         == _expected_trap_feedback(node_id, "cancelled_terms_across_plus_minus")
     )
-    trap_cancel_2 = f"{p1['k']}x^2 + ({p1['m']})"
+    trap_cancel_2 = f"{p1['step1']}\n{p1['k']}x^2 + ({p1['m']})"
     assert (
         evaluate_trap_diagnostics(
             b1.trap_diagnostics_spec,

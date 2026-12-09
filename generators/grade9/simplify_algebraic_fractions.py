@@ -55,6 +55,7 @@ _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     ],
     3: [
         ("simp_dots_over_sign_change", None),
+        ("simp_hcf_trinomial_over_hcf_dots", "neg_s"),
     ],
     4: [
         ("simp_dots_over_sign_change", None),
@@ -96,6 +97,7 @@ def _sample_task_params(
         m_str = fmt_signed_const(m)
         num_latex = f"{k}x^2 {km_str}"
         den_latex = f"{k}x"
+        step1 = f"({k}x(x {m_str}))/({k}x)"
         factored_latex = rf"\dfrac{{{k}x(x {m_str})}}{{{k}x}}"
         expected = f"x {m_str}"
         return {
@@ -106,6 +108,7 @@ def _sample_task_params(
             "m_str": m_str,
             "num_latex": num_latex,
             "den_latex": den_latex,
+            "step1": step1,
             "factored_latex": factored_latex,
             "expected": expected,
         }
@@ -403,12 +406,16 @@ class SimplifyAlgebraicFractionsGenerator(QuestionGenerator):
         )
         prompt_sa, target_list, steps_sa, _, _, _, ledger = _clean_render(task, params)
 
-        # Anti-spoiler twin worked example
+        # Anti-spoiler concept-matched twin worked example:
+        # Prefer the same task_id (with a different sub_variant when available) so the
+        # worked example always models the active practice task's exact concept while
+        # using strictly different numbers and a different final answer.
         lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
+        same_task_diff_variant = [
+            s for s in _TIER_SLOTS[lvl] if s[0] == task_id and s[1] != sub_variant
         ]
-        twin_slot = alt_slots[occ % len(alt_slots)]
+        same_task_slots = same_task_diff_variant or [(task_id, sub_variant)]
+        twin_slot = same_task_slots[occ % len(same_task_slots)]
         twin_task = find_task_by_id(spec, twin_slot[0], NODE_ID)
         twin_seed = (seed + 5) if seed is not None else None
         twin_occ = occ + 3
@@ -419,8 +426,13 @@ class SimplifyAlgebraicFractionsGenerator(QuestionGenerator):
             sub_variant=twin_slot[1],
             occ=twin_occ,
         )
-        for retry in range(1, 15):
-            if twin_params != params:
+        for retry in range(1, 25):
+            cand_prompt, cand_target, _, _, _, _, _ = _clean_render(twin_task, twin_params)
+            if (
+                twin_params != params
+                and cand_prompt != prompt_sa
+                and cand_target[-1] != target_list[-1]
+            ):
                 break
             twin_params = _sample_task_params(
                 twin_slot[0],
@@ -464,12 +476,12 @@ class SimplifyAlgebraicFractionsGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"What is the highest common factor (HCF) of ${params['num_latex']}$?",
-                    expected_sub_answer_exprs=[params["den_latex"]],
+                    hint_sa_latex=f"Step 1: Factor out $\\text{{HCF}} = {params['den_latex']}$ from the numerator to write the fraction in factored form.",
+                    expected_sub_answer_exprs=[params["step1"]],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Factor out ${params['den_latex']}$ and cancel it with the denominator to get the simplified binomial.",
+                    hint_sa_latex=f"Step 2: Cancel the common factor ${params['den_latex']}$ to get the simplified binomial.",
                     expected_sub_answer_exprs=[expected],
                 ),
             ]
