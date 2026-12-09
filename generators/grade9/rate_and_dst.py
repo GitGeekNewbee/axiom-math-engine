@@ -32,9 +32,16 @@ _RULE_SUMMARY = (
 
 _MIN_SPEED_PAIRS = [
     (m, s)
-    for m in (12, 15, 18, 24, 30, 36, 45, 48)
-    for s in range(60, 121, 10)
-    if (s * m) % 60 == 0
+    for m in (12, 15, 18, 24, 30, 36, 42, 45, 48, 54)
+    for s in range(50, 131, 5)
+    if (s * m) % 60 == 0 and (m, s) != (36, 100)
+]
+
+_FIND_DIST_PAIRS = [
+    (s, h)
+    for s in range(55, 131, 5)
+    for h in range(2, 8)
+    if (s, h) != (100, 4)
 ]
 
 _TRAIN_COMBOS = [
@@ -42,20 +49,54 @@ _TRAIN_COMBOS = [
     for wh in range(2, 7)
     for rm in (15, 20, 30, 40, 45, 50)
     for sp in (60, 72, 80, 90, 96, 120)
-    if (sp * (wh * 60 + rm)) % 60 == 0
+    if (sp * (wh * 60 + rm)) % 60 == 0 and (wh, rm, sp) != (5, 50, 72)
 ]
 
 _JUICE_COMBOS = [
-    (vol_ml, ppl)
+    (vol_ml, ppl, tl)
     for vol_ml in (200, 250, 400, 500, 750)
-    for ppl in range(24, 57, 2)
+    for ppl in range(20, 61, 2)
     if (ppl * vol_ml) % 1000 == 0
+    for tl in (1.5, 2, 2.5, 3, 3.5, 4)
 ]
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "dst_minutes_to_hours_speed":
-        minutes, speed_kmh = rng.choice(_MIN_SPEED_PAIRS)
+        minutes, speed_kmh = _pick_seeded(
+            _MIN_SPEED_PAIRS,
+            "min_speed",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         hours_dec = round(minutes / 60, 2)
         hours_sa = format_sa_decimal(hours_dec, 2)
         distance = int(round(speed_kmh * (minutes / 60)))
@@ -68,12 +109,23 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "dst_find_distance":
-        speed = rng.randrange(60, 121, 5)
-        hours = rng.randint(2, 6)
+        speed, hours = _pick_seeded(
+            _FIND_DIST_PAIRS,
+            "find_dist",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         return {"speed": speed, "hours": hours, "distance": speed * hours}
 
     if task_id == "dst_time_to_hours_and_minutes":
-        whole_h, rem_min, speed = rng.choice(_TRAIN_COMBOS)
+        whole_h, rem_min, speed = _pick_seeded(
+            _TRAIN_COMBOS,
+            "train",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         distance = int(round(speed * (whole_h + rem_min / 60)))
         time_dec_sa = format_sa_decimal(round(whole_h + rem_min / 60, 2), 2)
         return {
@@ -85,12 +137,17 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "unit_rate_ml_to_litres_and_bundle":
-        vol_ml, price_per_l = rng.choice(_JUICE_COMBOS)
+        vol_ml, price_per_l, target_litres = _pick_seeded(
+            _JUICE_COMBOS,
+            "juice",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         vol_l_sa = format_sa_decimal(vol_ml / 1000, 3).rstrip("0").rstrip(",")
         can_price = round(price_per_l * (vol_ml / 1000), 2)
         can_price_sa = format_sa_decimal(can_price, 2)
         price_per_l_sa = format_sa_decimal(price_per_l, 2)
-        target_litres = rng.choice([1.5, 2.5, 3])
         target_litres_sa = format_sa_decimal(target_litres, 1).replace(",0", "")
         bundle_price_sa = format_sa_decimal(round(price_per_l * target_litres, 2), 2)
         return {
@@ -106,6 +163,49 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _norm_ans(val: str) -> str:
+    return val.replace("{,}", ",").replace(" ", "").strip().lower()
+
+
+def _faded_ans_for_task(task_id: str, p: dict[str, Any]) -> str:
+    if task_id == "dst_minutes_to_hours_speed":
+        return str(p["speed_kmh"])
+    if task_id == "dst_find_distance":
+        return str(p["distance"])
+    if task_id == "dst_time_to_hours_and_minutes":
+        return str(p["rem_min"])
+    if task_id == "unit_rate_ml_to_litres_and_bundle":
+        return str(p["bundle_price_sa"])
+    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _prompt_with_variety(
+    task_id: str,
+    base_prompt: str,
+    params: dict[str, Any],
+    seed: int | None,
+) -> str:
+    """Provide two clear SA Grade 9 phrasings on single-task tiers (KP2 & KP3)."""
+    if (seed or 0) % 2 != 0:
+        return base_prompt
+    if task_id == "dst_time_to_hours_and_minutes":
+        return (
+            f"A non-stop train covers a distance of ${params['distance']}\\text{{ km}}$ at an average speed of "
+            f"${params['speed']}\\text{{ km/h}}$. "
+            "(a) Find the journey time in decimal hours (round to two decimal places if necessary). "
+            "(b) Using the exact unrounded time from $\\dfrac{D}{S}$ (not the rounded value from part (a)), "
+            "write the time as whole hours and remaining minutes."
+        )
+    if task_id == "unit_rate_ml_to_litres_and_bundle":
+        return (
+            f"A juice can holding ${params['vol_ml']}\\text{{ m}}\\ell$ sells for $\\text{{R}}{params['can_price_sa']}$. "
+            f"(a) Express ${params['vol_ml']}\\text{{ m}}\\ell$ in litres. "
+            "(b) Calculate the unit price for $1\\text{ litre}$ of juice in Rands. "
+            f"(c) Find the total cost of ${params['target_litres_sa']}\\text{{ litres}}$ of juice at the same rate."
+        )
+    return base_prompt
 
 
 @register_node_generator(NODE_ID)
@@ -124,15 +224,27 @@ class RateAndDstGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        prompt_sa = _prompt_with_variety(task_id, prompt_sa, params, seed)
+        active_joined_norm = _norm_ans("; ".join(target_list))
+        active_parts_norm = {_norm_ans(t) for t in target_list}
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=571))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
+        for retry in range(1, 60):
+            cand_faded_norm = _norm_ans(_faded_ans_for_task(task_id, twin_params))
+            if (
+                twin_prompt != prompt_sa
+                and twin_target != target_list
+                and cand_faded_norm != active_joined_norm
+                and cand_faded_norm not in active_parts_norm
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=571 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
 
         misconceptions: dict[str, str] = {}
 
@@ -238,7 +350,7 @@ class RateAndDstGenerator(QuestionGenerator):
                 r"(a) $T = \dfrac{D}{S}$",
                 rf"$T = \dfrac{{{twin_params['distance']}}}{{{twin_params['speed']}}}$",
                 rf"$T \approx {time_dec_tex}\text{{ h}}$",
-                rf"(b) Keep the whole-number part as ${twin_params['whole_h']}\text{{ hours}}$.",
+                rf"(b) Keep ${twin_params['whole_h']}\text{{ h}}$; use the unrounded fraction (not ${time_dec_tex}$) for minutes:",
                 rf"$\text{{Remaining minutes}} = \left(\dfrac{{{twin_params['distance']}}}{{{twin_params['speed']}}} - {twin_params['whole_h']}\right) \times 60$",
                 rf"$\text{{Remaining minutes}} = {twin_params['rem_min']}\text{{ min}}$",
             ]

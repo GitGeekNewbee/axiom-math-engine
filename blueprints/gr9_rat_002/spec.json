@@ -20,8 +20,8 @@
           "grading_mode": "numeric_rounded",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "minutes": {"choices": [12, 15, 18, 24, 30, 36, 45, 48]},
-            "speed_kmh": {"min": 60, "max": 120, "step": 10},
+            "minutes": {"choices": [12, 15, 18, 24, 30, 36, 42, 45, 48, 54]},
+            "speed_kmh": {"min": 50, "max": 130, "step": 5},
             "hours_dec": {"derived": "round(minutes / 60, 2)"},
             "hours_sa": {"derived": "format_sa_decimal(hours_dec, 2)"},
             "distance": {"derived": "int(round(speed_kmh * (minutes / 60)))"},
@@ -49,8 +49,8 @@
           "grading_mode": "numeric_rounded",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "speed": {"min": 60, "max": 120, "step": 5},
-            "hours": {"min": 2, "max": 6, "step": 1},
+            "speed": {"min": 55, "max": 130, "step": 5},
+            "hours": {"min": 2, "max": 7, "step": 1},
             "distance": {"derived": "speed * hours"},
             "constraints": []
           },
@@ -84,7 +84,7 @@
             "time_dec_sa": {"derived": "format_sa_decimal(round(whole_h + rem_min / 60, 2), 2)"},
             "constraints": ["(speed * (whole_h * 60 + rem_min)) % 60 == 0"]
           },
-          "prompt_template": "A train travels non-stop at an average speed of $[[speed]]\\text{ km/h}$ over a distance of $[[distance]]\\text{ km}$. (a) Calculate the time taken in decimal hours (round to two decimal places if necessary). (b) State the total time as whole hours and remaining minutes.",
+          "prompt_template": "A train travels non-stop at an average speed of $[[speed]]\\text{ km/h}$ over a distance of $[[distance]]\\text{ km}$. (a) Calculate the time taken in decimal hours (round to two decimal places if necessary). (b) Using the exact unrounded time from $\\frac{D}{S}$ (not the rounded value from part (a)), state the total time as whole hours and remaining minutes.",
           "target_answer": ["[[time_dec_sa]]", "[[whole_h]]", "[[rem_min]]"],
           "variable_ledger_template": [
             "D = [[distance]] km",
@@ -97,7 +97,7 @@
             "(a) $T = \\frac{D}{S}$",
             "$T = \\frac{[[distance]]}{[[speed]]}$",
             "$T \\approx [[time_dec_sa]]\\text{ h}$",
-            "(b) Keep the whole-number part as $[[whole_h]]\\text{ hours}$.",
+            "(b) Keep $[[whole_h]]\\text{ h}$; use the unrounded fraction (not $[[time_dec_sa]]$) for minutes:",
             "$\\text{Minutes} = \\left(\\frac{[[distance]]}{[[speed]]} - [[whole_h]]\\right) \\times 60$",
             "$\\text{Minutes} = [[rem_min]]\\text{ min}$"
           ]
@@ -114,11 +114,11 @@
           "parameters": {
             "vol_ml": {"choices": [200, 250, 400, 500, 750]},
             "vol_l_sa": {"derived": "format_sa_decimal(vol_ml / 1000, 3).rstrip('0').rstrip(',')"},
-            "price_per_l": {"min": 24, "max": 56, "step": 2},
+            "price_per_l": {"min": 20, "max": 60, "step": 2},
             "can_price": {"derived": "round(price_per_l * (vol_ml / 1000), 2)"},
             "can_price_sa": {"derived": "format_sa_decimal(can_price, 2)"},
             "price_per_l_sa": {"derived": "format_sa_decimal(price_per_l, 2)"},
-            "target_litres": {"choices": [1.5, 2.5, 3]},
+            "target_litres": {"choices": [1.5, 2, 2.5, 3, 3.5, 4]},
             "target_litres_sa": {"derived": "format_sa_decimal(target_litres, 1).replace(',0', '')"},
             "bundle_price_sa": {"derived": "format_sa_decimal(round(price_per_l * target_litres, 2), 2)"},
             "constraints": ["(price_per_l * vol_ml) % 1000 == 0"]

@@ -33,10 +33,39 @@ _RULE_SUMMARY = (
 )
 
 _COPRIME_2_7 = [(a, b) for a in range(2, 8) for b in range(2, 8) if a != b and math.gcd(a, b) == 1]
+_DIVIDE_TWO_PART_COMBOS = [
+    (a, b, uv)
+    for a, b in _COPRIME_2_7
+    for uv in range(5, 26)
+    if (a, b, uv) != (3, 2, 12)
+]
 _COPRIME_SCALE_INT = [
     (s, lg) for s in range(2, 8) for lg in range(3, 10) if s < lg and math.gcd(s, lg) == 1
 ]
+_SCALE_INT_COMBOS = [
+    (direction, s, lg, k)
+    for direction in ("increase", "decrease")
+    for s, lg in _COPRIME_SCALE_INT
+    for k in range(4, 21)
+    if (direction, s, lg, k) != ("decrease", 3, 4, 6)
+]
+_SHARE_THREE_PART_TRIPLES = [
+    (a, b, c)
+    for a in range(3, 16)
+    for b in range(2, 10)
+    for c in range(2, 8)
+    if math.gcd(a, b, c) == 1
+    and a * a != (a + b + c)
+    and b * b != (a + b + c)
+    and sorted((a, b, c)) != [4, 5, 6]
+    and (a, b, c) != (15, 5, 3)
+]
 _COPRIME_2_9 = [(a, b) for a in range(2, 10) for b in range(2, 10) if a != b and math.gcd(a, b) == 1]
+_SCALE_PRICE_DIRECTIONS = [
+    (direction, r1, r2)
+    for direction in ("increase", "decrease")
+    for r1, r2 in _COPRIME_2_9
+]
 _FRAC_RATIO_COMBOS = [
     (n1, d1, n2, d2)
     for n1 in range(1, 6)
@@ -49,20 +78,23 @@ _FRAC_RATIO_COMBOS = [
     and n1 < d1
     and n2 < d2
     and n1 * d2 != n2 * d1
+    and (n1, d1, n2, d2) != (2, 3, 5, 6)
 ]
 
 
 def _precompute_mixed_ratio_combos() -> list[tuple[int, int, int, int, int, int]]:
     out = []
-    for w1 in range(1, 4):
+    for w1 in range(1, 5):
         for n1 in range(1, 4):
-            for d1 in (2, 3, 4):
+            for d1 in (2, 3, 4, 6):
                 if n1 >= d1 or math.gcd(n1, d1) != 1:
                     continue
-                for w2 in range(1, 5):
-                    for n2 in range(1, 4):
+                for w2 in range(1, 6):
+                    for n2 in range(1, 6):
                         for d2 in (3, 4, 5, 6):
                             if n2 >= d2 or math.gcd(n2, d2) != 1:
+                                continue
+                            if (w1, n1, d1, w2, n2, d2) == (1, 1, 2, 2, 1, 4):
                                 continue
                             imp1 = w1 * d1 + n1
                             imp2 = w2 * d2 + n2
@@ -79,12 +111,52 @@ _MIXED_RATIO_COMBOS = _precompute_mixed_ratio_combos()
 _TRAP_SCALE_PAIRS = [
     (s, lg) for s in range(2, 7) for lg in range(3, 8) if s < lg and math.gcd(s, lg) == 1
 ]
+_TRAP_SCALE_COMBOS = [
+    (direction, s, lg, value)
+    for direction in ("increase", "decrease")
+    for s, lg in _TRAP_SCALE_PAIRS
+    for value in range(25, 96)
+    if value % (s if direction == "increase" else lg) != 0
+    and (direction, s, lg, value) != ("increase", 4, 5, 58)
+]
+
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
 
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "divide_amount_two_part_ratio":
-        a, b = rng.choice(_COPRIME_2_7)
-        unit_val = rng.randint(5, 25)
+        a, b, unit_val = _pick_seeded(
+            _DIVIDE_TWO_PART_COMBOS,
+            "divide_two_part",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         total_parts = a + b
         total = unit_val * total_parts
         return {
@@ -98,14 +170,19 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "scale_integer_in_ratio":
-        direction = rng.choice(["increase", "decrease"])
-        small, large = rng.choice(_COPRIME_SCALE_INT)
-        k = rng.randint(4, 20)
+        direction, small, large, k = _pick_seeded(
+            _SCALE_INT_COMBOS,
+            "scale_int",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         original = small * k if direction == "increase" else large * k
         num = large if direction == "increase" else small
         den = small if direction == "increase" else large
         return {
             "direction": direction,
+            "article": "an" if direction == "increase" else "a",
             "small": small,
             "large": large,
             "k": k,
@@ -117,13 +194,14 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "share_three_part_ratio":
-        while True:
-            a = rng.randint(3, 15)
-            b = rng.randint(2, 9)
-            c = rng.randint(2, 7)
-            total_parts = a + b + c
-            if math.gcd(a, b, c) == 1 and a * a != total_parts and b * b != total_parts:
-                break
+        a, b, c = _pick_seeded(
+            _SHARE_THREE_PART_TRIPLES,
+            "share_three_part",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
+        total_parts = a + b + c
         unit_val = rng.randint(2, 12)
         total = unit_val * total_parts
         return {
@@ -139,15 +217,23 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "scale_decimal_price_in_ratio":
-        direction = rng.choice(["increase", "decrease"])
-        r_first, r_second = rng.choice(_COPRIME_2_9)
+        direction, r_first, r_second = _pick_seeded(
+            _SCALE_PRICE_DIRECTIONS,
+            "scale_price",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         price_cents = rng.randrange(850, 4551, 10)
+        if (direction, r_first, r_second) == ("increase", 3, 2) and price_cents == 1190:
+            price_cents = 1230
         price_sa = format_sa_decimal(price_cents / 100, 2)
         num = max(r_first, r_second) if direction == "increase" else min(r_first, r_second)
         den = min(r_first, r_second) if direction == "increase" else max(r_first, r_second)
         new_price_sa = format_sa_decimal(round((num * price_cents / 100) / den, 2), 2)
         return {
             "direction": direction,
+            "article": "an" if direction == "increase" else "a",
             "r_first": r_first,
             "r_second": r_second,
             "price_cents": price_cents,
@@ -158,7 +244,13 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "simplify_fraction_ratio":
-        n1, d1, n2, d2 = rng.choice(_FRAC_RATIO_COMBOS)
+        n1, d1, n2, d2 = _pick_seeded(
+            _FRAC_RATIO_COMBOS,
+            "simplify_frac",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         lcd = math.lcm(d1, d2)
         raw_a = n1 * (lcd // d1)
         raw_b = n2 * (lcd // d2)
@@ -177,7 +269,13 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "simplify_mixed_number_ratio":
-        w1, n1, d1, w2, n2, d2 = rng.choice(_MIXED_RATIO_COMBOS)
+        w1, n1, d1, w2, n2, d2 = _pick_seeded(
+            _MIXED_RATIO_COMBOS,
+            "simplify_mixed",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         imp1 = w1 * d1 + n1
         imp2 = w2 * d2 + n2
         lcd = math.lcm(d1, d2)
@@ -202,16 +300,20 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "scale_trap_ascending_or_rounded":
-        direction = rng.choice(["increase", "decrease"])
-        small, large = rng.choice(_TRAP_SCALE_PAIRS)
+        direction, small, large, value = _pick_seeded(
+            _TRAP_SCALE_COMBOS,
+            "scale_trap",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         den = small if direction == "increase" else large
         num = large if direction == "increase" else small
-        valid_vals = [v for v in range(25, 96) if v % den != 0]
-        value = rng.choice(valid_vals)
         ratio_str = f"{small}:{large}" if direction == "increase" else f"{large}:{small}"
         result_sa = format_sa_decimal(round((num * value) / den, 2), 2)
         return {
             "direction": direction,
+            "article": "an" if direction == "increase" else "a",
             "small": small,
             "large": large,
             "value": value,
@@ -222,6 +324,18 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _norm_ans(val: str) -> str:
+    return val.replace("{,}", ",").replace(" ", "").strip().lower()
+
+
+def _faded_ans_for_task(task_id: str, p: dict[str, Any], target_list: list[str]) -> str:
+    if task_id == "divide_amount_two_part_ratio":
+        return str(p["share_2"])
+    if task_id == "share_three_part_ratio":
+        return str(p["share_c"])
+    return target_list[0]
 
 
 @register_node_generator(NODE_ID)
@@ -240,15 +354,24 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        active_joined_norm = _norm_ans("; ".join(target_list))
+        active_parts_norm = {_norm_ans(t) for t in target_list}
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=557))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 60):
+            cand_faded_norm = _norm_ans(_faded_ans_for_task(task_id, twin_params, twin_target))
+            if (
+                twin_prompt != prompt_sa
+                and twin_target != target_list
+                and cand_faded_norm != active_joined_norm
+                and cand_faded_norm not in active_parts_norm
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=557 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         misconceptions: dict[str, str] = {}
 

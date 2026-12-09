@@ -6,6 +6,7 @@ Suppose $15$ workers can paint a school hall in $60$ days. If we hire $25$ worke
 
 - **Indirect (Inverse) Proportion:** A relationship between two quantities $x$ and $y$ where they change in **opposite directions**: as $x$ increases, $y$ decreases (or as $x$ decreases, $y$ increases).
 - **Constant Product ($k = xy$):** In indirect proportion, multiplying the two quantities always gives the **same constant number**: $k = xy$, or $y = \frac{k}{x}$.
+- **Quotient:** The result obtained when dividing one number by another (for example, direct proportion has a constant quotient $k = \frac{y}{x}$, whereas indirect proportion has a constant product $k = xy$).
 - **Hyperbola:** The smooth, downward-sloping curved graph of an indirect proportion. As $x$ gets larger, $y$ gets closer and closer to zero without ever touching either axis.
 
 ## Core Rules and Step-by-Step Method

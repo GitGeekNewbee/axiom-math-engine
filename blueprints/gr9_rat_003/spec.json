@@ -106,6 +106,12 @@
               "max": 2450,
               "step": 25
             },
+            "y1_latex": {
+              "derived": "format_sa_thousands(y1, 0).replace(' ', '\\\\ ')"
+            },
+            "y1_plain": {
+              "derived": "format_sa_thousands(y1, 0)"
+            },
             "k_exact": {
               "derived": "y1 / x1"
             },
@@ -118,8 +124,14 @@
             "y2_sa": {
               "derived": "format_sa_decimal(round(y2_exact, 2), 2)"
             },
+            "y2_sa_latex": {
+              "derived": "format_sa_thousands(round(y2_exact, 2), 2).replace(' ', '\\\\ ')"
+            },
             "prod": {
               "derived": "x2 * y1"
+            },
+            "prod_latex": {
+              "derived": "format_sa_thousands(prod, 0).replace(' ', '\\\\ ')"
             },
             "constraints": [
               "y1 % x1 != 0",
@@ -127,26 +139,26 @@
               "gcd(x1, x2) == 1"
             ]
           },
-          "prompt_template": "If $[[x1]]$ calculators cost $\\text{R}[[y1]]$: (a) Calculate the constant ratio $k = \\frac{y}{x}$ rounded to two decimal places. (b) Using proportion cross-multiplication (without intermediate rounding), calculate the exact cost of $[[x2]]$ calculators rounded to the nearest cent.",
+          "prompt_template": "If $[[x1]]$ calculators cost $\\text{R}[[y1_latex]]$: (a) Calculate the constant ratio $k = \\frac{y}{x}$ rounded to two decimal places. (b) Using proportion cross-multiplication (without intermediate rounding), calculate the exact cost of $[[x2]]$ calculators rounded to the nearest cent.",
           "target_answer": [
             "[[k_sa]]",
             "[[y2_sa]]"
           ],
           "variable_ledger_template": [
             "x1 = [[x1]] calculators",
-            "y1 = R[[y1]]",
+            "y1 = R[[y1_plain]]",
             "k = ?",
             "x2 = [[x2]] calculators",
             "y2 = ?"
           ],
           "solution_steps_template": [
-            "(a) $k = \\frac{[[y1]]}{[[x1]]}$",
+            "(a) $k = \\frac{[[y1_latex]]}{[[x1]]}$",
             "$k \\approx \\text{R}[[k_sa]]$",
-            "(b) Set up the direct proportion $\\frac{[[x1]]}{[[y1]]} = \\frac{[[x2]]}{x}$.",
-            "$[[x1]]x = [[x2]] \\times [[y1]]$",
-            "$[[x1]]x = [[prod]]$",
-            "$x = \\frac{[[prod]]}{[[x1]]}$",
-            "$x = \\text{R}[[y2_sa]]$"
+            "(b) Set up the direct proportion $\\frac{[[x1]]}{[[y1_latex]]} = \\frac{[[x2]]}{x}$.",
+            "$[[x1]]x = [[x2]] \\times [[y1_latex]]$",
+            "$[[x1]]x = [[prod_latex]]$",
+            "$x = \\frac{[[prod_latex]]}{[[x1]]}$",
+            "$x = \\text{R}[[y2_sa_latex]]$"
           ]
         },
         {
@@ -161,9 +173,14 @@
             "litres_100": {
               "choices": [
                 5.4,
+                5.8,
                 6.2,
+                6.5,
                 6.8,
+                7.2,
                 7.4,
+                7.8,
+                8.2,
                 8.5
               ]
             },
@@ -171,12 +188,15 @@
               "derived": "format_sa_decimal(litres_100, 1)"
             },
             "litres_avail": {
-              "min": 18,
-              "max": 42,
+              "min": 16,
+              "max": 48,
               "step": 2
             },
             "prod": {
               "derived": "litres_avail * 100"
+            },
+            "prod_latex": {
+              "derived": "format_sa_thousands(prod, 0).replace(' ', '\\\\ ')"
             },
             "dist_sa": {
               "derived": "format_sa_decimal(round(prod / litres_100, 2), 2)"
@@ -193,8 +213,8 @@
           ],
           "solution_steps_template": [
             "Set up the direct proportion $\\frac{[[litres_100_sa]]}{100} = \\frac{[[litres_avail]]}{x}$.",
-            "$[[litres_100_sa]]x = [[prod]]$",
-            "$x = \\frac{[[prod]]}{[[litres_100_sa]]}$",
+            "$[[litres_100_sa]]x = [[prod_latex]]$",
+            "$x = \\frac{[[prod_latex]]}{[[litres_100_sa]]}$",
             "$x = [[dist_sa]]\\text{ km}$"
           ]
         }
@@ -216,7 +236,9 @@
                 1.5,
                 2,
                 2.5,
-                3
+                3,
+                3.5,
+                4
               ]
             },
             "litres_1_sa": {
@@ -225,9 +247,16 @@
             "ml_1": {
               "derived": "int(round(litres_1 * 1000))"
             },
+            "ml_1_latex": {
+              "derived": "format_sa_thousands(ml_1, 0).replace(' ', '\\\\ ')"
+            },
             "ml_2": {
               "choices": [
+                250,
+                350,
+                400,
                 450,
+                500,
                 600,
                 750,
                 800
@@ -235,10 +264,18 @@
             },
             "cost_per_l": {
               "choices": [
-                6.2,
+                6.4,
+                6.8,
+                7.2,
                 7.6,
                 8.4,
-                9.2
+                8.8,
+                9.2,
+                9.6,
+                10.4,
+                10.8,
+                11.2,
+                11.6
               ]
             },
             "cost_1": {
@@ -255,6 +292,9 @@
             },
             "prod_sa": {
               "derived": "format_sa_decimal(prod, 2).replace(',00', '')"
+            },
+            "prod_sa_latex": {
+              "derived": "format_sa_thousands(prod, 2).replace(',00', '').replace(' ', '\\\\ ')"
             },
             "graph_shape": {
               "derived": "'Straight line'"
@@ -275,10 +315,10 @@
             "Cost 2 = ?"
           ],
           "solution_steps_template": [
-            "(a) $\\text{Volume}_1 = [[litres_1_sa]] \\times 1\\,000$",
-            "$\\text{Volume}_1 = [[ml_1]]\\text{ m}\\ell$",
-            "(b) Set up the proportion $\\frac{[[ml_1]]}{[[cost_1_sa]]} = \\frac{[[ml_2]]}{x}$.",
-            "$[[ml_1]]x = [[prod_sa]]$",
+            "(a) $\\text{Volume}_1 = [[litres_1_sa]] \\times 1\\ 000$",
+            "$\\text{Volume}_1 = [[ml_1_latex]]\\text{ m}\\ell$",
+            "(b) Set up the proportion $\\frac{[[ml_1_latex]]}{[[cost_1_sa]]} = \\frac{[[ml_2]]}{x}$.",
+            "$[[ml_1_latex]]x = [[prod_sa_latex]]$",
             "$x = \\text{R}[[cost_2_sa]]$",
             "(c) The graph of a direct proportion is a straight line."
           ]

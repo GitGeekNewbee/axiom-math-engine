@@ -33,18 +33,20 @@ _RULE_SUMMARY = (
 
 _TABLE_PAIRS = [
     (x1, y1)
-    for x1 in (2, 3, 4)
-    for y1 in (12, 16, 18, 20, 24)
+    for x1 in (2, 3, 4, 5, 6, 7, 8, 9)
+    for y1 in (12, 16, 20, 24, 28, 32, 36, 40, 44, 48)
     if (x1 * y1) % (x1 * 4) == 0
+    and not ({4, 8, 12}.issubset({x1, y1, x1 * 2, x1 * 4}))
 ]
 
 _WORKER_COMBOS = [
     (w1, d1, w2)
-    for w1 in range(6, 19, 2)
-    for d1 in range(20, 61, 5)
-    for w2 in range(10, 37, 5)
-    if w1 != w2 and (w1 * d1) % w2 == 0
+    for w1 in range(4, 21, 2)
+    for d1 in range(15, 61, 5)
+    for w2 in range(10, 41, 5)
+    if w1 != w2 and (w1 * d1) % w2 == 0 and (w1, d1, w2) != (15, 60, 25)
 ]
+
 
 def _format_exact_sa(val: Decimal) -> str:
     """Format a Decimal with SA decimal comma, stripping insignificant trailing fractional zeros."""
@@ -56,24 +58,61 @@ def _format_exact_sa(val: Decimal) -> str:
 
 _SPEED_TIME_COMBOS = [
     (s1, t1, s2)
-    for s1 in (60, 75, 80, 90, 100)
-    for t1 in (2.5, 3.5, 4.5)
-    for s2 in (75, 90, 100, 120)
-    if s1 != s2 and (Decimal(s1) * Decimal(str(t1)) * Decimal(1000)) % Decimal(s2) == 0
+    for s1 in (60, 75, 80, 90, 100, 120)
+    for t1 in (1.5, 2.5, 3.5, 4.5, 5.5)
+    for s2 in (60, 75, 80, 90, 100, 120)
+    if s1 != s2
+    and (Decimal(s1) * Decimal(str(t1)) * Decimal(1000)) % Decimal(s2) == 0
+    and not ({s1, s2} == {80, 90} and t1 == 4.5)
 ]
 
 _PRESSURE_COMBOS = [
     (v1, p1, v2)
-    for v1 in (0.4, 0.5, 0.6, 0.8)
-    for p1 in (200, 240, 300, 360)
-    for v2 in (1.2, 1.5, 1.6, 2.4)
-    if v1 < v2 and int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0
+    for v1 in (0.3, 0.4, 0.5, 0.6, 0.8, 0.9)
+    for p1 in (180, 200, 240, 280, 300, 320, 360, 400)
+    for v2 in (1.2, 1.5, 1.6, 1.8, 2.0, 2.4, 3.0)
+    if v1 < v2
+    and int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0
+    and (v1, p1, v2) != (0.4, 300, 1.6)
 ]
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "indirect_prop_table_k_and_missing":
-        x1, y1 = rng.choice(_TABLE_PAIRS)
+        x1, y1 = _pick_seeded(
+            _TABLE_PAIRS,
+            "table",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         k = x1 * y1
         x2 = x1 * 2
         x3 = x1 * 4
@@ -88,12 +127,24 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "indirect_prop_workers_and_days":
-        w1, d1, w2 = rng.choice(_WORKER_COMBOS)
+        w1, d1, w2 = _pick_seeded(
+            _WORKER_COMBOS,
+            "workers",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         k = w1 * d1
         return {"w1": w1, "d1": d1, "w2": w2, "k": k, "d2": k // w2}
 
     if task_id == "indirect_prop_speed_and_decimal_time":
-        s1, t1, s2 = rng.choice(_SPEED_TIME_COMBOS)
+        s1, t1, s2 = _pick_seeded(
+            _SPEED_TIME_COMBOS,
+            "speed_time",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         t1_dec = Decimal(str(t1))
         t1_sa = format_sa_decimal(t1, 1)
         dist_dec = Decimal(s1) * t1_dec
@@ -117,7 +168,13 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "indirect_prop_decimal_pressure_and_graph":
-        v1, p1, v2 = rng.choice(_PRESSURE_COMBOS)
+        v1, p1, v2 = _pick_seeded(
+            _PRESSURE_COMBOS,
+            "pressure",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         v1_sa = format_sa_decimal(v1, 1)
         v2_sa = format_sa_decimal(v2, 1)
         k = int(round(v1 * p1))
@@ -137,6 +194,49 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
+def _norm_ans(val: str) -> str:
+    return val.replace("{,}", ",").replace(" ", "").strip().lower()
+
+
+def _faded_ans_for_task(task_id: str, p: dict[str, Any]) -> str:
+    if task_id == "indirect_prop_table_k_and_missing":
+        return str(p["b"])
+    if task_id == "indirect_prop_workers_and_days":
+        return str(p["d2"])
+    if task_id == "indirect_prop_speed_and_decimal_time":
+        return str(p["t2_sa"])
+    if task_id == "indirect_prop_decimal_pressure_and_graph":
+        return str(p["p2_sa"])
+    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _prompt_with_variety(
+    task_id: str,
+    base_prompt: str,
+    params: dict[str, Any],
+    seed: int | None,
+) -> str:
+    """Provide two clear SA Grade 9 phrasings on single-task tiers (KP2 & KP3)."""
+    if (seed or 0) % 2 != 0:
+        return base_prompt
+    if task_id == "indirect_prop_speed_and_decimal_time":
+        return (
+            f"A coach completes a route in ${params['t1_sa']}\\text{{ hours}}$ at an average speed of "
+            f"${params['s1']}\\text{{ km/h}}$. "
+            "(a) Determine the constant product (the total distance in $\\text{km}$). "
+            f"(b) Calculate the journey time in hours if the average speed changes to ${params['s2']}\\text{{ km/h}}$."
+        )
+    if task_id == "indirect_prop_decimal_pressure_and_graph":
+        return (
+            "At constant temperature, the volume ($\\text{m}^3$) and pressure ($\\text{kPa}$) of a gas are in indirect proportion. "
+            f"A volume of ${params['v1_sa']}\\text{{ m}}^3$ corresponds to a pressure of ${params['p1']}\\text{{ kPa}}$. "
+            "(a) Determine the constant product $k$. "
+            f"(b) Find the pressure in $\\text{{kPa}}$ when the volume changes to ${params['v2_sa']}\\text{{ m}}^3$. "
+            "(c) Identify the shape of the graph for this relationship."
+        )
+    return base_prompt
+
+
 @register_node_generator(NODE_ID)
 class IndirectProportionGenerator(QuestionGenerator):
     """Atomic micro-generator for gr9_rat_004 matching blueprints/gr9_rat_004/spec.json."""
@@ -153,15 +253,27 @@ class IndirectProportionGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        prompt_sa = _prompt_with_variety(task_id, prompt_sa, params, seed)
+        active_joined_norm = _norm_ans("; ".join(target_list))
+        active_parts_norm = {_norm_ans(t) for t in target_list}
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=601))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
+        for retry in range(1, 60):
+            cand_faded_norm = _norm_ans(_faded_ans_for_task(task_id, twin_params))
+            if (
+                twin_prompt != prompt_sa
+                and twin_target != target_list
+                and cand_faded_norm != active_joined_norm
+                and cand_faded_norm not in active_parts_norm
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=601 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
 
         misconceptions: dict[str, str] = {}
         part_modes: list[str] | None = None
@@ -230,11 +342,13 @@ class IndirectProportionGenerator(QuestionGenerator):
                 rng,
                 wrap_math=True,
             )
-            misconceptions[direct_wrong] = (
-                "Wait! Check the direction of change: when one quantity increases here, the other must decrease. "
-                "Do not cross-multiply as in direct proportion; use the constant product $x_1 y_1 = x_2 y_2$."
-            )
-            misconceptions[w_add] = (
+            if direct_wrong != canonical_str:
+                misconceptions[direct_wrong] = (
+                    "Wait! Check the direction of change: when one quantity increases here, the other must decrease. "
+                    "Do not cross-multiply as in direct proportion; use the constant product $x_1 y_1 = x_2 y_2$."
+                )
+            add_key = w_add if w_add != canonical_str else w_plus
+            misconceptions[add_key] = (
                 "Use the constant product $x_1 y_1 = x_2 y_2$ rather than adding or subtracting the difference in workers."
             )
             twin_we_steps = twin_steps

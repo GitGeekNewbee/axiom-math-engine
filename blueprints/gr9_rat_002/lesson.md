@@ -9,6 +9,7 @@ Whereas a ratio compares quantities with the **same** unit, a **rate** compares 
 - **Average Speed ($S$):** The distance travelled per unit of time, usually measured in kilometres per hour ($\text{km/h}$).
 - **Distance ($D$):** The total length travelled, usually measured in kilometres ($\text{km}$) or metres ($\text{m}$).
 - **Time ($T$):** How long a journey takes, measured in hours ($\text{h}$) or minutes ($\text{min}$).
+- **Recurring Decimal (Dot Notation, e.g., $5{,}8\dot{3}$):** A decimal in which one or more digits repeat endlessly. A dot placed above a digit shows that it repeats forever—for example, $5{,}8\dot{3}$ means $5{,}8333\dots$ (with the digit $3$ repeating continuously).
 
 ## Core Rules and Step-by-Step Method
 
@@ -30,7 +31,7 @@ Before substituting into any rate or $D$-$S$-$T$ formula, make sure the units ma
 - **Minutes to hours:** Because there are $60\text{ minutes}$ in $1\text{ hour}$, divide minutes by $60$:
   $$\text{Hours} = \frac{\text{Minutes}}{60}$$
   For example, $36\text{ min} = \frac{36}{60} = 0,6\text{ h}$.
-- **Decimal hours back to hours and minutes:** Keep the whole-number part as hours, and multiply **only the decimal fraction** by $60$ to get the remaining minutes. For example, for $5,8\dot{3}\text{ h}$, the whole hours are $5\text{ h}$, and $0,8\dot{3} \times 60 = 50\text{ min}$, giving $5\text{ hours and } 50\text{ minutes}$.
+- **Decimal hours back to hours and minutes:** Keep the whole-number part as hours, and multiply **only the unrounded decimal fraction** by $60$ to get the remaining minutes. For example, for $5{,}8\dot{3}\text{ h}$ (the dot above the $3$ shows a recurring decimal where the $3$ repeats endlessly: $5{,}8333\dots$), the whole hours are $5\text{ h}$, and $0{,}8\dot{3} \times 60 = 50\text{ min}$, giving $5\text{ hours and } 50\text{ minutes}$.
 - **Millilitres to litres ($\text{m}\ell \rightarrow \ell$):** Because $1\,\ell = 1\,000\text{ m}\ell$, divide millilitres by $1\,000$:
   $$\text{Litres} = \frac{\text{Millilitres}}{1\,000}$$
 
@@ -86,22 +87,28 @@ The bus will cover **$400\text{ km}$**.
 
 The train will take **$5\text{ hours and } 50\text{ minutes}$**.
 
-## Worked Example 3: Unit Price Conversion ($\text{m}\ell \rightarrow \ell$)
+## Worked Example 3: Unit Price Conversion ($\text{m}\ell \rightarrow \ell$) and Scaling to a Target Volume
 
-A $200\text{ m}\ell$ can of juice costs $\text{R}8,20$. Determine the cost of $1\text{ litre}$ of this juice at the same rate.
+A $200\text{ m}\ell$ can of juice costs $\text{R}8,20$.  
+(a) Determine the cost of $1\text{ litre}$ of this juice at the same rate.  
+(b) At this same rate, calculate the cost of $1,8\text{ litres}$ of juice.
 
 **Solution:**
 
 | Working Steps | Variable Ledger |
 | :--- | :--- |
-| **Step 1:** Convert millilitres to litres: | $\text{Volume} = 200\text{ m}\ell$ |
+| **Step 1 (a):** Convert millilitres to litres: | $\text{Volume} = 200\text{ m}\ell$ |
 | $\text{Volume} = \frac{200}{1\,000}$ | $\text{Volume (in litres)} = ?$ |
 | $\text{Volume} = 0,2\text{ }\ell$ | $\text{Price} = \text{R}8,20$ |
-| **Step 2:** Divide price by volume in litres: | $\text{Price for } 1\,\ell = ?$ |
-| $\text{Unit price} = \frac{8,20}{0,2}$ | |
+| **Step 2 (a):** Divide price by volume in litres: | $\text{Price for } 1\,\ell = ?$ |
+| $\text{Unit price} = \frac{8,20}{0,2}$ | $\text{Cost for } 1,8\,\ell = ?$ |
 | $\text{Unit price} = \text{R}41,00$ | |
+| **Step 3 (b):** Multiply the unit price by the target volume ($1,8\,\ell$): | |
+| $\text{Cost for } 1,8\,\ell = 41,00 \times 1,8$ | |
+| $\text{Cost for } 1,8\,\ell = \text{R}73,80$ | |
 
-The cost of $1\text{ litre}$ of juice is **$\text{R}41,00$**.
+(a) The cost of $1\text{ litre}$ of juice is **$\text{R}41,00$**.  
+(b) At this same rate, $1,8\text{ litres}$ of juice costs **$\text{R}73,80$**.
 
 ## Watch Out: Common Mistakes
 

@@ -7,6 +7,7 @@ A ratio compares two or more quantities that have the **same unit**. In Grade 9,
 - **Ratio ($a : b$):** A comparison between two or more quantities measured in the same unit, written with a colon (read as "$a$ to $b$").
 - **Simplest Form:** A ratio written using the smallest possible whole numbers that share no common factor other than $1$ (just like simplifying a fraction).
 - **Lowest Common Denominator (LCD):** The smallest common multiple of the denominators of two or more fractions, used to clear fractions when simplifying a ratio.
+- **Highest Common Factor (HCF):** The largest whole number that divides exactly into two or more whole numbers without leaving a remainder, used to divide down a ratio into its simplest form.
 - **Total Parts:** The sum of all the numbers in a ratio. For the ratio $3 : 2$, there are $3 + 2 = 5$ total parts.
 - **Scale Factor Fraction:** The fraction used to increase ($\frac{\text{Large Number}}{\text{Small Number}}$) or decrease ($\frac{\text{Small Number}}{\text{Large Number}}$) a quantity in a given ratio.
 

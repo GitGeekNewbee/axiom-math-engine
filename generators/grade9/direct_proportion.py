@@ -13,7 +13,7 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, format_sa_thousands, load_node_spec
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -28,8 +28,27 @@ NODE_ID = "gr9_rat_003"
 _RULE_SUMMARY = (
     "**Direct Proportion & Constant Ratio:** Two quantities are in direct proportion when their ratio is constant: $k = \\dfrac{y}{x}$.\n"
     "As $x$ increases, $y$ increases by the same factor, so $\\dfrac{x_1}{y_1} = \\dfrac{x_2}{y_2}$ (cross-multiply without intermediate rounding).\n"
-    "Always convert to matching units first ($1\\,\\ell = 1\\,000\\text{ m}\\ell$), and remember the graph of direct proportion is a **straight line** through the origin."
+    "Always convert to matching units first ($1\\,\\ell = 1\\ 000\\text{ m}\\ell$), and remember the graph of direct proportion is a **straight line** through the origin."
 )
+
+
+def _fmt_int_latex(val: int) -> str:
+    return format_sa_thousands(val, 0).replace(" ", r"\ ")
+
+
+def _fmt_dec_latex(val: float, dp: int = 2, *, strip_zero_dec: bool = False) -> str:
+    s = format_sa_thousands(val, dp)
+    if strip_zero_dec and dp == 2 and s.endswith(",00"):
+        s = s[:-3]
+    return s.replace(" ", r"\ ")
+
+
+_UNIT_RATE_PAIRS = [
+    (x1, x2)
+    for x1 in range(3, 10)
+    for x2 in range(5, 17)
+    if x1 != x2
+]
 
 _CROSS_MUL_COMBOS = [
     (x1, x2, y1)
@@ -40,11 +59,57 @@ _CROSS_MUL_COMBOS = [
     if y1 % x1 != 0
 ]
 
+_FUEL_COMBOS = [
+    (l100, lav)
+    for l100 in (5.4, 5.8, 6.2, 6.5, 6.8, 7.2, 7.4, 7.8, 8.2, 8.5)
+    for lav in range(16, 49, 2)
+    if (l100, lav) != (6.8, 24)
+]
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+_MILK_COMBOS = [
+    (litres_1, ml_2, cost_per_l)
+    for litres_1 in (1.5, 2, 2.5, 3, 3.5, 4)
+    for ml_2 in (250, 350, 400, 450, 500, 600, 750, 800)
+    for cost_per_l in (6.4, 6.8, 7.2, 7.6, 8.4, 8.8, 9.2, 9.6, 10.4, 10.8, 11.2, 11.6)
+]
+
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "direct_prop_unit_rate_and_cost":
-        x1 = rng.randint(3, 9)
-        x2 = rng.choice([v for v in range(5, 17) if v != x1])
+        x1, x2 = _pick_seeded(
+            _UNIT_RATE_PAIRS,
+            "unit_rate",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         unit_cents = rng.randrange(450, 2501, 50)
         y1 = round((x1 * unit_cents) / 100, 2)
         return {
@@ -58,38 +123,60 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "direct_prop_cross_multiply_rounding":
-        x1, x2, y1 = rng.choice(_CROSS_MUL_COMBOS)
+        x1, x2, y1 = _pick_seeded(
+            _CROSS_MUL_COMBOS,
+            "cross_mul",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         k_exact = y1 / x1
         y2_exact = (x2 * y1) / x1
+        y2_rounded = round(y2_exact, 2)
+        prod = x2 * y1
         return {
             "x1": x1,
             "x2": x2,
             "y1": y1,
+            "y1_latex": _fmt_int_latex(y1),
+            "y1_plain": format_sa_thousands(y1, 0),
             "k_exact": k_exact,
             "k_sa": format_sa_decimal(round(k_exact, 2), 2),
             "y2_exact": y2_exact,
-            "y2_sa": format_sa_decimal(round(y2_exact, 2), 2),
-            "prod": x2 * y1,
+            "y2_sa": format_sa_decimal(y2_rounded, 2),
+            "y2_sa_latex": _fmt_dec_latex(y2_rounded, 2),
+            "prod": prod,
+            "prod_latex": _fmt_int_latex(prod),
         }
 
     if task_id == "direct_prop_fuel_distance":
-        litres_100 = rng.choice([5.4, 6.2, 6.8, 7.4, 8.5])
-        litres_avail = rng.randrange(18, 43, 2)
+        litres_100, litres_avail = _pick_seeded(
+            _FUEL_COMBOS,
+            "fuel",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         prod = litres_avail * 100
         return {
             "litres_100": litres_100,
             "litres_100_sa": format_sa_decimal(litres_100, 1),
             "litres_avail": litres_avail,
             "prod": prod,
+            "prod_latex": _fmt_int_latex(prod),
             "dist_sa": format_sa_decimal(round(prod / litres_100, 2), 2),
         }
 
     if task_id == "direct_prop_unit_conversion_and_graph":
-        litres_1 = rng.choice([1.5, 2, 2.5, 3])
+        litres_1, ml_2, cost_per_l = _pick_seeded(
+            _MILK_COMBOS,
+            "milk",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         litres_1_sa = format_sa_decimal(litres_1, 1).replace(",0", "")
         ml_1 = int(round(litres_1 * 1000))
-        ml_2 = rng.choice([450, 600, 750, 800])
-        cost_per_l = rng.choice([6.2, 7.6, 8.4, 9.2])
         cost_1 = round(litres_1 * cost_per_l, 2)
         cost_1_sa = format_sa_decimal(cost_1, 2)
         cost_2_sa = format_sa_decimal(round((ml_2 / 1000) * cost_per_l, 2), 2)
@@ -99,6 +186,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "litres_1": litres_1,
             "litres_1_sa": litres_1_sa,
             "ml_1": ml_1,
+            "ml_1_latex": _fmt_int_latex(ml_1),
             "ml_2": ml_2,
             "cost_per_l": cost_per_l,
             "cost_1": cost_1,
@@ -106,10 +194,50 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "cost_2_sa": cost_2_sa,
             "prod": prod,
             "prod_sa": prod_sa,
+            "prod_sa_latex": _fmt_dec_latex(prod, 2, strip_zero_dec=True),
             "graph_shape": "Straight line",
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _norm_ans(val: str) -> str:
+    return val.replace("{,}", ",").replace(" ", "").strip().lower()
+
+
+def _faded_ans_for_task(task_id: str, p: dict[str, Any]) -> str:
+    if task_id in ("direct_prop_unit_rate_and_cost", "direct_prop_cross_multiply_rounding"):
+        return str(p["y2_sa"])
+    if task_id == "direct_prop_fuel_distance":
+        return str(p["dist_sa"])
+    if task_id == "direct_prop_unit_conversion_and_graph":
+        return str(p["cost_2_sa"])
+    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+def _prompt_with_variety(
+    task_id: str,
+    base_prompt: str,
+    params: dict[str, Any],
+    seed: int | None,
+) -> str:
+    """Provide two clear SA Grade 9 phrasings on single-task tiers (KP1 & KP3)."""
+    if (seed or 0) % 2 != 0:
+        return base_prompt
+    if task_id == "direct_prop_unit_rate_and_cost":
+        return (
+            f"A stationery shop sells ${params['x1']}$ notebooks for $\\text{{R}}{params['y1_sa']}$ in total. "
+            "(a) Determine the constant ratio $k = \\dfrac{y}{x}$ (the unit price per notebook). "
+            f"(b) Calculate the total cost of ${params['x2']}$ notebooks at this rate."
+        )
+    if task_id == "direct_prop_unit_conversion_and_graph":
+        return (
+            f"A bottle containing ${params['litres_1_sa']}\\text{{ litres}}$ of milk is priced at $\\text{{R}}{params['cost_1_sa']}$. "
+            f"(a) Express ${params['litres_1_sa']}\\text{{ litres}}$ in millilitres. "
+            f"(b) Determine the cost of ${params['ml_2']}\\text{{ m}}\\ell$ of milk in Rands. "
+            "(c) Name the graph shape of this direct proportion."
+        )
+    return base_prompt
 
 
 @register_node_generator(NODE_ID)
@@ -128,15 +256,27 @@ class DirectProportionGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        prompt_sa = _prompt_with_variety(task_id, prompt_sa, params, seed)
+        active_joined_norm = _norm_ans("; ".join(target_list))
+        active_parts_norm = {_norm_ans(t) for t in target_list}
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=587))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
+        for retry in range(1, 60):
+            cand_faded_norm = _norm_ans(_faded_ans_for_task(task_id, twin_params))
+            if (
+                twin_prompt != prompt_sa
+                and twin_target != target_list
+                and cand_faded_norm != active_joined_norm
+                and cand_faded_norm not in active_parts_norm
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=587 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt = _prompt_with_variety(task_id, twin_prompt, twin_params, seed)
 
         misconceptions: dict[str, str] = {}
         part_modes: list[str] | None = None
@@ -212,14 +352,16 @@ class DirectProportionGenerator(QuestionGenerator):
                 "You rounded $k$ too early! Use cross-multiplication $\\dfrac{x_1}{y_1} = \\dfrac{x_2}{x}$ and keep full precision until the very last step."
             )
             k_tex = twin_params["k_sa"].replace(",", "{,}")
-            y2_tex = twin_params["y2_sa"].replace(",", "{,}")
+            y1_tex = twin_params["y1_latex"]
+            prod_tex = twin_params["prod_latex"]
+            y2_tex = twin_params["y2_sa_latex"].replace(",", "{,}")
             twin_we_steps = [
-                rf"(a) $k = \dfrac{{{twin_params['y1']}}}{{{twin_params['x1']}}}$",
+                rf"(a) $k = \dfrac{{{y1_tex}}}{{{twin_params['x1']}}}$",
                 rf"$k \approx \text{{R}}{k_tex}$",
-                rf"(b) Set up the direct proportion $\dfrac{{{twin_params['x1']}}}{{{twin_params['y1']}}} = \dfrac{{{twin_params['x2']}}}{{x}}$.",
-                rf"${twin_params['x1']}x = {twin_params['x2']} \times {twin_params['y1']}$",
-                rf"${twin_params['x1']}x = {twin_params['prod']}$",
-                rf"$\text{{Cost (R)}} = \dfrac{{{twin_params['prod']}}}{{{twin_params['x1']}}}$",
+                rf"(b) Set up the direct proportion $\dfrac{{{twin_params['x1']}}}{{{y1_tex}}} = \dfrac{{{twin_params['x2']}}}{{x}}$.",
+                rf"${twin_params['x1']}x = {twin_params['x2']} \times {y1_tex}$",
+                rf"${twin_params['x1']}x = {prod_tex}$",
+                rf"$\text{{Cost (R)}} = \dfrac{{{prod_tex}}}{{{twin_params['x1']}}}$",
                 rf"$\text{{Cost (R)}} = \text{{R}}{y2_tex}$",
             ]
             twin_step_labels = [
@@ -235,13 +377,13 @@ class DirectProportionGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"Compute $k = \\dfrac{{{y1}}}{{{x1}}}$ rounded to two decimal places.",
+                    hint_sa_latex=f"Compute $k = \\dfrac{{{params['y1_latex']}}}{{{x1}}}$ rounded to two decimal places.",
                     expected_sub_answer_exprs=[k_sa],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
                     hint_sa_latex=(
-                        f"Cross-multiply $\\dfrac{{{x1}}}{{{y1}}} = \\dfrac{{{x2}}}{{x}}$ and divide ${params['prod']}$ by ${x1}$."
+                        f"Cross-multiply $\\dfrac{{{x1}}}{{{params['y1_latex']}}} = \\dfrac{{{x2}}}{{x}}$ and divide ${params['prod_latex']}$ by ${x1}$."
                     ),
                     expected_sub_answer_exprs=[canonical_joined],
                 ),
@@ -266,10 +408,11 @@ class DirectProportionGenerator(QuestionGenerator):
             )
             l100_tex = twin_params["litres_100_sa"].replace(",", "{,}")
             dist_tex = twin_params["dist_sa"].replace(",", "{,}")
+            twin_prod_tex = twin_params["prod_latex"]
             twin_we_steps = [
                 rf"Set up the direct proportion $\dfrac{{{l100_tex}}}{{100}} = \dfrac{{{twin_params['litres_avail']}}}{{x}}$.",
-                rf"${l100_tex}x = {twin_params['prod']}$",
-                rf"$\text{{Distance (km)}} = \dfrac{{{twin_params['prod']}}}{{{l100_tex}}}$",
+                rf"${l100_tex}x = {twin_prod_tex}$",
+                rf"$\text{{Distance (km)}} = \dfrac{{{twin_prod_tex}}}{{{l100_tex}}}$",
                 rf"$\text{{Distance (km)}} = {dist_tex}\text{{ km}}$",
             ]
             twin_step_labels = [
@@ -287,7 +430,7 @@ class DirectProportionGenerator(QuestionGenerator):
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex=f"Now divide ${params['prod']}$ by ${l100_sa}$ and round to two decimal places.",
+                    hint_sa_latex=f"Now divide ${params['prod_latex']}$ by ${l100_sa}$ and round to two decimal places.",
                     expected_sub_answer_exprs=[dist_sa],
                 ),
             ]
@@ -307,22 +450,23 @@ class DirectProportionGenerator(QuestionGenerator):
             w_div100 = f"{ml1 // 10}; {c2_sa}; Straight line"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_mixed, w_graph, w_div100], rng)
             misconceptions[w_mixed] = (
-                "Always convert volumes to the same unit first! Convert litres to millilitres (multiply by $1\\,000$) before setting up your direct proportion."
+                "Always convert volumes to the same unit first! Convert litres to millilitres (multiply by $1\\ 000$) before setting up your direct proportion."
             )
             misconceptions[w_graph] = (
                 "A hyperbola is for indirect proportion. A direct proportion graph has a constant ratio and forms a straight line."
             )
             l1_tex = twin_params["litres_1_sa"].replace(",", "{,}")
             c1_tex = twin_params["cost_1_sa"].replace(",", "{,}")
-            prod_tex = twin_params["prod_sa"].replace(",", "{,}")
+            ml1_tex = twin_params["ml_1_latex"]
+            prod_tex = twin_params["prod_sa_latex"].replace(",", "{,}")
             c2_tex = twin_params["cost_2_sa"].replace(",", "{,}")
             twin_we_steps = [
-                rf"(a) $\text{{Volume}}_1 = {l1_tex} \times 1\,000$",
-                rf"$\text{{Volume}}_1 = {twin_params['ml_1']}\text{{ m}}\ell$",
+                rf"(a) $\text{{Volume}}_1 = {l1_tex} \times 1\ 000$",
+                rf"$\text{{Volume}}_1 = {ml1_tex}\text{{ m}}\ell$",
                 r"(c) The graph of a direct proportion is a straight line through the origin.",
-                rf"(b) Set up the direct proportion $\dfrac{{{twin_params['ml_1']}}}{{{c1_tex}}} = \dfrac{{{twin_params['ml_2']}}}{{x}}$.",
-                rf"${twin_params['ml_1']}x = {prod_tex}$",
-                rf"$\text{{Cost (R)}} = \dfrac{{{prod_tex}}}{{{twin_params['ml_1']}}}$",
+                rf"(b) Set up the direct proportion $\dfrac{{{ml1_tex}}}{{{c1_tex}}} = \dfrac{{{twin_params['ml_2']}}}{{x}}$.",
+                rf"${ml1_tex}x = {prod_tex}$",
+                rf"$\text{{Cost (R)}} = \dfrac{{{prod_tex}}}{{{ml1_tex}}}$",
                 rf"$\text{{Cost (R)}} = \text{{R}}{c2_tex}$",
             ]
             twin_step_labels = [
@@ -338,13 +482,13 @@ class DirectProportionGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"First convert ${l1_sa}\\text{{ litres}}$ to millilitres by multiplying by $1\\,000$.",
+                    hint_sa_latex=f"First convert ${l1_sa}\\text{{ litres}}$ to millilitres by multiplying by $1\\ 000$.",
                     expected_sub_answer_exprs=[str(ml1)],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
                     hint_sa_latex=(
-                        f"Set up $\\dfrac{{{ml1}}}{{{params['cost_1_sa']}}} = \\dfrac{{{ml2}}}{{x}}$ for the cost, "
+                        f"Set up $\\dfrac{{{params['ml_1_latex']}}}{{{params['cost_1_sa']}}} = \\dfrac{{{ml2}}}{{x}}$ for the cost, "
                         "and recall the graph shape of every direct proportion."
                     ),
                     expected_sub_answer_exprs=[canonical_joined],

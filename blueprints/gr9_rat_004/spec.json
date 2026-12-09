@@ -20,14 +20,14 @@
           "grading_mode": "numeric_rounded",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "x1": {"choices": [2, 3, 4]},
-            "y1": {"choices": [12, 16, 18, 20, 24]},
+            "x1": {"choices": [2, 3, 4, 5, 6, 7, 8, 9]},
+            "y1": {"choices": [12, 16, 20, 24, 28, 32, 36, 40, 44, 48]},
             "k": {"derived": "x1 * y1"},
             "x2": {"derived": "x1 * 2"},
             "x3": {"derived": "x1 * 4"},
             "a": {"derived": "k // x2"},
             "b": {"derived": "k // x3"},
-            "constraints": ["(x1 * y1) % (x1 * 4) == 0"]
+            "constraints": ["(x1 * y1) % (x1 * 4) == 0", "not ({4, 8, 12}.issubset({x1, y1, x2, x3}))"]
           },
           "prompt_template": "In an indirect proportion, when $x = [[x1]]$, $y = [[y1]]$. (a) Calculate the constant product $k = xy$. (b) Find $y$ when $x = [[x2]]$. (c) Find $y$ when $x = [[x3]]$.",
           "target_answer": ["[[k]]", "[[a]]", "[[b]]"],
@@ -55,9 +55,9 @@
           "grading_mode": "numeric_rounded",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "w1": {"min": 6, "max": 18, "step": 2},
-            "d1": {"min": 20, "max": 60, "step": 5},
-            "w2": {"min": 10, "max": 36, "step": 5},
+            "w1": {"min": 4, "max": 20, "step": 2},
+            "d1": {"min": 15, "max": 60, "step": 5},
+            "w2": {"min": 10, "max": 40, "step": 5},
             "k": {"derived": "w1 * d1"},
             "d2": {"derived": "k // w2"},
             "constraints": ["w1 != w2", "(w1 * d1) % w2 == 0"]
@@ -88,15 +88,15 @@
           "grading_mode": "numeric_rounded",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "s1": {"choices": [60, 75, 80, 90, 100]},
-            "t1": {"choices": [2.5, 3.5, 4.5]},
+            "s1": {"choices": [60, 75, 80, 90, 100, 120]},
+            "t1": {"choices": [1.5, 2.5, 3.5, 4.5, 5.5]},
             "t1_sa": {"derived": "format_sa_decimal(t1, 1)"},
             "dist": {"derived": "s1 * t1"},
             "dist_sa": {"derived": "format_sa_decimal(dist, 2).rstrip('0').rstrip(',')"},
-            "s2": {"choices": [75, 90, 100, 120]},
+            "s2": {"choices": [60, 75, 80, 90, 100, 120]},
             "t2": {"derived": "round(dist / s2, 2)"},
             "t2_sa": {"derived": "format_sa_decimal(t2, 2).rstrip('0').rstrip(',')"},
-            "constraints": ["s1 != s2", "(Decimal(s1) * Decimal(str(t1)) * 1000) % s2 == 0"]
+            "constraints": ["s1 != s2", "(Decimal(s1) * Decimal(str(t1)) * 1000) % s2 == 0", "not ({s1, s2} == {80, 90} and t1 == 4.5)"]
           },
           "prompt_template": "A bus travelling at an average speed of $[[s1]]\\text{ km/h}$ takes $[[t1_sa]]\\text{ hours}$ to complete a journey. (a) Calculate the constant product (the total distance in $\\text{km}$). (b) How many hours would the journey take at an average speed of $[[s2]]\\text{ km/h}$?",
           "target_answer": ["[[dist_sa]]", "[[t2_sa]]"],
@@ -125,15 +125,15 @@
           "grading_mode": "per_task",
           "rounding": {"decimal_places": 2, "tolerance": 0.01},
           "parameters": {
-            "v1": {"choices": [0.4, 0.5, 0.6, 0.8]},
-            "p1": {"choices": [200, 240, 300, 360]},
-            "v2": {"choices": [1.2, 1.5, 1.6, 2.4]},
+            "v1": {"choices": [0.3, 0.4, 0.5, 0.6, 0.8, 0.9]},
+            "p1": {"choices": [180, 200, 240, 280, 300, 320, 360, 400]},
+            "v2": {"choices": [1.2, 1.5, 1.6, 1.8, 2.0, 2.4, 3.0]},
             "v1_sa": {"derived": "format_sa_decimal(v1, 1)"},
             "v2_sa": {"derived": "format_sa_decimal(v2, 1)"},
             "k": {"derived": "int(round(v1 * p1))"},
             "p2": {"derived": "round(k / v2, 2)"},
             "p2_sa": {"derived": "format_sa_decimal(p2, 2).rstrip('0').rstrip(',')"},
-            "constraints": ["v1 < v2", "int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0"]
+            "constraints": ["v1 < v2", "int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0", "(v1, p1, v2) != (0.4, 300, 1.6)"]
           },
           "prompt_template": "For a gas at constant temperature, volume ($\\text{m}^3$) and pressure ($\\text{kPa}$) are inversely proportional. When the volume is $[[v1_sa]]\\text{ m}^3$, the pressure is $[[p1]]\\text{ kPa}$. (a) Find the constant product $k$. (b) Calculate the pressure in $\\text{kPa}$ when the volume increases to $[[v2_sa]]\\text{ m}^3$. (c) Name the shape of the graph representing this relationship.",
           "target_answer": ["[[k]]", "[[p2_sa]]", "Hyperbola"],

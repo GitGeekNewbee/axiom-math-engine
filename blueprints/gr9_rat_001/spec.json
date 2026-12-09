@@ -96,6 +96,9 @@
                 "decrease"
               ]
             },
+            "article": {
+              "derived": "'an' if direction == 'increase' else 'a'"
+            },
             "small": {
               "min": 2,
               "max": 7,
@@ -131,7 +134,7 @@
               "small < large"
             ]
           },
-          "prompt_template": "Calculate the result when $[[original]]$ undergoes a [[direction]] in the ratio $[[ratio_str]]$.",
+          "prompt_template": "Calculate the result when $[[original]]$ undergoes [[article]] [[direction]] in the ratio $[[ratio_str]]$.",
           "target_answer": "[[result]]",
           "solution_steps_template": [
             "Because we must [[direction]] the value, place $[[num]]$ in the numerator and $[[den]]$ in the denominator.",
@@ -189,7 +192,8 @@
             },
             "constraints": [
               "gcd(gcd(a, b), c) == 1",
-              "total % (a + b + c) == 0"
+              "total % (a + b + c) == 0",
+              "sorted([a, b, c]) != [4, 5, 6]"
             ]
           },
           "prompt_template": "Share $[[total]]$ apples between three groups in the ratio $[[a]] : [[b]] : [[c]]$. Enter the three shares in order.",
@@ -234,6 +238,9 @@
                 "decrease"
               ]
             },
+            "article": {
+              "derived": "'an' if direction == 'increase' else 'a'"
+            },
             "r_first": {
               "min": 2,
               "max": 9,
@@ -266,7 +273,7 @@
               "r_first != r_second"
             ]
           },
-          "prompt_template": "The current price of fuel is $\\text{R}[[price_sa]]$ per litre. If the price undergoes a [[direction]] in the ratio $[[r_first]] : [[r_second]]$, calculate the new price per litre in Rands.",
+          "prompt_template": "The current price of fuel is $\\text{R}[[price_sa]]$ per litre. If the price undergoes [[article]] [[direction]] in the ratio $[[r_first]] : [[r_second]]$, calculate the new price per litre in Rands.",
           "target_answer": "[[new_price_sa]]",
           "variable_ledger_template": [
             "Current price = R[[price_sa]] per litre",
@@ -353,7 +360,7 @@
           "parameters": {
             "w1": {
               "min": 1,
-              "max": 3,
+              "max": 4,
               "step": 1
             },
             "n1": {
@@ -365,17 +372,18 @@
               "choices": [
                 2,
                 3,
-                4
+                4,
+                6
               ]
             },
             "w2": {
               "min": 1,
-              "max": 4,
+              "max": 5,
               "step": 1
             },
             "n2": {
               "min": 1,
-              "max": 3,
+              "max": 5,
               "step": 1
             },
             "d2": {
@@ -442,6 +450,9 @@
                 "decrease"
               ]
             },
+            "article": {
+              "derived": "'an' if direction == 'increase' else 'a'"
+            },
             "small": {
               "min": 2,
               "max": 6,
@@ -475,7 +486,7 @@
               "(direction == 'increase' and value % small != 0) or (direction == 'decrease' and value % large != 0)"
             ]
           },
-          "prompt_template": "Calculate the result when $[[value]]$ undergoes a [[direction]] in the ratio $[[ratio_str]]$. Round your answer to two decimal places if necessary.",
+          "prompt_template": "Calculate the result when $[[value]]$ undergoes [[article]] [[direction]] in the ratio $[[ratio_str]]$. Round your answer to two decimal places if necessary.",
           "target_answer": "[[result_sa]]",
           "variable_ledger_template": [
             "Original value = [[value]]",
