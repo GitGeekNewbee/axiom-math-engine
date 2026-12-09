@@ -135,13 +135,13 @@ def _sample_task_params(
         }
 
     if task_id == "eval_negative_cube_or_cbrt":
-        cbase = rng.randint(2, 5)
-        cb = cbase**3
         kind = (
             sub_variant
             if sub_variant in ("neg_cube_brackets", "neg_cbrt", "double_neg_cbrt")
             else rng.choice(["neg_cube_brackets", "neg_cbrt", "double_neg_cbrt"])
         )
+        cbase = rng.choice([3, 4, 5, 6]) if kind == "double_neg_cbrt" else rng.randint(2, 6)
+        cb = cbase**3
         if kind == "neg_cube_brackets":
             expr_latex = f"(-{cbase})^3"
             result = -cb
@@ -154,7 +154,7 @@ def _sample_task_params(
         return {"cbase": cbase, "cb": cb, "kind": kind, "expr_latex": expr_latex, "result": result}
 
     if task_id == "eval_bracket_vs_no_bracket_square":
-        base = rng.randint(2, 9)
+        base = rng.choice([2, 4, 5, 6, 7, 8, 9])
         if sub_variant == "with_brackets":
             has_brackets = True
         elif sub_variant == "no_brackets":
@@ -180,6 +180,9 @@ def _sample_task_params(
         )
         a = rng.randint(2, 6)
         b = rng.randint(2, 4) if variant != "sub_neg_cube" else rng.randint(1, 4)
+        while variant == "sub_neg_cube" and a == 2 and b == 1:
+            a = rng.randint(2, 6)
+            b = rng.randint(1, 4)
         if variant == "neg_sq_minus_sq" and a == b:
             a = min(6, b + 1)
         sq_a = a * a
@@ -206,7 +209,7 @@ def _sample_task_params(
         }
 
     if task_id == "eval_combined_vs_split_pythagorean_root":
-        triple = rng.choice([[3, 4, 5], [6, 8, 10], [5, 12, 13]])
+        triple = rng.choice([[3, 4, 5], [5, 12, 13], [9, 12, 15]])
         variant = (
             sub_variant
             if sub_variant in ("combined_sub", "split_sub", "combined_add", "split_add")
@@ -243,7 +246,7 @@ def _sample_task_params(
         }
 
     if task_id == "contrast_neg_outside_vs_inside_sqrt":
-        root_val = rng.randint(2, 12)
+        root_val = rng.choice([v for v in range(2, 13) if v != 10])
         sq = root_val * root_val
         pos_type = (
             sub_variant
@@ -493,17 +496,25 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
             make_rng(NODE_ID, cognitive_level, seed, salt=631),
             sub_variant=sub_variant,
         )
-        for retry in range(1, 20):
-            if twin_params != params:
+        twin_prompt, _twin_target, _twin_steps, _ = render_spec_templates(task, twin_params)
+        if task_id == "eval_power_difference_kcc":
+            twin_prompt = f"Simplify without a calculator: ${twin_params['expr_latex']}$"
+        for retry in range(1, 50):
+            distinct_val = (
+                twin_params["root_val"] != params["root_val"]
+                if task_id == "contrast_neg_outside_vs_inside_sqrt"
+                else twin_params.get("result") != params.get("result")
+            )
+            if twin_prompt != prompt_sa and distinct_val:
                 break
             twin_params = _sample_task_params(
                 task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=631 + retry),
                 sub_variant=sub_variant,
             )
-        twin_prompt, _twin_target, _twin_steps, _ = render_spec_templates(task, twin_params)
-        if task_id == "eval_power_difference_kcc":
-            twin_prompt = f"Simplify without a calculator: ${twin_params['expr_latex']}$"
+            twin_prompt, _twin_target, _twin_steps, _ = render_spec_templates(task, twin_params)
+            if task_id == "eval_power_difference_kcc":
+                twin_prompt = f"Simplify without a calculator: ${twin_params['expr_latex']}$"
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.STANDARD_DECIMAL_OR_INT

@@ -67,7 +67,7 @@
           "parameters": {
             "cbase": {
               "min": 2,
-              "max": 5,
+              "max": 6,
               "step": 1
             },
             "cb": {
@@ -86,7 +86,9 @@
             "result": {
               "derived": "-cb if kind == 'neg_cube_brackets' else (-cbase if kind == 'neg_cbrt' else cbase)"
             },
-            "constraints": []
+            "constraints": [
+              "not (kind == 'double_neg_cbrt' and cbase == 2)"
+            ]
           },
           "prompt_template": "Evaluate without a calculator: $[[expr_latex]]$",
           "target_answer": "[[result]]",
@@ -125,7 +127,9 @@
             "result": {
               "derived": "sq if has_brackets else -sq"
             },
-            "constraints": []
+            "constraints": [
+              "base != 3"
+            ]
           },
           "prompt_template": "Evaluate carefully without a calculator: $[[expr_latex]]$",
           "target_answer": "[[result]]",
@@ -172,7 +176,9 @@
             "result": {
               "derived": "sq_a + cb_b if variant == 'sub_neg_cube' else (-sq_a - b if variant == 'no_bracket_sq_plus_cbrt' else sq_a - sq_b)"
             },
-            "constraints": []
+            "constraints": [
+              "not (variant == 'sub_neg_cube' and a == 2 and b == 1)"
+            ]
           },
           "prompt_template": "Simplify without a calculator: $[[expr_latex]]$",
           "target_answer": "[[result]]",
@@ -199,14 +205,14 @@
                   5
                 ],
                 [
-                  6,
-                  8,
-                  10
-                ],
-                [
                   5,
                   12,
                   13
+                ],
+                [
+                  9,
+                  12,
+                  15
                 ]
               ]
             },
@@ -279,7 +285,9 @@
               "Non-Real",
               "$0$"
             ],
-            "constraints": []
+            "constraints": [
+              "root_val != 10"
+            ]
           },
           "prompt_template": "Evaluate or classify $[[expr_latex]]$ without a calculator.",
           "target_answer": "[[expected_choice]]",

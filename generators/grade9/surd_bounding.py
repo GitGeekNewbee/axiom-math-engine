@@ -31,56 +31,148 @@ _RULE_SUMMARY = (
 )
 
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+_LESSON_EXCLUDED_N: frozenset[int] = frozenset({8, 13, 40, 50, 98})
+
+
+def _build_task_pool(task_id: str) -> list[dict[str, Any]]:
     if task_id == "bound_small_square_root":
-        k = rng.randint(1, 6)
-        low_sq = k * k
-        high_sq = (k + 1) * (k + 1)
-        n = rng.randint(max(2, low_sq + 1), min(48, high_sq - 1))
-        return {"k": k, "n": n, "low_sq": low_sq, "high_sq": high_sq, "k_next": k + 1}
+        pool: list[dict[str, Any]] = []
+        for k in range(1, 7):
+            low_sq = k * k
+            high_sq = (k + 1) * (k + 1)
+            for n in range(max(2, low_sq + 1), min(48, high_sq - 1) + 1):
+                if n not in _LESSON_EXCLUDED_N:
+                    pool.append(
+                        {"k": k, "n": n, "low_sq": low_sq, "high_sq": high_sq, "k_next": k + 1}
+                    )
+        return pool
 
     if task_id == "bound_medium_square_root":
-        k = rng.randint(7, 11)
-        low_sq = k * k
-        high_sq = (k + 1) * (k + 1)
-        n = rng.randint(max(50, low_sq + 1), min(143, high_sq - 1))
-        return {"k": k, "n": n, "low_sq": low_sq, "high_sq": high_sq, "k_next": k + 1}
+        pool = []
+        for k in range(7, 12):
+            low_sq = k * k
+            high_sq = (k + 1) * (k + 1)
+            for n in range(max(50, low_sq + 1), min(143, high_sq - 1) + 1):
+                if n not in _LESSON_EXCLUDED_N:
+                    pool.append(
+                        {"k": k, "n": n, "low_sq": low_sq, "high_sq": high_sq, "k_next": k + 1}
+                    )
+        return pool
 
     if task_id == "bound_near_boundary_surd":
-        boundary = rng.randint(3, 13)
-        offset = rng.choice([-2, -1, 1, 2])
-        n = boundary * boundary + offset
-        k = boundary - 1 if offset < 0 else boundary
-        k_next = k + 1
-        low_sq = k * k
-        high_sq = k_next * k_next
-        assert not is_perfect_square(n) and low_sq < n < high_sq
-        return {
-            "boundary": boundary,
-            "offset": offset,
-            "n": n,
-            "k": k,
-            "k_next": k_next,
-            "low_sq": low_sq,
-            "high_sq": high_sq,
-        }
+        pool = []
+        seen_n: set[int] = set()
+        for boundary in range(3, 14):
+            for offset in (-2, -1, 1, 2):
+                n = boundary * boundary + offset
+                if n in _LESSON_EXCLUDED_N or n in seen_n or is_perfect_square(n):
+                    continue
+                k = boundary - 1 if offset < 0 else boundary
+                k_next = k + 1
+                low_sq = k * k
+                high_sq = k_next * k_next
+                if low_sq < n < high_sq:
+                    seen_n.add(n)
+                    pool.append(
+                        {
+                            "boundary": boundary,
+                            "offset": offset,
+                            "n": n,
+                            "k": k,
+                            "k_next": k_next,
+                            "low_sq": low_sq,
+                            "high_sq": high_sq,
+                        }
+                    )
+        return pool
 
     if task_id == "select_correct_surd_inequality":
-        k = rng.randint(3, 10)
-        low_sq = k * k
-        high_sq = (k + 1) * (k + 1)
-        n = rng.randint(max(10, low_sq + 1), min(120, high_sq - 1))
-        return {
-            "k": k,
-            "n": n,
-            "low_sq": low_sq,
-            "high_sq": high_sq,
-            "k_next": k + 1,
-            "n_minus_1": n - 1,
-            "n_plus_1": n + 1,
-        }
+        pool = []
+        for k in range(3, 11):
+            low_sq = k * k
+            high_sq = (k + 1) * (k + 1)
+            for n in range(max(10, low_sq + 1), min(120, high_sq - 1) + 1):
+                if n not in _LESSON_EXCLUDED_N:
+                    pool.append(
+                        {
+                            "k": k,
+                            "n": n,
+                            "low_sq": low_sq,
+                            "high_sq": high_sq,
+                            "k_next": k + 1,
+                            "n_minus_1": n - 1,
+                            "n_plus_1": n + 1,
+                        }
+                    )
+        return pool
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+
+
+_TASK_POOLS: dict[str, list[dict[str, Any]]] = {
+    tid: _build_task_pool(tid)
+    for tid in (
+        "bound_small_square_root",
+        "bound_medium_square_root",
+        "bound_near_boundary_surd",
+        "select_correct_surd_inequality",
+    )
+}
+
+
+def _interleave_by_k(items: list[dict[str, Any]], salt: str) -> list[dict[str, Any]]:
+    """Interleave items round-robin across distinct lower bounds ``k`` to prevent large-k entropy skew."""
+    buckets: dict[int, list[dict[str, Any]]] = {}
+    for item in items:
+        buckets.setdefault(int(item["k"]), []).append(item)
+    rng_init = random.Random(f"{NODE_ID}:interleave:{salt}")
+    keys = sorted(buckets)
+    rng_init.shuffle(keys)
+    for k in keys:
+        rng_init.shuffle(buckets[k])
+    out: list[dict[str, Any]] = []
+    max_len = max((len(v) for v in buckets.values()), default=0)
+    for idx in range(max_len):
+        for k in keys:
+            bucket = buckets[k]
+            if idx < len(bucket):
+                out.append(bucket[idx])
+    return out
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    pool = _TASK_POOLS[task_id]
+    if seed is None or cognitive_level is None:
+        return dict(rng.choice(pool))
+    ordered = _interleave_by_k(pool, f"kp{cognitive_level}:{task_id}")
+    return dict(ordered[(seed - 1) % len(ordered)])
+
+
+def _prompt_with_variety(task_id: str, base_prompt: str, n: int, seed: int | None) -> str:
+    """Provide two clear, distinct SA Grade 9 phrasings on single-task tiers (KP1 & KP2)."""
+    use_alt = (seed or 0) % 2 == 0
+    if task_id == "bound_small_square_root" and use_alt:
+        return (
+            f"Find the two consecutive integers that enclose $\\sqrt{{{n}}}$ without a calculator. "
+            "Enter the lower and upper integers."
+        )
+    if task_id == "bound_medium_square_root":
+        if use_alt:
+            return (
+                f"Bracket $\\sqrt{{{n}}}$ between two consecutive integers without a calculator. "
+                "Enter the lower and upper integers."
+            )
+        return (
+            f"Determine the two consecutive integers between which $\\sqrt{{{n}}}$ lies. "
+            "Enter the lower and upper integers."
+        )
+    return base_prompt
 
 
 @register_node_generator(NODE_ID)
@@ -99,18 +191,20 @@ class SurdBoundingGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        prompt_sa = _prompt_with_variety(task_id, prompt_sa, int(params["n"]), seed)
         k, k_next, n = params["k"], params["k_next"], params["n"]
         low_sq, high_sq = params["low_sq"], params["high_sq"]
 
-        # Twin worked example with distinct n
+        # Twin worked example with distinct n and distinct integer bounds (k)
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=509))
-        for retry in range(1, 15):
-            if twin_params["n"] != n:
+        for retry in range(1, 30):
+            if twin_params["n"] != n and twin_params["k"] != k:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=509 + retry))
         twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        twin_prompt = _prompt_with_variety(task_id, twin_prompt, int(twin_params["n"]), seed)
 
         if task_id == "select_correct_surd_inequality":
             choice_templates = task["parameters"]["choices"]

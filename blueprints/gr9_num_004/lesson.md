@@ -8,6 +8,8 @@ Prime numbers are the building blocks of all whole numbers. Once you know how to
 - **Factors ($F_n$):** Numbers that divide into a given number evenly without leaving a remainder. **Important:** Always find factors in **pairs** so you do not miss any. For example, $F_{24} = \{1; 2; 3; 4; 6; 8; 12; 24\}$ (from $1 \times 24$, $2 \times 12$, $3 \times 8$, $4 \times 6$).
 - **Prime Number:** A number with **only two factors**: $1$ and itself. The first five prime numbers are $2; 3; 5; 7; 11$.
 - **Composite Number:** A number with **more than two factors**. The first five composite numbers are $4; 6; 8; 9; 10$.
+- **Divisor:** The number you divide by in a division calculation. In the Ladder Method, each prime divisor is written in the left column.
+- **Quotient:** The result you get after dividing one number by another. In the Ladder Method, each quotient is written underneath in the right column.
 - **The Number $1$:** Note that $1$ is **neither** a prime number **nor** a composite number, because it only has one factor.
 - **Prime Factorisation:** Breaking down a composite number into a unique product of prime numbers that multiply together to give the original number.
 - **Highest Common Factor (HCF):** The largest whole number that divides into all the given numbers without a remainder.
@@ -20,7 +22,7 @@ Prime numbers are the building blocks of all whole numbers. Once you know how to
 2. **Start with the smallest prime factor** ($2$, then $3$, then $5$, then $7$, then $11$, then $13$, etc.) that divides into the number with no remainder.
 3. Write that prime divisor on the left and the quotient underneath on the right.
 4. Repeat until you reach **$1$** at the bottom of the ladder.
-5. Write the prime factors on the left as a product in **exponential form** (for example, $2 \times 2 \times 3 \times 3 \times 7 = 2^2 \times 3^2 \times 7$).
+5. Write the prime factors on the left as a product in **exponential form** (for example, write $2 \times 2 \times 3 \times 3 \times 7$ in exponential form as $2^2 \times 3^2 \times 7$).
 
 ### 2. Classroom Memory Hooks: HCF vs. LCM
 Once every number is prime-factorised and written in exponential form, compare the powers using these two memory hooks:
@@ -168,7 +170,14 @@ $$\text{LCM} = 600$$
 
 ### Trap 1: Mixing Up the HCF and LCM Power Rules
 - **Incorrect:** Using the highest powers for HCF or the lowest powers for LCM (or leaving non-common factors out of the LCM, such as finding the LCM of $60 = 2^2 \times 3 \times 5$ and $80 = 2^4 \times 5$ as $8 \times 5 = 40$).
-- **Correct:** For $60$ and $80$, $\text{HCF} = 2^2 \times 5 = 20$ (*common, smallest*), whereas $\text{LCM} = 2^4 \times 3 \times 5 = 240$ (*all unique factors, highest powers*). Notice that $40$ cannot even be a multiple of $60$!
+- **Correct:** For $60 = 2^2 \times 3 \times 5$ and $80 = 2^4 \times 5$:
+  - Using the HCF rule (*common, smallest*):
+    $$\text{HCF} = 2^2 \times 5$$
+    $$\text{HCF} = 20$$
+  - Using the LCM rule (*all unique factors, highest powers*):
+    $$\text{LCM} = 2^4 \times 3 \times 5$$
+    $$\text{LCM} = 240$$
+  Notice that $40$ cannot even be a multiple of $60$!
 - **Why this happens:** Learners reverse the two rules. Always do a quick sanity check: the **HCF** can never be larger than the smallest given number, and the **LCM** can never be smaller than the largest given number!
 
 ### Trap 2: Treating $1$ as a Prime Number or Leaving Composite Factors in the Ladder

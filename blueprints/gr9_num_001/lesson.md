@@ -4,9 +4,9 @@ Every number you work with in Grade 9 Mathematics belongs to a family of numbers
 
 ## Key Vocabulary
 
-- **Natural Numbers ($\mathbb{N}$):** The counting numbers starting from $1$ and continuing to infinity ($\infty$). We write $\mathbb{N} = \{1; 2; 3; \dots; \infty\}$. Note that $0$ is **not** a natural number.
-- **Whole Numbers ($\mathbb{N}_0$):** All the natural numbers together with zero. We write $\mathbb{N}_0 = \{0; 1; 2; 3; \dots; \infty\}$.
-- **Integers ($\mathbb{Z}$):** All whole numbers together with their negative opposites, including zero (the symbol $\mathbb{Z}$ comes from the German word *Zahlen*, meaning numbers). We write $\mathbb{Z} = \{-\infty; \dots; -3; -2; -1; 0; 1; 2; 3; \dots; \infty\}$.
+- **Natural Numbers ($\mathbb{N}$):** The counting numbers starting from $1$ and continuing without end. We write $\mathbb{N} = \{1; 2; 3; \dots\}$. Note that $0$ is **not** a natural number.
+- **Whole Numbers ($\mathbb{N}_0$):** All the natural numbers together with zero. We write $\mathbb{N}_0 = \{0; 1; 2; 3; \dots\}$.
+- **Integers ($\mathbb{Z}$):** All whole numbers together with their negative opposites, including zero (the symbol $\mathbb{Z}$ comes from the German word *Zahlen*, meaning numbers). We write $\mathbb{Z} = \{\dots; -3; -2; -1; 0; 1; 2; 3; \dots\}$.
 - **Rational Numbers ($\mathbb{Q}$):** Any number that can be written as a fraction $\frac{a}{b}$, where $a$ and $b$ are integers and the denominator $b$ is not equal to zero. Formally, $\mathbb{Q} = \left\{\frac{a}{b}; \, a, b \in \mathbb{Z}; \, b \neq 0\right\}$. This includes integers, fractions, terminating decimals (decimals that stop), and recurring decimals (decimals that repeat forever in a pattern).
 - **Irrational Numbers ($\mathbb{Q}'$):** Numbers whose decimal form **never stops** (non-terminating) and **never repeats in a pattern** (non-recurring). They cannot be written as $\frac{a}{b}$ using integers. Examples include $\pi$, $\sqrt{8}$, and $\sqrt[3]{9}$.
 - **Real Numbers ($\mathbb{R}$):** All rational and irrational numbers combined. Every number on the number line is a real number.
@@ -29,8 +29,8 @@ Follow these steps whenever you classify a number:
   - Is there a **negative number inside a square root** (or any even root), such as $\sqrt{-9}$? Because $(-) \times (-) = +$ and $(+) \times (+) = +$, no real number multiplied by itself can give a negative answer. Therefore, it is **Non-Real**.
   - Be careful with cube roots: $\sqrt[3]{-8} = -2$ because $(-2) \times (-2) \times (-2) = -8$. An odd root of a negative number **is** real!
 3. **Decide between Rational ($\mathbb{Q}$) and Irrational ($\mathbb{Q}'$):**
-  - If the simplified number is an integer, a fraction $\frac{a}{b}$, a **terminating decimal** (such as $0,12 = \frac{12}{100}$ or $3,1415$), or a **recurring decimal** (such as $12,\overline{23}$ or $1,2\dot{7}$), it belongs to **$\mathbb{Q}$** and **$\mathbb{R}$**.
-  - If it is a square root of a non-perfect square (such as $\sqrt{5}$ or $\sqrt{18}$), a cube root of a non-perfect cube (such as $\sqrt[3]{9}$), a multiple of $\pi$ (such as $4\pi$), or a non-terminating, non-recurring decimal (such as $0,2943\dots$), it belongs to **$\mathbb{Q}'$** and **$\mathbb{R}$**.
+  - If the simplified number is an integer, a fraction $\frac{a}{b}$, a **terminating decimal** (such as $0{,}12 = \frac{12}{100}$ or $3{,}1415$), or a **recurring decimal** (such as $12{,}\overline{23}$ or $1{,}2\dot{7}$), it belongs to **$\mathbb{Q}$** and **$\mathbb{R}$**.
+  - If it is a square root of a non-perfect square (such as $\sqrt{5}$ or $\sqrt{18}$), a cube root of a non-perfect cube (such as $\sqrt[3]{9}$), a multiple of $\pi$ (such as $4\pi$), or a non-terminating, non-recurring decimal (such as $0{,}2943\dots$), it belongs to **$\mathbb{Q}'$** and **$\mathbb{R}$**.
 4. **If it is Rational ($\mathbb{Q}$), check the inner sets ($\mathbb{Z}$, $\mathbb{N}_0$, $\mathbb{N}$):**
   - Is it a whole number (no leftover fraction or decimal)? If yes, it is in **$\mathbb{Z}$**.
   - Is it $0$ or positive? If yes, it is in **$\mathbb{N}_0$**.
@@ -74,20 +74,20 @@ Because $(-2) \times (-2) \times (-2) = -8$, this is a real negative integer. It
 
 Classify each of the following numbers into all sets to which they belong:
 
-(a) $3,1415$  
-(b) $12,\overline{23}$  
+(a) $3{,}1415$  
+(b) $12{,}\overline{23}$  
 (c) $\frac{0}{8}$  
 (d) $4\pi$
 
 **Solution:**
 
-**(a)** Look closely at $3,1415$. There are no dots ($\dots$) after the last digit, so this decimal stops. It is a **terminating decimal**:
+**(a)** Look closely at $3{,}1415$. There are no dots ($\dots$) after the last digit, so this decimal stops. It is a **terminating decimal**:
 
-$$3,1415 = \frac{31\,415}{10\,000}$$
+$$3{,}1415 = \frac{31\,415}{10\,000}$$
 
-Because it can be written as a fraction of integers, $3,1415$ is **not** $\pi$. It belongs to **$\mathbb{Q}$ and $\mathbb{R}$**.
+Because it can be written as a fraction of integers, $3{,}1415$ is **not** $\pi$. It belongs to **$\mathbb{Q}$ and $\mathbb{R}$**.
 
-**(b)** The bar over $23$ in $12,\overline{23}$ (also written $12,\dot{2}\dot{3}$) means the digits $23$ repeat forever: $12,232323\dots$. Every **recurring decimal** can be written as a fraction, so it belongs to **$\mathbb{Q}$ and $\mathbb{R}$**.
+**(b)** The bar over $23$ in $12{,}\overline{23}$ (also written $12{,}\dot{2}\dot{3}$) means the digits $23$ repeat forever: $12{,}232323\dots$. Every **recurring decimal** can be written as a fraction, so it belongs to **$\mathbb{Q}$ and $\mathbb{R}$**.
 
 **(c)** Simplify the fraction first:
 
@@ -120,10 +120,10 @@ Classify each of the following expressions:
 - **Correct:** $\frac{0}{8} = 0$, which belongs to $\mathbb{N}_0, \mathbb{Z}, \mathbb{Q}, \mathbb{R}$. Only when $0$ is in the **denominator** (such as $\frac{8}{0}$) is the fraction **Undefined**.
 - **Why this happens:** Learners see zero in a fraction and jump to "undefined" without checking whether zero is on top (numerator) or at the bottom (denominator). Remember: *$0$ on top is $0$; $0$ underneath is undefined.*
 
-### Trap 2: Treating Terminating Decimals Like $3,1415$ as Irrational ($\mathbb{Q}'$)
-- **Incorrect:** Classifying $3,1415$ as $\mathbb{Q}'$ because it looks like $\pi$.
-- **Correct:** $3,1415$ is **Rational ($\mathbb{Q}$)** and **Real ($\mathbb{R}$)** because the decimal stops. Only $\pi$ (or $3,14159265\dots$ with dots showing it continues without repeating) is irrational.
-- **Why this happens:** Memorising $\pi \approx 3,1415$ causes learners to confuse a rounded approximation with $\pi$ itself. Every decimal that stops is rational.
+### Trap 2: Treating Terminating Decimals Like $3{,}1415$ as Irrational ($\mathbb{Q}'$)
+- **Incorrect:** Classifying $3{,}1415$ as $\mathbb{Q}'$ because it looks like $\pi$.
+- **Correct:** $3{,}1415$ is **Rational ($\mathbb{Q}$)** and **Real ($\mathbb{R}$)** because the decimal stops. Only $\pi$ (or $3{,}14159265\dots$ with dots showing it continues without repeating) is irrational.
+- **Why this happens:** Memorising $\pi \approx 3{,}1415$ causes learners to confuse a rounded approximation with $\pi$ itself. Every decimal that stops is rational.
 
 ### Trap 3: Assuming Every Root With a Minus Sign Is Non-Real
 - **Incorrect:** Classifying $\sqrt[3]{-8}$ as Non-Real.

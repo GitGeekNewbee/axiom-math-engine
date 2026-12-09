@@ -33,10 +33,41 @@ _RULE_SUMMARY = (
 )
 
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+_PROPERTY_CHOICES = [
+    "Commutative Property",
+    "Associative Property",
+    "Distributive Property",
+    "Identity Element for Addition",
+]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "evaluate_identity_or_zero_rule":
-        a = rng.randint(2, 95)
-        rule_type = rng.choice(["plus_zero", "times_one", "times_zero"])
+        rule_types = ["plus_zero", "times_one", "times_zero"]
+        if seed is not None:
+            rule_type = rule_types[(seed - 1) % len(rule_types)]
+            a_pool = [
+                x
+                for x in range(2, 96)
+                if not (
+                    (rule_type == "plus_zero" and x == 17)
+                    or (rule_type == "times_one" and x == 25)
+                )
+            ]
+            shuffled = list(a_pool)
+            random.Random(f"{NODE_ID}:kp{cognitive_level}:eval_id:{rule_type}").shuffle(shuffled)
+            a = shuffled[(seed - 1) % len(shuffled)]
+        else:
+            rule_type = rng.choice(rule_types)
+            a = rng.randint(2, 95)
+            while (rule_type == "plus_zero" and a == 17) or (rule_type == "times_one" and a == 25):
+                a = rng.randint(2, 95)
         expr_latex = (
             f"{a} + 0"
             if rule_type == "plus_zero"
@@ -46,15 +77,27 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         return {"a": a, "rule_type": rule_type, "expr_latex": expr_latex, "expected": expected}
 
     if task_id == "identify_number_property":
-        a, b, c = rng.sample(range(2, 13), 3)
-        target_property = rng.choice(
-            [
-                "Commutative Property",
-                "Associative Property",
-                "Distributive Property",
-                "Identity Element for Addition",
-            ]
-        )
+        if seed is not None:
+            target_property = _PROPERTY_CHOICES[(seed - 1) % len(_PROPERTY_CHOICES)]
+            a_pool = [x for x in range(2, 26) if x != 17]
+            shuffled_a = list(a_pool)
+            random.Random(f"{NODE_ID}:kp{cognitive_level}:id_prop:{target_property}").shuffle(shuffled_a)
+            a = shuffled_a[(seed - 1) % len(shuffled_a)]
+            other = [x for x in range(2, 26) if x != a]
+            b, c = rng.sample(other, 2)
+            while (target_property == "Associative Property" and (a, b, c) == (3, 7, 5)) or (
+                target_property == "Commutative Property" and (a, b) == (4, 9)
+            ):
+                b, c = rng.sample(other, 2)
+        else:
+            target_property = rng.choice(_PROPERTY_CHOICES)
+            a, b, c = rng.sample(range(2, 26), 3)
+            while (
+                (target_property == "Identity Element for Addition" and a == 17)
+                or (target_property == "Associative Property" and (a, b, c) == (3, 7, 5))
+                or (target_property == "Commutative Property" and (a, b) == (4, 9))
+            ):
+                a, b, c = rng.sample(range(2, 26), 3)
         if target_property == "Commutative Property":
             stmt = f"{a} + {b} = {b} + {a}"
         elif target_property == "Associative Property":
@@ -75,12 +118,16 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         a = rng.randint(2, 9)
         b = rng.randint(1, 12)
         var = rng.choice(["x", "y", "m", "p"])
+        while (a, var, b) in {(4, "x", 5), (5, "x", 2)}:
+            b = rng.randint(1, 12)
         return {"a": a, "b": b, "var": var, "prod": a * b}
 
     if task_id == "expand_right_distribution":
         a = rng.randint(2, 9)
         b = rng.randint(1, 12)
         var = rng.choice(["x", "y", "a", "k"])
+        while (a, var, b) == (6, "y", 3):
+            b = rng.randint(1, 12)
         return {"a": a, "b": b, "var": var, "prod": a * b}
 
     if task_id == "expand_and_collect_like_terms":
@@ -94,6 +141,8 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         a = rng.randint(2, 12)
         b = rng.randint(1, 12)
         var = rng.choice(["x", "y", "m"])
+        while (a, var, b) == (5, "x", 2):
+            b = rng.randint(1, 12)
         return {"a": a, "b": b, "var": var, "const_sum": a + b}
 
     if task_id == "evaluate_zero_division_contrast":
@@ -136,15 +185,16 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=521))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 40):
+            if twin_prompt != prompt_sa and twin_target != target_list:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=521 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
         twin_we_steps = twin_steps
         twin_step_labels: list[str] | None = None
 

@@ -40,17 +40,29 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         div_num = a * b
         if op == "add_two_neg":
             expr_latex = f"(-{a}) + (-{b})"
+            kcc_step = expr_latex
             result = -(a + b)
         elif op == "sub_neg":
             expr_latex = f"{a} - (-{b})"
+            kcc_step = f"{a} + {b}"
             result = a + b
         elif op == "mul_two_neg":
             expr_latex = rf"(-{a}) \times (-{b})"
+            kcc_step = expr_latex
             result = a * b
         else:
             expr_latex = rf"-{div_num} \div {b}"
+            kcc_step = expr_latex
             result = -a
-        return {"a": a, "b": b, "op": op, "div_num": div_num, "expr_latex": expr_latex, "result": result}
+        return {
+            "a": a,
+            "b": b,
+            "op": op,
+            "div_num": div_num,
+            "expr_latex": expr_latex,
+            "kcc_step": kcc_step,
+            "result": result,
+        }
 
     if task_id == "int_implicit_bracket_product":
         a = rng.randint(-15, -3)
@@ -79,6 +91,8 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         b = rng.randint(4, 15)
         d = rng.randint(2, 6)
         q = rng.randint(2, 6)
+        while (a, b, d, q) == (3, 10, 2, 2):
+            a = rng.randint(3, 12)
         return {
             "a": a,
             "b": b,
@@ -94,6 +108,8 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         b = rng.randint(2, 5)
         m = rng.randint(7, 12)
         n = rng.randint(2, 5)
+        while (a, b, m, n) == (4, 2, 9, 3):
+            a = rng.randint(3, 12)
         diff = m - n
         sq = diff**2
         prod = b * sq
@@ -134,23 +150,62 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
+def _format_sa_int_latex(value: int) -> str:
+    """Format integers with |value| >= 1 000 using SA CAPS space thousands separators (\\ )."""
+    sign = "-" if value < 0 else ""
+    mag = abs(int(value))
+    if mag < 1000:
+        return f"{sign}{mag}"
+    return f"{sign}{mag:,}".replace(",", r"\ ")
+
+
 def _unique_int_distractors(target: int, candidates: list[int]) -> list[str]:
     out: list[str] = []
     seen = {target}
     for c in candidates:
         if c not in seen:
             seen.add(c)
-            out.append(str(c))
+            out.append(_format_sa_int_latex(c))
     step = 1
     while len(out) < 3:
         for cand in (target + step, target - step):
             if cand not in seen:
                 seen.add(cand)
-                out.append(str(cand))
+                out.append(_format_sa_int_latex(cand))
                 if len(out) == 3:
                     break
         step += 1
     return out
+
+
+def _build_two_term_steps(params: dict[str, Any]) -> list[str]:
+    a, b, op, expr_latex, res = (
+        params["a"],
+        params["b"],
+        params["op"],
+        params["expr_latex"],
+        params["result"],
+    )
+    if op == "sub_neg":
+        return [
+            "Apply Keep-Change-Change (KCC) when subtracting a negative:",
+            f"${expr_latex} = {a} + {b}$",
+            f"${a} + {b} = {res}$",
+        ]
+    if op == "add_two_neg":
+        return [
+            "Adding two negative numbers stays negative: add magnitudes and keep the minus sign.",
+            f"${expr_latex} = {res}$",
+        ]
+    if op == "mul_two_neg":
+        return [
+            "Same-sign multiplication gives a positive product: $(-) \\times (-) = (+)$.",
+            f"${expr_latex} = {res}$",
+        ]
+    return [
+        "Different-sign division gives a negative quotient: $(-) \\div (+) = (-)$.",
+        f"${expr_latex} = {res}$",
+    ]
 
 
 @register_node_generator(NODE_ID)
@@ -171,14 +226,19 @@ class IntegerBodmasGenerator(QuestionGenerator):
 
         params = _sample_task_params(task_id, rng)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        if task_id == "int_add_subtract_or_mul_div_two_terms":
+            steps_sa = _build_two_term_steps(params)
         res = int(params["result"])
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=613))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if twin_prompt != prompt_sa and int(twin_params["result"]) != res:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=613 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        if task_id == "int_add_subtract_or_mul_div_two_terms":
+            twin_steps = _build_two_term_steps(twin_params)
 
         misconceptions: dict[str, str] = {}
 
@@ -204,7 +264,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
                 d_cands = [a, -b, a + b]
                 misconceptions[str(a)] = "Different signs in division always give a negative quotient: $(-) \\div (+) = (-)$."
                 misconceptions[str(a + b)] = "Divide the magnitude by the divisor and apply the negative sign."
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             twin_faded = f"${twin_params['expr_latex']} = \\square$"
             twin_ans = str(twin_params["result"])
             socratic_steps = [
@@ -225,7 +285,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
             wrong_neg = -res
             wrong_add = a + diff
             d_cands = [wrong_neg, wrong_add, a * b - c]
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             misconceptions[str(wrong_neg)] = (
                 "Multiplying two negative integers gives a positive result: $(-) \\times (-) = (+)$."
             )
@@ -252,7 +312,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
             wrong_pos = -res
             wrong_sub = p1 - p2
             d_cands = [wrong_pos, wrong_sub, p1 + d]
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             misconceptions[str(wrong_pos)] = "Adding two negative results stays negative — do not switch the sign to positive."
             misconceptions[str(wrong_sub)] = (
                 f"Check the sign of $(-{params['div_num']}) \\div {c}$: negative divided by positive is negative (${p2}$)."
@@ -279,7 +339,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
             wrong_add_q = sum_ab + q
             wrong_no_kcc = a - b - q
             d_cands = [wrong_add_q, wrong_no_kcc, a + b + d]
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             misconceptions[str(wrong_add_q)] = (
                 f"Check the division sign: ${c} \\div (-{d}) = -{q}$, so you subtract ${q}$ rather than adding it."
             )
@@ -316,7 +376,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
             trap_add_first = (a + b) * sq
             trap_mul_before_pow = a + (b * diff) ** 2
             d_cands = [trap_add_first, trap_mul_before_pow, a + b * diff]
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             misconceptions[str(trap_add_first)] = (
                 "Check BODMAS! Never add $a + b$ before multiplying $b$ by the squared bracket. "
                 "Calculate the bracket and exponent first, multiply by $b$, and only add $a$ at the very end."
@@ -356,7 +416,7 @@ class IntegerBodmasGenerator(QuestionGenerator):
             trap_dropped_sign = (k1 * b1) + (k2 * b2) + (k3 * b3)
             trap_all_pos = abs(t1) + t2 + t3
             d_cands = [trap_dropped_sign, trap_all_pos, t1 - t2 + t3]
-            mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
             misconceptions[str(trap_dropped_sign)] = (
                 "Watch the minus signs directly in front of the brackets! "
                 "Subtracting a negative product turns into addition: $(-k) \\times (-b) = +kb$."

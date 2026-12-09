@@ -138,26 +138,35 @@
           "rounding": null,
           "parameters": {
             "a": {
-              "min": 20,
-              "max": 150,
-              "step": 5
+              "min": 12,
+              "max": 180,
+              "step": 1
             },
             "b": {
-              "min": 20,
-              "max": 150,
-              "step": 5
+              "min": 12,
+              "max": 180,
+              "step": 1
             },
             "c": {
-              "min": 20,
-              "max": 150,
-              "step": 5
+              "min": 12,
+              "max": 180,
+              "step": 1
+            },
+            "a_pf": {
+              "derived": "format_prime_factorisation_latex(a)"
+            },
+            "b_pf": {
+              "derived": "format_prime_factorisation_latex(b)"
+            },
+            "c_pf": {
+              "derived": "format_prime_factorisation_latex(c)"
             },
             "hcf": {
               "derived": "gcd(gcd(a, b), c)"
             },
             "constraints": [
               "len({a, b, c}) == 3",
-              "gcd(gcd(a, b), c) >= 5",
+              "gcd(gcd(a, b), c) >= 2",
               "max_prime_factor(a) <= 7",
               "max_prime_factor(b) <= 7",
               "max_prime_factor(c) <= 7"
@@ -166,8 +175,11 @@
           "prompt_template": "Find the HCF of $[[a]]$, $[[b]]$, and $[[c]]$ using prime factorisation.",
           "target_answer": "[[hcf]]",
           "solution_steps_template": [
-            "Use the Ladder Method to write $[[a]]$, $[[b]]$, and $[[c]]$ as products of prime factors in exponential form.",
-            "Identify only the prime bases that appear in all three numbers and pick the smallest exponent of each.",
+            "Prime factorise each number using the Ladder Method:",
+            "$[[a]] = [[a_pf]]$",
+            "$[[b]] = [[b_pf]]$",
+            "$[[c]] = [[c_pf]]$",
+            "Pick primes common to all three with the smallest exponent:",
             "$\\text{HCF} = [[hcf]]$"
           ]
         },
@@ -178,19 +190,28 @@
           "rounding": null,
           "parameters": {
             "a": {
-              "min": 10,
-              "max": 45,
-              "step": 5
+              "min": 6,
+              "max": 60,
+              "step": 1
             },
             "b": {
-              "min": 10,
-              "max": 45,
-              "step": 5
+              "min": 6,
+              "max": 60,
+              "step": 1
             },
             "c": {
-              "min": 10,
-              "max": 45,
-              "step": 5
+              "min": 6,
+              "max": 60,
+              "step": 1
+            },
+            "a_pf": {
+              "derived": "format_prime_factorisation_latex(a)"
+            },
+            "b_pf": {
+              "derived": "format_prime_factorisation_latex(b)"
+            },
+            "c_pf": {
+              "derived": "format_prime_factorisation_latex(c)"
             },
             "lcm_val": {
               "derived": "lcm(lcm(a, b), c)"
@@ -206,8 +227,11 @@
           "prompt_template": "Find the LCM of $[[a]]$, $[[b]]$, and $[[c]]$ using prime factorisation.",
           "target_answer": "[[lcm_val]]",
           "solution_steps_template": [
-            "Use the Ladder Method to write $[[a]]$, $[[b]]$, and $[[c]]$ as products of prime factors in exponential form.",
-            "List every unique prime factor and choose the highest exponent for each.",
+            "Prime factorise each number using the Ladder Method:",
+            "$[[a]] = [[a_pf]]$",
+            "$[[b]] = [[b_pf]]$",
+            "$[[c]] = [[c_pf]]$",
+            "List every unique prime factor and choose the highest exponent:",
             "$\\text{LCM} = [[lcm_val]]$"
           ]
         }
@@ -222,13 +246,13 @@
           "rounding": null,
           "parameters": {
             "a": {
-              "min": 15,
-              "max": 90,
-              "step": 5
+              "min": 12,
+              "max": 135,
+              "step": 3
             },
             "b": {
-              "min": 16,
-              "max": 96,
+              "min": 8,
+              "max": 128,
               "step": 4
             },
             "lcm_val": {
@@ -261,19 +285,25 @@
               "choices": [
                 2,
                 3,
-                5
+                5,
+                7,
+                11
               ]
             },
             "q1": {
               "choices": [
+                2,
                 3,
+                5,
                 7
               ]
             },
             "q2": {
               "choices": [
                 2,
-                5
+                3,
+                5,
+                7
               ]
             },
             "e1": {
@@ -315,7 +345,8 @@
             "p1": {
               "choices": [
                 2,
-                3
+                3,
+                5
               ]
             },
             "p2": {
@@ -328,7 +359,9 @@
             "p3": {
               "choices": [
                 11,
-                13
+                13,
+                17,
+                19
               ]
             },
             "n": {

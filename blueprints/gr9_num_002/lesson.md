@@ -5,6 +5,7 @@ An irrational square root such as $\sqrt{13}$ or $\sqrt{40}$ cannot be written a
 ## Key Vocabulary
 
 - **Surd:** An unresolved root (such as $\sqrt{13}$, $\sqrt{40}$, or $\sqrt{98}$) whose value is an irrational number.
+- **Radicand:** The number or expression sitting inside (underneath) a root sign. For example, in $\sqrt{13}$, the radicand is $13$.
 - **Perfect Square:** A number formed by multiplying an integer by itself, such as $1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144$.
 - **Consecutive Integers:** Integers that follow directly one after the other on the number line without any gaps, such as $3$ and $4$, or $9$ and $10$.
 - **Inequality Sign ($<$):** The symbol $<$ means **"is less than"**. When we write $3 < \sqrt{13} < 4$, we read it as "$3$ is less than $\sqrt{13}$, and $\sqrt{13}$ is less than $4$" — meaning $\sqrt{13}$ lies between $3$ and $4$.
@@ -13,8 +14,9 @@ An irrational square root such as $\sqrt{13}$ or $\sqrt{40}$ cannot be written a
 
 Keep the first twelve perfect squares ready in your memory:
 
-$$1^2 = 1, \quad 2^2 = 4, \quad 3^2 = 9, \quad 4^2 = 16, \quad 5^2 = 25, \quad 6^2 = 36$$
-$$7^2 = 49, \quad 8^2 = 64, \quad 9^2 = 81, \quad 10^2 = 100, \quad 11^2 = 121, \quad 12^2 = 144$$
+| Base ($n$) | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ | $7$ | $8$ | $9$ | $10$ | $11$ | $12$ |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Square ($n^2$)** | $1$ | $4$ | $9$ | $16$ | $25$ | $36$ | $49$ | $64$ | $81$ | $100$ | $121$ | $144$ |
 
 To find between which two consecutive integers an irrational square root $\sqrt{n}$ lies, follow these three steps:
 
@@ -97,7 +99,7 @@ Therefore, $\sqrt{50}$ lies between **$7$ and $8$**.
 - **Correct:** $36 < 40 < 49$ compares the numbers *inside* the roots. You must take the square root of each perfect square: $\sqrt{36} = 6$ and $\sqrt{49} = 7$, so $\sqrt{40}$ lies between **$6$ and $7$**.
 - **Why this happens:** Learners stop at Step 1 and read off the perfect squares instead of taking their square roots in Step 3.
 
-### Trap 2: Using the Consecutive Integers Around the Radicand Instead of Perfect Squares
+### Trap 2: Using the Consecutive Integers Around the Radicand (Number Inside the Root) Instead of Perfect Squares
 - **Incorrect:** Writing $12 < \sqrt{13} < 14$ and saying $\sqrt{13}$ lies between $12$ and $14$.
 - **Correct:** $12$ and $14$ are not perfect squares, and $\sqrt{13}$ is nowhere near $12$. Always bracket $13$ between the **perfect squares** $9$ and $16$, giving $3 < \sqrt{13} < 4$.
 - **Why this happens:** Learners confuse "between which two consecutive integers does $13$ lie" with "between which two consecutive integers does $\sqrt{13}$ lie".

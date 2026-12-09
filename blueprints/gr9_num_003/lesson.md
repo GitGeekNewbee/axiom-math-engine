@@ -60,7 +60,8 @@ Use the distributive property to expand and simplify each expression:
 
 (a) $4(x + 5)$  
 (b) $(y + 3) \cdot 6$  
-(c) $a(b + c)$
+(c) $a(b + c)$  
+(d) $3(p + 4) + 19$
 
 **Solution:**
 
@@ -79,6 +80,12 @@ $$(y + 3) \cdot 6 = 6y + 18$$
 **(c)** Multiply $a$ by both $b$ and $c$:
 
 $$a(b + c) = ab + ac$$
+
+**(d)** First distribute $3$ across every term inside the bracket (leaving $+ 19$ outside unchanged), then collect the constant terms:
+
+$$3(p + 4) + 19 = 3p + 12 + 19$$
+
+$$3(p + 4) + 19 = 3p + 31$$
 
 ## Worked Example 3: Contrasting $a(b + c)$ with $a + (b + c)$
 

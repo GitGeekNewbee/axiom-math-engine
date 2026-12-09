@@ -52,11 +52,78 @@ def _precompute_prime_exp_tuples() -> list[tuple[int, int, int, int, int]]:
     return out
 
 
+def _prime_factorisation_latex_any(n: int) -> str:
+    """Return SA CAPS exponential prime factorisation LaTeX for any integer n >= 2."""
+    rem = abs(int(n))
+    if rem <= 1:
+        return str(rem)
+    parts: list[str] = []
+    p = 2
+    while p * p <= rem:
+        exp = 0
+        while rem % p == 0:
+            exp += 1
+            rem //= p
+        if exp == 1:
+            parts.append(str(p))
+        elif exp > 1:
+            parts.append(f"{p}^{{{exp}}}")
+        p += 1 if p == 2 else 2
+    if rem > 1:
+        parts.append(str(rem))
+    return r" \times ".join(parts)
+
+
+def _format_sa_int_latex(value: int) -> str:
+    """Format integers >= 1 000 with SA CAPS space thousands separators (\\ ) for LaTeX."""
+    sign = "-" if value < 0 else ""
+    mag = abs(int(value))
+    if mag < 1000:
+        return f"{sign}{mag}"
+    return f"{sign}{mag:,}".replace(",", r"\ ")
+
+
+def _precompute_hcf3_triples() -> list[tuple[int, int, int]]:
+    """Precompute balanced 3-number HCF triples across diverse HCF values (preventing '5' dominance)."""
+    out: list[tuple[int, int, int]] = []
+    target_hcfs = (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 18, 20, 21, 24, 25, 30)
+    rng_init = random.Random(f"{NODE_ID}:hcf3_pool_init")
+    for g in target_hcfs:
+        multiples = [
+            x
+            for x in range(max(12, g), 181, g)
+            if max_prime_factor(x) <= 7
+        ]
+        cands = [
+            (a, b, c)
+            for i, a in enumerate(multiples)
+            for j, b in enumerate(multiples)
+            if j > i
+            for k, c in enumerate(multiples)
+            if k > j and math.gcd(a, b, c) == g
+        ]
+        rng_init.shuffle(cands)
+        out.extend(cands[:12])
+    return out
+
+
 _PRIME_EXP_TUPLES = _precompute_prime_exp_tuples()
 _HCF2_NUMS = [x for x in range(12, 121) if max_prime_factor(x) <= 7]
+_HCF2_PAIRS = [
+    (a, b)
+    for i, a in enumerate(_HCF2_NUMS)
+    for j, b in enumerate(_HCF2_NUMS)
+    if j > i and math.gcd(a, b) > 1
+]
 _LCM2_NUMS = [x for x in range(10, 61) if max_prime_factor(x) <= 5]
-_HCF3_NUMS = [x for x in range(20, 151, 5) if max_prime_factor(x) <= 7]
-_LCM3_NUMS = [x for x in range(10, 46, 5) if max_prime_factor(x) <= 5]
+_LCM2_PAIRS = [
+    (a, b)
+    for i, a in enumerate(_LCM2_NUMS)
+    for j, b in enumerate(_LCM2_NUMS)
+    if j > i and math.lcm(a, b) <= 240
+]
+_HCF3_TRIPLES = _precompute_hcf3_triples()
+_LCM3_NUMS = [x for x in range(6, 61) if max_prime_factor(x) <= 5]
 _LCM3_TRIPLES = [
     (a, b, c)
     for i, a in enumerate(_LCM3_NUMS)
@@ -65,28 +132,56 @@ _LCM3_TRIPLES = [
     for k, c in enumerate(_LCM3_NUMS)
     if k > j and math.lcm(a, b, c) <= 360
 ]
-_ASYM_A = [x for x in range(15, 91, 5) if x % 3 == 0 and max_prime_factor(x) <= 5]
-_ASYM_B = [x for x in range(16, 97, 4) if x % 3 != 0 and max_prime_factor(x) <= 5]
+_ASYM_A = [x for x in range(12, 136, 3) if x % 3 == 0 and max_prime_factor(x) <= 5]
+_ASYM_B = [x for x in range(8, 129, 4) if x % 3 != 0 and max_prime_factor(x) <= 5]
 _ASYM_PAIRS = [(a, b) for a in _ASYM_A for b in _ASYM_B if a != b and v2(b) > v2(a)]
-_SINGLE_COMMON_COMBOS = [
-    (p, q1, q2)
-    for p in (2, 3, 5)
-    for q1 in (3, 7)
-    for q2 in (2, 5)
+_SINGLE_COMMON_TUPLES = [
+    (p, q1, q2, e1, e2)
+    for p in (2, 3, 5, 7, 11)
+    for q1 in (2, 3, 5, 7)
+    for q2 in (2, 3, 5, 7)
     if q1 != q2 and p != q1 and p != q2
+    for e1 in (1, 2)
+    for e2 in (2, 3)
 ]
 _LARGER_PRIME_TRIPLES = [
     (p1, p2, p3)
-    for p1 in (2, 3)
+    for p1 in (2, 3, 5)
     for p2 in (3, 5, 7)
-    for p3 in (11, 13)
+    for p3 in (11, 13, 17, 19)
     if p1 < p2 < p3
 ]
 
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+def _pick_seeded(pool: list[Any], rng: random.Random, cognitive_level: int | None, seed: int | None, tag: str) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    shuffled = list(pool)
+    random.Random(f"{NODE_ID}:kp{cognitive_level}:{tag}").shuffle(shuffled)
+    return shuffled[(seed - 1) % len(shuffled)]
+
+
+def _canonical_answer_key(task_id: str, params: dict[str, Any]) -> str:
     if task_id == "prime_factorise_exponential":
-        e2, e3, e5, e7, n = rng.choice(_PRIME_EXP_TUPLES)
+        return str(params["expected_ascii"])
+    if task_id == "prime_factorise_with_larger_primes":
+        return f"{params['p1']} * {params['p2']} * {params['p3']}"
+    if task_id in ("hcf_two_numbers", "hcf_three_numbers"):
+        return str(params["hcf"])
+    if task_id == "hcf_single_common_prime":
+        return str(params["p_common"])
+    return str(params["lcm_val"])
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    if task_id == "prime_factorise_exponential":
+        e2, e3, e5, e7, n = _pick_seeded(_PRIME_EXP_TUPLES, rng, cognitive_level, seed, task_id)
         return {
             "e2": e2,
             "e3": e3,
@@ -98,42 +193,49 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "hcf_two_numbers":
-        pairs = [(a, b) for a in _HCF2_NUMS for b in _HCF2_NUMS if a != b and math.gcd(a, b) > 1]
-        a, b = rng.choice(pairs)
+        a, b = _pick_seeded(_HCF2_PAIRS, rng, cognitive_level, seed, task_id)
         return {"a": a, "b": b, "hcf": math.gcd(a, b)}
 
     if task_id == "lcm_two_numbers":
-        pairs = [
-            (a, b)
-            for a in _LCM2_NUMS
-            for b in _LCM2_NUMS
-            if a != b and math.lcm(a, b) <= 240
-        ]
-        a, b = rng.choice(pairs)
+        a, b = _pick_seeded(_LCM2_PAIRS, rng, cognitive_level, seed, task_id)
         return {"a": a, "b": b, "lcm_val": math.lcm(a, b)}
 
     if task_id == "hcf_three_numbers":
-        a, b, c = rng.sample(_HCF3_NUMS, 3)
-        return {"a": a, "b": b, "c": c, "hcf": math.gcd(a, b, c)}
+        a, b, c = _pick_seeded(_HCF3_TRIPLES, rng, cognitive_level, seed, task_id)
+        return {
+            "a": a,
+            "b": b,
+            "c": c,
+            "a_pf": _prime_factorisation_latex_any(a),
+            "b_pf": _prime_factorisation_latex_any(b),
+            "c_pf": _prime_factorisation_latex_any(c),
+            "hcf": math.gcd(a, b, c),
+        }
 
     if task_id == "lcm_three_numbers":
-        a, b, c = rng.choice(_LCM3_TRIPLES)
-        return {"a": a, "b": b, "c": c, "lcm_val": math.lcm(a, b, c)}
+        a, b, c = _pick_seeded(_LCM3_TRIPLES, rng, cognitive_level, seed, task_id)
+        return {
+            "a": a,
+            "b": b,
+            "c": c,
+            "a_pf": _prime_factorisation_latex_any(a),
+            "b_pf": _prime_factorisation_latex_any(b),
+            "c_pf": _prime_factorisation_latex_any(c),
+            "lcm_val": math.lcm(a, b, c),
+        }
 
     if task_id == "lcm_asymmetric_unique_factors":
-        a, b = rng.choice(_ASYM_PAIRS)
+        a, b = _pick_seeded(_ASYM_PAIRS, rng, cognitive_level, seed, task_id)
         return {"a": a, "b": b, "lcm_val": math.lcm(a, b)}
 
     if task_id == "hcf_single_common_prime":
-        p_common, q1, q2 = rng.choice(_SINGLE_COMMON_COMBOS)
-        e1 = rng.randint(1, 2)
-        e2 = rng.randint(2, 3)
+        p_common, q1, q2, e1, e2 = _pick_seeded(_SINGLE_COMMON_TUPLES, rng, cognitive_level, seed, task_id)
         a = p_common * (q1**e1)
         b = p_common * (q2**e2)
         return {"p_common": p_common, "q1": q1, "q2": q2, "e1": e1, "e2": e2, "a": a, "b": b}
 
     if task_id == "prime_factorise_with_larger_primes":
-        p1, p2, p3 = rng.choice(_LARGER_PRIME_TRIPLES)
+        p1, p2, p3 = _pick_seeded(_LARGER_PRIME_TRIPLES, rng, cognitive_level, seed, task_id)
         return {"p1": p1, "p2": p2, "p3": p3, "n": p1 * p2 * p3}
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
@@ -145,13 +247,13 @@ def _unique_int_distractors(target: int, candidates: list[int]) -> list[str]:
     for c in candidates:
         if c > 0 and c not in seen:
             seen.add(c)
-            out.append(str(c))
+            out.append(_format_sa_int_latex(c))
     offset = 1
     while len(out) < 3:
         cand = target + offset
         if cand not in seen:
             seen.add(cand)
-            out.append(str(cand))
+            out.append(_format_sa_int_latex(cand))
         offset += 1
     return out
 
@@ -173,12 +275,18 @@ _STEP_LABELS_BY_TASK: dict[str, list[str]] = {
         "Multiply for LCM",
     ],
     "hcf_three_numbers": [
-        "Prime factorise all three numbers",
-        "Select primes common to all three",
+        "Set up Ladder Method",
+        "Factorise first number",
+        "Factorise second number",
+        "Factorise third number",
+        "Select common primes with smallest power",
         "Multiply for HCF",
     ],
     "lcm_three_numbers": [
-        "Prime factorise all three numbers",
+        "Set up Ladder Method",
+        "Factorise first number",
+        "Factorise second number",
+        "Factorise third number",
         "Select all unique primes with highest powers",
         "Multiply for LCM",
     ],
@@ -215,15 +323,17 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
+        active_ans_key = _canonical_answer_key(task_id, params)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=541))
-        for retry in range(1, 20):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 60):
+            if twin_prompt != prompt_sa and _canonical_answer_key(task_id, twin_params) != active_ans_key:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=541 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         misconceptions: dict[str, str] = {}
         expect_integer = False
@@ -308,7 +418,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             hcf = params.get("hcf", params.get("p_common"))
             lcm_ab = math.lcm(a, b)
             distractors = _unique_int_distractors(hcf, [lcm_ab, hcf * 2, max(1, hcf // 2), min(a, b)])
-            mc_options, correct_opt = build_mc_options(str(hcf), distractors, rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(hcf), distractors, rng, wrap_math=True)
             misconceptions[str(lcm_ab)] = (
                 "Check which one was asked! HCF uses 'Common factors, smallest power' (at most the smallest given number). "
                 "LCM uses 'All unique factors, highest powers' (at least the largest given number)."
@@ -338,7 +448,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             lcm_abc = math.lcm(a, b, c)
             pair_gcd = max(math.gcd(a, b), math.gcd(b, c), math.gcd(a, c))
             distractors = _unique_int_distractors(hcf, [lcm_abc, pair_gcd, hcf * 2, hcf * 3])
-            mc_options, correct_opt = build_mc_options(str(hcf), distractors, rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(hcf), distractors, rng, wrap_math=True)
             misconceptions[str(lcm_abc)] = (
                 "Check which one was asked! HCF uses 'Common factors, smallest power' across all three numbers, not the LCM."
             )
@@ -374,7 +484,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             prod_ab = a * b
             dropped_factor = max(1, lcm_val // 3) if lcm_val % 3 == 0 else max(1, lcm_val // 2)
             distractors = _unique_int_distractors(lcm_val, [hcf_ab, dropped_factor, prod_ab, lcm_val * 2])
-            mc_options, correct_opt = build_mc_options(str(lcm_val), distractors, rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(lcm_val), distractors, rng, wrap_math=True)
             misconceptions[str(hcf_ab)] = (
                 "Check which one was asked! LCM uses 'All unique factors, highest powers' (at least the largest given number), not the HCF."
             )
@@ -406,7 +516,7 @@ class PrimeFactorisationHcfLcmGenerator(QuestionGenerator):
             hcf_abc = math.gcd(a, b, c)
             dropped = max(1, lcm_val // 2)
             distractors = _unique_int_distractors(lcm_val, [hcf_abc, dropped, lcm_val * 2, max(a, b, c)])
-            mc_options, correct_opt = build_mc_options(str(lcm_val), distractors, rng, wrap_math=True)
+            mc_options, correct_opt = build_mc_options(_format_sa_int_latex(lcm_val), distractors, rng, wrap_math=True)
             misconceptions[str(hcf_abc)] = (
                 "Check which one was asked! LCM uses 'All unique factors, highest powers', not the HCF."
             )

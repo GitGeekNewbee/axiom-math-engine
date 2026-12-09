@@ -8,6 +8,7 @@ When exponents and roots appear together with negative signs and brackets, small
 - **Square Root ($\sqrt{n}$) and Cube Root ($\sqrt[3]{n}$):** The inverse of squaring or cubing. For example, $\sqrt{16} = 4$ and $\sqrt[3]{27} = 3$.
 - **Bracket-Sign Trap:** The crucial difference between $(-a)^2$, where the negative sign is **inside** the bracket and gets squared, and $-a^2$, where there are **no brackets** and only $a$ is squared while the minus sign stays in front.
 - **Grouped Radicand:** An addition or subtraction inside a single root sign (such as $\sqrt{100 - 64}$ or $\sqrt{64 + 36}$), which **must** be simplified inside the root before taking the root.
+- **Keep-Change-Change (KCC):** A rule for subtracting a negative number: **keep** the first number, **change** subtraction to addition, and **change** the sign of the second number (so $a - (-b)$ becomes $a + b$).
 
 ## Core Rules and Step-by-Step Method
 
@@ -46,7 +47,7 @@ Evaluate each expression without a calculator:
   $$-3^2 = -(3 \times 3)$$
   $$-3^2 = -9$$
 
-**(b)** Evaluate each power carefully, then use KCC for subtracting a negative:
+**(b)** Evaluate each power carefully, then use Keep-Change-Change (KCC) for subtracting a negative:
 
 $$(-2)^2 - (-1)^3 = 4 - (-1)$$
 
@@ -124,7 +125,7 @@ $$\sqrt{25} \times 9 = 45$$
 ### Trap 2: Splitting a Root Across Addition or Subtraction
 - **Incorrect:** Writing $\sqrt{64 + 36} = 8 + 6 = 14$, or $\sqrt{100 - 64} = 10 - 8 = 2$.
 - **Correct:** $\sqrt{64 + 36} = \sqrt{100} = 10$, and $\sqrt{100 - 64} = \sqrt{36} = 6$.
-- **Why this happens:** Because $\sqrt{a \times b} = \sqrt{a} \times \sqrt{b}$ works for multiplication, learners mistakenly assume it works for $+$ and $-$. A root sign **holds $+$ and $-$ together**â€”never split them!
+- **Why this happens:** Because $\sqrt{a \times b} = \sqrt{a} \times \sqrt{b}$ works for multiplication, learners mistakenly assume it works for $+$ and $-$. A root sign **holds $+$ and $-$ together** — never split them!
 
 ### Trap 3: Confusing $-\sqrt{100}$ With $\sqrt{-100}$
 - **Incorrect:** Calling $-\sqrt{100}$ Non-Real, or thinking $\sqrt{-100} = -10$.

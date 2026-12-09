@@ -43,7 +43,7 @@
             "num": {"min": 1, "max": 19, "step": 1},
             "den": {"choices": [2, 4, 5, 8, 10, 20, 25]},
             "display_form": {"choices": ["fraction", "terminating_decimal"]},
-            "expr_latex": {"derived": "frac_or_sa_decimal(num, den, display_form)"},
+            "expr_latex": {"derived": "frac_or_sa_decimal(num, den, display_form).replace(',', '{,}')"},
             "expected_sets": {"derived": "['Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
             "constraints": ["gcd(num, den) == 1", "num % den != 0"]
@@ -63,10 +63,10 @@
           "grading_mode": "set_classification",
           "rounding": null,
           "parameters": {
-            "n": {"min": 2, "max": 30, "step": 1},
+            "n": {"min": 2, "max": 35, "step": 1},
             "expected_sets": {"derived": "[\"Q'\", 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
-            "constraints": ["not is_perfect_square(n)"]
+            "constraints": ["not is_perfect_square(n)", "n != 27"]
           },
           "prompt_template": "Select all number sets to which $\\sqrt{[[n]]}$ belongs.",
           "target_answer": "[[expected_sets]]",
@@ -87,12 +87,12 @@
           "rounding": null,
           "parameters": {
             "k": {"min": 2, "max": 5, "step": 1},
-            "s": {"min": 2, "max": 6, "step": 1},
+            "s": {"min": 2, "max": 7, "step": 1},
             "sq": {"derived": "s * s"},
             "num": {"derived": "k * s * s"},
             "expected_sets": {"derived": "['N', 'N0', 'Z', 'Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
-            "constraints": []
+            "constraints": ["not (k == 3 and s == 2)"]
           },
           "prompt_template": "Simplify first, then select all number sets to which $\\sqrt{\\frac{[[num]]}{[[k]]}}$ belongs.",
           "target_answer": "[[expected_sets]]",
@@ -111,7 +111,7 @@
           "grading_mode": "set_classification",
           "rounding": null,
           "parameters": {
-            "s": {"min": 2, "max": 7, "step": 1},
+            "s": {"min": 3, "max": 12, "step": 1},
             "sq": {"derived": "s * s"},
             "expected_sets": {"derived": "['Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
@@ -137,15 +137,15 @@
             "rep": {"min": 12, "max": 89, "step": 1},
             "den": {"min": 2, "max": 19, "step": 1},
             "variant": {"choices": ["recurring_decimal", "zero_over_den"]},
-            "expr_latex": {"derived": "f'{whole},\\\\overline{{{rep}}}' if variant == 'recurring_decimal' else f'\\\\frac{{0}}{{{den}}}'"},
+            "expr_latex": {"derived": "f'{whole}{{,}}\\\\overline{{{rep}}}' if variant == 'recurring_decimal' else f'\\\\frac{{0}}{{{den}}}'"},
             "expected_sets": {"derived": "['Q', 'R'] if variant == 'recurring_decimal' else ['N0', 'Z', 'Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
-            "constraints": ["rep % 11 != 0"]
+            "constraints": ["rep % 11 != 0", "not (variant == 'recurring_decimal' and whole == 12 and rep == 23)", "not (variant == 'zero_over_den' and den == 8)"]
           },
           "prompt_template": "Select all number sets to which $[[expr_latex]]$ belongs.",
           "target_answer": "[[expected_sets]]",
           "solution_steps_template": [
-            "For a recurring decimal $[[whole]],\\overline{[[rep]]}$, the repeating pattern means it can be written as $\\frac{a}{b}$, so it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
+            "For a recurring decimal $[[whole]]{,}\\overline{[[rep]]}$, the repeating pattern means it can be written as $\\frac{a}{b}$, so it belongs to $\\mathbb{Q}$ and $\\mathbb{R}$.",
             "For $\\frac{0}{[[den]]}$, zero divided by any non-zero integer equals $0$.",
             "$\\frac{0}{[[den]]} = 0$",
             "Zero belongs to $\\mathbb{N}_0, \\mathbb{Z}, \\mathbb{Q}, \\mathbb{R}$ (and not $\\mathbb{N}$)."
@@ -161,14 +161,14 @@
           "grading_mode": "set_classification",
           "rounding": null,
           "parameters": {
-            "base": {"min": 2, "max": 5, "step": 1},
-            "rad_even": {"min": 2, "max": 25, "step": 1},
+            "base": {"min": 3, "max": 6, "step": 1},
+            "rad_even": {"min": 2, "max": 30, "step": 1},
             "rad_odd": {"derived": "base * base * base"},
             "root_type": {"choices": ["even_square_root", "odd_cube_root"]},
             "expr_latex": {"derived": "f'\\\\sqrt{{-{rad_even}}}' if root_type == 'even_square_root' else f'\\\\sqrt[3]{{-{rad_odd}}}'"},
             "expected_sets": {"derived": "['Non-Real'] if root_type == 'even_square_root' else ['Z', 'Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
-            "constraints": []
+            "constraints": ["rad_even != 9"]
           },
           "prompt_template": "Select the correct classification for $[[expr_latex]]$.",
           "target_answer": "[[expected_sets]]",
@@ -189,7 +189,7 @@
             "num": {"min": 1, "max": 24, "step": 1},
             "expected_sets": {"derived": "['Undefined']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
-            "constraints": []
+            "constraints": ["num != 6"]
           },
           "prompt_template": "Select the correct classification for $\\frac{[[num]]}{0}$.",
           "target_answer": "[[expected_sets]]",
@@ -205,7 +205,7 @@
           "grading_mode": "set_classification",
           "rounding": null,
           "parameters": {
-            "decimal_str": {"choices": ["3,1415", "3,14", "3,142", "3,1416"]},
+            "decimal_str": {"choices": ["3{,}1415", "3{,}14", "3{,}142", "3{,}1416", "3{,}14159", "2{,}718", "2{,}7183", "1{,}414", "1{,}4142", "1{,}732"]},
             "expected_sets": {"derived": "['Q', 'R']"},
             "choices": ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"],
             "constraints": []

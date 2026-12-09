@@ -55,17 +55,17 @@
           "parameters": {
             "a": {
               "min": 2,
-              "max": 12,
+              "max": 25,
               "step": 1
             },
             "b": {
               "min": 2,
-              "max": 12,
+              "max": 25,
               "step": 1
             },
             "c": {
               "min": 2,
-              "max": 12,
+              "max": 25,
               "step": 1
             },
             "target_property": {

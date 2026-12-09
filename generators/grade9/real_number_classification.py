@@ -75,15 +75,44 @@ def _select_cycled_slot(
     cognitive_level: int,
     seed: int | None,
     rng: random.Random,
-) -> tuple[str, str | None]:
+) -> tuple[str, str | None, int | None]:
     """Deterministically cycle through interleaved distinct task/variant slots per tier."""
     lvl = max(1, min(4, int(cognitive_level)))
     base_slots = list(_TIER_SLOTS[lvl])
     if seed is None:
-        return rng.choice(base_slots)
+        slot = rng.choice(base_slots)
+        return slot[0], slot[1], None
     n_slots = len(base_slots)
     pos = (seed - 1) % n_slots
-    return base_slots[pos]
+    slot = base_slots[pos]
+    occ = (seed - 1) // n_slots * base_slots.count(slot) + base_slots[:pos].count(slot)
+    return slot[0], slot[1], occ
+
+
+def _pick_from_pool(pool: list[Any], rng: random.Random, occ: int | None, salt: str) -> Any:
+    """Pick from ``pool`` without repeating within a block when ``occ`` is provided."""
+    if occ is None:
+        return rng.choice(pool)
+    n = len(pool)
+    block = occ // n
+    idx = occ % n
+    shuffled = list(pool)
+    random.Random(f"{NODE_ID}:{salt}:block:{block}").shuffle(shuffled)
+    return shuffled[idx]
+
+
+_PI_LOOKALIKE_DECIMALS = [
+    "3{,}1415",
+    "3{,}14",
+    "3{,}142",
+    "3{,}1416",
+    "3{,}14159",
+    "2{,}718",
+    "2{,}7183",
+    "1{,}414",
+    "1{,}4142",
+    "1{,}732",
+]
 
 
 def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
@@ -98,12 +127,13 @@ def _sample_task_params(
     task_id: str,
     rng: random.Random,
     sub_variant: str | None = None,
+    occ: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "classify_signed_integer":
         if sub_variant == "pos":
-            n = rng.randint(1, 25)
+            n = _pick_from_pool(list(range(1, 26)), rng, occ, "signed_pos")
         elif sub_variant == "neg":
-            n = rng.randint(-25, -1)
+            n = _pick_from_pool(list(range(-25, 0)), rng, occ, "signed_neg")
         elif sub_variant == "zero":
             n = 0
         else:
@@ -123,28 +153,36 @@ def _sample_task_params(
             for den in dens
             if math.gcd(num, den) == 1 and num % den != 0
         ]
-        num, den = rng.choice(valid)
         display_form = (
             sub_variant
             if sub_variant in ("fraction", "terminating_decimal")
             else rng.choice(["fraction", "terminating_decimal"])
         )
+        num, den = _pick_from_pool(valid, rng, occ, f"frac_{display_form}")
+        expr_latex = frac_or_sa_decimal(num, den, display_form)
+        if display_form == "terminating_decimal":
+            expr_latex = expr_latex.replace(",", "{,}")
         return {
             "num": num,
             "den": den,
             "display_form": display_form,
-            "expr_latex": frac_or_sa_decimal(num, den, display_form),
+            "expr_latex": expr_latex,
             "expected_sets": ["Q", "R"],
         }
 
     if task_id == "classify_basic_irrational_surd":
-        valid_n = [n for n in range(2, 31) if not is_perfect_square(n)]
-        n = rng.choice(valid_n)
+        valid_n = [n for n in range(2, 36) if not is_perfect_square(n) and n != 27]
+        n = _pick_from_pool(valid_n, rng, occ, "irr_surd")
         return {"n": n, "expected_sets": ["Q'", "R"]}
 
     if task_id == "classify_simplifiable_root_quotient":
-        k = rng.randint(2, 5)
-        s = rng.randint(2, 6)
+        valid_ks = [
+            (k, s)
+            for k in range(2, 6)
+            for s in range(2, 8)
+            if not (k == 3 and s == 2)
+        ]
+        k, s = _pick_from_pool(valid_ks, rng, occ, "root_quot")
         sq = s * s
         return {
             "k": k,
@@ -155,19 +193,28 @@ def _sample_task_params(
         }
 
     if task_id == "classify_root_in_denominator":
-        s = rng.randint(2, 7)
+        valid_s = list(range(3, 13))
+        s = _pick_from_pool(valid_s, rng, occ, "root_den")
         return {"s": s, "sq": s * s, "expected_sets": ["Q", "R"]}
 
     if task_id == "classify_recurring_decimal_or_zero_numerator":
-        whole = rng.randint(0, 12)
-        valid_rep = [r for r in range(12, 90) if r % 11 != 0]
-        rep = rng.choice(valid_rep)
-        den = rng.randint(2, 19)
         variant = (
             sub_variant
             if sub_variant in ("recurring_decimal", "zero_over_den")
             else rng.choice(["recurring_decimal", "zero_over_den"])
         )
+        valid_rep = [r for r in range(12, 90) if r % 11 != 0]
+        valid_den = [d for d in range(2, 20) if d != 8]
+        if variant == "zero_over_den":
+            den = _pick_from_pool(valid_den, rng, occ, "zero_den")
+            whole = rng.randint(0, 12)
+            rep = rng.choice(valid_rep)
+        else:
+            den = rng.choice(valid_den)
+            whole = rng.randint(0, 12)
+            rep = rng.choice(valid_rep)
+            while whole == 12 and rep == 23:
+                rep = rng.choice(valid_rep)
         expr_latex = (
             f"{whole}{{,}}\\overline{{{rep}}}" if variant == "recurring_decimal" else rf"\dfrac{{0}}{{{den}}}"
         )
@@ -182,14 +229,20 @@ def _sample_task_params(
         }
 
     if task_id == "classify_non_real_vs_odd_root_negative":
-        base = rng.randint(2, 5)
-        rad_even = rng.randint(2, 25)
-        rad_odd = base**3
         root_type = (
             sub_variant
             if sub_variant in ("even_square_root", "odd_cube_root")
             else rng.choice(["even_square_root", "odd_cube_root"])
         )
+        valid_bases = [3, 4, 5, 6]
+        valid_evens = [r for r in range(2, 31) if r != 9]
+        if root_type == "odd_cube_root":
+            base = _pick_from_pool(valid_bases, rng, occ, "odd_cube")
+            rad_even = rng.choice(valid_evens)
+        else:
+            base = rng.choice(valid_bases)
+            rad_even = _pick_from_pool(valid_evens, rng, occ, "even_sqrt")
+        rad_odd = base**3
         expr_latex = (
             rf"\sqrt{{-{rad_even}}}" if root_type == "even_square_root" else rf"\sqrt[3]{{-{rad_odd}}}"
         )
@@ -204,11 +257,12 @@ def _sample_task_params(
         }
 
     if task_id == "classify_division_by_zero":
-        num = rng.randint(1, 24)
+        valid_num = [n for n in range(1, 25) if n != 6]
+        num = _pick_from_pool(valid_num, rng, occ, "div_zero")
         return {"num": num, "expected_sets": ["Undefined"]}
 
     if task_id == "classify_terminating_pi_lookalike":
-        decimal_str = rng.choice(["3,1415", "3,14", "3,142", "3,1416"])
+        decimal_str = _pick_from_pool(_PI_LOOKALIKE_DECIMALS, rng, occ, "pi_lookalike")
         return {"decimal_str": decimal_str, "expected_sets": ["Q", "R"]}
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
@@ -260,7 +314,7 @@ def _build_branched_solution_steps(
     if task_id == "classify_fraction_or_terminating_decimal":
         num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
         if params["display_form"] == "terminating_decimal":
-            expr_tex = expr_latex.replace(",", "{,}")
+            expr_tex = expr_latex.replace("{,}", ",").replace(",", "{,}")
             dec_num, pow10, _ = _terminating_decimal_to_pow10_fraction(expr_latex)
             if pow10 != den:
                 divisor = pow10 // den
@@ -350,7 +404,7 @@ def _build_branched_solution_steps(
 
     if task_id == "classify_terminating_pi_lookalike":
         decimal_str = params["decimal_str"]
-        dec_tex = decimal_str.replace(",", "{,}")
+        dec_tex = decimal_str.replace("{,}", ",").replace(",", "{,}")
         dec_num, pow10, dp = _terminating_decimal_to_pow10_fraction(decimal_str)
         return [
             f"Check whether ${dec_tex}$ has trailing ellipsis dots ($\\dots$): it stops after ${dp}$ decimal places, so it is a terminating decimal (not $\\pi$).",
@@ -483,7 +537,7 @@ def _build_worked_example_payload(
     if task_id == "classify_fraction_or_terminating_decimal":
         num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
         if params["display_form"] == "terminating_decimal":
-            expr_tex = expr_latex.replace(",", "{,}")
+            expr_tex = expr_latex.replace("{,}", ",").replace(",", "{,}")
             dec_num, pow10, _ = _terminating_decimal_to_pow10_fraction(expr_latex)
             if pow10 != den:
                 steps = [
@@ -523,7 +577,7 @@ def _build_worked_example_payload(
 
     if task_id == "classify_terminating_pi_lookalike":
         decimal_str = params["decimal_str"]
-        dec_tex = decimal_str.replace(",", "{,}")
+        dec_tex = decimal_str.replace("{,}", ",").replace(",", "{,}")
         dec_num, pow10, dp = _terminating_decimal_to_pow10_fraction(decimal_str)
         steps = [
             f"Check whether ${dec_tex}$ has trailing ellipsis dots ($\\dots$): it stops after ${dp}$ decimal places.",
@@ -544,8 +598,42 @@ def _sets_to_label(sets_list: list[str]) -> str:
     return "; ".join(sets_list)
 
 
-def _build_distractor_sets(expected: list[str]) -> list[str]:
-    candidates = [
+def _build_distractor_sets(
+    task_id: str,
+    params: dict[str, Any],
+    expected: list[str],
+) -> list[str]:
+    prioritized: list[list[str]] = []
+    if task_id == "classify_non_real_vs_odd_root_negative":
+        if params["root_type"] == "even_square_root":
+            prioritized = [["Q'", "R"], ["Undefined"], ["Z", "Q", "R"]]
+        else:
+            prioritized = [["Non-Real"], ["Q'", "R"], ["Undefined"]]
+    elif task_id in {"classify_terminating_pi_lookalike", "classify_fraction_or_terminating_decimal"}:
+        prioritized = [["Q'", "R"], ["Z", "Q", "R"], ["N0", "Z", "Q", "R"]]
+    elif task_id == "classify_division_by_zero":
+        prioritized = [["Non-Real"], ["N0", "Z", "Q", "R"], ["Q", "R"]]
+    elif task_id == "classify_recurring_decimal_or_zero_numerator":
+        if params["variant"] == "zero_over_den":
+            prioritized = [["Undefined"], ["N", "N0", "Z", "Q", "R"], ["Non-Real"]]
+        else:
+            prioritized = [["Q'", "R"], ["Z", "Q", "R"], ["N0", "Z", "Q", "R"]]
+    elif task_id == "classify_basic_irrational_surd":
+        prioritized = [["Q", "R"], ["Non-Real"], ["Z", "Q", "R"]]
+    elif task_id == "classify_simplifiable_root_quotient":
+        prioritized = [["Q'", "R"], ["Q", "R"], ["N0", "Z", "Q", "R"]]
+    elif task_id == "classify_root_in_denominator":
+        prioritized = [["Q'", "R"], ["N", "N0", "Z", "Q", "R"], ["Z", "Q", "R"]]
+    elif task_id == "classify_signed_integer":
+        n = int(params["n"])
+        if n == 0:
+            prioritized = [["N", "N0", "Z", "Q", "R"], ["Z", "Q", "R"], ["Undefined"]]
+        elif n < 0:
+            prioritized = [["N0", "Z", "Q", "R"], ["Non-Real"], ["Q", "R"]]
+        else:
+            prioritized = [["N0", "Z", "Q", "R"], ["Z", "Q", "R"], ["Q'", "R"]]
+
+    fallback = [
         ["N", "N0", "Z", "Q", "R"],
         ["N0", "Z", "Q", "R"],
         ["Z", "Q", "R"],
@@ -556,7 +644,14 @@ def _build_distractor_sets(expected: list[str]) -> list[str]:
         ["Q", "Q'", "R"],
     ]
     exp_label = _sets_to_label(expected)
-    return [_sets_to_label(c) for c in candidates if _sets_to_label(c) != exp_label]
+    seen = {exp_label}
+    out: list[str] = []
+    for c in prioritized + fallback:
+        lbl = _sets_to_label(c)
+        if lbl not in seen:
+            seen.add(lbl)
+            out.append(lbl)
+    return out
 
 
 def _build_misconceptions(task_id: str, params: dict[str, Any], canonical_str: str) -> dict[str, str]:
@@ -656,31 +751,37 @@ class RealNumberClassificationGenerator(QuestionGenerator):
     ) -> GeneratedProblemBundle:
         spec = load_node_spec(NODE_ID)
         rng = make_rng(NODE_ID, cognitive_level, seed)
-        task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
+        task_id, sub_variant, occ = _select_cycled_slot(cognitive_level, seed, rng)
         task = _find_task_by_id(spec, task_id)
 
-        params = _sample_task_params(task_id, rng, sub_variant=sub_variant)
+        params = _sample_task_params(task_id, rng, sub_variant=sub_variant, occ=occ)
         prompt_sa, target_list, raw_steps_sa, ledger = render_spec_templates(task, params)
         steps_sa = _build_branched_solution_steps(task_id, params, raw_steps_sa)
         canonical_str = _sets_to_label(target_list)
 
-        # Lock twin worked example to the EXACT same classification sub-type as the active prompt,
-        # using different numbers whenever the parameter domain allows.
+        # Lock twin worked example to the same classification sub-type as the active prompt
+        # while guaranteeing a distinct example prompt (switching away from singleton n=0).
         twin_task = task
+        twin_sub_variant = (
+            ("pos" if (seed or 0) % 2 == 0 else "neg")
+            if task_id == "classify_signed_integer" and sub_variant == "zero"
+            else sub_variant
+        )
         twin_params = _sample_task_params(
             task_id,
             make_rng(NODE_ID, cognitive_level, seed, salt=503),
-            sub_variant=sub_variant,
+            sub_variant=twin_sub_variant,
         )
-        for retry in range(1, 20):
-            if twin_params != params:
+        twin_prompt, twin_target, _, _ = render_spec_templates(twin_task, twin_params)
+        for retry in range(1, 40):
+            if twin_prompt != prompt_sa:
                 break
             twin_params = _sample_task_params(
                 task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=503 + retry),
-                sub_variant=sub_variant,
+                sub_variant=twin_sub_variant,
             )
-        twin_prompt, twin_target, _, _ = render_spec_templates(twin_task, twin_params)
+            twin_prompt, twin_target, _, _ = render_spec_templates(twin_task, twin_params)
         twin_we_steps, twin_we_labels, twin_faded_prompt, twin_faded_ans = (
             _build_worked_example_payload(task_id, twin_params, twin_target)
         )
@@ -697,7 +798,7 @@ class RealNumberClassificationGenerator(QuestionGenerator):
 
         mc_options, correct_opt = build_mc_options(
             correct_label=canonical_str,
-            distractor_labels=_build_distractor_sets(target_list),
+            distractor_labels=_build_distractor_sets(task_id, params, target_list),
             rng=rng,
             wrap_math=False,
         )

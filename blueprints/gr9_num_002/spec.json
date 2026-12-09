@@ -41,7 +41,8 @@
             },
             "constraints": [
               "k * k < n",
-              "n < (k + 1) * (k + 1)"
+              "n < (k + 1) * (k + 1)",
+              "n not in [8, 13, 40, 50, 98]"
             ]
           },
           "prompt_template": "Between which two consecutive integers does $\\sqrt{[[n]]}$ lie? Enter the lower and upper integers.",
@@ -87,7 +88,8 @@
             },
             "constraints": [
               "k * k < n",
-              "n < (k + 1) * (k + 1)"
+              "n < (k + 1) * (k + 1)",
+              "n not in [8, 13, 40, 50, 98]"
             ]
           },
           "prompt_template": "Determine the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",
@@ -145,7 +147,8 @@
             "constraints": [
               "not is_perfect_square(n)",
               "k * k < n",
-              "n < (k + 1) * (k + 1)"
+              "n < (k + 1) * (k + 1)",
+              "n not in [8, 13, 40, 50, 98]"
             ]
           },
           "prompt_template": "Without using a calculator, find the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",
@@ -199,7 +202,8 @@
             ],
             "constraints": [
               "k * k < n",
-              "n < (k + 1) * (k + 1)"
+              "n < (k + 1) * (k + 1)",
+              "n not in [8, 13, 40, 50, 98]"
             ]
           },
           "prompt_template": "Write the inequality showing the two consecutive integers between which $\\sqrt{[[n]]}$ lies.",

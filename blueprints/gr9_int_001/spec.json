@@ -44,6 +44,9 @@
             "expr_latex": {
               "derived": "f'(-{a}) + (-{b})' if op == 'add_two_neg' else (f'{a} - (-{b})' if op == 'sub_neg' else (f'(-{a}) \\\\times (-{b})' if op == 'mul_two_neg' else f'-{div_num} \\\\div {b}'))"
             },
+            "kcc_step": {
+              "derived": "f'{a} + {b}' if op == 'sub_neg' else expr_latex"
+            },
             "result": {
               "derived": "-(a + b) if op == 'add_two_neg' else (a + b if op == 'sub_neg' else (a * b if op == 'mul_two_neg' else -a))"
             },
@@ -53,7 +56,8 @@
           "target_answer": "[[result]]",
           "solution_steps_template": [
             "Apply the integer sign rule for addition, subtraction (KCC), multiplication, or division.",
-            "$[[expr_latex]] = [[result]]$"
+            "$[[expr_latex]] = [[kcc_step]]$",
+            "$[[kcc_step]] = [[result]]$"
           ]
         },
         {

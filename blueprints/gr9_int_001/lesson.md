@@ -1,13 +1,13 @@
 # Integer Operations and Order of Operations (BODMAS)
 
-Integers include both positive and negative whole numbers as well as zero. In Grade 9 algebra and equations, you will constantly add, subtract, multiply, and divide negative numbers inside multi-step expressions—so knowing the exact sign rules and BODMAS order without a calculator is essential.
+Integers consist of positive integers, negative integers, and zero. In Grade 9 algebra and equations, you will constantly add, subtract, multiply, and divide negative numbers inside multi-step expressions—so knowing the exact sign rules and BODMAS order without a calculator is essential.
 
 ## Key Vocabulary
 
 - **Same-Sign Rule ($\times$ and $\div$):** When multiplying or dividing two integers with the **same sign** ($+$ and $+$, or $-$ and $-$), the answer is **always positive**.
 - **Different-Sign Rule ($\times$ and $\div$):** When multiplying or dividing two integers with **different signs** ($+$ and $-$, or $-$ and $+$), the answer is **always negative**.
 - **Implicit Multiplication:** Writing two values next to each other with brackets or letters instead of a $\times$ sign. All of $ab$, $a \cdot b$, $a(b)$, and $a \times b$ mean $a \times b$. Similarly, $\frac{a}{b} = a \div b$.
-- **Keep, Change, Change (KCC):** A quick method for subtracting a negative integer: **keep** the first number, **change** subtraction to addition, and **change** the sign of the second number (for example, $3 - (-5) = 3 + 5 = 8$).
+- **Keep, Change, Change (KCC):** A quick method for subtracting a negative integer: **keep** the first number, **change** subtraction to addition, and **change** the sign of the second number (for example, $3 - (-5)$ rewrites as $3 + 5$, giving $8$).
 - **BODMAS:** The strict order of operations: **B**rackets, **O**rders (exponents and roots), **D**ivision and **M**ultiplication (worked strictly from **left to right**), and **A**ddition and **S**ubtraction (worked strictly from **left to right**).
 
 ## Core Rules and Step-by-Step Method
@@ -28,7 +28,7 @@ Keep these two sign worlds completely separate:
 
 ### 2. Multi-Step BODMAS Order
 1. **B — Brackets:** Evaluate what is **inside** each bracket first (for example, in $-8(12 - 20)$, calculate $12 - 20 = -8$ first).
-2. **O — Orders:** Evaluate any exponents or roots (for example, $(9 - 3)^2 = 6^2 = 36$).
+2. **O — Orders:** Evaluate any exponents or roots (for example, $(9 - 3)^2$ simplifies to $6^2$, which equals $36$).
 3. **DM — Division and Multiplication (left to right):** Work all $\times$ and $\div$ operations in order from left to right. Remember that a number sitting directly against a bracket like $-15(-9)$ means $-15 \times (-9)$.
 4. **AS — Addition and Subtraction (left to right):** Once only $+$ and $-$ signs remain between terms, combine them from left to right.
 
@@ -108,7 +108,15 @@ Simplify each expression without a calculator:
 
 **(a)** Simplify inside every bracket first:
 
-$$15 \times (-10 + 4) - 4 \times (-3 - 7) - 2 \times (-5 - 6) = 15 \times (-6) - 4 \times (-10) - 2 \times (-11)$$
+$$-10 + 4 = -6$$
+
+$$-3 - 7 = -10$$
+
+$$-5 - 6 = -11$$
+
+Substitute these values back into the expression:
+
+$$= 15 \times (-6) - 4 \times (-10) - 2 \times (-11)$$
 
 Multiply each term next (watch the negative signs in $-4 \times (-10)$ and $-2 \times (-11)$):
 

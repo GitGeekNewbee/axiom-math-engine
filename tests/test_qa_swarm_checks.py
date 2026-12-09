@@ -164,11 +164,14 @@ def test_caps_terminology_precision_catches_non_caps_phrases_and_passes_negative
     assert any("trap_diagnostics[t1].feedback" in loc for loc in locations)
 
 
-def test_caps_terminology_precision_flags_existing_gr9_int_001_lesson() -> None:
-    """Smoke test: catches the real 'negative whole numbers' phrase in blueprints/gr9_int_001/lesson.md."""
+def test_caps_terminology_precision_gr9_int_001_lesson_clean_and_regression_caught() -> None:
+    """Verify patched gr9_int_001 lesson is clean and re-introducing 'negative whole numbers' is flagged."""
     spec = load_node_spec("gr9_int_001")
     lesson_md = load_lesson_markdown("gr9_int_001") or ""
-    issues = qa_swarm.audit_caps_terminology_precision("gr9_int_001", spec, lesson_md, [])
+    assert qa_swarm.audit_caps_terminology_precision("gr9_int_001", spec, lesson_md, []) == []
+
+    regressed_lesson = lesson_md.replace("negative integers", "negative whole numbers", 1)
+    issues = qa_swarm.audit_caps_terminology_precision("gr9_int_001", spec, regressed_lesson, [])
     assert any(
         i.category == "caps_terminology_precision"
         and i.severity == "high"
