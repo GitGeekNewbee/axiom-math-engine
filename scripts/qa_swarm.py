@@ -39,9 +39,6 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
 
 from dotenv import load_dotenv
 
@@ -56,7 +53,7 @@ from app.adaptive.perseverance_fsm import (
     get_mastery_policy_for_node,
 )
 from app.db.models import EvaluationStatusEnum, FSMStateEnum, NodeStatusEnum
-from app.generators.base import GeneratedProblemBundle
+from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
     grade_submission,
@@ -70,6 +67,7 @@ from app.generators.spec_engine import (
     load_curriculum_graph,
     load_lesson_markdown,
     load_node_spec,
+    to_display_latex,
     validate_locked_mastery_rules,
 )
 from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence
@@ -79,9 +77,9 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 from app.api.practice import _notebook_extras
-from verify_node import validate_worked_example_faded_step
+from scripts.verify_node import validate_worked_example_faded_step
 
-from qa_schemas import (
+from scripts.qa_schemas import (
     BlindSolveItem,
     BlindSolverReport,
     ExaminerAuditReport,
@@ -106,6 +104,28 @@ LEARNER_PROMPT_SAMPLE_COUNT = 6
 _LEADING_VAR_EQ_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
 _LATEX_FRAC_RE = re.compile(
     r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
+)
+_NON_CAPS_NUMBER_SET_TERM_RE = re.compile(
+    r"\bnegative\s+(?:whole|natural)\s+numbers?\b",
+    re.IGNORECASE,
+)
+_SPEC_PLACEHOLDER_RE = re.compile(r"\[\[[^\]]+\]\]")
+_INLINE_MATH_SPAN_RE = re.compile(r"\$[^$]+\$")
+_FIXED_CATEGORICAL_ANSWERS: frozenset[str] = frozenset(
+    {
+        "0",
+        "1",
+        "non-real",
+        "undefined",
+        "no solution",
+        "constant difference",
+        "constant ratio",
+        "neither",
+        "surplus",
+        "deficit",
+        "straight line",
+        "hyperbola",
+    }
 )
 
 _SEVERITY_ORDER: dict[str, int] = {
@@ -1464,6 +1484,408 @@ def synthesize_trap_inputs_for_bundle(
     return deduped, None
 
 
+def _extract_snippet(text: str, start: int, end: int, radius: int = 45) -> str:
+    """Return a concise single-line snippet around ``text[start:end]``."""
+    lo = max(0, start - radius)
+    hi = min(len(text), end + radius)
+    snippet = re.sub(r"\s+", " ", text[lo:hi]).strip()
+    if lo > 0:
+        snippet = "..." + snippet
+    if hi < len(text):
+        snippet = snippet + "..."
+    return snippet
+
+
+def _walk_json_strings(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
+    """Yield ``(json_path, string_value)`` pairs recursively from a JSON structure."""
+    out: list[tuple[str, str]] = []
+    if isinstance(obj, str):
+        out.append((prefix or "<root>", obj))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            child_path = f"{prefix}.{k}" if prefix else str(k)
+            out.extend(_walk_json_strings(v, child_path))
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            child_path = f"{prefix}[{idx}]"
+            out.extend(_walk_json_strings(item, child_path))
+    return out
+
+
+def _iter_worked_example_text_fields(
+    we: InteractiveWorkedExample | dict[str, Any] | None,
+    prefix: str = "worked_example",
+) -> list[tuple[str, str]]:
+    """Extract all text fields from an InteractiveWorkedExample (or dict) for terminology scanning."""
+    if we is None:
+        return []
+    fields: list[tuple[str, str]] = []
+    get = we.get if isinstance(we, dict) else lambda k, d=None: getattr(we, k, d)
+    for attr in (
+        "rule_summary_sa_latex",
+        "example_prompt_sa_latex",
+        "faded_step_prompt_latex",
+        "notebook_title",
+    ):
+        val = get(attr)
+        if isinstance(val, str) and val:
+            fields.append((f"{prefix}.{attr}", val))
+    for step_list_attr in ("modelled_steps", "notebook_steps"):
+        steps = get(step_list_attr) or []
+        for idx, step in enumerate(steps):
+            s_get = step.get if isinstance(step, dict) else lambda k, d=None: getattr(step, k, d)
+            for s_attr in ("step_latex", "explanation_short"):
+                s_val = s_get(s_attr)
+                if isinstance(s_val, str) and s_val:
+                    fields.append((f"{prefix}.{step_list_attr}[{idx}].{s_attr}", s_val))
+    return fields
+
+
+def audit_caps_terminology_precision(
+    node_id: str,
+    spec: dict[str, Any],
+    lesson_md: str,
+    pool_200: list[SampledBundle],
+) -> list[IssueItem]:
+    """Deterministic Check A: scan lesson.md, spec.json, and sampled bundle fields for non-CAPS number-set terms.
+
+    SA CAPS defines whole numbers as N_0 = {0, 1, 2, ...} and natural numbers as N = {1, 2, 3, ...}.
+    Negative whole values must be called 'negative integer(s)', never 'negative whole/natural number(s)'.
+    """
+    issues: list[IssueItem] = []
+    seen_keys: set[tuple[str, str]] = set()
+
+    def _record_matches(location: str, text: str, dedup_scope: str) -> None:
+        for m in _NON_CAPS_NUMBER_SET_TERM_RE.finditer(text):
+            matched = m.group(0)
+            key = (dedup_scope, matched.lower())
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            snippet = _extract_snippet(text, m.start(), m.end())
+            replacement = (
+                "negative integers" if matched.lower().endswith("s") else "negative integer"
+            )
+            issues.append(
+                IssueItem(
+                    agent="Seed & Width Auditor",
+                    severity="high",
+                    category="caps_terminology_precision",
+                    location=location,
+                    summary=(
+                        f"Non-CAPS number-set terminology {matched!r} found in {location}: "
+                        f"{snippet!r}. SA CAPS defines whole numbers as N0 = {{0, 1, 2, ...}} "
+                        "and natural numbers as N = {1, 2, 3, ...}."
+                    ),
+                    fix_instruction=(
+                        f"Replace {matched!r} with {replacement!r} at {location} "
+                        f"(in blueprints/{node_id}/ or its generator) to obey SA CAPS number-set definitions."
+                    ),
+                )
+            )
+
+    # 1. lesson.md (line-by-line)
+    for line_no, line in enumerate(lesson_md.splitlines(), start=1):
+        _record_matches(f"lesson.md line {line_no}", line, f"lesson.md:{line_no}")
+
+    # 2. spec.json (all string leaves)
+    for json_path, str_val in _walk_json_strings(spec):
+        _record_matches(f"spec.json:{json_path}", str_val, f"spec.json:{json_path}")
+
+    # 3. Sampled bundle fields across pool_200
+    for sb in pool_200:
+        b = sb.bundle
+        tid = b.task_id or "<unknown>"
+        bundle_fields: list[tuple[str, str]] = []
+
+        prompt_text = getattr(b, "prompt_text", None)
+        if isinstance(prompt_text, str) and prompt_text:
+            bundle_fields.append(("prompt_text", prompt_text))
+        if b.prompt_sa_latex:
+            bundle_fields.append(("prompt_sa_latex", b.prompt_sa_latex))
+        for idx, step in enumerate(b.solution_steps_sa_latex or []):
+            if step:
+                bundle_fields.append((f"solution_steps_sa_latex[{idx}]", step))
+        bundle_fields.extend(_iter_worked_example_text_fields(b.worked_example, "worked_example"))
+
+        hints = getattr(b, "hints", None)
+        if isinstance(hints, (list, tuple)):
+            for idx, h in enumerate(hints):
+                if isinstance(h, str) and h:
+                    bundle_fields.append((f"hints[{idx}]", h))
+        elif isinstance(hints, str) and hints:
+            bundle_fields.append(("hints", hints))
+        for idx, soc in enumerate(b.socratic_steps or []):
+            if soc.hint_sa_latex:
+                bundle_fields.append((f"socratic_steps[{idx}].hint_sa_latex", soc.hint_sa_latex))
+
+        for idx, trap in enumerate(b.trap_diagnostics_spec or []):
+            fb = trap.get("feedback") if isinstance(trap, dict) else None
+            if isinstance(fb, str) and fb:
+                trap_id = trap.get("trap_id", idx)
+                bundle_fields.append((f"trap_diagnostics[{trap_id}].feedback", fb))
+        for m_key, m_fb in (b.misconception_diagnostics or {}).items():
+            if isinstance(m_fb, str) and m_fb:
+                bundle_fields.append((f"misconception_diagnostics[{m_key}]", m_fb))
+
+        for field_name, field_val in bundle_fields:
+            _record_matches(
+                f"{tid} (KP={sb.kp}, seed={sb.seed}) -> {field_name}",
+                field_val,
+                f"bundle:{tid}:{field_name}",
+            )
+
+    return issues
+
+
+def _compile_spec_prompt_regexes(spec: dict[str, Any]) -> list[tuple[str, re.Pattern[str]]]:
+    """Compile each spec task's ``prompt_template`` into a match regex for task_id inference."""
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    for tier in spec.get("difficulty_ladder", {}).values():
+        for task in tier.get("tasks", []):
+            tid = str(task.get("task_id", "")).strip()
+            tpl = str(task.get("prompt_template", "")).strip()
+            if not tid or not tpl:
+                continue
+            rendered_tpl = to_display_latex(tpl)
+            parts = _SPEC_PLACEHOLDER_RE.split(rendered_tpl)
+            pattern = "^" + ".*?".join(re.escape(p) for p in parts) + "$"
+            compiled.append((tid, re.compile(pattern, re.DOTALL)))
+    return compiled
+
+
+def _prompt_prose_skeleton(prompt_text: str) -> str:
+    """Return a whitespace-normalised prose skeleton with ``$...$`` math spans collapsed."""
+    s = _INLINE_MATH_SPAN_RE.sub("<MATH>", prompt_text.strip())
+    return re.sub(r"\s+", " ", s).lower()
+
+
+def _infer_task_ids_for_example_prompt(
+    example_prompt: str,
+    template_regexes: list[tuple[str, re.Pattern[str]]],
+    skeleton_to_tasks: dict[str, set[str]],
+) -> set[str]:
+    """Infer matching ``task_id``(s) for an example prompt via spec templates and observed skeletons."""
+    cleaned = to_display_latex(example_prompt.strip())
+    regex_matches = {tid for tid, rx in template_regexes if rx.match(cleaned)}
+    if regex_matches:
+        return regex_matches
+    skel = _prompt_prose_skeleton(cleaned)
+    return set(skeleton_to_tasks.get(skel, ()))
+
+
+def _extract_optional_example_meta(
+    ex_obj: InteractiveWorkedExample | dict[str, Any],
+) -> tuple[str | None, str | None]:
+    """Safely read optional ``task_id`` and ``sub_variant``/``variant`` metadata without assuming keys."""
+    if isinstance(ex_obj, dict):
+        ex_tid = ex_obj.get("task_id")
+        ex_sv = ex_obj.get("sub_variant") or ex_obj.get("variant")
+    else:
+        ex_tid = getattr(ex_obj, "task_id", None)
+        ex_sv = getattr(ex_obj, "sub_variant", None) or getattr(ex_obj, "variant", None)
+    return (
+        str(ex_tid).strip() if ex_tid is not None and str(ex_tid).strip() else None,
+        str(ex_sv).strip() if ex_sv is not None and str(ex_sv).strip() else None,
+    )
+
+
+def _normalize_canonical_compare(raw: str) -> str:
+    return re.sub(r"\s+", "", raw.strip().replace("{,}", ",")).lower()
+
+
+def audit_example_concept_alignment(
+    node_id: str,
+    spec: dict[str, Any],
+    samples: list[SampledBundle],
+    *,
+    twin_by_key: dict[tuple[int, int], InteractiveWorkedExample | None] | None = None,
+) -> list[IssueItem]:
+    """Deterministic Check B: verify worked_example & twin_example align with active task_id/sub_variant.
+
+    Checks across all sampled seeds/KPs:
+      1. Generator's ``worked_example`` aligns with active ``task_id`` / ``sub_variant`` (via explicit
+         metadata if present or spec/observed prompt template inference) and never spoils the active
+         prompt or final answer.
+      2. ``_notebook_extras``'s ``twin_example`` aligns with active ``task_id`` / ``sub_variant`` and
+         never spoils the active prompt or final answer.
+    """
+    issues: list[IssueItem] = []
+    template_regexes = _compile_spec_prompt_regexes(spec)
+    skeleton_to_tasks: dict[str, set[str]] = defaultdict(set)
+    for sb in samples:
+        if sb.bundle.task_id and sb.bundle.prompt_sa_latex:
+            skel = _prompt_prose_skeleton(to_display_latex(sb.bundle.prompt_sa_latex))
+            skeleton_to_tasks[skel].add(sb.bundle.task_id)
+
+    reported: set[tuple[str, str, str]] = set()
+    node_stub = SimpleNamespace(id=node_id)
+
+    for sb in samples:
+        b = sb.bundle
+        active_tid = b.task_id
+        if not active_tid:
+            continue
+        params = b.seed_parameters or {}
+        active_sv_raw = params.get("sub_variant") or params.get("variant")
+        active_sv = str(active_sv_raw).strip() if active_sv_raw is not None and str(active_sv_raw).strip() else None
+
+        if twin_by_key is not None and (sb.kp, sb.seed) in twin_by_key:
+            twin_we = twin_by_key[(sb.kp, sb.seed)]
+        else:
+            twin_we = _notebook_extras(node_stub, b, sb.seed).get("twin_example")
+
+        active_prompt_norm = _normalize_prompt_key(b.prompt_sa_latex)
+        ui = b.ui_input_type or "math_input"
+        if ui == "multi_line_steps" and b.canonical_expr_strings:
+            active_ans_compare = _normalize_canonical_compare(b.canonical_expr_strings[-1])
+        elif len(b.canonical_expr_strings) == 1:
+            active_ans_compare = _normalize_canonical_compare(b.canonical_expr_strings[0])
+        elif b.canonical_expr_strings:
+            active_ans_compare = _normalize_canonical_compare("; ".join(b.canonical_expr_strings))
+        else:
+            active_ans_compare = ""
+
+        for ex_kind, ex_obj in (("worked_example", b.worked_example), ("twin_example", twin_we)):
+            if ex_obj is None:
+                continue
+
+            origin_label = (
+                f"generator's worked_example ({node_id})"
+                if ex_kind == "worked_example"
+                else "_notebook_extras's twin_example selection (app/api/practice.py)"
+            )
+            mismatch_severity = "high" if ex_kind == "worked_example" else "medium"
+            ex_prompt = (ex_obj.example_prompt_sa_latex or "").strip()
+            ex_ans = (ex_obj.faded_step_canonical_answer or "").strip()
+
+            # 1. Identical prompt anti-spoiler check
+            if ex_prompt and _normalize_prompt_key(ex_prompt) == active_prompt_norm:
+                dedup_key = (active_tid, ex_kind, "identical_prompt")
+                if dedup_key not in reported:
+                    reported.add(dedup_key)
+                    issues.append(
+                        IssueItem(
+                            agent="Adversarial Grader",
+                            severity="high",
+                            category="example_concept_mismatch",
+                            location=f"{active_tid} (KP={sb.kp}, seed={sb.seed}, {ex_kind})",
+                            summary=(
+                                f"Identical prompt spoiler in {origin_label}: {ex_kind} prompt "
+                                f"duplicates the active practice prompt ({ex_prompt[:100]!r})."
+                            ),
+                            fix_instruction=(
+                                f"Ensure {origin_label} samples distinct numbers/parameters from the "
+                                f"active practice prompt for task '{active_tid}'."
+                            ),
+                        )
+                    )
+
+            # 2. Identical final canonical answer anti-spoiler check (excluding fixed/MCQ/chip sets)
+            if (
+                ui not in ("single_select_mcq", "multi_select_chips")
+                and active_ans_compare
+                and active_ans_compare not in _FIXED_CATEGORICAL_ANSWERS
+                and _normalize_canonical_compare(ex_ans) == active_ans_compare
+            ):
+                dedup_key = (active_tid, ex_kind, "identical_answer")
+                if dedup_key not in reported:
+                    reported.add(dedup_key)
+                    issues.append(
+                        IssueItem(
+                            agent="Adversarial Grader",
+                            severity="medium",
+                            category="example_concept_mismatch",
+                            location=f"{active_tid} (KP={sb.kp}, seed={sb.seed}, {ex_kind})",
+                            summary=(
+                                f"Identical answer spoiler in {origin_label}: {ex_kind} canonical "
+                                f"answer {ex_ans!r} equals the active practice answer {b.canonical_expr_strings!r}."
+                            ),
+                            fix_instruction=(
+                                f"Ensure {origin_label} excludes candidates whose final canonical "
+                                f"answer equals the active practice answer for task '{active_tid}'."
+                            ),
+                        )
+                    )
+
+            # 3. Explicit metadata alignment check (task_id / sub_variant when present)
+            ex_tid, ex_sv = _extract_optional_example_meta(ex_obj)
+            if ex_tid is not None and ex_tid != active_tid:
+                dedup_key = (active_tid, ex_kind, f"meta_task:{ex_tid}")
+                if dedup_key not in reported:
+                    reported.add(dedup_key)
+                    issues.append(
+                        IssueItem(
+                            agent="Adversarial Grader",
+                            severity=mismatch_severity,
+                            category="example_concept_mismatch",
+                            location=f"{active_tid} (KP={sb.kp}, seed={sb.seed}, {ex_kind})",
+                            summary=(
+                                f"Concept mismatch from {origin_label}: active prompt is task "
+                                f"'{active_tid}', but {ex_kind} carries task_id '{ex_tid}'."
+                            ),
+                            fix_instruction=(
+                                f"Align {origin_label} to select a distinct-number example from "
+                                f"the same task_id '{active_tid}'."
+                            ),
+                        )
+                    )
+                continue
+
+            if ex_sv is not None and active_sv is not None and ex_sv != active_sv:
+                dedup_key = (active_tid, ex_kind, f"meta_sv:{active_sv}->{ex_sv}")
+                if dedup_key not in reported:
+                    reported.add(dedup_key)
+                    issues.append(
+                        IssueItem(
+                            agent="Adversarial Grader",
+                            severity=mismatch_severity,
+                            category="example_concept_mismatch",
+                            location=f"{active_tid} (KP={sb.kp}, seed={sb.seed}, {ex_kind})",
+                            summary=(
+                                f"Sub-variant mismatch from {origin_label}: active prompt is "
+                                f"'{active_tid}' (sub_variant='{active_sv}'), but {ex_kind} has "
+                                f"sub_variant='{ex_sv}'."
+                            ),
+                            fix_instruction=(
+                                f"Align {origin_label} so {ex_kind} matches active sub_variant "
+                                f"'{active_sv}' for task '{active_tid}'."
+                            ),
+                        )
+                    )
+                continue
+
+            # 4. Prompt-template / observed-skeleton task_id inference
+            if ex_tid is None and ex_prompt:
+                inferred_tids = _infer_task_ids_for_example_prompt(
+                    ex_prompt, template_regexes, skeleton_to_tasks
+                )
+                if inferred_tids and active_tid not in inferred_tids:
+                    inferred_str = ", ".join(sorted(inferred_tids))
+                    dedup_key = (active_tid, ex_kind, f"inferred:{inferred_str}")
+                    if dedup_key not in reported:
+                        reported.add(dedup_key)
+                        issues.append(
+                            IssueItem(
+                                agent="Adversarial Grader",
+                                severity=mismatch_severity,
+                                category="example_concept_mismatch",
+                                location=f"{active_tid} (KP={sb.kp}, seed={sb.seed}, {ex_kind})",
+                                summary=(
+                                    f"Concept mismatch from {origin_label}: active prompt is task "
+                                    f"'{active_tid}', but {ex_kind} prompt matches task(s) "
+                                    f"[{inferred_str}] ({ex_prompt[:95]!r})."
+                                ),
+                                fix_instruction=(
+                                    f"Update {origin_label} so {ex_kind} models the same task_id "
+                                    f"'{active_tid}' with different numbers and a different answer."
+                                ),
+                            )
+                        )
+
+    return issues
+
+
 def run_agent1_adversarial_grader(
     node_id: str,
     spec: dict[str, Any],
@@ -1477,6 +1899,8 @@ def run_agent1_adversarial_grader(
     fp_reported_tasks: set[tuple[str, str]] = set()
     faded_reported: set[tuple[str, str]] = set()
     node_stub = SimpleNamespace(id=node_id)
+    all_sampled_bundles: list[SampledBundle] = []
+    twin_by_key: dict[tuple[int, int], InteractiveWorkedExample | None] = {}
 
     for tid in _all_spec_task_ids(spec):
         samples = by_task.get(tid, [])[:4]
@@ -1500,7 +1924,9 @@ def run_agent1_adversarial_grader(
         # 0. Faded-Step Self-Verification on both worked_example and twin_example across all sampled seeds/KPs
         for sb_all in by_task.get(tid, []):
             b_all = sb_all.bundle
+            all_sampled_bundles.append(sb_all)
             twin_we = _notebook_extras(node_stub, b_all, sb_all.seed).get("twin_example")
+            twin_by_key[(sb_all.kp, sb_all.seed)] = twin_we
             for ex_kind, ex_obj in (("worked_example", b_all.worked_example), ("twin_example", twin_we)):
                 faded_errs = validate_worked_example_faded_step(ex_obj, label=ex_kind)
                 if faded_errs:
@@ -1679,6 +2105,17 @@ def run_agent1_adversarial_grader(
                     ),
                 )
             )
+
+    # 4. Worked & Twin Example Concept Alignment (Check B — non-blocking high/medium findings)
+    if all_sampled_bundles:
+        res.issues.extend(
+            audit_example_concept_alignment(
+                node_id,
+                spec,
+                all_sampled_bundles,
+                twin_by_key=twin_by_key,
+            )
+        )
 
     return res
 
@@ -2198,6 +2635,9 @@ def run_agent2_seed_diversity_and_width(
                 ),
             )
         )
+
+    # 6. SA CAPS Terminology Precision audit (Check A — non-CAPS number-set phrases -> high)
+    issues.extend(audit_caps_terminology_precision(node_id, spec, lesson_md, pool_200))
 
     return Agent2Result(
         passed=passed,
@@ -2742,11 +3182,15 @@ async def run_agent5_caps_examiner(
         f"You are a senior {phase['examiner_profile']}\n"
         f"{phase['geometry_note']}\n\n"
         "Audit this Axiom node rigorously across three buckets:\n"
-        "1. `caps_notation_flags`: Check strict SA CAPS notation across lesson.md, prompts, and "
-        "solution steps: decimal commas `{,}` in LaTeX (and `,` in prose) instead of decimal points, "
-        "space thousands separators (e.g. `1 000` / `1\\ 000`, never `1,000`), strictly ONE `=` per line "
-        "in displayed equations and solution steps, SA English spelling ('factorise', 'instalment', etc.), "
-        "and geometric reasons on the same line as statements where applicable.\n"
+        "1. `caps_notation_flags`: Check strict SA CAPS notation and mathematical terminology precision "
+        "across lesson.md, prompts, and solution steps: decimal commas `{,}` in LaTeX (and `,` in prose) "
+        "instead of decimal points, space thousands separators (e.g. `1 000` / `1\\ 000`, never `1,000`), "
+        "strictly ONE `=` per line in displayed equations and solution steps, SA English spelling "
+        "('factorise', 'instalment', etc.), geometric reasons on the same line as statements where "
+        "applicable, and exact SA CAPS mathematical terminology — explicitly flag non-CAPS phrasing "
+        "such as calling negative integers 'negative whole number(s)' or 'negative natural number(s)' "
+        "instead of 'negative integer(s)' (since SA CAPS defines whole numbers as N0 = {0, 1, 2, ...} "
+        "and natural numbers as N = {1, 2, 3, ...}).\n"
         "2. `depth_and_scaffolding_flags`: Audit Q1-Q5 mastery progression (fluency -> standard -> watch-out trap), "
         "whether Direct Instruction scaffolding matches the CAPS grade expectations, and worked-solution step gaps.\n"
         "3. `distractor_and_solution_flags`: Audit MCQ distractor diagnostic quality (plausibility, misconception "
@@ -2810,6 +3254,7 @@ class FullNodeAudit:
     agent4: Agent4Result
     agent5: Agent5Result
     elapsed_seconds: float
+    audited_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
 async def audit_single_node(
@@ -2886,6 +3331,7 @@ async def audit_single_node(
         agent4=agent4,
         agent5=agent5,
         elapsed_seconds=round(time.perf_counter() - t0, 2),
+        audited_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
     )
 
 
@@ -2907,6 +3353,7 @@ def render_node_markdown_report(audit: FullNodeAudit) -> str:
         f"**Title:** {audit.title}  ",
         f"**Grade / CAPS Phase:** Grade {r.grade} — {audit.phase_name}  ",
         f"**Verdict:** `{r.verdict}`  ",
+        f"**Audited:** {audit.audited_at}  ",
         f"**Runtime:** {audit.elapsed_seconds:.2f}s",
         "",
         "## Executive Scorecard",
@@ -3108,6 +3555,7 @@ async def run_swarm(
     concurrency: int = 3,
     total_seeds: int = 200,
     model: str = MODEL_NAME,
+    delay: float = 0.0,
 ) -> list[FullNodeAudit]:
     if not os.getenv("GEMINI_API_KEY"):
         raise RuntimeError(
@@ -3122,6 +3570,7 @@ async def run_swarm(
         )
     )
     sem = asyncio.Semaphore(max(1, concurrency))
+    effective_delay = max(0.0, float(delay))
 
     async def _run_with_sem(nid: str) -> FullNodeAudit:
         async with sem:
@@ -3140,7 +3589,34 @@ async def run_swarm(
             )
             return audit
 
-    audits = await asyncio.gather(*(_run_with_sem(nid) for nid in node_ids))
+    if concurrency <= 1:
+        audits: list[FullNodeAudit] = []
+        for idx, nid in enumerate(node_ids):
+            if idx > 0 and effective_delay > 0.0:
+                print(
+                    f"[PACE]  Sleeping {effective_delay:.1f}s before starting {nid}...",
+                    flush=True,
+                )
+                await asyncio.sleep(effective_delay)
+            audits.append(await _run_with_sem(nid))
+    else:
+        pace_lock = asyncio.Lock()
+        started_count = 0
+
+        async def _run_paced(nid: str) -> FullNodeAudit:
+            nonlocal started_count
+            if effective_delay > 0.0:
+                async with pace_lock:
+                    if started_count > 0:
+                        print(
+                            f"[PACE]  Sleeping {effective_delay:.1f}s before starting {nid}...",
+                            flush=True,
+                        )
+                        await asyncio.sleep(effective_delay)
+                    started_count += 1
+            return await _run_with_sem(nid)
+
+        audits = list(await asyncio.gather(*(_run_paced(nid) for nid in node_ids)))
 
     dashboard_path = QA_REPORTS_DIR / "SUMMARY_DASHBOARD.md"
     dashboard_path.write_text(render_summary_dashboard(list(audits), model=model), encoding="utf-8")
@@ -3185,6 +3661,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=MODEL_NAME,
         help=f"Gemini model ID for Agents 3-5 (default: {MODEL_NAME}).",
     )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.0,
+        help="Seconds to sleep between node runs for rate-limit-safe batching (default: 0.0).",
+    )
     return parser.parse_args(argv)
 
 
@@ -3210,6 +3692,7 @@ def main(argv: list[str] | None = None) -> int:
             concurrency=args.concurrency,
             total_seeds=args.seeds,
             model=args.model,
+            delay=args.delay,
         )
     )
     return 0

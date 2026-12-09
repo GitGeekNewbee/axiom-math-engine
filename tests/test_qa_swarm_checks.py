@@ -1,0 +1,401 @@
+"""Deterministic unit tests for scripts/qa_swarm.py Layer 2 backfill extensions.
+
+Verifies (strictly offline, zero Gemini API calls):
+1. Check A: SA CAPS terminology precision check catches 'negative whole/natural number(s)'
+   across lesson.md, spec.json, and bundle fields, and passes 'negative integer(s)'.
+2. Check B: Worked & twin example concept alignment flags task_id / sub_variant mismatches
+   and prompt/answer spoilers while identifying generator vs _notebook_extras origin.
+3. CLI --delay argument parsing and inter-node sleep pacing in run_swarm().
+4. ISO timestamp header (**Audited:** YYYY-MM-DD HH:MM) in render_node_markdown_report().
+"""
+
+from __future__ import annotations
+
+import inspect
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from app.generators.base import (
+    GeneratedProblemBundle,
+    InteractiveWorkedExample,
+    SocraticStepServerOnly,
+    WorkedExampleStep,
+)
+from app.generators.registry import generate_problem_for_node
+from app.generators.spec_engine import load_lesson_markdown, load_node_spec
+from scripts import qa_swarm
+from scripts.qa_schemas import (
+    ExaminerAuditReport,
+    LearnerAuditReport,
+    NodeQAReport,
+)
+
+
+def _make_we(
+    prompt: str,
+    canonical: str,
+    *,
+    rule_summary: str = "Apply the CAPS rule.",
+    step_latex: str = "$2x = 8$",
+    explanation: str = "Simplify both sides",
+) -> InteractiveWorkedExample:
+    return InteractiveWorkedExample(
+        rule_summary_sa_latex=rule_summary,
+        example_prompt_sa_latex=prompt,
+        modelled_steps=[WorkedExampleStep(step_latex=step_latex, explanation_short=explanation)],
+        faded_step_prompt_latex=r"$x = \square$",
+        faded_step_canonical_answer=canonical,
+    )
+
+
+def _make_bundle(
+    *,
+    node_id: str = "gr9_test_001",
+    task_id: str = "task_simplify",
+    prompt: str = "Simplify completely: $2x + 4$",
+    canonical: list[str] | None = None,
+    solution_steps: list[str] | None = None,
+    worked_example: InteractiveWorkedExample | None = None,
+    socratic_hint: str = "Factor out the HCF.",
+    trap_feedback: str = "Remember to divide both terms.",
+    seed_parameters: dict | None = None,
+    ui_input_type: str = "math_input",
+) -> GeneratedProblemBundle:
+    return GeneratedProblemBundle(
+        node_id=node_id,
+        cognitive_level=1,
+        prompt_sa_latex=prompt,
+        canonical_expr_strings=canonical if canonical is not None else ["2(x + 2)"],
+        solution_steps_sa_latex=solution_steps if solution_steps is not None else ["$2(x + 2)$"],
+        worked_example=worked_example,
+        socratic_steps=[
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=socratic_hint,
+                expected_sub_answer_exprs=["2"],
+            )
+        ],
+        trap_diagnostics_spec=[{"trap_id": "t1", "feedback": trap_feedback}],
+        task_id=task_id,
+        seed_parameters=seed_parameters or {"task_id": task_id},
+        ui_input_type=ui_input_type,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Check A: SA CAPS Terminology Precision
+# ---------------------------------------------------------------------------
+
+
+def test_caps_terminology_precision_catches_non_caps_phrases_and_passes_negative_integer() -> None:
+    """Catch 'negative whole/natural number(s)' in lesson, spec, and bundle fields; pass 'negative integer(s)'."""
+    clean_we = _make_we(
+        "Evaluate $-3 + 5$",
+        "2",
+        rule_summary="Add a negative integer and a positive integer carefully.",
+    )
+    clean_bundle = _make_bundle(
+        prompt="Evaluate the negative integer expression: $-4 + 7$",
+        canonical=["3"],
+        solution_steps=["Start at the negative integer $-4$ and move $7$ units right."],
+        worked_example=clean_we,
+        socratic_hint="A negative integer sits to the left of $0$.",
+        trap_feedback="Do not drop the minus sign on the negative integer.",
+    )
+    clean_spec = {
+        "node_id": "gr9_test_001",
+        "title": "Integers",
+        "difficulty_ladder": {},
+        "trap_diagnostics": [{"trap_id": "t1", "feedback": "Check the negative integers."}],
+    }
+    clean_lesson = "Integers include positive integers, negative integers, and zero."
+
+    assert (
+        qa_swarm.audit_caps_terminology_precision(
+            "gr9_test_001",
+            clean_spec,
+            clean_lesson,
+            [qa_swarm.SampledBundle(kp=1, seed=1, bundle=clean_bundle)],
+        )
+        == []
+    )
+
+    bad_we = _make_we(
+        "Evaluate $-3 + 5$",
+        "2",
+        rule_summary="Subtracting a Negative Whole Number is equivalent to adding its inverse.",
+    )
+    bad_bundle = _make_bundle(
+        prompt="Find the sum of a negative natural number and $5$: $-2 + 5$",
+        canonical=["3"],
+        solution_steps=["Treat $-2$ as a negative whole number on the number line."],
+        worked_example=bad_we,
+        socratic_hint="Remember negative natural numbers are below zero.",
+        trap_feedback="Careful when multiplying two negative whole numbers.",
+    )
+    bad_spec = {
+        "node_id": "gr9_test_001",
+        "knowledge_points": [
+            {"rule_summary_sa_latex": "A negative whole number is less than zero."}
+        ],
+    }
+    bad_lesson = "Line 1 ok.\nIntegers include both positive and negative whole numbers as well as zero."
+
+    issues = qa_swarm.audit_caps_terminology_precision(
+        "gr9_test_001",
+        bad_spec,
+        bad_lesson,
+        [qa_swarm.SampledBundle(kp=1, seed=1, bundle=bad_bundle)],
+    )
+    assert len(issues) >= 6
+    assert all(i.severity == "high" for i in issues)
+    assert all(i.category == "caps_terminology_precision" for i in issues)
+    locations = {i.location for i in issues}
+    assert "lesson.md line 2" in locations
+    assert "spec.json:knowledge_points[0].rule_summary_sa_latex" in locations
+    assert any("prompt_sa_latex" in loc for loc in locations)
+    assert any("solution_steps_sa_latex[0]" in loc for loc in locations)
+    assert any("worked_example.rule_summary_sa_latex" in loc for loc in locations)
+    assert any("socratic_steps[0].hint_sa_latex" in loc for loc in locations)
+    assert any("trap_diagnostics[t1].feedback" in loc for loc in locations)
+
+
+def test_caps_terminology_precision_flags_existing_gr9_int_001_lesson() -> None:
+    """Smoke test: catches the real 'negative whole numbers' phrase in blueprints/gr9_int_001/lesson.md."""
+    spec = load_node_spec("gr9_int_001")
+    lesson_md = load_lesson_markdown("gr9_int_001") or ""
+    issues = qa_swarm.audit_caps_terminology_precision("gr9_int_001", spec, lesson_md, [])
+    assert any(
+        i.category == "caps_terminology_precision"
+        and i.severity == "high"
+        and "lesson.md line 3" in i.location
+        for i in issues
+    )
+
+
+def test_agent5_prompt_includes_caps_terminology_precision_rule() -> None:
+    """Agent 5 CAPS Examiner prompt explicitly checks 'negative whole number' vs 'negative integer'."""
+    src = inspect.getsource(qa_swarm.run_agent5_caps_examiner)
+    assert "negative whole number" in src.lower()
+    assert "negative integer" in src.lower()
+
+
+# ---------------------------------------------------------------------------
+# Check B: Worked & Twin Example Concept Alignment
+# ---------------------------------------------------------------------------
+
+
+def test_example_concept_alignment_passes_aligned_and_flags_mismatches() -> None:
+    """Detect generator worked_example mismatch, _notebook_extras twin_example mismatch, and spoilers."""
+    spec = {
+        "difficulty_ladder": {
+            "q1": {
+                "tasks": [
+                    {
+                        "task_id": "task_simplify",
+                        "prompt_template": "Simplify completely: $[[expr]]$",
+                    },
+                    {
+                        "task_id": "task_undefined",
+                        "prompt_template": "For what value of $x$ is $[[expr]]$ undefined?",
+                    },
+                ]
+            }
+        }
+    }
+
+    aligned_we = _make_we("Simplify completely: $3x + 6$", "3(x + 2)")
+    aligned_twin = _make_we("Simplify completely: $4x + 8$", "4(x + 2)")
+    bundle_ok = _make_bundle(
+        task_id="task_simplify",
+        prompt="Simplify completely: $2x + 4$",
+        canonical=["2(x + 2)"],
+        worked_example=aligned_we,
+    )
+    sb_ok = qa_swarm.SampledBundle(kp=1, seed=1, bundle=bundle_ok)
+    assert (
+        qa_swarm.audit_example_concept_alignment(
+            "gr9_test_001",
+            spec,
+            [sb_ok],
+            twin_by_key={(1, 1): aligned_twin},
+        )
+        == []
+    )
+
+    # Mismatched worked_example (from generator) + mismatched twin_example (from _notebook_extras)
+    bad_we = _make_we("For what value of $x$ is $\\frac{x + 1}{x - 5}$ undefined?", "5")
+    bad_twin = _make_we("For what value of $x$ is $\\frac{x + 2}{x - 7}$ undefined?", "7")
+    bundle_bad = _make_bundle(
+        task_id="task_simplify",
+        prompt="Simplify completely: $2x + 4$",
+        canonical=["2(x + 2)"],
+        worked_example=bad_we,
+    )
+    sb_bad = qa_swarm.SampledBundle(kp=1, seed=2, bundle=bundle_bad)
+    issues = qa_swarm.audit_example_concept_alignment(
+        "gr9_test_001",
+        spec,
+        [sb_bad],
+        twin_by_key={(1, 2): bad_twin},
+    )
+    assert len(issues) == 2
+    assert all(i.category == "example_concept_mismatch" for i in issues)
+    we_issue = next(i for i in issues if "worked_example" in i.location)
+    twin_issue = next(i for i in issues if "twin_example" in i.location)
+    assert we_issue.severity == "high"
+    assert "generator's worked_example" in we_issue.summary
+    assert "task_undefined" in we_issue.summary
+    assert twin_issue.severity == "medium"
+    assert "_notebook_extras's twin_example" in twin_issue.summary
+    assert "task_undefined" in twin_issue.summary
+
+    # Identical prompt / identical answer spoiler check
+    spoiler_we = _make_we("Simplify completely: $2x + 4$", "2(x + 2)")
+    bundle_spoiler = _make_bundle(
+        task_id="task_simplify",
+        prompt="Simplify completely: $2x + 4$",
+        canonical=["2(x + 2)"],
+        worked_example=spoiler_we,
+    )
+    spoiler_issues = qa_swarm.audit_example_concept_alignment(
+        "gr9_test_001",
+        spec,
+        [qa_swarm.SampledBundle(kp=1, seed=3, bundle=bundle_spoiler)],
+        twin_by_key={(1, 3): aligned_twin},
+    )
+    assert any("Identical prompt spoiler" in i.summary for i in spoiler_issues)
+    assert any("Identical answer spoiler" in i.summary for i in spoiler_issues)
+
+
+def test_example_concept_alignment_real_gr9_alg_010_distinguishes_we_vs_twin() -> None:
+    """Real gr9_alg_010 KP1 s1: generator worked_example aligns, _notebook_extras twin_example mismatches."""
+    spec = load_node_spec("gr9_alg_010")
+    node = SimpleNamespace(id="gr9_alg_010")
+    b1 = generate_problem_for_node(node, cognitive_level=1, seed=1, is_placement_mc=False)
+    issues = qa_swarm.audit_example_concept_alignment(
+        "gr9_alg_010",
+        spec,
+        [qa_swarm.SampledBundle(kp=1, seed=1, bundle=b1)],
+    )
+    assert not any("worked_example" in i.location for i in issues)
+    assert any(
+        i.category == "example_concept_mismatch"
+        and "twin_example" in i.location
+        and "_notebook_extras" in i.summary
+        for i in issues
+    )
+
+
+# ---------------------------------------------------------------------------
+# CLI --delay & Report Timestamp
+# ---------------------------------------------------------------------------
+
+
+def test_parse_args_supports_delay_flag() -> None:
+    """--delay defaults to 0.0 and parses positive floats cleanly."""
+    args_default = qa_swarm.parse_args(["gr9_exp_001"])
+    assert args_default.delay == 0.0
+    assert args_default.node_id == "gr9_exp_001"
+
+    args_custom = qa_swarm.parse_args(
+        ["--nodes", "gr9_exp_001", "gr9_exp_002", "--concurrency", "1", "--delay", "3.5"]
+    )
+    assert args_custom.nodes == ["gr9_exp_001", "gr9_exp_002"]
+    assert args_custom.concurrency == 1
+    assert args_custom.delay == pytest.approx(3.5)
+
+
+def _make_dummy_audit(node_id: str, audited_at: str = "2026-12-09 11:30") -> qa_swarm.FullNodeAudit:
+    return qa_swarm.FullNodeAudit(
+        report=NodeQAReport(
+            node_id=node_id,
+            grade=9,
+            verdict="SHIP",
+            deterministic_pass=True,
+            blind_solver_agreement_pct=100.0,
+            unique_answer_ratio=0.75,
+            total_critical=0,
+            total_high=0,
+            total_medium=0,
+            issues=[],
+        ),
+        title="Dummy Node",
+        phase_name="Senior Phase (Grades 7–9)",
+        model_used="gemini-3.8-flash",
+        agent1=qa_swarm.Agent1Result(passed=True),
+        agent2=qa_swarm.Agent2Result(
+            passed=True,
+            unique_answer_ratio=0.75,
+            shannon_entropy_bits=6.5,
+            max_answer_share_pct=2.0,
+            streak_collisions=0,
+            spoiler_collisions=0,
+            mobile_overflow_count=0,
+            mastery_sim_ok=True,
+        ),
+        agent3=qa_swarm.Agent3Result(agreement_pct=100.0, total_checked=12, agreed_count=12),
+        agent4=qa_swarm.Agent4Result(
+            report=LearnerAuditReport(
+                grade_level_fit="appropriate",
+                jargon_flags=[],
+                instruction_clarity_flags=[],
+                cognitive_leap_flags=[],
+            )
+        ),
+        agent5=qa_swarm.Agent5Result(
+            report=ExaminerAuditReport(
+                learning_gain_score=5,
+                caps_notation_flags=[],
+                depth_and_scaffolding_flags=[],
+                distractor_and_solution_flags=[],
+            )
+        ),
+        elapsed_seconds=1.23,
+        audited_at=audited_at,
+    )
+
+
+def test_render_node_markdown_report_includes_iso_timestamp() -> None:
+    """render_node_markdown_report emits an ISO **Audited:** YYYY-MM-DD HH:MM header."""
+    audit = _make_dummy_audit("gr9_exp_001", audited_at="2026-12-09 11:30")
+    md = qa_swarm.render_node_markdown_report(audit)
+    assert "**Audited:** 2026-12-09 11:30" in md
+    assert re.search(r"\*\*Audited:\*\*\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}", md)
+
+
+async def test_run_swarm_sleeps_between_nodes_when_delay_positive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """run_swarm sleeps `delay` seconds between nodes when concurrency=1 (no external API calls)."""
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-test-key")
+    monkeypatch.setattr(qa_swarm, "QA_REPORTS_DIR", tmp_path)
+
+    sleep_calls: list[float] = []
+
+    async def _fake_sleep(sec: float) -> None:
+        sleep_calls.append(sec)
+
+    async def _fake_audit(client, nid: str, *, total_seeds: int = 200, model: str = qa_swarm.MODEL_NAME):
+        _ = client, total_seeds, model
+        return _make_dummy_audit(nid)
+
+    with (
+        patch.object(qa_swarm.genai, "Client", return_value=SimpleNamespace()),
+        patch.object(qa_swarm, "audit_single_node", new=AsyncMock(side_effect=_fake_audit)),
+        patch.object(qa_swarm.asyncio, "sleep", new=_fake_sleep),
+    ):
+        await qa_swarm.run_swarm(
+            ["gr9_exp_001", "gr9_exp_002", "gr9_exp_003"],
+            concurrency=1,
+            delay=4.5,
+        )
+
+    assert sleep_calls == [4.5, 4.5]
+    assert (tmp_path / "gr9_exp_001_report.md").exists()
+    assert "**Audited:**" in (tmp_path / "gr9_exp_001_report.md").read_text(encoding="utf-8")
+    assert (tmp_path / "SUMMARY_DASHBOARD.md").exists()
