@@ -551,17 +551,20 @@ _BARE_TARGET_VAR_RE = re.compile(r"^(?:SI|CI|[a-zA-Z](?:_\{?[a-zA-Z0-9]+\}?)?)$"
 _MIXED_FRAC_RE = re.compile(r"(\d+)\s*\\d?frac\{([^{}]+)\}\{([^{}]+)\}")
 _SQRT_RE = re.compile(r"\\sqrt\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}")
 _CBRT_RE = re.compile(r"\\sqrt\[3\]\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}")
-_RAND_AMOUNT_RE = re.compile(r"\\text\{R\}\s*(-?\d+(?:[.,]|\{,\})?\d*)")
+_RAND_AMOUNT_RE = re.compile(
+    r"\\text\{R\}\s*(-?\d+(?:(?:\\ |\\,| )\d{3})*(?:(?:[.,]|\{,\})\d+)?)"
+)
 
 
 def _clean_faded_latex_to_ascii(tex: str) -> str:
     """Convert LaTeX math (with SA commas, units, mixed numbers, roots, fractions) to ASCII."""
     s = tex.strip()
     s = re.sub(r"^\$+|\$+$", "", s).strip()
+    s = re.sub(r"(?<=\d)(?:\\ |\\,)(?=\d)", "", s)
     s = s.replace("{,}", ".")
     s = s.rstrip(".,;:")
     s = re.sub(r"\\text\{R\}\s*", "", s)
-    s = re.sub(r"\\text\{USD\}\\,?\s*", "", s)
+    s = re.sub(r"\\text\{USD\}(?:\\,|\\ )?\s*", "", s)
     s = re.sub(
         r"\\text\{\s*(?:km/h|hours?|min|m\\ell|\\ell|kPa|m\^3|km|m|kg|g|R|%)\s*\}",
         "",

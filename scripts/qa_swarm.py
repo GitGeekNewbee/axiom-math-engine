@@ -2165,7 +2165,8 @@ def _extract_lesson_worked_example_signatures(
             return
         block = " ".join(stmt_lines)
         # Extract multi-number word-problem signature (only if >= 3 distinct numbers in the statement)
-        nums = re.findall(r"\d+(?:[.,]\d+)?", block.replace("{,}", ","))
+        block_clean = re.sub(r"(?<=\d)(?:\\ |\\,)(?=\d)", "", block).replace("{,}", ",")
+        nums = re.findall(r"\d+(?:[.,]\d+)?", block_clean)
         unique_nums = frozenset(n for n in nums if len(n) >= 2 or n not in {"1", "2", "3"})
         if len(unique_nums) >= 3 and len(block.split()) >= 14:
             word_num_sigs.append((current_heading, unique_nums))
@@ -2483,9 +2484,10 @@ def run_agent2_seed_diversity_and_width(
 
         # Multi-number word problem collision check (all key numbers of a worked example present)
         if we_word_nums and len(b.prompt_sa_latex.split()) >= 14:
-            prompt_nums = frozenset(
-                re.findall(r"\d+(?:[.,]\d+)?", b.prompt_sa_latex.replace("{,}", ","))
-            )
+            prompt_clean = re.sub(
+                r"(?<=\d)(?:\\ |\\,)(?=\d)", "", b.prompt_sa_latex
+            ).replace("{,}", ",")
+            prompt_nums = frozenset(re.findall(r"\d+(?:[.,]\d+)?", prompt_clean))
             for heading, we_num_set in we_word_nums:
                 if we_num_set.issubset(prompt_nums):
                     spoiler_collisions += 1

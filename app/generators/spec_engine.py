@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -122,18 +123,45 @@ def to_display_latex(text: str) -> str:
     return out
 
 
-def format_sa_thousands(value: int | float, decimal_places: int = 0) -> str:
+def round_half_up(value: int | float | Decimal | str, ndigits: int | None = None) -> int | float:
+    """Round using SA CAPS half-up rounding (5 always rounds away from zero, never banker's rounding).
+
+    Matches Python ``round()`` return types: ``int`` when ``ndigits is None``, ``float`` otherwise.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return value
+    dec = value if isinstance(value, Decimal) else Decimal(str(value))
+    if ndigits is None:
+        return int(dec.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    quantum = Decimal(10) ** (-ndigits)
+    return float(dec.quantize(quantum, rounding=ROUND_HALF_UP))
+
+
+def round_half_up_2(value: int | float | Decimal | str) -> float:
+    """Round a numeric value to 2 decimal places using exact SA CAPS ROUND_HALF_UP."""
+    return float(round_half_up(value, 2))
+
+
+def format_sa_thousands(value: int | float | Decimal, decimal_places: int = 0) -> str:
     """Format an integer or decimal with South African space thousands and decimal comma."""
     if decimal_places <= 0:
-        return f"{int(round(value)):,}".replace(",", " ")
-    formatted = f"{float(value):,.{decimal_places}f}"
+        return f"{int(round_half_up(value)):,}".replace(",", " ")
+    dec = value if isinstance(value, Decimal) else Decimal(str(value))
+    rounded = dec.quantize(Decimal(10) ** (-decimal_places), rounding=ROUND_HALF_UP)
+    formatted = f"{rounded:,.{decimal_places}f}"
     int_part, frac_part = formatted.split(".")
     return f"{int_part.replace(',', ' ')},{frac_part}"
 
 
-def format_sa_decimal(value: float | int, decimal_places: int = 2) -> str:
-    """Format a number with South African decimal comma and fixed decimal places."""
-    return f"{float(value):.{decimal_places}f}".replace(".", ",")
+def format_sa_decimal(value: float | int | Decimal, decimal_places: int = 2) -> str:
+    """Format a number with South African decimal comma and fixed decimal places (ROUND_HALF_UP)."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    dec = value if isinstance(value, Decimal) else Decimal(str(value))
+    if decimal_places <= 0:
+        return str(dec.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    rounded = dec.quantize(Decimal(10) ** (-decimal_places), rounding=ROUND_HALF_UP)
+    return f"{rounded:.{decimal_places}f}".replace(".", ",")
 
 
 def frac_or_sa_decimal(num: int, den: int, display_form: str) -> str:
@@ -798,7 +826,9 @@ def evaluate_trap_diagnostics(
         "abs": abs,
         "all": all,
         "any": any,
-        "round": round,
+        "round": round_half_up,
+        "round_half_up": round_half_up,
+        "round_half_up_2": round_half_up_2,
         "min": min,
         "max": max,
         "int": int,
