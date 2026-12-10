@@ -1,13 +1,13 @@
-﻿# Exchange Rates and Foreign Currency Conversions
+# Exchange Rates and Foreign Currency Conversions
 
-When South Africans travel overseas or shop online from international stores, they must convert between **South African Rands ($\text{R}$ / $\text{ZAR}$)** and foreign currencies such as **US Dollars ($\$$ / $\text{USD}$)**, **Euros (â‚¬ / $\text{EUR}$)**, or **British Pounds (Â£ / $\text{GBP}$)**. Knowing when to **multiply** and when to **divide** by the exchange rate prevents costly mistakes.
+When South Africans travel overseas or shop online from international stores, they must convert between **South African Rands ($\text{R}$ / $\text{ZAR}$)** and foreign currencies such as **US Dollars ($\text{USD}$)**, **Euros (€ / $\text{EUR}$)**, or **British Pounds (£ / $\text{GBP}$)**. Knowing when to **multiply** and when to **divide** by the exchange rate prevents costly mistakes.
 
 ## Key Vocabulary
 
 - **Exchange Rate:** The price of $1$ unit of one currency measured in another currency.
-- **Direct Quote (Foreign to Rand):** Gives the Rand cost of $1$ foreign unit, such as $\$1 = \text{R}18,45$ or $Â£1 = \text{R}23,60$.
+- **Direct Quote (Foreign to Rand):** Gives the Rand cost of $1$ foreign unit, such as $\$1 = \text{R}18,45$ or $£1 = \text{R}23,60$.
 - **Inverse Quote (Rand to Foreign):** Gives the foreign value of $\text{R}1$, such as $\text{R}1 = \$0,054$ or $\text{R}1 = \$0,064$.
-- **Currency Codes:** $\text{ZAR}$ (South African Rand, $\text{R}$), $\text{USD}$ (US Dollar, $\$$), $\text{EUR}$ (Euro, â‚¬), and $\text{GBP}$ (British Pound, Â£).
+- **Currency Codes:** $\text{ZAR}$ (South African Rand, $\text{R}$), $\text{USD}$ (US Dollar), $\text{EUR}$ (Euro, €), and $\text{GBP}$ (British Pound, £).
 
 ## Core Rules and Step-by-Step Method
 
@@ -55,10 +55,10 @@ You can buy **$\$768,00$**.
 
 The television costs **$\text{R}7\,812,50$**.
 
-## Worked Example 2: Using a Direct Quote ($\$1 = \text{R}18,45$ and $â‚¬1 = \text{R}20,10$)
+## Worked Example 2: Using a Direct Quote ($\$1 = \text{R}18,45$ and $€1 = \text{R}20,25$)
 
 (a) Given $\$1 = \text{R}18,45$, how much does a pair of headphones costing $\$120$ cost in Rands?  
-(b) Given $â‚¬1 = \text{R}20,10$, how many Euros can a tourist buy with $\text{R}15\,075$?
+(b) Given $€1 = \text{R}20,25$, how many Euros can a tourist buy with $\text{R}16\,200$?
 
 **Solution:**
 
@@ -76,21 +76,21 @@ The headphones cost **$\text{R}2\,214,00$**.
 
 | Working Steps | Variable Ledger |
 | :--- | :--- |
-| **Step 1:** Converting towards the $â‚¬1$ side, **divide**: | Rate: $â‚¬1 = \text{R}20,10$ |
-| $\text{Amount in Euros} = \frac{15\,075}{20,10}$ | $\text{Rands} = \text{R}15\,075$ |
-| $\text{Amount in Euros} = â‚¬750,00$ | $\text{Euros} = ?$ |
+| **Step 1:** Converting towards the $€1$ side, **divide**: | Rate: $€1 = \text{R}20,25$ |
+| $\text{Amount in Euros} = \frac{16\,200}{20,25}$ | $\text{Rands} = \text{R}16\,200$ |
+| $\text{Amount in Euros} = €800,00$ | $\text{Euros} = ?$ |
 
-The tourist can buy **$â‚¬750,00$**.
+The tourist can buy **$€800,00$**.
 
 ## Worked Example 3: Comparing Direct Quotes Between Currencies
 
-A textbook costs $Â£45$ in London or $\$58$ in New York. Given $Â£1 = \text{R}23,60$ and $\$1 = \text{R}18,45$, which option is cheaper in Rands, and by how much?
+A textbook costs $£45$ in London or $\$58$ in New York. Given $£1 = \text{R}23,60$ and $\$1 = \text{R}18,45$, which option is cheaper in Rands, and by how much?
 
 **Solution:**
 
 | Working Steps | Variable Ledger |
 | :--- | :--- |
-| **Step 1:** Convert $Â£45$ to Rands: | $Â£1 = \text{R}23,60$, Price $= Â£45$ |
+| **Step 1:** Convert $£45$ to Rands: | $£1 = \text{R}23,60$, Price $= £45$ |
 | $\text{London price} = 45 \times 23,60$ | $\$1 = \text{R}18,45$, Price $= \$58$ |
 | $\text{London price} = \text{R}1\,062,00$ | Difference $= ?$ |
 | **Step 2:** Convert $\$58$ to Rands: | |
@@ -100,14 +100,14 @@ A textbook costs $Â£45$ in London or $\$58$ in New York. Given $Â£1 = \text{
 | $\text{Difference} = 1\,070,10 - 1\,062,00$ | |
 | $\text{Difference} = \text{R}8,10$ | |
 
-The **London price (Â£45)** is cheaper by **$\text{R}8,10$**.
+The **London price (£45)** is cheaper by **$\text{R}8,10$**.
 
 ## Watch Out: Common Mistakes
 
 ### Trap 1: Multiplying When You Should Divide (and Vice Versa)
 - **Incorrect:** Given $\text{R}1 = \$0,064$, converting $\$500$ to Rands by multiplying $500 \times 0,064 = \text{R}32,00$.
 - **Correct:** $\frac{500}{0,064} = \text{R}7\,812,50$.
-- **Why this happens:** Memorising "Rands to Dollars = multiply" fails whenever the exchange rate is written the other way around ($\$1 = \text{R}18,45$ vs. $\text{R}1 = \$0,054$). Always do a **sanity check**: one US Dollar is worth roughly $\text{R}15$â€“$\text{R}19$, so $\$500$ must equal **thousands** of Rands, never $\text{R}32$!
+- **Why this happens:** Memorising "Rands to Dollars = multiply" fails whenever the exchange rate is written the other way around ($\$1 = \text{R}18,45$ vs. $\text{R}1 = \$0,054$). Always do a **sanity check**: one US Dollar is worth roughly $\text{R}15$–$\text{R}19$, so $\$500$ must equal **thousands** of Rands, never $\text{R}32$!
 
 ### Trap 2: Rounding an Intermediate Inverse Rate Too Early
 - **Incorrect:** Converting $\text{R}1 = \$0,054$ to $\$1 = \frac{1}{0,054} \approx \text{R}18,52$ and multiplying by $1\,000$ to get $\text{R}18\,520,00$ instead of $\frac{1\,000}{0,054} = \text{R}18\,518,52$.
@@ -115,6 +115,6 @@ The **London price (Â£45)** is cheaper by **$\text{R}8,10$**.
 - **Why this happens:** Rounding the reciprocal $\frac{1}{0,054}$ before multiplying shifts the answer by more than a Rand!
 
 ### Trap 3: Comparing Foreign Prices Without Converting to the Same Currency
-- **Incorrect:** Saying $Â£45$ is cheaper than $\$58$ simply because $45 < 58$.
-- **Correct:** Convert both amounts to Rands first ($Â£45 = \text{R}1\,062,00$ and $\$58 = \text{R}1\,070,10$) before comparing.
+- **Incorrect:** Saying $£45$ is cheaper than $\$58$ simply because $45 < 58$.
+- **Correct:** Convert both amounts to Rands first ($£45 = \text{R}1\,062,00$ and $\$58 = \text{R}1\,070,10$) before comparing.
 - **Why this happens:** Pounds, Dollars, and Euros have different values per unit; only amounts in the **same currency** can be compared directly.

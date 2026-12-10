@@ -144,10 +144,10 @@
               "step": 1
             },
             "future_a": {
-              "derived": "round((p_cents / 100) * ((1 + i_dec) ** n), 2)"
+              "derived": "round_half_up((p_cents / 100) * ((1 + i_dec) ** n), 2)"
             },
             "increase_amt": {
-              "derived": "round(future_a - (p_cents / 100), 2)"
+              "derived": "round_half_up(future_a - (p_cents / 100), 2)"
             },
             "future_a_sa": {
               "derived": "format_sa_decimal(future_a, 2)"
@@ -236,19 +236,19 @@
               "derived": "years * 12"
             },
             "base_zar": {
-              "derived": "round(usd_price * fx_rate, 2)"
+              "derived": "round_half_up(usd_price * fx_rate, 2)"
             },
             "disc_zar": {
-              "derived": "round(base_zar * (1 - disc_pct / 100), 2)"
+              "derived": "round_half_up(base_zar * (1 - disc_pct / 100), 2)"
             },
             "cash_vat": {
-              "derived": "round(disc_zar * 1.15, 2)"
+              "derived": "round_half_up(disc_zar * 1.15, 2)"
             },
             "deposit": {
-              "derived": "round(cash_vat * dep_pct / 100, 2)"
+              "derived": "round_half_up(cash_vat * dep_pct / 100, 2)"
             },
             "bal_p": {
-              "derived": "round(cash_vat - deposit, 2)"
+              "derived": "round_half_up(cash_vat - deposit, 2)"
             },
             "i_hp": {
               "derived": "hp_r / 100"
@@ -257,39 +257,57 @@
               "derived": "format_sa_decimal(i_hp, 2)"
             },
             "final_a": {
-              "derived": "round(bal_p * (1 + i_hp * years), 2)"
+              "derived": "round_half_up(bal_p * (1 + i_hp * years), 2)"
             },
             "monthly": {
-              "derived": "round(final_a / months, 2)"
+              "derived": "round_half_up(final_a / months, 2)"
             },
             "base_zar_sa": {
               "derived": "format_sa_decimal(base_zar, 2)"
             },
+            "disc_zar_sa": {
+              "derived": "format_sa_decimal(disc_zar, 2)"
+            },
             "cash_vat_sa": {
               "derived": "format_sa_decimal(cash_vat, 2)"
+            },
+            "deposit_sa": {
+              "derived": "format_sa_decimal(deposit, 2)"
+            },
+            "bal_p_sa": {
+              "derived": "format_sa_decimal(bal_p, 2)"
+            },
+            "final_a_sa": {
+              "derived": "format_sa_decimal(final_a, 2)"
             },
             "monthly_sa": {
               "derived": "format_sa_decimal(monthly, 2)"
             },
             "constraints": []
           },
-          "prompt_template": "A tablet costs $\\$[[usd_price]]$ before discount and VAT, at an exchange rate of $\\$1 = \\text{R}[[fx_rate_sa]]$. A buyer receives a $[[disc_pct]]\\%$ discount and then pays $15\\%$ VAT. (a) Convert $\\$[[usd_price]]$ to Rands. (b) Calculate the discounted Rand cash price including $15\\%$ VAT. (c) If the buyer pays a $[[dep_pct]]\\%$ deposit on this VAT-inclusive cash price and finances the balance over $[[years]]$ years at $[[hp_r]]\\%$ p.a. simple interest, calculate the monthly instalment in Rands.",
+          "prompt_template": "A tablet costs $\\text{USD}\\ [[usd_price]]$ before discount and VAT, at an exchange rate of $\\text{USD}\\ 1 = \\text{R}[[fx_rate_sa]]$. A buyer receives a $[[disc_pct]]\\%$ discount and then pays $15\\%$ VAT. (a) Convert $\\text{USD}\\ [[usd_price]]$ to Rands. (b) Calculate the discounted Rand cash price including $15\\%$ VAT. (c) If the buyer pays a $[[dep_pct]]\\%$ deposit on this VAT-inclusive cash price and finances the balance over $[[years]]$ years at $[[hp_r]]\\%$ p.a. simple interest, calculate the monthly instalment in Rands.",
           "target_answer": [
             "[[base_zar_sa]]",
             "[[cash_vat_sa]]",
             "[[monthly_sa]]"
           ],
           "variable_ledger_template": [
-            "USD price = $[[usd_price]], Rate = R[[fx_rate_sa]]",
+            "USD price = USD [[usd_price]], Rate = R[[fx_rate_sa]]",
             "Discount = [[disc_pct]]%, VAT = 15%",
             "HP Deposit = [[dep_pct]]%, i = [[i_hp_sa]], n = [[years]] years ([[months]] months)"
           ],
           "solution_steps_template": [
             "(a) $\\text{Base Rand Price} = [[usd_price]] \\times [[fx_rate_sa]]$",
             "$\\text{Base Rand Price} = \\text{R}[[base_zar_sa]]$",
-            "(b) $\\text{Cash Price (incl. VAT)} = [[base_zar_sa]] \\times \\left(1 - \\frac{[[disc_pct]]}{100}\\right) \\times 1,15$",
-            "$\\text{Cash Price (incl. VAT)} = \\text{R}[[cash_vat_sa]]$",
-            "(c) Calculate the deposit, subtract from $\\text{R}[[cash_vat_sa]]$ to get $P$, apply $A = P(1 + in)$, and divide by $[[months]]$.",
+            "(b) $\\text{Discounted} = [[base_zar_sa]] \\times \\left(1 - \\frac{[[disc_pct]]}{100}\\right)$",
+            "$\\text{Discounted} = \\text{R}[[disc_zar_sa]]$",
+            "$\\text{Cash (incl. VAT)} = [[disc_zar_sa]] \\times 1,15$",
+            "$\\text{Cash (incl. VAT)} = \\text{R}[[cash_vat_sa]]$",
+            "(c) $\\text{Deposit} = \\text{R}[[deposit_sa]]$",
+            "$P = \\text{R}[[bal_p_sa]]$",
+            "$A = [[bal_p_sa]](1 + ([[i_hp_sa]])([[years]]))$",
+            "$A = \\text{R}[[final_a_sa]]$",
+            "$\\text{Monthly instalment} = \\frac{[[final_a_sa]]}{[[months]]}$",
             "$\\text{Monthly instalment} = \\text{R}[[monthly_sa]]$"
           ]
         }

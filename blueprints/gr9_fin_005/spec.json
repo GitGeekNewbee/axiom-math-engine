@@ -45,7 +45,7 @@
               "step": 25
             },
             "zar_amt": {
-              "derived": "round(foreign_amt * rate, 2)"
+              "derived": "round_half_up(foreign_amt * rate, 2)"
             },
             "zar_sa": {
               "derived": "format_sa_decimal(zar_amt, 2)"
@@ -90,14 +90,14 @@
               "step": 500
             },
             "usd_amt": {
-              "derived": "round(zar_amt * rate_usd, 2)"
+              "derived": "round_half_up(zar_amt * rate_usd, 2)"
             },
             "usd_sa": {
               "derived": "format_sa_decimal(usd_amt, 2)"
             },
             "constraints": []
           },
-          "prompt_template": "Given $\\text{R}1,00 = \\$[[rate_sa]]$, how many US Dollars (rounded to two decimal places) can you buy with $\\text{R}[[zar_amt]]$?",
+          "prompt_template": "Given $\\text{R}1,00 = \\text{USD}\\ [[rate_sa]]$, how many US Dollars (rounded to two decimal places) can you buy with $\\text{R}[[zar_amt]]$?",
           "target_answer": "[[usd_sa]]",
           "variable_ledger_template": [
             "Rate: R1,00 = $[[rate_sa]]",
@@ -107,7 +107,7 @@
           "solution_steps_template": [
             "Converting from the $\\text{R}1$ side to US Dollars, multiply by $[[rate_sa]]$:",
             "$\\text{Dollars} = [[zar_amt]] \\times [[rate_sa]]$",
-            "$\\text{Dollars} = \\$[[usd_sa]]$"
+            "$\\text{Dollars} = \\text{USD}\\ [[usd_sa]]$"
           ]
         }
       ]
@@ -145,7 +145,7 @@
               "step": 500
             },
             "foreign_amt": {
-              "derived": "round(zar_amt / rate, 2)"
+              "derived": "round_half_up(zar_amt / rate, 2)"
             },
             "foreign_sa": {
               "derived": "format_sa_decimal(foreign_amt, 2)"
@@ -190,14 +190,14 @@
               "step": 50
             },
             "zar_amt": {
-              "derived": "round(usd_amt / rate_usd, 2)"
+              "derived": "round_half_up(usd_amt / rate_usd, 2)"
             },
             "zar_sa": {
               "derived": "format_sa_decimal(zar_amt, 2)"
             },
             "constraints": []
           },
-          "prompt_template": "Given $\\text{R}1,00 = \\$[[rate_sa]]$, calculate the Rand price of a television costing $\\$[[usd_amt]]$ (rounded to two decimal places).",
+          "prompt_template": "Given $\\text{R}1,00 = \\text{USD}\\ [[rate_sa]]$, calculate the Rand price of a television costing $\\text{USD}\\ [[usd_amt]]$ (rounded to two decimal places).",
           "target_answer": "[[zar_sa]]",
           "variable_ledger_template": [
             "Rate: R1,00 = $[[rate_sa]]",
@@ -254,13 +254,13 @@
               "derived": "format_sa_decimal(usd_rate, 2)"
             },
             "gbp_zar": {
-              "derived": "round(gbp_price * gbp_rate, 2)"
+              "derived": "round_half_up(gbp_price * gbp_rate, 2)"
             },
             "usd_zar": {
-              "derived": "round(usd_price * usd_rate, 2)"
+              "derived": "round_half_up(usd_price * usd_rate, 2)"
             },
             "diff": {
-              "derived": "round(abs(gbp_zar - usd_zar), 2)"
+              "derived": "round_half_up(abs(gbp_zar - usd_zar), 2)"
             },
             "gbp_zar_sa": {
               "derived": "format_sa_decimal(gbp_zar, 2)"
@@ -275,7 +275,7 @@
               "abs(gbp_zar - usd_zar) >= 5.0"
             ]
           },
-          "prompt_template": "A camera lens costs $£[[gbp_price]]$ in the UK or $\\$[[usd_price]]$ in the USA. Given $£1 = \\text{R}[[gbp_rate_sa]]$ and $\\$1 = \\text{R}[[usd_rate_sa]]$, calculate the absolute price difference between the two options in Rands.",
+          "prompt_template": "A camera lens costs $£[[gbp_price]]$ in the UK or $\\text{USD}\\ [[usd_price]]$ in the USA. Given $£1 = \\text{R}[[gbp_rate_sa]]$ and $\\text{USD}\\ 1 = \\text{R}[[usd_rate_sa]]$, calculate the absolute price difference between the two options in Rands.",
           "target_answer": "[[diff_sa]]",
           "variable_ledger_template": [
             "UK Price = £[[gbp_price]] at £1 = R[[gbp_rate_sa]]",

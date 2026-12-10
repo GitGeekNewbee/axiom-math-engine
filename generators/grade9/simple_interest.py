@@ -12,11 +12,17 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import (
+    format_sa_decimal,
+    load_node_spec,
+    round_half_up,
+    round_half_up_2,
+)
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
+    dec,
     make_rng,
     render_spec_templates,
     select_tier_and_task,
@@ -62,8 +68,9 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         n = rng.randint(2, 7)
         r_sa = format_sa_decimal(r, 1).replace(",0", "")
         i_dec = r / 100
-        i_sa = format_sa_decimal(i_dec, 3).rstrip("0").rstrip(",")
-        a_val = round(p * (1 + i_dec * n), 2)
+        i_d = dec(r) / dec(100)
+        i_sa = format_sa_decimal(i_d, 3).rstrip("0").rstrip(",")
+        a_val = round_half_up_2(dec(p) * (dec(1) + i_d * dec(n)))
         return {
             "p": p,
             "r": r,
@@ -79,50 +86,55 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         p = rng.randrange(2000, 18001, 500)
         r = rng.randint(5, 14)
         t = rng.randint(2, 6)
-        si_val = round((p * r * t) / 100, 2)
+        si_val = round_half_up_2((dec(p) * dec(r) * dec(t)) / dec(100))
         return {"p": p, "r": r, "t": t, "si_val": si_val, "si_sa": format_sa_decimal(si_val, 2)}
 
     if task_id == "si_solve_for_rate_r":
         p, r, n = rng.choice(_SOLVE_R_COMBOS)
         i_dec = r / 100
-        a_val = int(round(p * (1 + i_dec * n)))
+        i_d = dec(r) / dec(100)
+        a_val = int(round_half_up(dec(p) * (dec(1) + i_d * dec(n))))
+        ratio_d = dec(a_val) / dec(p)
         return {
             "p": p,
             "r": r,
             "n": n,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "a_val": a_val,
-            "ratio_sa": format_sa_decimal(round(a_val / p, 4), 4).rstrip("0").rstrip(","),
-            "diff_sa": format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip("0").rstrip(","),
+            "ratio_sa": format_sa_decimal(round_half_up(ratio_d, 4), 4).rstrip("0").rstrip(","),
+            "diff_sa": format_sa_decimal(round_half_up(ratio_d - dec(1), 4), 4).rstrip("0").rstrip(","),
         }
 
     if task_id == "si_solve_for_time_n":
         p, r, n = rng.choice(_SOLVE_N_COMBOS)
         i_dec = r / 100
-        a_val = int(round(p * (1 + i_dec * n)))
+        i_d = dec(r) / dec(100)
+        a_val = int(round_half_up(dec(p) * (dec(1) + i_d * dec(n))))
+        ratio_d = dec(a_val) / dec(p)
         return {
             "p": p,
             "r": r,
             "n": n,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "a_val": a_val,
-            "ratio_sa": format_sa_decimal(round(a_val / p, 4), 4).rstrip("0").rstrip(","),
-            "diff_sa": format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip("0").rstrip(","),
+            "ratio_sa": format_sa_decimal(round_half_up(ratio_d, 4), 4).rstrip("0").rstrip(","),
+            "diff_sa": format_sa_decimal(round_half_up(ratio_d - dec(1), 4), 4).rstrip("0").rstrip(","),
         }
 
     if task_id == "si_solve_for_principal_p":
         p, r, n = rng.choice(_SOLVE_P_COMBOS)
         i_dec = r / 100
-        a_val = int(round(p * (1 + i_dec * n)))
+        i_d = dec(r) / dec(100)
+        a_val = int(round_half_up(dec(p) * (dec(1) + i_d * dec(n))))
         return {
             "p": p,
             "r": r,
             "n": n,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
-            "factor_sa": format_sa_decimal(1 + i_dec * n, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
+            "factor_sa": format_sa_decimal(dec(1) + i_d * dec(n), 2),
             "a_val": a_val,
             "p_sa": format_sa_decimal(p, 2),
         }
@@ -134,9 +146,11 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         mths = rng.choice([2, 3, 4, 6, 8, 9])
         r_sa = format_sa_decimal(r, 2).rstrip("0").rstrip(",")
         i_dec = r / 100
-        i_sa = format_sa_decimal(i_dec, 4).rstrip("0").rstrip(",")
+        i_d = dec(r) / dec(100)
+        i_sa = format_sa_decimal(i_d, 4).rstrip("0").rstrip(",")
         n_exact = yrs + mths / 12
-        a_val = round(p * (1 + i_dec * n_exact), 2)
+        n_exact_d = dec(yrs) + dec(mths) / dec(12)
+        a_val = round_half_up_2(dec(p) * (dec(1) + i_d * n_exact_d))
         return {
             "p": p,
             "r": r,
@@ -173,20 +187,21 @@ class SimpleInterestGenerator(QuestionGenerator):
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=719))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if twin_params != params and twin_prompt != prompt_sa and twin_target != target_list:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=719 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         misconceptions: dict[str, str] = {}
         correct_str = target_list[0]
 
         if task_id == "si_find_final_amount_a":
             p, r, n, a_val = params["p"], params["r"], params["n"], params["a_val"]
-            w_no_dec = format_sa_decimal(round(p * (1 + r * n), 2), 2)
-            w_si_only = format_sa_decimal(round(a_val - p, 2), 2)
-            w_ci = format_sa_decimal(round(p * ((1 + params["i_dec"]) ** n), 2), 2)
+            w_no_dec = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + dec(r) * dec(n))), 2)
+            w_si_only = format_sa_decimal(round_half_up_2(dec(a_val) - dec(p)), 2)
+            w_ci = format_sa_decimal(round_half_up_2(dec(p) * ((dec(1) + dec(r) / dec(100)) ** n)), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_no_dec, w_si_only, w_ci], rng, wrap_math=True
             )
@@ -213,9 +228,9 @@ class SimpleInterestGenerator(QuestionGenerator):
 
         elif task_id == "si_find_interest_only":
             p, r, t, si_val = params["p"], params["r"], params["t"], params["si_val"]
-            w_total_a = format_sa_decimal(round(p + si_val, 2), 2)
-            w_one_yr = format_sa_decimal(round((p * r) / 100, 2), 2)
-            w_no_div100 = format_sa_decimal(round(p * r * t, 2), 2)
+            w_total_a = format_sa_decimal(round_half_up_2(dec(p) + dec(si_val)), 2)
+            w_one_yr = format_sa_decimal(round_half_up_2((dec(p) * dec(r)) / dec(100)), 2)
+            w_no_div100 = format_sa_decimal(round_half_up_2(dec(p) * dec(r) * dec(t)), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_total_a, w_one_yr, w_no_div100], rng, wrap_math=True
             )
@@ -229,7 +244,7 @@ class SimpleInterestGenerator(QuestionGenerator):
                 SocraticStepServerOnly(
                     step_index=0,
                     hint_sa_latex=f"Use $SI = \\dfrac{{P \\times r \\times t}}{{100}}$. What is $1$ year's interest ($\\dfrac{{{p} \\times {r}}}{{100}}$)?",
-                    expected_sub_answer_exprs=[format_sa_decimal(round((p * r) / 100, 2), 2)],
+                    expected_sub_answer_exprs=[format_sa_decimal(round_half_up_2((dec(p) * dec(r)) / dec(100)), 2)],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
@@ -300,10 +315,11 @@ class SimpleInterestGenerator(QuestionGenerator):
 
         elif task_id == "si_solve_for_principal_p":
             a_val, i_dec, n = params["a_val"], params["i_dec"], params["n"]
-            factor = 1 + i_dec * n
-            w_mul = format_sa_decimal(round(a_val * factor, 2), 2)
-            w_sub = format_sa_decimal(round(a_val * (1 - i_dec * n), 2), 2)
-            w_div_n = format_sa_decimal(round(a_val / n, 2), 2)
+            i_d = dec(params["r"]) / dec(100)
+            factor = dec(1) + i_d * dec(n)
+            w_mul = format_sa_decimal(round_half_up_2(dec(a_val) * factor), 2)
+            w_sub = format_sa_decimal(round_half_up_2(dec(a_val) * (dec(1) - i_d * dec(n))), 2)
+            w_div_n = format_sa_decimal(round_half_up_2(dec(a_val) / dec(n)), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_mul, w_sub, w_div_n], rng, wrap_math=True
             )
@@ -330,9 +346,10 @@ class SimpleInterestGenerator(QuestionGenerator):
 
         elif task_id == "si_months_to_years_trap":
             p, i_dec, yrs, mths = params["p"], params["i_dec"], params["yrs"], params["mths"]
-            w_tenths = format_sa_decimal(round(p * (1 + i_dec * (yrs + mths / 10)), 2), 2)
-            w_yrs_only = format_sa_decimal(round(p * (1 + i_dec * yrs), 2), 2)
-            w_all_mths = format_sa_decimal(round(p * (1 + i_dec * (yrs * 12 + mths)), 2), 2)
+            i_d = dec(params["r"]) / dec(100)
+            w_tenths = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * (dec(yrs) + dec(mths) / dec(10)))), 2)
+            w_yrs_only = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * dec(yrs))), 2)
+            w_all_mths = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * dec(yrs * 12 + mths))), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_tenths, w_yrs_only, w_all_mths], rng, wrap_math=True
             )
@@ -383,4 +400,5 @@ class SimpleInterestGenerator(QuestionGenerator):
             worked_example=worked_example,
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
+            format_caps_thousands=True,
         )

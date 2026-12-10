@@ -12,11 +12,12 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up_2
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
+    dec,
     make_rng,
     render_spec_templates,
     select_tier_and_task,
@@ -37,19 +38,79 @@ _HP_STD_COMBOS = [
     for dep in (10, 15, 20)
     for r in (10, 12, 14, 15)
     for yrs in range(2, 5)
-    if round((round(cp - round(cp * dep / 100, 2), 2) * (1 + (r / 100) * yrs)) * 100) % (yrs * 12) == 0
+    if (
+        (
+            (dec(cp) - dec(cp) * dec(dep) / dec(100))
+            * (dec(1) + (dec(r) / dec(100)) * dec(yrs))
+            * dec(100)
+        )
+        % dec(yrs * 12)
+        == 0
+    )
 ]
 
+_HP_ROUND_COMBOS = [
+    (cp, dep, r, yrs)
+    for cp in range(7500, 24501, 500)
+    for dep in (5, 10, 12, 15)
+    for r in (11, 13, 16, 17, 18)
+    for yrs in range(3, 6)
+    if (cp, dep, r, yrs) != (15000, 5, 11, 4)
+]
 
-def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
+_HP_TOTAL_COMBOS = [
+    (cp, dep, r, yrs)
+    for cp in range(8000, 22001, 1000)
+    for dep in (5, 10, 15)
+    for r in (11, 12, 14, 15, 18)
+    for yrs in range(3, 5)
+    if (cp, dep, r, yrs) != (15000, 5, 11, 4)
+]
+
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
+
+
+def _sample_task_params(
+    task_id: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
     if task_id == "hp_four_step_standard":
-        cash_price, dep_pct, r, years = rng.choice(_HP_STD_COMBOS)
+        cash_price, dep_pct, r, years = _pick_seeded(
+            _HP_STD_COMBOS,
+            "hp_std",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         months = years * 12
-        deposit = round(cash_price * dep_pct / 100, 2)
-        balance_p = round(cash_price - deposit, 2)
+        deposit = round_half_up_2(dec(cash_price) * dec(dep_pct) / dec(100))
+        balance_p = round_half_up_2(dec(cash_price) - dec(deposit))
         i_dec = r / 100
-        final_a = round(balance_p * (1 + i_dec * years), 2)
-        monthly = round(final_a / months, 2)
+        i_d = dec(r) / dec(100)
+        final_a = round_half_up_2(dec(balance_p) * (dec(1) + i_d * dec(years)))
+        monthly = round_half_up_2(dec(final_a) / dec(months))
         return {
             "cash_price": cash_price,
             "dep_pct": dep_pct,
@@ -59,7 +120,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "deposit": deposit,
             "balance_p": balance_p,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "final_a": final_a,
             "monthly": monthly,
             "deposit_sa": format_sa_decimal(deposit, 2),
@@ -69,16 +130,20 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "hp_rounding_monthly_instalment":
-        cash_price = rng.randrange(7500, 24501, 500)
-        dep_pct = rng.choice([5, 10, 12, 15])
-        r = rng.choice([11, 13, 16, 17, 18])
-        years = rng.randint(3, 5)
+        cash_price, dep_pct, r, years = _pick_seeded(
+            _HP_ROUND_COMBOS,
+            "hp_round",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         months = years * 12
-        deposit = round(cash_price * dep_pct / 100, 2)
-        balance_p = round(cash_price - deposit, 2)
+        deposit = round_half_up_2(dec(cash_price) * dec(dep_pct) / dec(100))
+        balance_p = round_half_up_2(dec(cash_price) - dec(deposit))
         i_dec = r / 100
-        final_a = round(balance_p * (1 + i_dec * years), 2)
-        monthly = round(final_a / months, 2)
+        i_d = dec(r) / dec(100)
+        final_a = round_half_up_2(dec(balance_p) * (dec(1) + i_d * dec(years)))
+        monthly = round_half_up_2(dec(final_a) / dec(months))
         return {
             "cash_price": cash_price,
             "dep_pct": dep_pct,
@@ -88,7 +153,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "deposit": deposit,
             "balance_p": balance_p,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "final_a": final_a,
             "monthly": monthly,
             "deposit_sa": format_sa_decimal(deposit, 2),
@@ -97,18 +162,22 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         }
 
     if task_id == "hp_total_paid_and_extra_interest":
-        cash_price = rng.randrange(8000, 22001, 1000)
-        dep_pct = rng.choice([5, 10, 15])
-        r = rng.choice([11, 12, 14, 15, 18])
-        years = rng.randint(3, 4)
+        cash_price, dep_pct, r, years = _pick_seeded(
+            _HP_TOTAL_COMBOS,
+            "hp_total",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         months = years * 12
-        deposit = round(cash_price * dep_pct / 100, 2)
-        balance_p = round(cash_price - deposit, 2)
+        deposit = round_half_up_2(dec(cash_price) * dec(dep_pct) / dec(100))
+        balance_p = round_half_up_2(dec(cash_price) - dec(deposit))
         i_dec = r / 100
-        final_a = round(balance_p * (1 + i_dec * years), 2)
-        monthly = round(final_a / months, 2)
-        total_hp = round(deposit + final_a, 2)
-        extra_int = round(final_a - balance_p, 2)
+        i_d = dec(r) / dec(100)
+        final_a = round_half_up_2(dec(balance_p) * (dec(1) + i_d * dec(years)))
+        monthly = round_half_up_2(dec(final_a) / dec(months))
+        total_hp = round_half_up_2(dec(deposit) + dec(final_a))
+        extra_int = round_half_up_2(dec(final_a) - dec(balance_p))
         return {
             "cash_price": cash_price,
             "dep_pct": dep_pct,
@@ -118,7 +187,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "deposit": deposit,
             "balance_p": balance_p,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "final_a": final_a,
             "monthly": monthly,
             "total_hp": total_hp,
@@ -150,31 +219,38 @@ class HirePurchaseGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=733))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if (
+                twin_params != params
+                and twin_prompt != prompt_sa
+                and twin_target != target_list
+                and twin_params.get("monthly_sa") != params.get("monthly_sa")
+                and twin_params.get("extra_int_sa", "__a__") != params.get("extra_int_sa", "__b__")
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=733 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         cp = params["cash_price"]
-        i_dec = params["i_dec"]
+        i_d = dec(params["r"]) / dec(100)
         years = params["years"]
         months = params["months"]
         bp = params["balance_p"]
-        a_no_dep = round(cp * (1 + i_dec * years), 2)
-        a_ci = round(bp * ((1 + i_dec) ** years), 2)
+        a_no_dep = round_half_up_2(dec(cp) * (dec(1) + i_d * dec(years)))
+        a_ci = round_half_up_2(dec(bp) * ((dec(1) + i_d) ** years))
 
         canonical_joined = "; ".join(target_list)
         misconceptions: dict[str, str] = {}
 
         if task_id == "hp_four_step_standard":
-            w_no_dep = f"{params['deposit_sa']}; {format_sa_decimal(cp, 2)}; {format_sa_decimal(a_no_dep, 2)}; {format_sa_decimal(round(a_no_dep / months, 2), 2)}"
-            w_ci = f"{params['deposit_sa']}; {params['balance_p_sa']}; {format_sa_decimal(a_ci, 2)}; {format_sa_decimal(round(a_ci / months, 2), 2)}"
-            w_yr_div = f"{params['deposit_sa']}; {params['balance_p_sa']}; {params['final_a_sa']}; {format_sa_decimal(round(params['final_a'] / years, 2), 2)}"
+            w_no_dep = f"{params['deposit_sa']}; {format_sa_decimal(cp, 2)}; {format_sa_decimal(a_no_dep, 2)}; {format_sa_decimal(round_half_up_2(dec(a_no_dep) / dec(months)), 2)}"
+            w_ci = f"{params['deposit_sa']}; {params['balance_p_sa']}; {format_sa_decimal(a_ci, 2)}; {format_sa_decimal(round_half_up_2(dec(a_ci) / dec(months)), 2)}"
+            w_yr_div = f"{params['deposit_sa']}; {params['balance_p_sa']}; {params['final_a_sa']}; {format_sa_decimal(round_half_up_2(dec(params['final_a']) / dec(years)), 2)}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_no_dep, w_ci, w_yr_div], rng)
             misconceptions[w_no_dep] = (
                 "Always subtract the deposit from the cash price first to find the balance P! Interest is never charged on the deposit you paid upfront."
@@ -214,9 +290,9 @@ class HirePurchaseGenerator(QuestionGenerator):
             ]
 
         elif task_id == "hp_rounding_monthly_instalment":
-            w_no_dep = f"{params['deposit_sa']}; {format_sa_decimal(a_no_dep, 2)}; {format_sa_decimal(round(a_no_dep / months, 2), 2)}"
-            w_ci = f"{params['deposit_sa']}; {format_sa_decimal(a_ci, 2)}; {format_sa_decimal(round(a_ci / months, 2), 2)}"
-            w_yr_div = f"{params['deposit_sa']}; {params['final_a_sa']}; {format_sa_decimal(round(params['final_a'] / years, 2), 2)}"
+            w_no_dep = f"{params['deposit_sa']}; {format_sa_decimal(a_no_dep, 2)}; {format_sa_decimal(round_half_up_2(dec(a_no_dep) / dec(months)), 2)}"
+            w_ci = f"{params['deposit_sa']}; {format_sa_decimal(a_ci, 2)}; {format_sa_decimal(round_half_up_2(dec(a_ci) / dec(months)), 2)}"
+            w_yr_div = f"{params['deposit_sa']}; {params['final_a_sa']}; {format_sa_decimal(round_half_up_2(dec(params['final_a']) / dec(years)), 2)}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_no_dep, w_ci, w_yr_div], rng)
             misconceptions[w_no_dep] = (
                 "Always subtract the deposit from the cash price first to find the balance P! Interest is never charged on the deposit you paid upfront."
@@ -253,8 +329,8 @@ class HirePurchaseGenerator(QuestionGenerator):
 
         elif task_id == "hp_total_paid_and_extra_interest":
             w_no_dep_tot = f"{params['monthly_sa']}; {params['final_a_sa']}; {params['extra_int_sa']}"
-            w_no_dep_p = f"{format_sa_decimal(round(a_no_dep / months, 2), 2)}; {format_sa_decimal(round(params['deposit'] + a_no_dep, 2), 2)}; {format_sa_decimal(round(a_no_dep - cp, 2), 2)}"
-            w_ci = f"{format_sa_decimal(round(a_ci / months, 2), 2)}; {format_sa_decimal(round(params['deposit'] + a_ci, 2), 2)}; {format_sa_decimal(round(a_ci - bp, 2), 2)}"
+            w_no_dep_p = f"{format_sa_decimal(round_half_up_2(dec(a_no_dep) / dec(months)), 2)}; {format_sa_decimal(round_half_up_2(dec(params['deposit']) + dec(a_no_dep)), 2)}; {format_sa_decimal(round_half_up_2(dec(a_no_dep) - dec(cp)), 2)}"
+            w_ci = f"{format_sa_decimal(round_half_up_2(dec(a_ci) / dec(months)), 2)}; {format_sa_decimal(round_half_up_2(dec(params['deposit']) + dec(a_ci)), 2)}; {format_sa_decimal(round_half_up_2(dec(a_ci) - dec(bp)), 2)}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_no_dep_tot, w_no_dep_p, w_ci], rng)
             misconceptions[w_no_dep_tot] = (
                 "Remember that the Total HP Price includes both the final loan repayments (A) and the cash deposit paid at the start: Total HP = Deposit + A."
@@ -324,4 +400,5 @@ class HirePurchaseGenerator(QuestionGenerator):
             worked_example=worked_example,
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
+            format_caps_thousands=True,
         )

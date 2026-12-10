@@ -12,11 +12,12 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up_2
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
+    dec,
     make_rng,
     render_spec_templates,
     select_tier_and_task,
@@ -43,7 +44,7 @@ _PCT_PROFIT_LOSS_COMBOS = [
 def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
     if task_id == "fin_add_vat_15_percent":
         price_excl = rng.randrange(200, 4501, 50)
-        price_incl = round(price_excl * 1.15, 2)
+        price_incl = round_half_up_2(dec(price_excl) * dec("1.15"))
         return {
             "price_excl": price_excl,
             "price_incl": price_incl,
@@ -53,8 +54,9 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
     if task_id == "fin_apply_percentage_discount":
         marked = rng.randrange(350, 3201, 50)
         disc = rng.choice([10, 12, 15, 20, 25])
-        factor_sa = format_sa_decimal(1 - disc / 100, 2)
-        sale = round(marked * (1 - disc / 100), 2)
+        factor_dec = dec(1) - dec(disc) / dec(100)
+        factor_sa = format_sa_decimal(factor_dec, 2)
+        sale = round_half_up_2(dec(marked) * factor_dec)
         return {
             "marked": marked,
             "disc": disc,
@@ -72,7 +74,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
 
     if task_id == "fin_remove_vat_15_percent":
         price_excl = rng.randrange(1200, 24001, 200)
-        price_incl = round(price_excl * 1.15, 2)
+        price_incl = round_half_up_2(dec(price_excl) * dec("1.15"))
         return {
             "price_excl": price_excl,
             "price_incl": price_incl,
@@ -82,7 +84,7 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
 
     if task_id == "fin_remove_vat_trap_non_round":
         price_incl = rng.choice(_NON_ROUND_VAT_PRICES)
-        price_excl = round(price_incl / 1.15, 2)
+        price_excl = round_half_up_2(dec(price_incl) / dec("1.15"))
         return {
             "price_incl": price_incl,
             "price_excl": price_excl,
@@ -112,20 +114,21 @@ class ProfitLossDiscountVatGenerator(QuestionGenerator):
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=701))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if twin_params != params and twin_prompt != prompt_sa and twin_target != target_list:
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=701 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         misconceptions: dict[str, str] = {}
         correct_str = target_list[0]
 
         if task_id == "fin_add_vat_15_percent":
             pe, pi = params["price_excl"], params["price_incl"]
-            w_vat_only = format_sa_decimal(round(pe * 0.15, 2), 2)
-            w_div = format_sa_decimal(round(pe / 1.15, 2), 2)
-            w_plus15 = format_sa_decimal(round(pe + 15, 2), 2)
+            w_vat_only = format_sa_decimal(round_half_up_2(dec(pe) * dec("0.15")), 2)
+            w_div = format_sa_decimal(round_half_up_2(dec(pe) / dec("1.15")), 2)
+            w_plus15 = format_sa_decimal(round_half_up_2(dec(pe) + dec(15)), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_vat_only, w_div, w_plus15], rng, wrap_math=True
             )
@@ -152,10 +155,10 @@ class ProfitLossDiscountVatGenerator(QuestionGenerator):
 
         elif task_id == "fin_apply_percentage_discount":
             marked, disc, sale = params["marked"], params["disc"], params["sale"]
-            disc_amt = round(marked * disc / 100, 2)
+            disc_amt = round_half_up_2(dec(marked) * dec(disc) / dec(100))
             w_disc_only = format_sa_decimal(disc_amt, 2)
-            w_added = format_sa_decimal(round(marked + disc_amt, 2), 2)
-            w_sub_flat = format_sa_decimal(round(marked - disc, 2), 2)
+            w_added = format_sa_decimal(round_half_up_2(dec(marked) + dec(disc_amt)), 2)
+            w_sub_flat = format_sa_decimal(round_half_up_2(dec(marked) - dec(disc)), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_disc_only, w_added, w_sub_flat], rng, wrap_math=True
             )
@@ -182,7 +185,7 @@ class ProfitLossDiscountVatGenerator(QuestionGenerator):
 
         elif task_id == "fin_percentage_profit_or_loss":
             cp, sp, diff, pct = params["cp"], params["sp"], params["diff"], params["pct"]
-            w_sp = format_sa_decimal(round((diff / sp) * 100, 2), 2)
+            w_sp = format_sa_decimal(round_half_up_2((dec(diff) / dec(sp)) * dec(100)), 2)
             w_diff = str(diff)
             w_plus5 = str(pct + 5)
             mc_options, correct_opt = build_mc_options(
@@ -216,10 +219,10 @@ class ProfitLossDiscountVatGenerator(QuestionGenerator):
                 )
 
         elif task_id in ("fin_remove_vat_15_percent", "fin_remove_vat_trap_non_round"):
-            pi = float(params["price_incl"])
-            w_sub15 = format_sa_decimal(round(pi * 0.85, 2), 2)
-            w_mul115 = format_sa_decimal(round(pi * 1.15, 2), 2)
-            w_vat_only = format_sa_decimal(round(pi - params["price_excl"], 2), 2)
+            pi = dec(params["price_incl"])
+            w_sub15 = format_sa_decimal(round_half_up_2(pi * dec("0.85")), 2)
+            w_mul115 = format_sa_decimal(round_half_up_2(pi * dec("1.15")), 2)
+            w_vat_only = format_sa_decimal(round_half_up_2(pi - dec(params["price_excl"])), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_sub15, w_mul115, w_vat_only], rng, wrap_math=True
             )
@@ -270,4 +273,5 @@ class ProfitLossDiscountVatGenerator(QuestionGenerator):
             worked_example=worked_example,
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
+            format_caps_thousands=True,
         )

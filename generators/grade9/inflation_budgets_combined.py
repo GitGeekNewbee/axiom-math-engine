@@ -12,11 +12,12 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up_2
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
+    dec,
     make_rng,
     render_spec_templates,
     select_tier_and_task,
@@ -71,17 +72,18 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
 
     if task_id == "fin_inflation_compound_projection":
         p_cents = rng.randrange(1650, 8501, 250)
-        p_val = p_cents / 100
+        p_val_d = dec(p_cents) / dec(100)
         r = rng.choice([5.5, 6, 6.5, 7, 7.5])
         r_sa = format_sa_decimal(r, 1).replace(",0", "")
         i_dec = r / 100
-        i_sa = format_sa_decimal(i_dec, 3).rstrip("0").rstrip(",")
+        i_d = dec(r) / dec(100)
+        i_sa = format_sa_decimal(i_d, 3).rstrip("0").rstrip(",")
         n = rng.randint(3, 6)
-        future_a = round(p_val * ((1 + i_dec) ** n), 2)
-        increase_amt = round(future_a - p_val, 2)
+        future_a = round_half_up_2(p_val_d * ((dec(1) + i_d) ** n))
+        increase_amt = round_half_up_2(dec(future_a) - p_val_d)
         return {
             "p_cents": p_cents,
-            "p_sa": format_sa_decimal(p_val, 2),
+            "p_sa": format_sa_decimal(p_val_d, 2),
             "r": r,
             "r_sa": r_sa,
             "i_dec": i_dec,
@@ -101,15 +103,16 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
         hp_r = rng.choice([12, 14, 15])
         years = rng.choice([2, 3])
         months = years * 12
-        # Propagate rounded 2-decimal currency values consistently across all sub-parts
-        base_zar = round(usd_price * fx_rate, 2)
-        disc_zar = round(base_zar * (1 - disc_pct / 100), 2)
-        cash_vat = round(disc_zar * 1.15, 2)
-        deposit = round(cash_vat * dep_pct / 100, 2)
-        bal_p = round(cash_vat - deposit, 2)
+        # Propagate SA CAPS ROUND_HALF_UP 2-decimal currency values consistently across all sub-parts
+        base_zar = round_half_up_2(dec(usd_price) * dec(fx_rate))
+        disc_zar = round_half_up_2(dec(base_zar) * (dec(1) - dec(disc_pct) / dec(100)))
+        cash_vat = round_half_up_2(dec(disc_zar) * dec("1.15"))
+        deposit = round_half_up_2(dec(cash_vat) * dec(dep_pct) / dec(100))
+        bal_p = round_half_up_2(dec(cash_vat) - dec(deposit))
         i_hp = hp_r / 100
-        final_a = round(bal_p * (1 + i_hp * years), 2)
-        monthly = round(final_a / months, 2)
+        i_hp_d = dec(hp_r) / dec(100)
+        final_a = round_half_up_2(dec(bal_p) * (dec(1) + i_hp_d * dec(years)))
+        monthly = round_half_up_2(dec(final_a) / dec(months))
         return {
             "usd_price": usd_price,
             "fx_rate": fx_rate,
@@ -125,11 +128,15 @@ def _sample_task_params(task_id: str, rng: random.Random) -> dict[str, Any]:
             "deposit": deposit,
             "bal_p": bal_p,
             "i_hp": i_hp,
-            "i_hp_sa": format_sa_decimal(i_hp, 2),
+            "i_hp_sa": format_sa_decimal(i_hp_d, 2),
             "final_a": final_a,
             "monthly": monthly,
             "base_zar_sa": format_sa_decimal(base_zar, 2),
+            "disc_zar_sa": format_sa_decimal(disc_zar, 2),
             "cash_vat_sa": format_sa_decimal(cash_vat, 2),
+            "deposit_sa": format_sa_decimal(deposit, 2),
+            "bal_p_sa": format_sa_decimal(bal_p, 2),
+            "final_a_sa": format_sa_decimal(final_a, 2),
             "monthly_sa": format_sa_decimal(monthly, 2),
         }
 
@@ -157,11 +164,19 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
         ledger = _sanitize_ledger(ledger)
 
         twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=769))
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if (
+                twin_params != params
+                and twin_prompt != prompt_sa
+                and twin_target != target_list
+                and twin_params.get("diff_sa", "__a__") != params.get("diff_sa", "__b__")
+                and twin_params.get("increase_amt_sa", "__a__") != params.get("increase_amt_sa", "__b__")
+                and twin_params.get("monthly_sa", "__a__") != params.get("monthly_sa", "__b__")
+            ):
                 break
             twin_params = _sample_task_params(task_id, make_rng(NODE_ID, cognitive_level, seed, salt=769 + retry))
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
 
         canonical_joined = "; ".join(target_list)
         misconceptions: dict[str, str] = {}
@@ -228,12 +243,13 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             ]
 
         elif task_id == "fin_inflation_compound_projection":
-            p_val = params["p_cents"] / 100
-            si_a = round(p_val * (1 + params["i_dec"] * params["n"]), 2)
-            si_inc = round(si_a - p_val, 2)
+            p_val_d = dec(params["p_cents"]) / dec(100)
+            i_d = dec(params["r"]) / dec(100)
+            si_a = round_half_up_2(p_val_d * (dec(1) + i_d * dec(params["n"])))
+            si_inc = round_half_up_2(dec(si_a) - p_val_d)
             w_si = f"{format_sa_decimal(si_a, 2)}; {format_sa_decimal(si_inc, 2)}"
             w_same = f"{params['future_a_sa']}; {params['future_a_sa']}"
-            w_one_yr = f"{format_sa_decimal(round(p_val * (1 + params['i_dec']), 2), 2)}; {format_sa_decimal(round(p_val * params['i_dec'], 2), 2)}"
+            w_one_yr = f"{format_sa_decimal(round_half_up_2(p_val_d * (dec(1) + i_d)), 2)}; {format_sa_decimal(round_half_up_2(p_val_d * i_d), 2)}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_si, w_same, w_one_yr], rng)
             misconceptions[w_si] = (
                 "Inflation compounds year on year! Always use the compound growth formula A = P(1 + i)^n instead of simple interest A = P(1 + in)."
@@ -270,16 +286,23 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             ]
 
         elif task_id == "fin_combined_fx_discount_vat_hp":
-            bz = params["base_zar"]
+            bz = dec(params["base_zar"])
             dp = params["disc_pct"]
-            lin_cash_vat = round(bz * (1 + (15 - dp) / 100), 2)
-            lin_dep = round(lin_cash_vat * params["dep_pct"] / 100, 2)
-            lin_bal = round(lin_cash_vat - lin_dep, 2)
-            lin_mth = round(round(lin_bal * (1 + params["i_hp"] * params["years"]), 2) / params["months"], 2)
+            i_hp_d = dec(params["hp_r"]) / dec(100)
+            lin_cash_vat = round_half_up_2(bz * (dec(1) + dec(15 - dp) / dec(100)))
+            lin_dep = round_half_up_2(dec(lin_cash_vat) * dec(params["dep_pct"]) / dec(100))
+            lin_bal = round_half_up_2(dec(lin_cash_vat) - dec(lin_dep))
+            lin_mth = round_half_up_2(
+                dec(round_half_up_2(dec(lin_bal) * (dec(1) + i_hp_d * dec(params["years"]))))
+                / dec(params["months"])
+            )
             w_linear = f"{params['base_zar_sa']}; {format_sa_decimal(lin_cash_vat, 2)}; {format_sa_decimal(lin_mth, 2)}"
-            no_dep_mth = round(round(params["cash_vat"] * (1 + params["i_hp"] * params["years"]), 2) / params["months"], 2)
+            no_dep_mth = round_half_up_2(
+                dec(round_half_up_2(dec(params["cash_vat"]) * (dec(1) + i_hp_d * dec(params["years"]))))
+                / dec(params["months"])
+            )
             w_no_dep = f"{params['base_zar_sa']}; {params['cash_vat_sa']}; {format_sa_decimal(no_dep_mth, 2)}"
-            w_div_fx = f"{format_sa_decimal(round(params['usd_price'] / params['fx_rate'], 2), 2)}; {params['cash_vat_sa']}; {params['monthly_sa']}"
+            w_div_fx = f"{format_sa_decimal(round_half_up_2(dec(params['usd_price']) / dec(params['fx_rate'])), 2)}; {params['cash_vat_sa']}; {params['monthly_sa']}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_linear, w_no_dep, w_div_fx], rng)
             misconceptions[w_linear] = (
                 "Do not combine discount and VAT by subtracting percentages! Apply the discount multiplier first, and then multiply that discounted price by 1,15 for 15% VAT."
@@ -287,25 +310,16 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             misconceptions[w_no_dep] = (
                 "Subtract the deposit from the VAT-inclusive cash price before calculating Hire Purchase simple interest!"
             )
-            dep_sa = format_sa_decimal(twin_params["deposit"], 2)
-            bal_sa = format_sa_decimal(twin_params["bal_p"], 2)
-            final_a_sa = format_sa_decimal(twin_params["final_a"], 2)
-            twin_we_steps = [
-                twin_steps[0],
-                twin_steps[1],
-                twin_steps[2],
-                twin_steps[3],
-                rf"(c) $\text{{Deposit}} = \text{{R}}{dep_sa}$",
-                rf"$P = \text{{R}}{bal_sa}$",
-                rf"$A = {bal_sa}(1 + ({twin_params['i_hp_sa']})({twin_params['years']}))$",
-                rf"$A = \text{{R}}{final_a_sa}$",
-                rf"$\text{{Monthly payment (R)}} = \dfrac{{{final_a_sa}}}{{{twin_params['months']}}}$",
+            twin_we_steps = twin_steps[:-2] + [
+                rf"$\text{{Monthly payment (R)}} = \dfrac{{{twin_params['final_a_sa']}}}{{{twin_params['months']}}}$",
                 rf"$\text{{Monthly payment (R)}} = \text{{R}}{twin_params['monthly_sa']}$",
             ]
             twin_step_labels = [
                 "Part (a) — Convert USD to Rands",
                 "Evaluate base Rand price",
-                "Part (b) — Apply discount then 15% VAT",
+                "Part (b) — Apply percentage discount",
+                "Evaluate discounted Rand price",
+                "Add 15% VAT to discounted price",
                 "Evaluate cash price incl. VAT",
                 "Part (c) — Calculate HP deposit",
                 "Find financed balance P",
@@ -318,7 +332,7 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
-                    hint_sa_latex=f"First convert $\\text{{USD}}\\,{params['usd_price']}$ to Rands by multiplying by ${params['fx_rate_sa']}$.",
+                    hint_sa_latex=f"First convert $\\text{{USD}}\\ {params['usd_price']}$ to Rands by multiplying by ${params['fx_rate_sa']}$.",
                     expected_sub_answer_exprs=[params["base_zar_sa"]],
                 ),
                 SocraticStepServerOnly(
@@ -359,4 +373,5 @@ class InflationBudgetsCombinedGenerator(QuestionGenerator):
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
             part_grading_modes=part_modes,
+            format_caps_thousands=True,
         )

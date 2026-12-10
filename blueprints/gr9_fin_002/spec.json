@@ -54,7 +54,7 @@
               "derived": "format_sa_decimal(i_dec, 3).rstrip('0').rstrip(',')"
             },
             "a_val": {
-              "derived": "round(p * (1 + i_dec * n), 2)"
+              "derived": "round_half_up(p * (1 + i_dec * n), 2)"
             },
             "a_sa": {
               "derived": "format_sa_decimal(a_val, 2)"
@@ -100,7 +100,7 @@
               "step": 1
             },
             "si_val": {
-              "derived": "round((p * r * t) / 100, 2)"
+              "derived": "round_half_up((p * r * t) / 100, 2)"
             },
             "si_sa": {
               "derived": "format_sa_decimal(si_val, 2)"
@@ -156,13 +156,13 @@
               "derived": "format_sa_decimal(i_dec, 2)"
             },
             "a_val": {
-              "derived": "int(round(p * (1 + i_dec * n)))"
+              "derived": "int(round_half_up(p * (1 + i_dec * n)))"
             },
             "ratio_sa": {
-              "derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"
+              "derived": "format_sa_decimal(round_half_up(a_val / p, 4), 4).rstrip('0').rstrip(',')"
             },
             "diff_sa": {
-              "derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
+              "derived": "format_sa_decimal(round_half_up(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
             },
             "constraints": [
               "(p * r * n) % 100 == 0"
@@ -220,13 +220,13 @@
               "derived": "format_sa_decimal(i_dec, 2)"
             },
             "a_val": {
-              "derived": "int(round(p * (1 + i_dec * n)))"
+              "derived": "int(round_half_up(p * (1 + i_dec * n)))"
             },
             "ratio_sa": {
-              "derived": "format_sa_decimal(round(a_val / p, 4), 4).rstrip('0').rstrip(',')"
+              "derived": "format_sa_decimal(round_half_up(a_val / p, 4), 4).rstrip('0').rstrip(',')"
             },
             "diff_sa": {
-              "derived": "format_sa_decimal(round(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
+              "derived": "format_sa_decimal(round_half_up(a_val / p - 1, 4), 4).rstrip('0').rstrip(',')"
             },
             "constraints": [
               "(p * r * n) % 100 == 0"
@@ -285,7 +285,7 @@
               "derived": "format_sa_decimal(1 + i_dec * n, 2)"
             },
             "a_val": {
-              "derived": "int(round(p * (1 + i_dec * n)))"
+              "derived": "int(round_half_up(p * (1 + i_dec * n)))"
             },
             "p_sa": {
               "derived": "format_sa_decimal(p, 2)"
@@ -364,7 +364,7 @@
               "derived": "yrs + mths / 12"
             },
             "a_val": {
-              "derived": "round(p * (1 + i_dec * n_exact), 2)"
+              "derived": "round_half_up(p * (1 + i_dec * n_exact), 2)"
             },
             "a_sa": {
               "derived": "format_sa_decimal(a_val, 2)"

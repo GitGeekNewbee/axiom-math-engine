@@ -12,11 +12,12 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up_2
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
+    dec,
     make_rng,
     render_spec_templates,
     select_tier_and_task,
@@ -38,7 +39,10 @@ _DECISION_COMBOS_SI_HIGHER = [
     for n_si in (5, 6)
     for r_ci in (5, 6)
     for n_ci in (4,)
-    if round(p * (1 + (r_si / 100) * n_si), 2) - round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2) > 500
+    if not (p == 60000 and {4, 5, 8}.issubset({r_si, n_si, r_ci, n_ci}))
+    and round_half_up_2(dec(p) * (dec(1) + (dec(r_si) / dec(100)) * dec(n_si)))
+    - round_half_up_2(dec(p) * ((dec(1) + (dec(r_ci) / dec(100)) / dec(2)) ** (n_ci * 2)))
+    > 500
 ]
 
 _DECISION_COMBOS_CI_HIGHER = [
@@ -48,8 +52,64 @@ _DECISION_COMBOS_CI_HIGHER = [
     for n_si in (4, 5)
     for r_ci in (8, 9, 10)
     for n_ci in (5, 6)
-    if round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2) - round(p * (1 + (r_si / 100) * n_si), 2) > 500
+    if not (p == 60000 and {4, 5, 8}.issubset({r_si, n_si, r_ci, n_ci}))
+    and round_half_up_2(dec(p) * ((dec(1) + (dec(r_ci) / dec(100)) / dec(2)) ** (n_ci * 2)))
+    - round_half_up_2(dec(p) * (dec(1) + (dec(r_si) / dec(100)) * dec(n_si)))
+    > 500
 ]
+
+_CI_ANNUAL_COMBOS = [
+    (p, r, n)
+    for p in range(2000, 25001, 1000)
+    for r in (5, 6, 7, 8, 9, 10, 12)
+    for n in range(2, 7)
+    if (p, r, n) != (5000, 8, 5)
+]
+
+_CI_INTEREST_COMBOS = [
+    (p, r, n)
+    for p in range(3000, 18001, 1000)
+    for r in (6, 7, 8, 9, 10)
+    for n in range(3, 6)
+    if (p, r, n) != (5000, 8, 5)
+]
+
+_CI_DIFF_COMBOS = [
+    (p, r, n)
+    for p in range(4000, 20001, 1000)
+    for r in (6, 8, 9, 10, 12)
+    for n in range(3, 7)
+    if (p, r, n) != (5000, 8, 5)
+]
+
+_CI_HALF_YEARLY_COMBOS = [
+    (p, r, yrs)
+    for p in range(8000, 60001, 2000)
+    for r in (5, 6, 8, 10, 12)
+    for yrs in range(2, 6)
+    if (p, r, yrs) != (60000, 5, 4)
+]
+
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+) -> Any:
+    if seed is None or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    return ordered[(seed - 1) % len(ordered)]
 
 _DECISION_SCENARIOS: tuple[tuple[str, str, bool], ...] = (
     # (scenario_mode, higher_type, swap_option_labels)
@@ -68,37 +128,48 @@ def _sample_task_params(
     task_id: str,
     rng: random.Random,
     *,
+    cognitive_level: int | None = None,
     seed: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "ci_annual_final_amount":
-        p = rng.randrange(2000, 25001, 1000)
-        r = rng.choice([5, 6, 7, 8, 9, 10, 12])
-        n = rng.randint(2, 6)
+        p, r, n = _pick_seeded(
+            _CI_ANNUAL_COMBOS,
+            "ci_annual",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         i_dec = r / 100
-        a_val = round(p * ((1 + i_dec) ** n), 2)
+        i_d = dec(r) / dec(100)
+        a_val = round_half_up_2(dec(p) * ((dec(1) + i_d) ** n))
         return {
             "p": p,
             "r": r,
             "n": n,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "a_val": a_val,
             "a_sa": format_sa_decimal(a_val, 2),
         }
 
     if task_id == "ci_interest_earned":
-        p = rng.randrange(3000, 18001, 1000)
-        r = rng.choice([6, 7, 8, 9, 10])
-        n = rng.randint(3, 5)
+        p, r, n = _pick_seeded(
+            _CI_INTEREST_COMBOS,
+            "ci_interest",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         i_dec = r / 100
-        a_val = round(p * ((1 + i_dec) ** n), 2)
-        ci_val = round(a_val - p, 2)
+        i_d = dec(r) / dec(100)
+        a_val = round_half_up_2(dec(p) * ((dec(1) + i_d) ** n))
+        ci_val = round_half_up_2(dec(a_val) - dec(p))
         return {
             "p": p,
             "r": r,
             "n": n,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "a_val": a_val,
             "a_sa": format_sa_decimal(a_val, 2),
             "ci_val": ci_val,
@@ -106,21 +177,26 @@ def _sample_task_params(
         }
 
     if task_id == "ci_vs_si_identical_period_difference":
-        p = rng.randrange(4000, 20001, 1000)
-        r = rng.choice([6, 8, 9, 10, 12])
-        n = rng.randint(3, 6)
+        p, r, n = _pick_seeded(
+            _CI_DIFF_COMBOS,
+            "ci_diff",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         context = "invest" if ((seed or 0) % 2 == 0) else "borrow"
         i_dec = r / 100
-        a_si = round(p * (1 + i_dec * n), 2)
-        a_ci = round(p * ((1 + i_dec) ** n), 2)
-        diff = round(a_ci - a_si, 2)
+        i_d = dec(r) / dec(100)
+        a_si = round_half_up_2(dec(p) * (dec(1) + i_d * dec(n)))
+        a_ci = round_half_up_2(dec(p) * ((dec(1) + i_d) ** n))
+        diff = round_half_up_2(dec(a_ci) - dec(a_si))
         return {
             "p": p,
             "r": r,
             "n": n,
             "context": context,
             "i_dec": i_dec,
-            "i_sa": format_sa_decimal(i_dec, 2),
+            "i_sa": format_sa_decimal(i_d, 2),
             "a_si": a_si,
             "a_ci": a_ci,
             "diff": diff,
@@ -130,18 +206,23 @@ def _sample_task_params(
         }
 
     if task_id == "ci_half_yearly_compounding":
-        p = rng.randrange(8000, 60001, 2000)
-        r = rng.choice([5, 6, 8, 10, 12])
-        years = rng.randint(2, 5)
+        p, r, years = _pick_seeded(
+            _CI_HALF_YEARLY_COMBOS,
+            "ci_half",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
         i_half = (r / 100) / 2
+        i_half_d = (dec(r) / dec(100)) / dec(2)
         n_periods = years * 2
-        a_val = round(p * ((1 + i_half) ** n_periods), 2)
+        a_val = round_half_up_2(dec(p) * ((dec(1) + i_half_d) ** n_periods))
         return {
             "p": p,
             "r": r,
             "years": years,
             "i_half": i_half,
-            "i_half_sa": format_sa_decimal(i_half, 3).rstrip("0").rstrip(","),
+            "i_half_sa": format_sa_decimal(i_half_d, 3).rstrip("0").rstrip(","),
             "n_periods": n_periods,
             "a_val": a_val,
             "a_sa": format_sa_decimal(a_val, 2),
@@ -160,12 +241,18 @@ def _sample_task_params(
             if higher_type == "si"
             else _DECISION_COMBOS_CI_HIGHER
         )
-        p, r_si, n_si, r_ci, n_ci = rng.choice(pool)
-        a_si = round(p * (1 + (r_si / 100) * n_si), 2)
-        a_ci = round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)
+        p, r_si, n_si, r_ci, n_ci = _pick_seeded(
+            pool,
+            f"ci_dec_{higher_type}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+        )
+        a_si = round_half_up_2(dec(p) * (dec(1) + (dec(r_si) / dec(100)) * dec(n_si)))
+        a_ci = round_half_up_2(dec(p) * ((dec(1) + (dec(r_ci) / dec(100)) / dec(2)) ** (n_ci * 2)))
         a_si_sa = format_sa_decimal(a_si, 2)
         a_ci_sa = format_sa_decimal(a_ci, 2)
-        diff = round(abs(a_si - a_ci), 2)
+        diff = round_half_up_2(abs(dec(a_si) - dec(a_ci)))
         diff_sa = format_sa_decimal(diff, 2)
         larger_sa = a_si_sa if a_si >= a_ci else a_ci_sa
         smaller_sa = a_ci_sa if a_si >= a_ci else a_si_sa
@@ -246,22 +333,32 @@ class CompoundInterestGenerator(QuestionGenerator):
         _, task = select_tier_and_task(spec, cognitive_level, rng)
         task_id = task["task_id"]
 
-        params = _sample_task_params(task_id, rng, seed=seed)
+        params = _sample_task_params(task_id, rng, cognitive_level=cognitive_level, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
         twin_seed = (seed + 3) if seed is not None else None
         twin_params = _sample_task_params(
             task_id, make_rng(NODE_ID, cognitive_level, seed, salt=743), seed=twin_seed
         )
-        for retry in range(1, 15):
-            if twin_params != params:
+        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+        for retry in range(1, 50):
+            if (
+                twin_params != params
+                and twin_prompt != prompt_sa
+                and (
+                    task_id == "ci_vs_si_decision_comparison"
+                    and twin_params.get("diff_sa") != params.get("diff_sa")
+                    or task_id != "ci_vs_si_decision_comparison"
+                    and twin_target != target_list
+                )
+            ):
                 break
             twin_params = _sample_task_params(
                 task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=743 + retry),
                 seed=(seed + 3 + retry) if seed is not None else None,
             )
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
+            twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
         twin_step_labels: list[str] | None = None
 
         misconceptions: dict[str, str] = {}
@@ -269,9 +366,10 @@ class CompoundInterestGenerator(QuestionGenerator):
 
         if task_id == "ci_annual_final_amount":
             p, r, n = params["p"], params["r"], params["n"]
-            w_si = format_sa_decimal(round(p * (1 + (r / 100) * n), 2), 2)
-            w_ci_only = format_sa_decimal(round(params["a_val"] - p, 2), 2)
-            w_n1 = format_sa_decimal(round(p * ((1 + params["i_dec"]) ** (n - 1)), 2), 2)
+            i_d = dec(r) / dec(100)
+            w_si = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * dec(n))), 2)
+            w_ci_only = format_sa_decimal(round_half_up_2(dec(params["a_val"]) - dec(p)), 2)
+            w_n1 = format_sa_decimal(round_half_up_2(dec(p) * ((dec(1) + i_d) ** (n - 1))), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_si, w_ci_only, w_n1], rng, wrap_math=True
             )
@@ -299,9 +397,10 @@ class CompoundInterestGenerator(QuestionGenerator):
 
         elif task_id == "ci_interest_earned":
             p, r, n, a_val = params["p"], params["r"], params["n"], params["a_val"]
+            i_d = dec(r) / dec(100)
             w_a = params["a_sa"]
-            w_si_only = format_sa_decimal(round(p * (r / 100) * n, 2), 2)
-            w_si_a = format_sa_decimal(round(p * (1 + (r / 100) * n), 2), 2)
+            w_si_only = format_sa_decimal(round_half_up_2(dec(p) * i_d * dec(n)), 2)
+            w_si_a = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * dec(n))), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_a, w_si_only, w_si_a], rng, wrap_math=True
             )
@@ -347,7 +446,7 @@ class CompoundInterestGenerator(QuestionGenerator):
                 )
             w_ci = params["a_ci_sa"]
             w_si = params["a_si_sa"]
-            w_ci_int = format_sa_decimal(round(params["a_ci"] - params["p"], 2), 2)
+            w_ci_int = format_sa_decimal(round_half_up_2(dec(params["a_ci"]) - dec(params["p"])), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_ci, w_si, w_ci_int], rng, wrap_math=True
             )
@@ -366,7 +465,7 @@ class CompoundInterestGenerator(QuestionGenerator):
                 SocraticStepServerOnly(
                     step_index=0,
                     hint_sa_latex=f"First calculate Simple Interest $A_{{\\text{{SI}}}} = {params['p']}(1 + ({params['i_sa']})({params['n']}))$.",
-                    expected_sub_answer_exprs=[format_sa_decimal(round(params["a_si"] - params["p"], 2), 2)],
+                    expected_sub_answer_exprs=[format_sa_decimal(round_half_up_2(dec(params["a_si"]) - dec(params["p"])), 2)],
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
@@ -377,9 +476,10 @@ class CompoundInterestGenerator(QuestionGenerator):
 
         elif task_id == "ci_half_yearly_compounding":
             p, r, yrs = params["p"], params["r"], params["years"]
-            w_annual = format_sa_decimal(round(p * ((1 + r / 100) ** yrs), 2), 2)
-            w_no_half_i = format_sa_decimal(round(p * ((1 + r / 100) ** (yrs * 2)), 2), 2)
-            w_si = format_sa_decimal(round(p * (1 + (r / 100) * yrs), 2), 2)
+            i_d = dec(r) / dec(100)
+            w_annual = format_sa_decimal(round_half_up_2(dec(p) * ((dec(1) + i_d) ** yrs)), 2)
+            w_no_half_i = format_sa_decimal(round_half_up_2(dec(p) * ((dec(1) + i_d) ** (yrs * 2))), 2)
+            w_si = format_sa_decimal(round_half_up_2(dec(p) * (dec(1) + i_d * dec(yrs))), 2)
             mc_options, correct_opt = build_mc_options(
                 correct_str, [w_annual, w_no_half_i, w_si], rng, wrap_math=True
             )
@@ -421,7 +521,7 @@ class CompoundInterestGenerator(QuestionGenerator):
                 f"Option B: $A = \\text{{R}}{params['a_opt_b_sa']}$",
                 f"$\\text{{Difference}} = {params['larger_sa']} - {params['smaller_sa']}$",
                 f"$\\text{{Difference}} = \\text{{R}}{params['diff_sa']}$",
-                f"Compare the two totals: {winner} gives the {params['compare_phrase']} amount by $\\text{{R}}{params['diff_sa']}$.",
+                f"{winner} gives the {params['compare_phrase']} total by $\\text{{R}}{params['diff_sa']}$.",
             ]
             mc_options, correct_opt = build_mc_options(
                 winner,
@@ -503,4 +603,5 @@ class CompoundInterestGenerator(QuestionGenerator):
             worked_example=worked_example,
             misconception_diagnostics=misconceptions,
             socratic_steps=socratic_steps,
+            format_caps_thousands=True,
         )

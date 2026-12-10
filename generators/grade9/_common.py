@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 import random
 import re
 from typing import Any
@@ -17,9 +18,56 @@ from app.generators.spec_engine import (
     interpolate_target_answer,
     interpolate_template,
     load_node_spec,
+    round_half_up_2,
     to_display_latex,
 )
 from app.notation.ast_forms import RequiredASTForm
+
+_MATH_SEGMENT_RE = re.compile(r"(\$\$[\s\S]*?\$\$|\$[^$]+\$)")
+_NUM_4PLUS_RE = re.compile(
+    r"(?<![A-Za-z0-9_\\.,])(?<!\{,\})(\d{4,})(?:(?:,|\{,\})(\d+))?(?![A-Za-z0-9_])"
+)
+
+
+def dec(value: int | float | Decimal | str) -> Decimal:
+    """Convert a numeric literal/parameter into an exact Decimal without binary float drift."""
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+def format_caps_thousands_in_text(text: str) -> str:
+    """Format displayed numbers >= 1 000 with SA CAPS space thousands separators.
+
+    Inside LaTeX math delimiters (``$...$`` / ``$$...$$``), inserts ``\\ `` thousands spaces
+    and ``{,}`` decimal commas (e.g., ``11\\ 000``, ``20\\ 240{,}00``). Outside math mode,
+    inserts regular spaces and preserves plain commas (e.g., ``11 000``, ``20 240,00``).
+    """
+
+    def _fmt_math_match(match: re.Match[str]) -> str:
+        int_part = match.group(1)
+        frac_part = match.group(2)
+        grouped = f"{int(int_part):,}".replace(",", r"\ ")
+        if frac_part is not None:
+            return f"{grouped}{{,}}{frac_part}"
+        return grouped
+
+    def _fmt_prose_match(match: re.Match[str]) -> str:
+        int_part = match.group(1)
+        frac_part = match.group(2)
+        grouped = f"{int(int_part):,}".replace(",", " ")
+        if frac_part is not None:
+            return f"{grouped},{frac_part}"
+        return grouped
+
+    parts = _MATH_SEGMENT_RE.split(text)
+    out: list[str] = []
+    for idx, seg in enumerate(parts):
+        if not seg:
+            continue
+        if idx % 2 == 1:
+            out.append(_NUM_4PLUS_RE.sub(_fmt_math_match, seg))
+        else:
+            out.append(_NUM_4PLUS_RE.sub(_fmt_prose_match, seg))
+    return "".join(out)
 
 
 def make_rng(node_id: str, cognitive_level: int, seed: int | None, salt: int = 0) -> random.Random:
@@ -288,6 +336,7 @@ def build_spec_bundle(
     required_ast_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
     expect_integer: bool = False,
     part_grading_modes: list[str] | None = None,
+    format_caps_thousands: bool = False,
 ) -> GeneratedProblemBundle:
     """Assemble a complete GeneratedProblemBundle carrying all spec.json locked metadata."""
     spec = load_node_spec(node_id)
@@ -300,20 +349,73 @@ def build_spec_bundle(
     safe_params["seed"] = seed if seed is not None else 0
     safe_params["task_id"] = task["task_id"]
 
+    final_prompt = to_display_latex(prompt_sa_latex)
+    final_steps = [to_display_latex(s) for s in solution_steps_sa_latex]
+    final_ledger = variable_ledger
+    final_mc_options = mc_options
+    final_worked_example = worked_example
+    final_misconceptions = misconception_diagnostics
+    final_socratic = socratic_steps
+
+    if format_caps_thousands:
+        final_prompt = format_caps_thousands_in_text(final_prompt)
+        final_steps = [format_caps_thousands_in_text(s) for s in final_steps]
+        if final_ledger is not None:
+            final_ledger = [format_caps_thousands_in_text(line) for line in final_ledger]
+        final_mc_options = [
+            MultipleChoiceOption(
+                option_id=opt.option_id,
+                label_sa_latex=format_caps_thousands_in_text(opt.label_sa_latex),
+            )
+            for opt in mc_options
+        ]
+        if final_worked_example is not None:
+            final_worked_example = InteractiveWorkedExample(
+                rule_summary_sa_latex=format_caps_thousands_in_text(
+                    final_worked_example.rule_summary_sa_latex
+                ),
+                example_prompt_sa_latex=format_caps_thousands_in_text(
+                    final_worked_example.example_prompt_sa_latex
+                ),
+                modelled_steps=[
+                    WorkedExampleStep(
+                        step_latex=format_caps_thousands_in_text(st.step_latex),
+                        explanation_short=st.explanation_short,
+                    )
+                    for st in final_worked_example.modelled_steps
+                ],
+                faded_step_prompt_latex=format_caps_thousands_in_text(
+                    final_worked_example.faded_step_prompt_latex
+                ),
+                faded_step_canonical_answer=final_worked_example.faded_step_canonical_answer,
+                notebook_title=final_worked_example.notebook_title,
+            )
+        final_misconceptions = {
+            k: format_caps_thousands_in_text(v) for k, v in misconception_diagnostics.items()
+        }
+        final_socratic = [
+            SocraticStepServerOnly(
+                step_index=st.step_index,
+                hint_sa_latex=format_caps_thousands_in_text(st.hint_sa_latex),
+                expected_sub_answer_exprs=st.expected_sub_answer_exprs,
+            )
+            for st in socratic_steps
+        ]
+
     return GeneratedProblemBundle(
         node_id=node_id,
         cognitive_level=cognitive_level,
-        prompt_sa_latex=to_display_latex(prompt_sa_latex),
+        prompt_sa_latex=final_prompt,
         required_ast_form=required_ast_form,
         expected_arity=len(canonical_expr_strings),
         expect_integer=expect_integer,
-        mc_options=mc_options,
-        worked_example=worked_example,
+        mc_options=final_mc_options,
+        worked_example=final_worked_example,
         seed_parameters=safe_params,
         canonical_expr_strings=canonical_expr_strings,
-        misconception_diagnostics=misconception_diagnostics,
+        misconception_diagnostics=final_misconceptions,
         correct_option_id=correct_option_id,
-        socratic_steps=socratic_steps,
+        socratic_steps=final_socratic,
         grading_mode=str(task["grading_mode"]),
         ui_input_type=str(task["ui_input_type"]),
         rounding=task.get("rounding"),
@@ -323,7 +425,7 @@ def build_spec_bundle(
         mastery_streak_required=int(spec["mastery_streak_required"]),
         streak_reset_policy=str(spec["streak_reset_policy"]),
         calculator_policy=str(spec["calculator_policy"]),
-        variable_ledger=variable_ledger,
-        solution_steps_sa_latex=[to_display_latex(s) for s in solution_steps_sa_latex],
+        variable_ledger=final_ledger,
+        solution_steps_sa_latex=final_steps,
         trap_diagnostics_spec=traps_for_task or list(spec.get("trap_diagnostics", [])),
     )

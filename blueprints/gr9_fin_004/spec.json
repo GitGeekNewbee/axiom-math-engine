@@ -25,7 +25,7 @@
             "n": {"min": 2, "max": 6, "step": 1},
             "i_dec": {"derived": "r / 100"},
             "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "a_val": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
+            "a_val": {"derived": "round_half_up(p * ((1 + i_dec) ** n), 2)"},
             "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
             "constraints": []
           },
@@ -54,9 +54,9 @@
             "n": {"min": 3, "max": 5, "step": 1},
             "i_dec": {"derived": "r / 100"},
             "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "a_val": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
+            "a_val": {"derived": "round_half_up(p * ((1 + i_dec) ** n), 2)"},
             "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
-            "ci_val": {"derived": "round(a_val - p, 2)"},
+            "ci_val": {"derived": "round_half_up(a_val - p, 2)"},
             "ci_sa": {"derived": "format_sa_decimal(ci_val, 2)"},
             "constraints": []
           },
@@ -92,9 +92,9 @@
             "n": {"min": 3, "max": 6, "step": 1},
             "i_dec": {"derived": "r / 100"},
             "i_sa": {"derived": "format_sa_decimal(i_dec, 2)"},
-            "a_si": {"derived": "round(p * (1 + i_dec * n), 2)"},
-            "a_ci": {"derived": "round(p * ((1 + i_dec) ** n), 2)"},
-            "diff": {"derived": "round(a_ci - a_si, 2)"},
+            "a_si": {"derived": "round_half_up(p * (1 + i_dec * n), 2)"},
+            "a_ci": {"derived": "round_half_up(p * ((1 + i_dec) ** n), 2)"},
+            "diff": {"derived": "round_half_up(a_ci - a_si, 2)"},
             "a_si_sa": {"derived": "format_sa_decimal(a_si, 2)"},
             "a_ci_sa": {"derived": "format_sa_decimal(a_ci, 2)"},
             "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
@@ -135,7 +135,7 @@
             "i_half": {"derived": "(r / 100) / 2"},
             "i_half_sa": {"derived": "format_sa_decimal(i_half, 3).rstrip('0').rstrip(',')"},
             "n_periods": {"derived": "years * 2"},
-            "a_val": {"derived": "round(p * ((1 + i_half) ** n_periods), 2)"},
+            "a_val": {"derived": "round_half_up(p * ((1 + i_half) ** n_periods), 2)"},
             "a_sa": {"derived": "format_sa_decimal(a_val, 2)"},
             "constraints": []
           },
@@ -166,11 +166,11 @@
             "n_ci": {"choices": [4, 5, 6]},
             "scenario_mode": {"choices": ["invest", "borrow"]},
             "swap_labels": {"choices": [false, true]},
-            "a_si": {"derived": "round(p * (1 + (r_si / 100) * n_si), 2)"},
-            "a_ci": {"derived": "round(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)"},
+            "a_si": {"derived": "round_half_up(p * (1 + (r_si / 100) * n_si), 2)"},
+            "a_ci": {"derived": "round_half_up(p * ((1 + (r_ci / 100) / 2) ** (n_ci * 2)), 2)"},
             "a_si_sa": {"derived": "format_sa_decimal(a_si, 2)"},
             "a_ci_sa": {"derived": "format_sa_decimal(a_ci, 2)"},
-            "diff": {"derived": "round(abs(a_si - a_ci), 2)"},
+            "diff": {"derived": "round_half_up(abs(a_si - a_ci), 2)"},
             "diff_sa": {"derived": "format_sa_decimal(diff, 2)"},
             "winner": {"derived": "('Option A (Simple Interest)' if a_si > a_ci else 'Option B (Compound Interest)') if scenario_mode == 'invest' else ('Option A (Simple Interest)' if a_si < a_ci else 'Option B (Compound Interest)')"},
             "choices": [
@@ -188,7 +188,7 @@
             "Option B: $A = \\text{R}[[a_opt_b_sa]]$",
             "$\\text{Difference} = [[larger_sa]] - [[smaller_sa]]$",
             "$\\text{Difference} = \\text{R}[[diff_sa]]$",
-            "Compare the two totals: [[winner]] gives the [[compare_phrase]] amount by $\\text{R}[[diff_sa]]$."
+            "[[winner]] gives the [[compare_phrase]] total by $\\text{R}[[diff_sa]]$."
           ]
         }
       ]

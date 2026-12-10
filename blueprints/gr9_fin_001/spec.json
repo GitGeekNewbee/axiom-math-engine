@@ -29,7 +29,7 @@
               "step": 50
             },
             "price_incl": {
-              "derived": "round(price_excl * 1.15, 2)"
+              "derived": "round_half_up(price_excl * 1.15, 2)"
             },
             "price_incl_sa": {
               "derived": "format_sa_decimal(price_incl, 2)"
@@ -76,7 +76,7 @@
               "derived": "format_sa_decimal(1 - disc / 100, 2)"
             },
             "sale": {
-              "derived": "round(marked * (1 - disc / 100), 2)"
+              "derived": "round_half_up(marked * (1 - disc / 100), 2)"
             },
             "sale_sa": {
               "derived": "format_sa_decimal(sale, 2)"
@@ -171,7 +171,7 @@
               "step": 200
             },
             "price_incl": {
-              "derived": "round(price_excl * 1.15, 2)"
+              "derived": "round_half_up(price_excl * 1.15, 2)"
             },
             "price_incl_sa": {
               "derived": "format_sa_decimal(price_incl, 2).replace(',00', '')"
@@ -213,7 +213,7 @@
               "step": 25
             },
             "price_excl": {
-              "derived": "round(price_incl / 1.15, 2)"
+              "derived": "round_half_up(price_incl / 1.15, 2)"
             },
             "price_excl_sa": {
               "derived": "format_sa_decimal(price_excl, 2)"
