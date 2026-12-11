@@ -389,35 +389,35 @@ class PatternsClassifyGenerator(QuestionGenerator):
         params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
         prompt_sa, target_list, steps_sa, ledger = _clean_steps(task, params)
 
-        # Anti-spoiler twin worked example (prefer numeric next-term tasks so prose is never paired with '= \square')
-        lvl = max(1, min(4, int(cognitive_level)))
-        numeric_alt_slots = [
-            s
-            for s in _TIER_SLOTS[lvl]
-            if s != (task_id, sub_variant) and s[0] != "pat_classify_sequence_mcq"
-        ]
-        alt_slots = numeric_alt_slots or [
-            s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)
-        ] or [(task_id, sub_variant)]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_seed = (seed + 37) if seed is not None else None
-        twin_params = _sample_task_params(
-            twin_slot[0],
-            make_rng(NODE_ID, cognitive_level, seed, salt=701),
-            seed=twin_seed,
-            sub_variant=twin_slot[1],
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        twin_slot = (task_id, sub_variant)
+        twin_task = task
+        is_mcq = task.get("ui_input_type") == "single_select_mcq"
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_target = target_list
+        twin_steps = steps_sa
+        for retry in range(60):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=701 + retry),
                 seed=(seed + 37 + retry) if seed is not None else None,
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
             )
-        twin_prompt, twin_target, twin_steps, _ = _clean_steps(twin_task, twin_params)
+            cand_prompt, cand_target, cand_steps, _ = _clean_steps(twin_task, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and (is_mcq or cand_target[0] != target_list[0])
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_target = cand_target
+                twin_steps = cand_steps
+                break
+
+        if sub_variant is not None:
+            params["sub_variant"] = sub_variant
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.STANDARD_DECIMAL_OR_INT

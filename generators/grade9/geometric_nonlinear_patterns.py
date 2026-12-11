@@ -264,24 +264,30 @@ class GeometricNonlinearPatternsGenerator(QuestionGenerator):
         params = _sample_task_params(task_id, rng, seed=seed)
         prompt_sa, target_list, steps_sa, ledger = render_spec_templates(task, params)
 
-        # Anti-spoiler twin worked example
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s[0] != task_id] or [(task_id, None)]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_seed = (seed + 23) if seed is not None else None
-        twin_params = _sample_task_params(
-            twin_slot[0], make_rng(NODE_ID, cognitive_level, seed, salt=751), seed=twin_seed
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id, distinct numbers & answer
+        twin_slot = (task_id, None)
+        twin_task = task
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_target = target_list
+        twin_steps = steps_sa
+        for retry in range(60):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=751 + retry),
                 seed=(seed + 23 + retry) if seed is not None else None,
             )
-        twin_prompt, twin_target, twin_steps, _ = render_spec_templates(twin_task, twin_params)
+            cand_prompt, cand_target, cand_steps, _ = render_spec_templates(twin_task, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and cand_target[0] != target_list[0]
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_target = cand_target
+                twin_steps = cand_steps
+                break
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.ANY_EQUIVALENT

@@ -833,13 +833,29 @@ def test_gr9_pat_001_worked_and_twin_examples_faded_step_consistency() -> None:
                         f"KP={kp} seed={seed} {kind} dropped final T_n setup equation: {last_step!r}"
                     )
 
-    # Pin the exact Gate 5 smoke-test example (KP=1 seed=1 twin_example: -9; -12; -15; -18 -> T_5 = -21)
+    # Verify KP=1 seed=1 twin_example is a distinct, valid next-term example aligned with its final T_n step
+    import sympy
+
     b1 = generate_problem_for_node(node, cognitive_level=1, seed=1, is_placement_mc=False)
     tw1 = _notebook_extras(node, b1, 1)["twin_example"]
     assert tw1 is not None
-    assert "-9; -12; -15; -18" in tw1.example_prompt_sa_latex
-    assert tw1.faded_step_prompt_latex == r"$T_5 = \square$"
-    assert tw1.faded_step_canonical_answer == "-21"
-    assert tw1.modelled_steps[-1].step_latex == "$T_5 = -18 - 3$"
+    assert tw1.example_prompt_sa_latex != b1.prompt_sa_latex
+    assert "classified" not in tw1.example_prompt_sa_latex.lower()
+    assert "next term" in tw1.example_prompt_sa_latex.lower()
+    assert "Classification" not in tw1.faded_step_prompt_latex
+    assert tw1.faded_step_canonical_answer not in b1.canonical_expr_strings
+
+    last_step = tw1.modelled_steps[-1].step_latex
+    assert last_step.startswith("$T_") and "=" in last_step
+    step_lhs, step_rhs = last_step.strip("$").split("=", 1)
+    assert tw1.faded_step_prompt_latex == f"${step_lhs.strip()} = \\square$"
+    step_rhs_ascii = step_rhs.replace(r"\times", "*").replace(r"\cdot", "*")
+    assert (
+        sympy.simplify(
+            sympy.sympify(step_rhs_ascii) - sympy.sympify(tw1.faded_step_canonical_answer)
+        )
+        == 0
+    )
+    assert validate_worked_example_faded_step(tw1, label="twin_example") == []
 
 

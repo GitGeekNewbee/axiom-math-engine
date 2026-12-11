@@ -269,30 +269,41 @@ class FunctionsIOGenerator(QuestionGenerator):
         params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
         prompt_sa, target_list, steps_sa, ledger = _clean_render(task, params)
 
-        # Anti-spoiler twin worked example
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
-        ]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_seed = (seed + 31) if seed is not None else None
-        twin_params = _sample_task_params(
-            twin_slot[0],
-            make_rng(NODE_ID, cognitive_level, seed, salt=773),
-            seed=twin_seed,
-            sub_variant=twin_slot[1],
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        def _faded_ans(tid: str, p: dict[str, Any]) -> str:
+            if tid == "fnc_find_input_inverse_steps":
+                return str(p["x_sol"])
+            return str(p["y_out"])
+
+        active_faded_ans = _faded_ans(task_id, params)
+        twin_slot = (task_id, sub_variant)
+        twin_task = task
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_target = target_list
+        twin_steps = steps_sa
+        for retry in range(60):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=773 + retry),
                 seed=(seed + 31 + retry) if seed is not None else None,
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
             )
-        twin_prompt, twin_target, twin_steps, _ = _clean_render(twin_task, twin_params)
+            cand_prompt, cand_target, cand_steps, _ = _clean_render(twin_task, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and _faded_ans(task_id, cand_params) != active_faded_ans
+                and cand_target[-1] != target_list[-1]
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_target = cand_target
+                twin_steps = cand_steps
+                break
+
+        if sub_variant is not None:
+            params["sub_variant"] = sub_variant
 
         misconceptions: dict[str, str] = {}
         required_form = RequiredASTForm.STANDARD_DECIMAL_OR_INT
