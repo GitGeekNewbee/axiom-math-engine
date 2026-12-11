@@ -78,28 +78,82 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
 
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _slot_occurrence_index(
+    cognitive_level: int,
+    seed: int | None,
+    slot: tuple[str, str | None],
+) -> int | None:
+    if seed is None:
+        return None
+    lvl = max(1, min(4, int(cognitive_level)))
+    slots = _TIER_SLOTS[lvl]
+    s0 = seed - 1
+    cycle, pos = divmod(s0, len(slots))
+    matching = [i for i, s in enumerate(slots) if s == slot]
+    if not matching or pos not in matching:
+        return s0
+    return cycle * len(matching) + matching.index(pos)
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
+) -> Any:
+    if (occ is None and seed is None) or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    idx = occ if occ is not None else (seed - 1)
+    return ordered[idx % len(ordered)]
+
+
 def _sample_task_params(
     task_id: str,
     rng: random.Random,
     sub_variant: str | None = None,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "law_product_numeric_base":
-        base = rng.choice([2, 3, 7])
-        m = rng.randint(2, 6)
-        n = rng.randint(2, 5)
+        pool = [
+            (base, m, n)
+            for base in (2, 3, 7)
+            for m in range(2, 7)
+            for n in range(2, 6)
+            if not (m == 2 and n == 2)
+        ]
+        base, m, n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {"base": base, "m": m, "n": n, "sum_exp": m + n}
 
     if task_id == "law_product_algebraic_coeff":
-        valid_c = [
-            (c1, c2)
+        pool = [
+            (c1, c2, m, n, var)
             for c1 in range(-6, 7)
             for c2 in range(2, 8)
+            for m in range(2, 8)
+            for n in range(1, 7)
+            for var in ("x", "a", "p")
             if c1 not in (0, 1, -1) and (c1 != 3 or c2 != 4)
         ]
-        c1, c2 = rng.choice(valid_c)
-        m = rng.randint(2, 7)
-        n = rng.randint(1, 6)
-        var = rng.choice(["x", "a", "p"])
+        c1, c2, m, n, var = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "c1": c1,
             "c2": c2,
@@ -111,12 +165,18 @@ def _sample_task_params(
         }
 
     if task_id == "law_quotient_algebraic_fraction":
-        k = rng.randint(2, 6)
-        d = rng.randint(2, 5)
-        a1 = rng.randint(5, 9)
-        a2 = rng.randint(2, 4)
-        b1 = rng.randint(2, 4)
-        b2 = rng.randint(6, 10)
+        pool = [
+            (k, d, a1, a2, b1, b2)
+            for k in range(2, 7)
+            for d in range(2, 6)
+            for a1 in range(5, 10)
+            for a2 in range(2, 5)
+            for b1 in range(2, 5)
+            for b2 in range(6, 11)
+        ]
+        k, d, a1, a2, b1, b2 = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "k": k,
             "d": d,
@@ -138,7 +198,9 @@ def _sample_task_params(
             for p in (2, 3)
             if (c != -3 or m != 5 or p != 2) and (m != 2 or n != 2 or p != 2)
         ]
-        c, m, n, p = rng.choice(valid)
+        c, m, n, p = _pick_seeded(
+            valid, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "c": c,
             "m": m,
@@ -150,31 +212,52 @@ def _sample_task_params(
         }
 
     if task_id == "law_zero_exponent_coeff_trap":
-        c = rng.randint(4, 15)
-        var = rng.choice(["x", "y", "m"])
         if sub_variant == "with_brackets":
             has_outer_brackets = True
+            sv_key = "with_brackets"
         elif sub_variant == "no_brackets":
             has_outer_brackets = False
+            sv_key = "no_brackets"
         else:
             has_outer_brackets = rng.choice([True, False])
+            sv_key = "with_brackets" if has_outer_brackets else "no_brackets"
+        pool = [
+            (c, var)
+            for c in range(4, 16)
+            for var in ("x", "y", "m")
+        ]
+        c, var = _pick_seeded(
+            pool,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         expr_latex = f"({c}{var})^0" if has_outer_brackets else f"{c}{var}^0"
         result = 1 if has_outer_brackets else c
         return {
             "c": c,
             "var": var,
             "has_outer_brackets": has_outer_brackets,
+            "sub_variant": sv_key,
             "expr_latex": expr_latex,
             "result": result,
         }
 
     if task_id == "law_power_of_power_div_bodmas":
-        p1 = rng.choice([3, 4])
+        pool = [
+            (a1, b1, p1, a2, b2)
+            for p1 in (3, 4)
+            for a1 in range(4, 7 if p1 == 3 else 6)
+            for b1 in range(3, 7 if p1 == 3 else 6)
+            for a2 in range(2, 5)
+            for b2 in range(2, 4)
+        ]
+        a1, b1, p1, a2, b2 = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         p2 = 2
-        a1 = rng.randint(4, 6 if p1 == 3 else 5)
-        b1 = rng.randint(3, 6 if p1 == 3 else 5)
-        a2 = rng.randint(2, 4)
-        b2 = rng.randint(2, 3)
         top_a = a1 * p1
         top_b = b1 * p1
         bot_a = a2 * p2
@@ -223,7 +306,7 @@ def _render_prompt_and_steps(
         diff_a, diff_b = params["diff_a"], params["diff_b"]
         a_out = "a" if diff_a == 1 else f"a^{{{diff_a}}}"
         steps = [
-            f"Divide ${num_c} \\div {d} = {k}$, subtract the $a$ exponents on top, and subtract the $b$ exponents at the bottom:",
+            f"Divide ${num_c} \\div {d} = {k}$, then subtract $a$ exponents on top and $b$ exponents below:",
             rf"$\dfrac{{{num_c}a^{{{a1}}}b^{{{b1}}}}}{{{d}a^{{{a2}}}b^{{{b2}}}}} = \dfrac{{{k}a^{{{a1} - {a2}}}}}{{b^{{{b2} - {b1}}}}}$",
             rf"$\dfrac{{{num_c}a^{{{a1}}}b^{{{b1}}}}}{{{d}a^{{{a2}}}b^{{{b2}}}}} = \dfrac{{{k}{a_out}}}{{b^{{{diff_b}}}}}$",
         ]
@@ -234,12 +317,12 @@ def _render_prompt_and_steps(
         expr = params["expr_latex"]
         if params["has_outer_brackets"]:
             steps = [
-                f"The brackets include both ${c}$ and ${var}$ under the exponent $0$, so the entire expression equals $1$:",
+                f"Brackets group ${c}$ and ${var}$ under exponent $0$, so the whole expression equals $1$:",
                 rf"${expr} = 1$",
             ]
         else:
             steps = [
-                f"Because there are no brackets around ${c}{var}$, the exponent $0$ applies only to ${var}$ (${var}^0 = 1$):",
+                f"Without brackets around ${c}{var}$, exponent $0$ applies only to ${var}$ (${var}^0 = 1$):",
                 rf"${expr} = {c} \times 1$",
                 rf"${expr} = {c}$",
             ]
@@ -309,32 +392,50 @@ class LawsOfExponentsGenerator(QuestionGenerator):
         rng = make_rng(NODE_ID, cognitive_level, seed)
         task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
         task = _find_task_by_id(spec, task_id)
+        occ = _slot_occurrence_index(cognitive_level, seed, (task_id, sub_variant))
 
-        params = _sample_task_params(task_id, rng, sub_variant=sub_variant)
+        params = _sample_task_params(
+            task_id,
+            rng,
+            sub_variant=sub_variant,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         prompt_sa, steps_sa, ledger = _render_prompt_and_steps(task, params)
         canonical_ascii, display_latex = _canonical_and_display(task_id, params)
 
-        # Anti-spoiler twin worked example
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
-        ]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_params = _sample_task_params(
-            twin_slot[0], make_rng(NODE_ID, cognitive_level, seed, salt=823), sub_variant=twin_slot[1]
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        is_fixed_one_answer = (
+            task_id == "law_zero_exponent_coeff_trap"
+            and bool(params.get("has_outer_brackets"))
         )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_steps = steps_sa
+        twin_canonical_ascii = canonical_ascii
+        for retry in range(1, 50):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=823 + retry),
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
+                cognitive_level=cognitive_level,
+                seed=(seed + retry) if seed is not None else None,
+                occ=(occ + retry) if occ is not None else None,
             )
-        twin_prompt, twin_steps, _ = _render_prompt_and_steps(twin_task, twin_params)
-        twin_canonical_ascii, _ = _canonical_and_display(twin_slot[0], twin_params)
-        twin_faded = _faded_prompt_for_task(twin_slot[0], twin_params)
+            cand_prompt, cand_steps, _ = _render_prompt_and_steps(task, cand_params)
+            cand_canonical, _ = _canonical_and_display(task_id, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and (is_fixed_one_answer or cand_canonical != canonical_ascii)
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_steps = cand_steps
+                twin_canonical_ascii = cand_canonical
+                break
+        twin_faded = _faded_prompt_for_task(task_id, twin_params)
 
         misconceptions: dict[str, str] = {}
 
@@ -345,15 +446,25 @@ class LawsOfExponentsGenerator(QuestionGenerator):
             d_mul_exp = rf"{base}^{{{prod_exp}}}"
             d_both = rf"{base * base}^{{{prod_exp}}}"
             mc_options, correct_opt = build_mc_options(
-                display_latex, [d_mul_base, d_mul_exp, d_both], rng, wrap_math=True
+                display_latex,
+                [
+                    d_mul_base,
+                    d_mul_exp,
+                    d_both,
+                    rf"{base}^{{{sum_exp + 1}}}",
+                    rf"{base * base}^{{{sum_exp + 1}}}",
+                ],
+                rng,
+                wrap_math=True,
             )
             misconceptions[f"{base * base}^{sum_exp}"] = (
                 "Do not multiply the bases together! When multiplying powers with the same base, "
                 "keep the base unchanged and only add the exponents: a^m x a^n = a^(m+n)."
             )
-            misconceptions[f"{base}^{prod_exp}"] = (
-                "When multiplying powers with the same base, ADD the exponents rather than multiplying them."
-            )
+            if prod_exp != sum_exp:
+                misconceptions[f"{base}^{prod_exp}"] = (
+                    "When multiplying powers with the same base, ADD the exponents rather than multiplying them."
+                )
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -445,7 +556,7 @@ class LawsOfExponentsGenerator(QuestionGenerator):
             d_add_exp = rf"{c_pow}x^{{{m + p}}}y^{{{n + p}}}"
             d_mul_coeff = rf"{c * p}x^{{{pm}}}y^{{{pn}}}"
             d_skip_coeff = rf"{c}x^{{{pm}}}y^{{{pn}}}"
-            cands = [d_add_exp, d_mul_coeff, d_skip_coeff]
+            cands = [d_add_exp, d_mul_coeff, d_skip_coeff, rf"{c_pow}x^{{{pm + 1}}}y^{{{pn}}}"]
             if c * p == c_pow:
                 cands[1] = rf"{-c_pow}x^{{{pm}}}y^{{{pn}}}"
             mc_options, correct_opt = build_mc_options(display_latex, cands, rng, wrap_math=True)
@@ -516,7 +627,10 @@ class LawsOfExponentsGenerator(QuestionGenerator):
             d_added_div = rf"m^{{{top_a + bot_a}}}n^{{{top_b + bot_b}}}"
             d_no_p2 = rf"m^{{{top_a - a2}}}n^{{{top_b - b2}}}"
             mc_options, correct_opt = build_mc_options(
-                display_latex, [d_added_pow, d_added_div, d_no_p2], rng, wrap_math=True
+                display_latex,
+                [d_added_pow, d_added_div, d_no_p2, rf"m^{{{res_a + 1}}}n^{{{res_b}}}"],
+                rng,
+                wrap_math=True,
             )
             misconceptions[f"m^{trap_a}*n^{trap_b}"] = (
                 "When raising a power to a power, MULTIPLY the exponents rather than adding them: (a^m)^n = a^(m x n)."

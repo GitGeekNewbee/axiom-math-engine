@@ -613,7 +613,7 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
     # Reject wrong final value
     assert not _grade_bundle(b_lin, "\n".join([steps_bare[0], steps_bare[1], str(x_val + 1)])).is_correct
 
-    # 2. exp_eq_fraction_negative_exponent (strictly 2 steps: base^x = base^(-k), x = -k)
+    # 2. exp_eq_fraction_negative_exponent (accepts both 2-step and WE2a 3-step progressions)
     b_frac = _find_bundle(node_id, "exp_eq_fraction_negative_exponent")
     assert b_frac.expected_arity == 2
     assert len(b_frac.canonical_expr_strings) == 2
@@ -749,6 +749,77 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
     )
 
     assert tested_traps == _all_spec_trap_ids(node_id)
+
+
+def test_gr9_exp_004_fraction_negative_exponent_3step_and_2step_regression() -> None:
+    """Regression test for gr9_exp_004 KP=2 seeds 1, 15, 29: both 2-step and WE2a 3-step pass while traps/skips fail."""
+    node = SimpleNamespace(id="gr9_exp_004")
+    expected_trap = _expected_trap_feedback("gr9_exp_004", "forgot_negative_exponent_on_fraction")
+
+    for seed in (1, 15, 29):
+        bundle = generate_problem_for_node(node, cognitive_level=2, seed=seed, is_placement_mc=False)
+        assert bundle.task_id == "exp_eq_fraction_negative_exponent"
+        pf = bundle.seed_parameters
+        base, k, neg_k, rhs_den = pf["base"], pf["k"], pf["neg_k"], pf["rhs_den"]
+
+        # Valid 2-step progressions
+        for two_step in (
+            [f"{base}^x = {base}^(-{k})", f"x = {neg_k}"],
+            [f"{base}^x = {base}^(-{k})", str(neg_k)],
+            [f"{base}^x = {base}^-{k}", f"x = {neg_k}"],
+        ):
+            res = _grade_bundle(bundle, "\n".join(two_step))
+            assert res.is_correct, f"seed={seed} 2-step {two_step!r} failed: {res.detail_message}"
+
+        # Valid 3-step progressions (as taught in lesson.md WE2a)
+        for three_step in (
+            [f"{base}^x = 1/{base}^{k}", f"{base}^x = {base}^(-{k})", f"x = {neg_k}"],
+            [f"{base}^x = 1/({base}^{k})", f"{base}^x = {base}^(-{k})", str(neg_k)],
+            [rf"{base}^x = \frac{{1}}{{{base}^{{{k}}}}}", f"{base}^x = {base}^{{{neg_k}}}", f"x = {neg_k}"],
+            [f"1/{base}^{k} = {base}^x", f"{base}^(-{k}) = {base}^x", f"{neg_k} = x"],
+        ):
+            res = _grade_bundle(bundle, "\n".join(three_step))
+            assert res.is_correct, f"seed={seed} 3-step {three_step!r} failed: {res.detail_message}"
+
+        # Invalid / skipped steps MUST fail
+        for invalid in (
+            [str(neg_k)],
+            [f"x = {neg_k}"],
+            [f"{base}^x = 1/{base}^{k}", f"x = {neg_k}"],
+            [f"{base}^x = 1/{rhs_den}", f"{base}^x = {base}^(-{k})", f"x = {neg_k}"],
+            [f"{base}^x = {base}^(-{k})", f"x = {neg_k}", f"x = {neg_k}"],
+            [f"{base}^x = 1/{base}^{k}", f"{base}^x = 1/{base}^{k}", f"x = {neg_k}"],
+            [f"{base}^x = 1/{rhs_den}", f"{base}^x = 1/{base}^{k}", f"{base}^x = {base}^(-{k})", f"x = {neg_k}"],
+        ):
+            res = _grade_bundle(bundle, "\n".join(invalid))
+            assert not res.is_correct, f"seed={seed} invalid input {invalid!r} unexpectedly passed"
+
+        # Trap inputs (positive exponent instead of negative) MUST fail AND trigger diagnostic
+        for trap_lines in (
+            [f"{base}^x = {base}^{k}", f"x = {k}"],
+            [f"{base}^x = 1/{base}^{k}", f"{base}^x = {base}^{k}", f"x = {k}"],
+        ):
+            raw_trap = "\n".join(trap_lines)
+            assert not _grade_bundle(bundle, raw_trap).is_correct
+            fb = evaluate_trap_diagnostics(
+                bundle.trap_diagnostics_spec,
+                task_id=bundle.task_id,
+                raw_input=raw_trap,
+                seed_parameters=pf,
+                strict=True,
+            )
+            assert fb == expected_trap
+
+    # Wrong composite base in denominator (e.g. 2^x = 1/4^2 instead of 2^x = 1/2^4) must fail
+    wrong_base_res = grade_submission(
+        raw_input="\n".join(["2^x = 1/4^2", "2^x = 2^(-4)", "x = -4"]),
+        target_answers=["2^x = 2^(-4)", "-4"],
+        grading_mode="symbolic_exact",
+        ui_input_type="multi_line_steps",
+        task_id="exp_eq_fraction_negative_exponent",
+        seed_parameters={"base": 2, "k": 4, "rhs_den": 16, "neg_k": -4},
+    )
+    assert not wrong_base_res.is_correct
 
 
 @pytest.mark.asyncio

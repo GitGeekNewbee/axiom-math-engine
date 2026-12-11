@@ -23,22 +23,26 @@
               "choices": [
                 2,
                 3,
-                5
+                5,
+                7
               ]
             },
             "exp_rhs": {
-              "min": 3,
-              "max": 5,
+              "min": 2,
+              "max": 8,
               "step": 1
             },
             "shift": {
               "choices": [
+                -4,
+                -3,
                 -2,
                 -1,
                 0,
                 1,
                 2,
-                3
+                3,
+                4
               ]
             },
             "rhs": {
@@ -56,7 +60,7 @@
             "constraints": [
               "(base != 2 or exp_rhs != 5 or shift != 0)",
               "(base != 3 or exp_rhs != 3 or shift != -1)",
-              "rhs <= 243"
+              "rhs <= 625"
             ]
           },
           "prompt_template": "Solve for $x$ step by step: $[[base]]^{[[lhs_exp]]} = [[rhs]]$",
@@ -89,7 +93,7 @@
             },
             "k": {
               "min": 2,
-              "max": 4,
+              "max": 8,
               "step": 1
             },
             "rhs_den": {
@@ -100,7 +104,7 @@
             },
             "constraints": [
               "base != 5 or k != 3",
-              "rhs_den <= 125"
+              "rhs_den <= 625"
             ]
           },
           "prompt_template": "Solve for $x$ step by step: $[[base]]^x = \\frac{1}{[[rhs_den]]}$",
@@ -109,7 +113,7 @@
             "[[neg_k]]"
           ],
           "solution_steps_template": [
-            "Rewrite the denominator as a power of $[[base]]$ ($[[rhs_den]] = [[base]]^{[[k]]}$) and apply the negative exponent law:",
+            "Rewrite $[[rhs_den]] = [[base]]^{[[k]]}$ in the denominator and apply the negative exponent law:",
             "$[[base]]^x = [[base]]^{[[neg_k]]}$",
             "Equate the exponents:",
             "$x = [[neg_k]]$"
@@ -125,7 +129,9 @@
               "choices": [
                 2,
                 3,
-                5
+                4,
+                5,
+                7
               ]
             },
             "base": {
@@ -136,15 +142,17 @@
               ]
             },
             "exp_rhs": {
-              "min": 3,
-              "max": 4,
+              "min": 2,
+              "max": 6,
               "step": 1
             },
             "shift": {
               "choices": [
+                -2,
+                -1,
                 0,
                 1,
-                -1
+                2
               ]
             },
             "pow_val": {
@@ -163,9 +171,9 @@
               "derived": "[f'{base}^x = {pow_val}', f'{base}^x = {base}^{exp_rhs}', str(x_val)] if shift == 0 else [f'{base}^({lhs_exp}) = {pow_val}', f'{base}^({lhs_exp}) = {base}^{exp_rhs}', f'{lhs_exp} = {exp_rhs}', str(x_val)]"
             },
             "constraints": [
-              "coeff != base",
+              "gcd(coeff, base) == 1",
               "coeff != 2 or base != 3 or exp_rhs != 4 or shift != 0",
-              "rhs <= 405"
+              "rhs <= 625"
             ]
           },
           "prompt_template": "Solve for $x$ step by step: $[[coeff]] \\cdot [[base]]^{[[lhs_exp]]} = [[rhs]]$",
@@ -192,7 +200,8 @@
               "choices": [
                 2,
                 3,
-                5
+                5,
+                7
               ]
             },
             "lhs_pow": {
@@ -201,15 +210,20 @@
             "rhs_exp": {
               "choices": [
                 3,
-                5
+                5,
+                7
               ]
             },
             "shift": {
               "choices": [
+                -4,
+                -3,
                 -2,
                 -1,
                 1,
-                2
+                2,
+                3,
+                4
               ]
             },
             "rhs": {
@@ -229,7 +243,7 @@
             },
             "constraints": [
               "p != 2 or rhs_exp != 5 or shift != 1",
-              "rhs <= 125",
+              "rhs <= 343",
               "num % 2 != 0"
             ]
           },

@@ -55,7 +55,7 @@
           "prompt_template": "Rewrite with positive exponents only: $[[expr_latex]]$",
           "target_answer": "[[expected]]",
           "solution_steps_template": [
-            "Keep the coefficient $[[c]]$ in place because its exponent is $+1$, and move only $[[var]]$ to make its exponent positive.",
+            "Keep $[[c]]$ in place (exponent $+1$); move only $[[var]]$ across the fraction line:",
             "$[[expr_latex]] = [[expected]]$"
           ]
         },
@@ -67,12 +67,12 @@
           "parameters": {
             "num": {
               "min": 2,
-              "max": 5,
+              "max": 6,
               "step": 1
             },
             "den": {
               "min": 3,
-              "max": 7,
+              "max": 8,
               "step": 1
             },
             "n": {
@@ -292,20 +292,22 @@
           "parameters": {
             "k_sq_exp": {
               "choices": [
-                4,
-                9,
                 16,
-                25,
                 36
               ]
             },
             "c_root": {
               "choices": [
+                3,
                 4,
                 5,
+                6,
                 7,
                 8,
-                9
+                9,
+                10,
+                11,
+                12
               ]
             },
             "c_sq": {
@@ -317,7 +319,8 @@
             "var": {
               "choices": [
                 "x",
-                "m"
+                "m",
+                "y"
               ]
             },
             "constraints": [

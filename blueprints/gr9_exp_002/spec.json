@@ -157,7 +157,7 @@
           "prompt_template": "Simplify (writing all exponents positively): $\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}}$",
           "target_answer": "\\frac{[[k]]a^{[[diff_a]]}}{b^{[[diff_b]]}}",
           "solution_steps_template": [
-            "Divide $[[num_c]] \\div [[d]] = [[k]]$, subtract the $a$ exponents on top, and subtract the $b$ exponents at the bottom:",
+            "Divide $[[num_c]] \\div [[d]] = [[k]]$, then subtract $a$ exponents on top and $b$ exponents below:",
             "$\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}} = \\frac{[[k]]a^{[[a1]] - [[a2]]}}{b^{[[b2]] - [[b1]]}}$",
             "$\\frac{[[num_c]]a^{[[a1]]}b^{[[b1]]}}{[[d]]a^{[[a2]]}b^{[[b2]]}} = \\frac{[[k]]a^{[[diff_a]]}}{b^{[[diff_b]]}}$"
           ]
@@ -253,7 +253,7 @@
           "prompt_template": "Simplify ($[[var]] \\neq 0$): $[[expr_latex]]$",
           "target_answer": "[[result]]",
           "solution_steps_template": [
-            "Check whether the exponent $0$ applies to the coefficient $[[c]]$ or only to $[[var]]$.",
+            "Check whether exponent $0$ applies to both $[[c]]$ and $[[var]]$ or only to $[[var]]$.",
             "$[[expr_latex]] = [[result]]$"
           ]
         },

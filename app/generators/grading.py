@@ -762,6 +762,57 @@ def _extract_numeric_base(expr: sympy.Expr) -> int | None:
     return None
 
 
+def _extract_denom_numeric_base(expr: sympy.Expr) -> int | None:
+    """Return the numeric base of an exponential power in the denominator (e.g. 1/2^4 -> 2)."""
+    for sub in sympy.preorder_traversal(expr):
+        if isinstance(sub, sympy.Pow) and sub.args[1] == -1:
+            inner = sub.args[0]
+            if isinstance(inner, sympy.Pow) and inner.args[1] != -1:
+                return _extract_numeric_base(inner)
+            for child in sympy.preorder_traversal(inner):
+                if isinstance(child, sympy.Pow) and child.args[1] != -1:
+                    base = _extract_numeric_base(child)
+                    if base is not None:
+                        return base
+    return None
+
+
+def _extract_fraction_neg_exp_step1(
+    target_answers: Sequence[str],
+    seed_parameters: dict[str, Any] | None = None,
+) -> str | None:
+    """Build the optional Step 1 (``base^x = 1/base^k``) for ``exp_eq_fraction_negative_exponent``."""
+    if seed_parameters and "base" in seed_parameters and "k" in seed_parameters:
+        try:
+            base_v = int(seed_parameters["base"])
+            k_v = int(seed_parameters["k"])
+            if base_v >= 2 and k_v >= 1:
+                return f"{base_v}^x = 1/{base_v}^{k_v}"
+        except (TypeError, ValueError):
+            pass
+    if target_answers and "=" in target_answers[0]:
+        sides = [s.strip() for s in re.sub(r"^\$+|\$+$", "", target_answers[0]).split("=")]
+        if len(sides) == 2:
+            try:
+                p_lhs = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
+                p_rhs = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
+                if p_lhs.parsed_items and p_rhs.parsed_items:
+                    lhs_e, rhs_e = p_lhs.parsed_items[0], p_rhs.parsed_items[0]
+                    if _has_direct_neg_exponent(rhs_e):
+                        base_v = _extract_numeric_base(rhs_e)
+                        k_v = -int(rhs_e.args[1])
+                        if base_v is not None and k_v >= 1:
+                            return f"{sides[0]} = 1/{base_v}^{k_v}"
+                    elif _has_direct_neg_exponent(lhs_e):
+                        base_v = _extract_numeric_base(lhs_e)
+                        k_v = -int(lhs_e.args[1])
+                        if base_v is not None and k_v >= 1:
+                            return f"1/{base_v}^{k_v} = {sides[1]}"
+            except ValueError:
+                pass
+    return None
+
+
 def _has_exponential_pow(expr: sympy.Expr, raw: str) -> bool:
     """Return True if ``expr`` contains an exponential power, ignoring plain numeric division ``a / b``."""
     has_raw_neg_exp = bool(_RAW_NEGATIVE_EXPONENT_RE.search(raw))
@@ -786,10 +837,18 @@ def _side_matches_structural_step(
     if _has_pow_in_denominator(target_expr):
         if not _has_pow_in_denominator(user_expr):
             return False, "Rewrite the denominator in exponential form (e.g. 1 / base^k)."
+        t_dbase = _extract_denom_numeric_base(target_expr)
+        u_dbase = _extract_denom_numeric_base(user_expr)
+        if t_dbase is not None and u_dbase is not None and u_dbase != t_dbase:
+            return False, f"Rewrite the denominator using base {t_dbase}."
     # 2. Target has direct negative exponent (e.g. 5^-3): reject fraction 1/5^3 or 1/125
     elif _has_direct_neg_exponent(target_expr):
         if _has_pow_in_denominator(user_expr) or not _RAW_NEGATIVE_EXPONENT_RE.search(user_raw):
             return False, "Use the negative exponent law to write the power with a negative exponent (base^(-k))."
+        t_base = _extract_numeric_base(target_expr)
+        u_base = _extract_numeric_base(user_expr)
+        if t_base is not None and u_base is not None and u_base != t_base:
+            return False, f"Rewrite the power using base {t_base} with a negative exponent."
     # 3. Target is a numeric power (e.g. 2^4): reject unevaluated plain integer (16)
     elif _has_pos_int_power(target_expr):
         if not _has_pos_int_power(user_expr):
@@ -2236,11 +2295,20 @@ def grade_multi_line_steps(
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
+    effective_target_answers: Sequence[str] = target_answers
     total_steps = len(target_answers)
     is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
     is_hcf_shared_binomial = task_id == "sub_hcf_shared_binomial_denom"
     is_alg_frac_factor_cancel = task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS
-    if is_hcf_shared_binomial and len(user_steps) == 4:
+    is_exp_frac_neg_exp = task_id == "exp_eq_fraction_negative_exponent"
+    if is_exp_frac_neg_exp and total_steps == 2 and len(user_steps) == 3:
+        opt_step1 = _extract_fraction_neg_exp_step1(target_answers, seed_parameters)
+        if opt_step1 is not None:
+            effective_target_answers = [opt_step1, target_answers[0], target_answers[1]]
+            effective_total_steps = 3
+        else:
+            effective_total_steps = total_steps
+    elif is_hcf_shared_binomial and len(user_steps) == 4:
         effective_total_steps = 4
     elif is_alg_frac_factor_cancel and total_steps <= len(user_steps) <= total_steps + 2:
         effective_total_steps = len(user_steps)
@@ -2255,8 +2323,8 @@ def grade_multi_line_steps(
     for idx in range(check_count):
         step_num = idx + 1
         u_line = re.sub(r"^\$+|\$+$", "", user_steps[idx]).strip()
-        t_idx = min(idx, total_steps - 1)
-        t_line = re.sub(r"^\$+|\$+$", "", target_answers[t_idx]).strip()
+        t_idx = min(idx, len(effective_target_answers) - 1)
+        t_line = re.sub(r"^\$+|\$+$", "", effective_target_answers[t_idx]).strip()
         is_final_step = idx == effective_total_steps - 1
 
         if not is_final_step and "=" in t_line:
@@ -2920,6 +2988,12 @@ def grade_multi_line_steps(
                 )
 
     if len(user_steps) != effective_total_steps:
+        if is_exp_frac_neg_exp and total_steps == 2:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"Expected 2 or 3 steps (one per line), got {len(user_steps)}.",
+            )
         if is_alg_frac_factor_cancel:
             return GradingOutcome(
                 False,

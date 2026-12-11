@@ -83,20 +83,67 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
 
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _slot_occurrence_index(
+    cognitive_level: int,
+    seed: int | None,
+    slot: tuple[str, str | None],
+) -> int | None:
+    if seed is None:
+        return None
+    lvl = max(1, min(4, int(cognitive_level)))
+    slots = _TIER_SLOTS[lvl]
+    s0 = seed - 1
+    cycle, pos = divmod(s0, len(slots))
+    matching = [i for i, s in enumerate(slots) if s == slot]
+    if not matching or pos not in matching:
+        return s0
+    return cycle * len(matching) + matching.index(pos)
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
+) -> Any:
+    if (occ is None and seed is None) or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    idx = occ if occ is not None else (seed - 1)
+    return ordered[idx % len(ordered)]
+
+
 def _sample_task_params(
     task_id: str,
     rng: random.Random,
     sub_variant: str | None = None,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "std_to_sci_large":
-        valid_pairs = [
-            (d1, d2)
+        pool = [
+            (d1, d2, exp_n)
             for d1 in range(2, 10)
             for d2 in range(1, 10)
+            for exp_n in range(4, 9)
             if (d1 * 10 + d2) not in (56, 45, 89)
         ]
-        d1, d2 = rng.choice(valid_pairs)
-        exp_n = rng.randint(4, 8)
+        d1, d2, exp_n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         std_val = (d1 * 10 + d2) * (10 ** (exp_n - 1))
         return {
             "d1": d1,
@@ -109,14 +156,16 @@ def _sample_task_params(
         }
 
     if task_id == "sci_to_std_large":
-        valid_pairs = [
-            (d1, d2)
+        pool = [
+            (d1, d2, exp_n)
             for d1 in range(2, 10)
             for d2 in range(1, 10)
+            for exp_n in range(3, 7)
             if (d1 * 10 + d2) not in (56, 89)
         ]
-        d1, d2 = rng.choice(valid_pairs)
-        exp_n = rng.randint(3, 6)
+        d1, d2, exp_n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         std_val = (d1 * 10 + d2) * (10 ** (exp_n - 1))
         return {
             "d1": d1,
@@ -128,14 +177,16 @@ def _sample_task_params(
         }
 
     if task_id == "std_to_sci_small_decimal":
-        valid_pairs = [
-            (d1, d2)
+        pool = [
+            (d1, d2, neg_n)
             for d1 in range(2, 10)
             for d2 in range(1, 10)
+            for neg_n in range(3, 8)
             if (d1 * 10 + d2) not in (32, 45, 72)
         ]
-        d1, d2 = rng.choice(valid_pairs)
-        neg_n = rng.randint(3, 7)
+        d1, d2, neg_n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         zero_pad = "0" * (neg_n - 1)
         return {
             "d1": d1,
@@ -149,14 +200,16 @@ def _sample_task_params(
         }
 
     if task_id == "sci_to_std_small_decimal":
-        valid_pairs = [
-            (d1, d2)
+        pool = [
+            (d1, d2, neg_n)
             for d1 in range(2, 10)
             for d2 in range(1, 10)
+            for neg_n in range(3, 7)
             if (d1 * 10 + d2) not in (45, 67)
         ]
-        d1, d2 = rng.choice(valid_pairs)
-        neg_n = rng.randint(3, 6)
+        d1, d2, neg_n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         zero_pad = "0" * (neg_n - 1)
         return {
             "d1": d1,
@@ -169,15 +222,17 @@ def _sample_task_params(
         }
 
     if task_id == "std_to_sci_three_sig_figs_or_zero_exp":
-        valid_triples = [
-            (d1, d2, d3)
+        pool = [
+            (d1, d2, d3, exp_n)
             for d1 in range(1, 10)
             for d2 in range(0, 10)
             for d3 in range(1, 10)
+            for exp_n in range(5, 11)
             if (d1 * 100 + d2 * 10 + d3) not in (123, 501)
         ]
-        d1, d2, d3 = rng.choice(valid_triples)
-        exp_n = rng.randint(5, 10)
+        d1, d2, d3, exp_n = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         std_val = (d1 * 100 + d2 * 10 + d3) * (10 ** (exp_n - 2))
         return {
             "d1": d1,
@@ -191,13 +246,25 @@ def _sample_task_params(
         }
 
     if task_id == "sci_fix_invalid_mantissa":
-        d1 = rng.randint(2, 9)
-        d2 = rng.randint(1, 9)
-        exp_n = rng.randint(3, 7)
         bad_form = (
             sub_variant
             if sub_variant in ("tens_mantissa", "zero_point_mantissa")
             else rng.choice(["tens_mantissa", "zero_point_mantissa"])
+        )
+        pool = [
+            (d1, d2, exp_n)
+            for d1 in range(2, 10)
+            for d2 in range(1, 10)
+            for exp_n in range(3, 8)
+            if (d1 * 10 + d2) != 56
+        ]
+        d1, d2, exp_n = _pick_seeded(
+            pool,
+            f"{task_id}:{bad_form}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
         )
         given_latex = (
             rf"{d1}{d2} \times 10^{{{exp_n - 1}}}"
@@ -210,6 +277,7 @@ def _sample_task_params(
             "exp_n": exp_n,
             "expected_abs_exp": exp_n,
             "bad_form": bad_form,
+            "sub_variant": bad_form,
             "given_latex": given_latex,
             "mantissa_sa": f"{d1}{{,}}{d2}",
         }
@@ -339,35 +407,49 @@ class ScientificNotationGenerator(QuestionGenerator):
         rng = make_rng(NODE_ID, cognitive_level, seed)
         task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
         task = _find_task_by_id(spec, task_id)
+        occ = _slot_occurrence_index(cognitive_level, seed, (task_id, sub_variant))
 
-        params = _sample_task_params(task_id, rng, sub_variant=sub_variant)
+        params = _sample_task_params(
+            task_id,
+            rng,
+            sub_variant=sub_variant,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         prompt_sa, _, raw_steps_sa, ledger = render_spec_templates(task, params)
         steps_sa = _build_branched_solution_steps(task_id, params, raw_steps_sa)
         canonical_ascii, display_latex, required_form, expect_integer = _canonical_and_display(
             task_id, params
         )
 
-        # Anti-spoiler twin worked example: select a different slot/variant in the same tier
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
-        ]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_params = _sample_task_params(
-            twin_slot[0], make_rng(NODE_ID, cognitive_level, seed, salt=809), sub_variant=twin_slot[1]
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        twin_slot = (task_id, sub_variant)
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_steps = steps_sa
+        twin_canonical_ascii = canonical_ascii
+        for retry in range(1, 50):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=809 + retry),
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
+                cognitive_level=cognitive_level,
+                seed=(seed + retry) if seed is not None else None,
+                occ=(occ + retry) if occ is not None else None,
             )
-        twin_prompt, _, raw_twin_steps, _ = render_spec_templates(twin_task, twin_params)
-        twin_steps = _build_branched_solution_steps(twin_slot[0], twin_params, raw_twin_steps)
-        twin_canonical_ascii, _, _, _ = _canonical_and_display(twin_slot[0], twin_params)
+            cand_prompt, _, cand_raw_steps, _ = render_spec_templates(task, cand_params)
+            cand_canonical, _, _, _ = _canonical_and_display(task_id, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and cand_canonical != canonical_ascii
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_steps = _build_branched_solution_steps(task_id, cand_params, cand_raw_steps)
+                twin_canonical_ascii = cand_canonical
+                break
         twin_faded = _faded_prompt_for_task(twin_slot[0], twin_params)
 
         misconceptions: dict[str, str] = {}

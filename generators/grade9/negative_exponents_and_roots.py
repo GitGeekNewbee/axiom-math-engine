@@ -81,26 +81,81 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
 
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _slot_occurrence_index(
+    cognitive_level: int,
+    seed: int | None,
+    slot: tuple[str, str | None],
+) -> int | None:
+    if seed is None:
+        return None
+    lvl = max(1, min(4, int(cognitive_level)))
+    slots = _TIER_SLOTS[lvl]
+    s0 = seed - 1
+    cycle, pos = divmod(s0, len(slots))
+    matching = [i for i, s in enumerate(slots) if s == slot]
+    if not matching or pos not in matching:
+        return s0
+    return cycle * len(matching) + matching.index(pos)
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
+) -> Any:
+    if (occ is None and seed is None) or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    idx = occ if occ is not None else (seed - 1)
+    return ordered[idx % len(ordered)]
+
+
 def _sample_task_params(
     task_id: str,
     rng: random.Random,
     sub_variant: str | None = None,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "neg_exp_coeff_and_reciprocal":
-        valid = [
-            (c, n)
-            for c in range(2, 8)
-            for n in range(2, 6)
-            if (c != 2 or n != 3)
-        ]
-        c, n = rng.choice(valid)
-        var = rng.choice(["x", "a", "y"])
         if sub_variant == "in_denom":
             in_denom = True
+            sv_key = "in_denom"
         elif sub_variant == "in_num":
             in_denom = False
+            sv_key = "in_num"
         else:
             in_denom = rng.choice([True, False])
+            sv_key = "in_denom" if in_denom else "in_num"
+        pool = [
+            (c, n, var)
+            for c in range(2, 8)
+            for n in range(2, 6)
+            for var in ("x", "a", "y")
+            if (c != 2 or n != 3)
+        ]
+        c, n, var = _pick_seeded(
+            pool,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         expr_latex = (
             rf"\dfrac{{{c}}}{{{var}^{{-{n}}}}}" if in_denom else f"{c}{var}^{{-{n}}}"
         )
@@ -110,6 +165,7 @@ def _sample_task_params(
             "n": n,
             "var": var,
             "in_denom": in_denom,
+            "sub_variant": sv_key,
             "expr_latex": expr_latex,
             "expected": expected,
         }
@@ -117,12 +173,14 @@ def _sample_task_params(
     if task_id == "neg_exp_fraction_flip":
         valid = [
             (num, den, n)
-            for num in range(2, 6)
-            for den in range(3, 8)
+            for num in range(2, 7)
+            for den in range(3, 9)
             for n in (2, 3)
             if math.gcd(num, den) == 1 and (num != 2 or den != 3 or n != 2)
         ]
-        num, den, n = rng.choice(valid)
+        num, den, n = _pick_seeded(
+            valid, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "num": num,
             "den": den,
@@ -132,27 +190,19 @@ def _sample_task_params(
         }
 
     if task_id == "neg_exp_product_simplify":
-        valid_c = [
-            (c1, c2)
+        pool = [
+            (c1, c2, a1, a2, b1, b2)
             for c1 in range(2, 6)
             for c2 in range(2, 6)
-            if (c1 != 2 or c2 != 3)
-        ]
-        c1, c2 = rng.choice(valid_c)
-        valid_a = [
-            (a1, a2)
             for a1 in range(-5, -1)
             for a2 in range(4, 8)
-            if a1 + a2 > 0
-        ]
-        a1, a2 = rng.choice(valid_a)
-        valid_b = [
-            (b1, b2)
             for b1 in range(2, 5)
             for b2 in range(-8, -4)
-            if b1 + b2 < 0
+            if (c1 != 2 or c2 != 3) and (a1 + a2 > 0) and (b1 + b2 < 0)
         ]
-        b1, b2 = rng.choice(valid_b)
+        c1, c2, a1, a2, b1, b2 = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "c1": c1,
             "c2": c2,
@@ -169,16 +219,31 @@ def _sample_task_params(
     if task_id == "root_of_algebraic_powers":
         if sub_variant == "sqrt":
             idx = 2
+            sv_key = "sqrt"
         elif sub_variant == "cbrt":
             idx = 3
+            sv_key = "cbrt"
         else:
             idx = rng.choice([2, 3])
+            sv_key = "sqrt" if idx == 2 else "cbrt"
         max_c = 9 if idx == 2 else 5
-        coeff_root = rng.randint(2, max_c)
-        k1 = rng.randint(2, 12)
-        k2 = rng.randint(3, 16)
+        pool = [
+            (coeff_root, k1, k2)
+            for coeff_root in range(2, max_c + 1)
+            for k1 in range(2, 13)
+            for k2 in range(3, 17)
+        ]
+        coeff_root, k1, k2 = _pick_seeded(
+            pool,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         return {
             "idx": idx,
+            "sub_variant": sv_key,
             "coeff_root": coeff_root,
             "k1": k1,
             "k2": k2,
@@ -189,12 +254,18 @@ def _sample_task_params(
         }
 
     if task_id == "neg_exp_quotient_sign_trap":
-        k = rng.randint(2, 5)
-        d = rng.randint(2, 5)
-        x_top = rng.randint(-4, -1)
-        x_bot = rng.randint(1, 3)
-        y_top = rng.randint(2, 5)
-        y_bot = rng.randint(-4, -1)
+        pool = [
+            (k, d, x_top, x_bot, y_top, y_bot)
+            for k in range(2, 6)
+            for d in range(2, 6)
+            for x_top in range(-4, 0)
+            for x_bot in range(1, 4)
+            for y_top in range(2, 6)
+            for y_bot in range(-4, 0)
+        ]
+        k, d, x_top, x_bot, y_top, y_bot = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "k": k,
             "d": d,
@@ -210,9 +281,15 @@ def _sample_task_params(
 
     if task_id == "sqrt_square_exponent_trap":
         # Choose from spec even perfect-square exponents where half_exp != sqrt(k_sq_exp)
-        k_sq_exp = rng.choice([16, 36])
-        c_root = rng.choice([4, 5, 7, 8, 9])
-        var = rng.choice(["x", "m"])
+        pool = [
+            (k_sq_exp, c_root, var)
+            for k_sq_exp in (16, 36)
+            for c_root in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+            for var in ("x", "m", "y")
+        ]
+        k_sq_exp, c_root, var = _pick_seeded(
+            pool, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "k_sq_exp": k_sq_exp,
             "c_root": c_root,
@@ -238,12 +315,12 @@ def _render_prompt_and_steps(
         exp_tex = params["expected"]
         if params["in_denom"]:
             steps = [
-                f"Keep the coefficient ${c}$ in the numerator and move ${var}^{{-{n}}}$ from the denominator to the numerator so its exponent becomes $+{n}$:",
+                f"Keep ${c}$ on top and move ${var}^{{-{n}}}$ to the numerator so its exponent becomes $+{n}$:",
                 rf"${expr} = {exp_tex}$",
             ]
         else:
             steps = [
-                f"Keep the coefficient ${c}$ in the numerator because its exponent is $+1$, and move only ${var}^{{-{n}}}$ to the denominator:",
+                f"Keep ${c}$ on top (exponent $+1$) and move only ${var}^{{-{n}}}$ to the denominator:",
                 rf"${expr} = {exp_tex}$",
             ]
         return prompt_sa, steps, ledger
@@ -365,31 +442,46 @@ class NegativeExponentsAndRootsGenerator(QuestionGenerator):
         rng = make_rng(NODE_ID, cognitive_level, seed)
         task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
         task = _find_task_by_id(spec, task_id)
+        occ = _slot_occurrence_index(cognitive_level, seed, (task_id, sub_variant))
 
-        params = _sample_task_params(task_id, rng, sub_variant=sub_variant)
+        params = _sample_task_params(
+            task_id,
+            rng,
+            sub_variant=sub_variant,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         prompt_sa, steps_sa, ledger = _render_prompt_and_steps(task, params)
         canonical_ascii, display_latex = _canonical_and_display(task_id, params)
 
-        # Anti-spoiler twin worked example
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
-        ]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_params = _sample_task_params(
-            twin_slot[0], make_rng(NODE_ID, cognitive_level, seed, salt=839), sub_variant=twin_slot[1]
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        twin_slot = (task_id, sub_variant)
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_steps = steps_sa
+        twin_canonical_ascii = canonical_ascii
+        for retry in range(1, 50):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=839 + retry),
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
+                cognitive_level=cognitive_level,
+                seed=(seed + retry) if seed is not None else None,
+                occ=(occ + retry) if occ is not None else None,
             )
-        twin_prompt, twin_steps, _ = _render_prompt_and_steps(twin_task, twin_params)
-        twin_canonical_ascii, _ = _canonical_and_display(twin_slot[0], twin_params)
+            cand_prompt, cand_steps, _ = _render_prompt_and_steps(task, cand_params)
+            cand_canonical, _ = _canonical_and_display(task_id, cand_params)
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and cand_canonical != canonical_ascii
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_steps = cand_steps
+                twin_canonical_ascii = cand_canonical
+                break
         twin_faded = _faded_prompt_for_task(twin_slot[0], twin_params)
 
         misconceptions: dict[str, str] = {}

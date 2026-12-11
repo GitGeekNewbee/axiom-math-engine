@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Any
 
@@ -79,30 +80,86 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
 
 
+_SHUFFLED_POOL_CACHE: dict[tuple[str, int], list[Any]] = {}
+
+
+def _slot_occurrence_index(
+    cognitive_level: int,
+    seed: int | None,
+    slot: tuple[str, str | None],
+) -> int | None:
+    if seed is None:
+        return None
+    lvl = max(1, min(4, int(cognitive_level)))
+    slots = _TIER_SLOTS[lvl]
+    s0 = seed - 1
+    cycle, pos = divmod(s0, len(slots))
+    matching = [i for i, s in enumerate(slots) if s == slot]
+    if not matching or pos not in matching:
+        return s0
+    return cycle * len(matching) + matching.index(pos)
+
+
+def _pick_seeded(
+    pool: list[Any],
+    pool_name: str,
+    rng: random.Random,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
+) -> Any:
+    if (occ is None and seed is None) or cognitive_level is None:
+        return rng.choice(pool)
+    cache_key = (pool_name, cognitive_level)
+    ordered = _SHUFFLED_POOL_CACHE.get(cache_key)
+    if ordered is None:
+        ordered = list(pool)
+        random.Random(f"{NODE_ID}:pool:{pool_name}:kp{cognitive_level}").shuffle(ordered)
+        _SHUFFLED_POOL_CACHE[cache_key] = ordered
+    idx = occ if occ is not None else (seed - 1)
+    return ordered[idx % len(ordered)]
+
+
 def _sample_task_params(
     task_id: str,
     rng: random.Random,
     sub_variant: str | None = None,
+    *,
+    cognitive_level: int | None = None,
+    seed: int | None = None,
+    occ: int | None = None,
 ) -> dict[str, Any]:
     if task_id == "exp_eq_basic_or_linear_exponent":
         if sub_variant == "zero_shift":
             shift_pool = [0]
+            sv_key = "zero_shift"
         elif sub_variant == "pos_shift":
-            shift_pool = [1, 2, 3]
+            shift_pool = [1, 2, 3, 4]
+            sv_key = "pos_shift"
         elif sub_variant == "neg_shift":
-            shift_pool = [-2, -1]
+            shift_pool = [-4, -3, -2, -1]
+            sv_key = "neg_shift"
         else:
-            shift_pool = [-2, -1, 0, 1, 2, 3]
+            shift_pool = [-4, -3, -2, -1, 0, 1, 2, 3, 4]
+            sv_key = "all"
         valid = [
             (base, exp_rhs, shift)
-            for base in (2, 3, 5)
-            for exp_rhs in (3, 4, 5)
+            for base in (2, 3, 5, 7)
+            for exp_rhs in range(2, 9)
             for shift in shift_pool
-            if (base**exp_rhs) <= 243
+            if (base**exp_rhs) <= 625
             and (base != 2 or exp_rhs != 5 or shift != 0)
             and (base != 3 or exp_rhs != 3 or shift != -1)
         ]
-        base, exp_rhs, shift = rng.choice(valid)
+        base, exp_rhs, shift = _pick_seeded(
+            valid,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         rhs = base**exp_rhs
         lhs_exp = "x" if shift == 0 else (f"x + {shift}" if shift > 0 else f"x - {-shift}")
         x_val = exp_rhs - shift
@@ -111,7 +168,7 @@ def _sample_task_params(
             if shift == 0
             else [f"{base}^({lhs_exp}) = {base}^{exp_rhs}", f"{lhs_exp} = {exp_rhs}", str(x_val)]
         )
-        return {
+        out: dict[str, Any] = {
             "base": base,
             "exp_rhs": exp_rhs,
             "shift": shift,
@@ -120,15 +177,20 @@ def _sample_task_params(
             "x_val": x_val,
             "target_steps": target_steps,
         }
+        if sub_variant is not None:
+            out["sub_variant"] = sub_variant
+        return out
 
     if task_id == "exp_eq_fraction_negative_exponent":
         valid = [
             (base, k)
             for base in (2, 3, 5, 7)
-            for k in (2, 3, 4)
-            if (base**k) <= 125 and (base != 5 or k != 3)
+            for k in range(2, 9)
+            if (base**k) <= 625 and (base != 5 or k != 3)
         ]
-        base, k = rng.choice(valid)
+        base, k = _pick_seeded(
+            valid, task_id, rng, cognitive_level=cognitive_level, seed=seed, occ=occ
+        )
         return {
             "base": base,
             "k": k,
@@ -139,21 +201,31 @@ def _sample_task_params(
     if task_id == "exp_eq_with_coefficient":
         if sub_variant == "zero_shift":
             shift_pool = [0]
+            sv_key = "zero_shift"
         elif sub_variant == "nonzero_shift":
-            shift_pool = [-1, 1]
+            shift_pool = [-2, -1, 1, 2]
+            sv_key = "nonzero_shift"
         else:
-            shift_pool = [0, 1, -1]
+            shift_pool = [-2, -1, 0, 1, 2]
+            sv_key = "all"
         valid = [
             (coeff, base, exp_rhs, shift)
-            for coeff in (2, 3, 5)
+            for coeff in (2, 3, 4, 5, 7)
             for base in (2, 3, 5)
-            for exp_rhs in (3, 4)
+            for exp_rhs in range(2, 7)
             for shift in shift_pool
-            if coeff != base
+            if math.gcd(coeff, base) == 1
             and (coeff != 2 or base != 3 or exp_rhs != 4 or shift != 0)
-            and (coeff * (base**exp_rhs)) <= 405
+            and (coeff * (base**exp_rhs)) <= 625
         ]
-        coeff, base, exp_rhs, shift = rng.choice(valid)
+        coeff, base, exp_rhs, shift = _pick_seeded(
+            valid,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         pow_val = base**exp_rhs
         rhs = coeff * pow_val
         lhs_exp = "x" if shift == 0 else (f"x + {shift}" if shift > 0 else f"x - {-shift}")
@@ -168,7 +240,7 @@ def _sample_task_params(
                 str(x_val),
             ]
         )
-        return {
+        out = {
             "coeff": coeff,
             "base": base,
             "exp_rhs": exp_rhs,
@@ -179,31 +251,44 @@ def _sample_task_params(
             "x_val": x_val,
             "target_steps": target_steps,
         }
+        if sub_variant is not None:
+            out["sub_variant"] = sub_variant
+        return out
 
     if task_id == "exp_eq_change_both_bases":
         if sub_variant == "pos_shift":
-            shift_pool = [1, 2]
+            shift_pool = [1, 2, 3, 4]
+            sv_key = "pos_shift"
         elif sub_variant == "neg_shift":
-            shift_pool = [-2, -1]
+            shift_pool = [-4, -3, -2, -1]
+            sv_key = "neg_shift"
         else:
-            shift_pool = [-2, -1, 1, 2]
+            shift_pool = [-4, -3, -2, -1, 1, 2, 3, 4]
+            sv_key = "all"
         valid = [
             (p, rhs_exp, shift)
-            for p in (2, 3, 5)
-            for rhs_exp in (3, 5)
+            for p in (2, 3, 5, 7)
+            for rhs_exp in (3, 5, 7)
             for shift in shift_pool
-            if (p**rhs_exp) <= 125
+            if (p**rhs_exp) <= 343
             and (p != 2 or rhs_exp != 5 or shift != 1)
             and ((rhs_exp - 2 * shift) % 2 != 0)
         ]
-        p, rhs_exp, shift = rng.choice(valid)
+        p, rhs_exp, shift = _pick_seeded(
+            valid,
+            f"{task_id}:{sv_key}",
+            rng,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         lhs_pow = p * p
         rhs = p**rhs_exp
         lhs_exp = f"x + {shift}" if shift > 0 else f"x - {-shift}"
         expanded_exp = f"2x + {2 * shift}" if shift > 0 else f"2x - {2 * (-shift)}"
         num = rhs_exp - 2 * shift
         x_latex = rf"\dfrac{{{num}}}{{2}}"
-        return {
+        out = {
             "p": p,
             "lhs_pow": lhs_pow,
             "rhs_exp": rhs_exp,
@@ -214,6 +299,9 @@ def _sample_task_params(
             "num": num,
             "x_latex": x_latex,
         }
+        if sub_variant is not None:
+            out["sub_variant"] = sub_variant
+        return out
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
@@ -393,34 +481,49 @@ class ExponentialEquationsGenerator(QuestionGenerator):
         rng = make_rng(NODE_ID, cognitive_level, seed)
         task_id, sub_variant = _select_cycled_slot(cognitive_level, seed, rng)
         task = _find_task_by_id(spec, task_id)
+        occ = _slot_occurrence_index(cognitive_level, seed, (task_id, sub_variant))
 
-        params = _sample_task_params(task_id, rng, sub_variant=sub_variant)
+        params = _sample_task_params(
+            task_id,
+            rng,
+            sub_variant=sub_variant,
+            cognitive_level=cognitive_level,
+            seed=seed,
+            occ=occ,
+        )
         prompt_sa, target_steps, steps_sa, final_ascii, final_display, ledger = _build_steps_and_targets(
             task, params
         )
         canonical_joined = "; ".join(target_steps)
 
-        # Anti-spoiler twin worked example: select a different slot/variant in the same tier
-        lvl = max(1, min(4, int(cognitive_level)))
-        alt_slots = [s for s in _TIER_SLOTS[lvl] if s != (task_id, sub_variant)] or [
-            (task_id, sub_variant)
-        ]
-        twin_slot = alt_slots[0]
-        twin_task = _find_task_by_id(spec, twin_slot[0])
-        twin_params = _sample_task_params(
-            twin_slot[0], make_rng(NODE_ID, cognitive_level, seed, salt=857), sub_variant=twin_slot[1]
-        )
-        for retry in range(1, 15):
-            if twin_params != params:
-                break
-            twin_params = _sample_task_params(
-                twin_slot[0],
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        twin_slot = (task_id, sub_variant)
+        twin_params = params
+        twin_prompt = prompt_sa
+        twin_steps = steps_sa
+        twin_final_ascii = final_ascii
+        for retry in range(1, 50):
+            cand_params = _sample_task_params(
+                task_id,
                 make_rng(NODE_ID, cognitive_level, seed, salt=857 + retry),
-                sub_variant=twin_slot[1],
+                sub_variant=sub_variant,
+                cognitive_level=cognitive_level,
+                seed=(seed + retry) if seed is not None else None,
+                occ=(occ + retry) if occ is not None else None,
             )
-        twin_prompt, _, twin_steps, twin_final_ascii, _, _ = _build_steps_and_targets(
-            twin_task, twin_params
-        )
+            cand_prompt, _, cand_steps, cand_final_ascii, _, _ = _build_steps_and_targets(
+                task, cand_params
+            )
+            if (
+                cand_params != params
+                and cand_prompt != prompt_sa
+                and cand_final_ascii != final_ascii
+            ):
+                twin_params = cand_params
+                twin_prompt = cand_prompt
+                twin_steps = cand_steps
+                twin_final_ascii = cand_final_ascii
+                break
 
         misconceptions: dict[str, str] = {}
 
