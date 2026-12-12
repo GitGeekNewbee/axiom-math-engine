@@ -1,4 +1,4 @@
-﻿# Squares, Cubes, Roots and Bracket-Sign Traps
+# Squares, Cubes, Roots and Bracket-Sign Traps
 
 When exponents and roots appear together with negative signs and brackets, small notation differences completely change the answer. Knowing the difference between $(-3)^2$ and $-3^2$, or between $\sqrt{100 - 64}$ and $\sqrt{100} - \sqrt{64}$, is one of the most heavily tested skills in Grade 9 Mathematics.
 

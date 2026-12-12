@@ -5,11 +5,28 @@ Run from repo root:
     python scripts/lint_blueprint.py blueprints
 """
 
+import ast
 import json
 import math
 import re
 import sys
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+UTF8_BOM = b"\xef\xbb\xbf"
+DECIMAL_GRADING_MODES = {"currency_rounded", "numeric_rounded"}
+
+MOJIBAKE_MULTI_SEQUENCES: tuple[tuple[str, str], ...] = (
+    ("\ufffd", "Unicode replacement character '\\ufffd'"),
+    ("\u00e2\u201a\u00ac", "double-encoded Euro mojibake"),
+    ("\u00c2\u00a3", "double-encoded Pound mojibake"),
+    ("\u00e2\u20ac\u201c", "double-encoded en-dash mojibake"),
+    ("\u00e2\u20ac\u201d", "double-encoded em-dash mojibake"),
+)
+MOJIBAKE_SINGLE_CHARS: tuple[tuple[str, str], ...] = (
+    ("\u00c3", "double-encoded UTF-8 marker '\\u00c3'"),
+    ("\u00c2", "double-encoded UTF-8 marker '\\u00c2'"),
+)
 
 VALID_WORKING_MODES = {"single_answer", "guided_steps", "multi_part_scenario"}
 VALID_UI_INPUT_TYPES = {
@@ -99,16 +116,93 @@ def has_forbidden_multiple_equals(line: str) -> bool:
     return True
 
 
+def check_strict_utf8_no_bom_no_mojibake(file_path: Path) -> tuple[str | None, list[str]]:
+    """Verify strict UTF-8 encoding with zero BOM, zero U+FFFD, and zero double-encoded mojibake."""
+    errors: list[str] = []
+    raw_bytes = file_path.read_bytes()
+    decode_bytes = raw_bytes
+    if raw_bytes.startswith(UTF8_BOM):
+        errors.append(
+            f"{file_path.name}: UTF-8 BOM detected; save as strict UTF-8 without BOM."
+        )
+        decode_bytes = raw_bytes[len(UTF8_BOM) :]
+
+    try:
+        text = decode_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        errors.append(f"{file_path.name}: Invalid UTF-8 encoding at byte {exc.start}: {exc.reason}.")
+        return None, errors
+
+    for idx, line in enumerate(text.splitlines(), start=1):
+        remaining = line
+        for seq, label in MOJIBAKE_MULTI_SEQUENCES:
+            if seq in remaining:
+                errors.append(
+                    f"{file_path.name} line {idx}: {label} detected; re-save clean UTF-8."
+                )
+                remaining = remaining.replace(seq, "")
+        for ch, label in MOJIBAKE_SINGLE_CHARS:
+            if ch in remaining:
+                errors.append(
+                    f"{file_path.name} line {idx}: {label} detected; re-save clean UTF-8."
+                )
+
+    return text, errors
+
+
+def check_no_raw_python_round_in_source(source: str, *, module_label: str) -> list[str]:
+    """AST-scan Python generator source and flag raw Python builtin round() calls."""
+    try:
+        tree = ast.parse(source, filename=module_label)
+    except SyntaxError as exc:
+        return [f"{module_label}: SyntaxError while scanning for raw round(): {exc}"]
+
+    bad_lines = sorted(
+        {
+            node.lineno
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "round"
+        }
+    )
+    return [
+        (
+            f"{module_label} line {lineno}: Raw Python round() is forbidden in financial/decimal "
+            "generators (banker's rounding); use round_half_up / round_half_up_2 from "
+            "app/generators/spec_engine.py or Decimal(..., ROUND_HALF_UP)."
+        )
+        for lineno in bad_lines
+    ]
+
+
+def check_no_raw_python_round(module_path: Path) -> list[str]:
+    """Flag raw Python round() calls in a financial/decimal generator module on disk."""
+    if not module_path.exists():
+        return []
+    try:
+        rel_label = str(module_path.relative_to(REPO_ROOT)).replace("\\", "/")
+    except ValueError:
+        rel_label = str(module_path)
+    return check_no_raw_python_round_in_source(
+        module_path.read_text(encoding="utf-8"),
+        module_label=rel_label,
+    )
+
+
 def lint_lesson_md(md_path: Path) -> list[str]:
     errors: list[str] = []
     if not md_path.exists():
         return [f"Missing required file: {md_path}"]
 
-    content = md_path.read_text(encoding="utf-8")
+    content, utf8_errors = check_strict_utf8_no_bom_no_mojibake(md_path)
+    errors.extend(utf8_errors)
+    if content is None:
+        return errors
     lines = content.splitlines()
 
-    if "â‡’" in content or "\\Rightarrow" in content:
-        errors.append("lesson.md: Forbidden implication arrow ('â‡’' or '\\Rightarrow') found.")
+    if "\u21d2" in content or "\\Rightarrow" in content:
+        errors.append("lesson.md: Forbidden implication arrow ('\u21d2' or '\\Rightarrow') found.")
 
     required_sections = ["## Key Vocabulary", "## Watch Out"]
     for sec in required_sections:
@@ -163,11 +257,17 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
     if not spec_path.exists():
         return [f"Missing required file: {spec_path}"]
 
-    raw = spec_path.read_text(encoding="utf-8")
+    raw, utf8_errors = check_strict_utf8_no_bom_no_mojibake(spec_path)
+    errors.extend(utf8_errors)
+    if raw is None:
+        return errors
     try:
         spec = json.loads(raw)
     except json.JSONDecodeError as exc:
-        return [f"spec.json: Invalid JSON syntax at line {exc.lineno}, col {exc.colno}: {exc.msg}"]
+        errors.append(
+            f"spec.json: Invalid JSON syntax at line {exc.lineno}, col {exc.colno}: {exc.msg}"
+        )
+        return errors
 
     required_top = [
         "node_id", "title", "grade", "term", "topic", "generator_module",
@@ -332,7 +432,7 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
             if not steps:
                 errors.append(f"spec.json [{tid}]: Missing 'solution_steps_template'.")
             for s_idx, step in enumerate(steps, start=1):
-                if "â‡’" in step or "\\Rightarrow" in step:
+                if "\u21d2" in step or "\\Rightarrow" in step:
                     errors.append(f"spec.json [{tid}] step {s_idx}: Forbidden arrow found.")
                 if has_forbidden_multiple_equals(step):
                     errors.append(
@@ -357,6 +457,15 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
                 errors.append(
                     f"spec.json: trap '{trap.get('trap_id')}' references unknown task_id '{tid}'."
                 )
+
+    is_financial_or_decimal = (
+        bool(task_grading_modes & DECIMAL_GRADING_MODES)
+        or "_fin_" in expected_node_id
+    )
+    gen_mod = spec.get("generator_module")
+    if is_financial_or_decimal and isinstance(gen_mod, str) and gen_mod.strip():
+        gen_path = REPO_ROOT / Path(*gen_mod.strip().split(".")).with_suffix(".py")
+        errors.extend(check_no_raw_python_round(gen_path))
 
     return errors
 

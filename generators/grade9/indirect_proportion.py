@@ -13,7 +13,7 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -72,7 +72,7 @@ _PRESSURE_COMBOS = [
     for p1 in (180, 200, 240, 280, 300, 320, 360, 400)
     for v2 in (1.2, 1.5, 1.6, 1.8, 2.0, 2.4, 3.0)
     if v1 < v2
-    and int(round(v1 * p1 * 10)) % int(round(v2 * 10)) == 0
+    and int(round_half_up(v1 * p1 * 10)) % int(round_half_up(v2 * 10)) == 0
     and (v1, p1, v2) != (0.4, 300, 1.6)
 ]
 
@@ -177,8 +177,8 @@ def _sample_task_params(
         )
         v1_sa = format_sa_decimal(v1, 1)
         v2_sa = format_sa_decimal(v2, 1)
-        k = int(round(v1 * p1))
-        p2 = round(k / v2, 2)
+        k = int(round_half_up(v1 * p1))
+        p2 = round_half_up(k / v2, 2)
         p2_sa = format_sa_decimal(p2, 2).rstrip("0").rstrip(",")
         return {
             "v1": v1,
@@ -330,7 +330,7 @@ class IndirectProportionGenerator(QuestionGenerator):
         elif task_id == "indirect_prop_workers_and_days":
             w1, d1, w2, k, d2 = params["w1"], params["d1"], params["w2"], params["k"], params["d2"]
             canonical_str = str(d2)
-            direct_wrong = format_sa_decimal(round((w2 * d1) / w1, 2), 2).rstrip("0").rstrip(",")
+            direct_wrong = format_sa_decimal(round_half_up((w2 * d1) / w1, 2), 2).rstrip("0").rstrip(",")
             w_add = str(d1 + abs(w2 - w1))
             w_double = str(d2 * 2)
             w_half = str(max(1, d2 // 2))
@@ -449,8 +449,8 @@ class IndirectProportionGenerator(QuestionGenerator):
             )
             canonical_joined = f"{k}; {p2_sa}; Hyperbola"
             w_graph = f"{k}; {p2_sa}; Straight line"
-            w_direct = f"{k}; {format_sa_decimal(round((v2 * p1) / v1, 2), 2).rstrip('0').rstrip(',')}; Hyperbola"
-            w_quot = f"{format_sa_decimal(round(p1 / v1, 2), 2).rstrip('0').rstrip(',')}; {p2_sa}; Hyperbola"
+            w_direct = f"{k}; {format_sa_decimal(round_half_up((v2 * p1) / v1, 2), 2).rstrip('0').rstrip(',')}; Hyperbola"
+            w_quot = f"{format_sa_decimal(round_half_up(p1 / v1, 2), 2).rstrip('0').rstrip(',')}; {p2_sa}; Hyperbola"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_graph, w_direct, w_quot], rng)
             misconceptions[w_graph] = (
                 "A straight line is the graph of a direct proportion! An indirect (inverse) proportion forms a curved graph called a hyperbola."

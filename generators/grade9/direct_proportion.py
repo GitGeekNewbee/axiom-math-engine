@@ -13,7 +13,12 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, format_sa_thousands, load_node_spec
+from app.generators.spec_engine import (
+    format_sa_decimal,
+    format_sa_thousands,
+    load_node_spec,
+    round_half_up,
+)
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -111,7 +116,7 @@ def _sample_task_params(
             seed=seed,
         )
         unit_cents = rng.randrange(450, 2501, 50)
-        y1 = round((x1 * unit_cents) / 100, 2)
+        y1 = round_half_up((x1 * unit_cents) / 100, 2)
         return {
             "x1": x1,
             "x2": x2,
@@ -119,7 +124,7 @@ def _sample_task_params(
             "y1": y1,
             "k_sa": format_sa_decimal(unit_cents / 100, 2),
             "y1_sa": format_sa_decimal(y1, 2),
-            "y2_sa": format_sa_decimal(round((x2 * unit_cents) / 100, 2), 2),
+            "y2_sa": format_sa_decimal(round_half_up((x2 * unit_cents) / 100, 2), 2),
         }
 
     if task_id == "direct_prop_cross_multiply_rounding":
@@ -132,7 +137,7 @@ def _sample_task_params(
         )
         k_exact = y1 / x1
         y2_exact = (x2 * y1) / x1
-        y2_rounded = round(y2_exact, 2)
+        y2_rounded = round_half_up(y2_exact, 2)
         prod = x2 * y1
         return {
             "x1": x1,
@@ -141,7 +146,7 @@ def _sample_task_params(
             "y1_latex": _fmt_int_latex(y1),
             "y1_plain": format_sa_thousands(y1, 0),
             "k_exact": k_exact,
-            "k_sa": format_sa_decimal(round(k_exact, 2), 2),
+            "k_sa": format_sa_decimal(round_half_up(k_exact, 2), 2),
             "y2_exact": y2_exact,
             "y2_sa": format_sa_decimal(y2_rounded, 2),
             "y2_sa_latex": _fmt_dec_latex(y2_rounded, 2),
@@ -164,7 +169,7 @@ def _sample_task_params(
             "litres_avail": litres_avail,
             "prod": prod,
             "prod_latex": _fmt_int_latex(prod),
-            "dist_sa": format_sa_decimal(round(prod / litres_100, 2), 2),
+            "dist_sa": format_sa_decimal(round_half_up(prod / litres_100, 2), 2),
         }
 
     if task_id == "direct_prop_unit_conversion_and_graph":
@@ -176,11 +181,11 @@ def _sample_task_params(
             seed=seed,
         )
         litres_1_sa = format_sa_decimal(litres_1, 1).replace(",0", "")
-        ml_1 = int(round(litres_1 * 1000))
-        cost_1 = round(litres_1 * cost_per_l, 2)
+        ml_1 = int(round_half_up(litres_1 * 1000))
+        cost_1 = round_half_up(litres_1 * cost_per_l, 2)
         cost_1_sa = format_sa_decimal(cost_1, 2)
-        cost_2_sa = format_sa_decimal(round((ml_2 / 1000) * cost_per_l, 2), 2)
-        prod = round(ml_2 * cost_1, 2)
+        cost_2_sa = format_sa_decimal(round_half_up((ml_2 / 1000) * cost_per_l, 2), 2)
+        prod = round_half_up(ml_2 * cost_1, 2)
         prod_sa = format_sa_decimal(prod, 2).replace(",00", "")
         return {
             "litres_1": litres_1,
@@ -340,10 +345,10 @@ class DirectProportionGenerator(QuestionGenerator):
                 params["y1"],
             )
             canonical_joined = f"{k_sa}; {y2_sa}"
-            w_flip = f"{k_sa}; {format_sa_decimal(round((x1 * y1) / x2, 2), 2)}"
-            drift_val = round(round(y1 / x1, 2) * x2, 2)
-            w_drift = f"{k_sa}; {format_sa_decimal(drift_val if abs(drift_val - round(params['y2_exact'], 2)) >= 0.01 else drift_val + 0.50, 2)}"
-            w_inv_k = f"{format_sa_decimal(round(x1 / y1, 2), 2)}; {y2_sa}"
+            w_flip = f"{k_sa}; {format_sa_decimal(round_half_up((x1 * y1) / x2, 2), 2)}"
+            drift_val = round_half_up(round_half_up(y1 / x1, 2) * x2, 2)
+            w_drift = f"{k_sa}; {format_sa_decimal(drift_val if abs(drift_val - round_half_up(params['y2_exact'], 2)) >= 0.01 else drift_val + 0.50, 2)}"
+            w_inv_k = f"{format_sa_decimal(round_half_up(x1 / y1, 2), 2)}; {y2_sa}"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_flip, w_drift, w_inv_k], rng)
             misconceptions[w_flip] = (
                 "Check your proportion setup! Make sure both fractions keep the same quantity on top and the same quantity at the bottom before cross-multiplying."
@@ -396,9 +401,9 @@ class DirectProportionGenerator(QuestionGenerator):
                 params["litres_avail"],
                 params["dist_sa"],
             )
-            w_flip = format_sa_decimal(round((l100 * 100) / lav, 2), 2)
-            w_mul = format_sa_decimal(round(l100 * lav, 2), 2)
-            w_div10 = format_sa_decimal(round(params["prod"] / (l100 * 10), 2), 2)
+            w_flip = format_sa_decimal(round_half_up((l100 * 100) / lav, 2), 2)
+            w_mul = format_sa_decimal(round_half_up(l100 * lav, 2), 2)
+            w_div10 = format_sa_decimal(round_half_up(params["prod"] / (l100 * 10), 2), 2)
             mc_options, correct_opt = build_mc_options(dist_sa, [w_flip, w_mul, w_div10], rng, wrap_math=True)
             misconceptions[w_flip] = (
                 "Check your proportion setup! Make sure both fractions keep litres on top and kilometres at the bottom before cross-multiplying."
@@ -445,7 +450,7 @@ class DirectProportionGenerator(QuestionGenerator):
                 params["cost_1"],
             )
             canonical_joined = f"{ml1}; {c2_sa}; Straight line"
-            w_mixed = f"{ml1}; {format_sa_decimal(round((ml2 * c1) / params['litres_1'], 2), 2)}; Straight line"
+            w_mixed = f"{ml1}; {format_sa_decimal(round_half_up((ml2 * c1) / params['litres_1'], 2), 2)}; Straight line"
             w_graph = f"{ml1}; {c2_sa}; Hyperbola"
             w_div100 = f"{ml1 // 10}; {c2_sa}; Straight line"
             mc_options, correct_opt = build_mc_options(canonical_joined, [w_mixed, w_graph, w_div100], rng)

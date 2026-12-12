@@ -22,8 +22,13 @@ audit_node = _mod.audit_node
 check_faded_step_input_guard = _mod.check_faded_step_input_guard
 check_generic_step_labels = _mod.check_generic_step_labels
 check_mcq_answer_diversity = _mod.check_mcq_answer_diversity
+check_no_raw_python_round_in_source = _mod.check_no_raw_python_round_in_source
 check_prompt_skeleton_diversity = _mod.check_prompt_skeleton_diversity
+check_round_half_up_guard = _mod.check_round_half_up_guard
 check_rule10_set_notation_spoiler = _mod.check_rule10_set_notation_spoiler
+check_worked_example_alignment_and_answer_collision = (
+    _mod.check_worked_example_alignment_and_answer_collision
+)
 main = _mod.main
 normalise_prompt_skeleton = _mod.normalise_prompt_skeleton
 normalise_set_notation_tokens = _mod.normalise_set_notation_tokens

@@ -1,5 +1,5 @@
 # Axiom Context Pack — Pedagogy & Blueprint Design
-_Generated: 2026-12-08 15:34_
+_Generated: 2026-12-12 14:02_
 
 
 ---
@@ -14,8 +14,8 @@ _Generated: 2026-12-08 15:34_
 
 ---
 
-## 3. Master Node Architecture Standard (Waves 1–4A)
-- **Current Verified Baseline (`v0.4a-wave4a-stable`):** **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** is complete and tagged `v0.4a-wave4a-stable` across both `axiom-math-engine` and `axiom-frontend`: **43** compiled Grade 9 blueprints (`84` weighted blueprint edges, `0` cycles), **648** total seeded PostgreSQL nodes (`605` CAPS nodes + `43` compiled blueprints) with **1,016** directed edges (`943` full `weight=1.0`, `73` partial `weight<1.0`), and **112** passing backend `pytest` tests (including QA Batch 1 + Layer 1 guards + Wave 4A). Next target wave: **Wave 4B** (Grade 9 Term 2 Geometry).
+## 3. Master Node Architecture Standard (Waves 1–4A Verified; Wave 5+ Hardened)
+- **Current Verified Baseline (`878c075` / `v0.4a-wave4a-stable`):** **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)**, **Step 2 (25/25 Wave 1–2 Layer 2 Backfill, Batches 1–5)**, and **Step 3 (Math Academy Architectural Audit)** are complete at commit `878c075`: **43** compiled Grade 9 blueprints (`84` weighted blueprint edges, `0` cycles), **648** total seeded PostgreSQL nodes (`605` CAPS nodes + `43` compiled blueprints) with **1,016** directed edges (`943` full `weight=1.0`, `73` partial `weight<1.0`), and **165/165** passing backend `pytest` tests (sync + async) at `878c075`. Next target wave: **Wave 5+** (Grade 9 Term 2 Euclidean Geometry & beyond).
 
 Every compiled node must follow the current `spec_engine.py` + `blueprints/<node_id>/` + `generators/grade9/` standard (reference examples: `gr9_alg_001`–`gr9_alg_009`, algebraic-fraction reference nodes `gr9_alg_010`–`gr9_alg_013`, algebraic-equation reference nodes `gr9_equ_001`–`gr9_equ_005`, `gr9_fnc_002`, `gr9_exp_004`):
 - **4 Knowledge Points (`cognitive_level` 1, 2, 3, 4)** with deterministic task rotation and strict occurrence-count incrementing across repeated tier slots (zero 5-streak duplicate collisions).
@@ -37,15 +37,25 @@ Every compiled node must follow the current `spec_engine.py` + `blueprints/<node
   - **Domain Restrictions (`gr9_equ_003`):** Explain *why* a restriction exists using the explicit Zero-Denominator Test (set denominator to $0$, show division by zero is undefined). Never spoil `(where x ≠ ...)` in practice prompts when the learner must identify the restriction; require Line 1 to state the restriction (`x ≠ k` / `x != k`).
   - **SA CAPS Quadratic Layout (`gr9_equ_004`):** Set both factors to zero on the same line (`$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$`) followed by `\therefore` on subsequent lines (linter/validator exemption allows two `=` signs on one line *only* when joined by `\text{or}` or ` or `). Never use "Smaller Root" / "Larger Root" boxes for EFAL Grade 9 learners—use `multi_line_steps` accepting roots in any order, require both roots on faded checks, and format negative fractions as `-\frac{a}{b}` / `-\dfrac{a}{b}` (never `\frac{-a}{b}`).
   - **Explicit 3-Stage Word Problems (`gr9_equ_005`):** Use `multi_part_inputs` to test all three CAPS stages: Part 1 (Set Up the Equation), Part 2 (Solve Step by Step in a multi-line textarea preserving internal `\n` newlines when serialised with `"; "`), and Part 3+ (Final Answer in Context with explicit contextual labels—never generic "First Value" / "Second Value").
-- **Hard Authoring Standards (Wave 4A+ Non-Negotiables):**
-  - **No Generic Step Labels:** Never use `Step 1`, `Step 2`, etc. as `explanation_short`; every modelled or worked step must carry a descriptive pedagogical label.
-  - **No Prose or Semicolon-Delimited Answers in `= \square` Faded Steps:** Pair `= \square` only with a single clean numeric or algebraic expression (no multi-part semicolon strings or prose labels such as `"Undefined"` or `"Non-Real"`).
-  - **Rule 10 Set-Notation Anti-Spoiler:** Never leak set-notation answers (e.g., $\mathbb{Z}, \mathbb{Q}, \mathbb{R}$) in `modelled_steps[-1]` immediately before a faded step.
-  - **Concept-Matched Twin Examples:** Twin worked examples (`twin_example`) must match the exact `sub_variant` and skill of the active practice prompt (with distinct numbers/variables).
-  - **No Skipped Intermediate Steps:** Worked examples and `lesson.md` solutions must show every algebraic or numeric simplification step explicitly and state the final answer or classification cleanly.
-  - **Markdown `<ol>` Integrity:** When placing display math blocks (`$$...$$`) inside numbered lists in `lesson.md`, indent the block properly so list numbering does not reset to `1.`.
-  - **SA CAPS Terminology Precision:** Use *"negative integer"* (never *"negative whole number"*, because SA CAPS defines whole numbers as $\mathbb{N}_0 = \{0, 1, 2, \dots\}$).
-  - **MCQ Answer Diversity:** No `single_select_mcq` tier may resolve to the same correct option text across all seeds; rotate `sub_variant` pools so distractors and correct answers genuinely vary.
+- **Hard Authoring Standards (Wave 5+ Zero-Backfill Non-Negotiables):**
+  1. **SA CAPS Rounding (`ROUND_HALF_UP`):** Never use Python float `round()` (banker's rounding) for currency or decimal answers. Always use `Decimal` + `ROUND_HALF_UP` (`round_half_up` / `round_half_up_2` from `app/generators/spec_engine.py`). Enforced automatically by AST scans in `scripts/lint_blueprint.py` and `verify_node.py`.
+  2. **SA CAPS Thousands Separators & Decimal Commas:** All displayed numbers $\ge 1\ 000$ in `prompt_sa_latex`, `solution_steps_sa_latex`, `worked_example`, and MCQ labels must use SA CAPS space thousands separators (`\ ` in LaTeX, e.g., `\text{R}11\ 000`, `20\ 240{,}00`) while keeping canonical `target_answer` strings clean for grading. Use decimal commas (`,` / `{,}`) everywhere in SA CAPS output.
+  3. **Strict UTF-8 (No Mojibake / No BOM):** All `blueprints/*/lesson.md` and `blueprints/*/spec.json` files must be valid UTF-8 without BOM, replacement characters (`\ufffd`), or double-encoded symbols (`€`, `£`, `–`, `—`). Enforced automatically by `scripts/lint_blueprint.py` and `scripts/validate_blueprint.py`.
+  4. **Concept-Aligned `worked_example` & `twin_example`:** Every generator's `worked_example` must match the active `(task_id, sub_variant)`, persist `sub_variant` in `seed_parameters` where applicable, use distinct parameters/prompt, and exclude any candidate whose canonical final answer matches the active practice answer. Enforced automatically by `verify_node.py` Guard 7 and offline Agent 1.
+  5. **Deterministic Seed Diversity (`_pick_seeded`):** Use occurrence-indexed deterministic cycling (`_pick_seeded`) with parameter pools large enough to maintain `duplicate_prompt_streak = 0` across 200 seeds while preserving `lesson.md` anti-spoiler exclusions.
+  6. **Mobile KaTeX Width ($\le 95$ chars):** Keep every `solution_steps_sa_latex` line $\le 95$ characters and strictly one `=` sign per line (with the sole quadratic `\text{or}` / ` or ` exemption).
+  7. **Grader–Lesson Step Alignment:** Every multi-line derivation taught in `lesson.md` Worked Examples must be accepted by `app/generators/grading.py` (never reject a valid intermediate step explicitly modelled in `lesson.md`).
+  8. **Wave 5 Geometry Proof Rule (CAPS Paper 2 & Item #13 Opt-Out):** Formal Euclidean Geometry proofs write the mathematical statement and DBE reason code on the **exact same line** (never on the line below), and explicitly **opt out** of QA Item #13's single-line Attempt 1 policy because statement + reason are inseparable CAPS marks.
+  9. **Behavioural `pytest` Assertions Only:** Never hardcode brittle RNG/seed output snapshots in `pytest`; assert mathematical invariants, task alignment, and Rule 10 compliance instead.
+  10. **Frontend `LessonPlayer.tsx` Label Hygiene:** Never wrap `instructionLabel` inside outer parentheses (which causes `))` / `))))` artefacts when branch labels end in `)`).
+  - **Additional Core Content Standards:**
+    - **No Generic Step Labels:** Never use `Step 1`, `Step 2`, etc. as `explanation_short`; every modelled or worked step must carry a descriptive pedagogical label.
+    - **No Prose or Semicolon-Delimited Answers in `= \square` Faded Steps:** Pair `= \square` only with a single clean numeric or algebraic expression (no multi-part semicolon strings or prose labels such as `"Undefined"` or `"Non-Real"`).
+    - **Rule 10 Set-Notation Anti-Spoiler:** Never leak set-notation answers (e.g., $\mathbb{Z}, \mathbb{Q}, \mathbb{R}$) in `modelled_steps[-1]` immediately before a faded step.
+    - **No Skipped Intermediate Steps:** Worked examples and `lesson.md` solutions must show every algebraic or numeric simplification step explicitly and state the final answer or classification cleanly.
+    - **Markdown `<ol>` Integrity:** When placing display math blocks (`$$...$$`) inside numbered lists in `lesson.md`, indent the block properly so list numbering does not reset to `1.`.
+    - **SA CAPS Terminology Precision:** Use *"negative integer"* (never *"negative whole number"*, because SA CAPS defines whole numbers as $\mathbb{N}_0 = \{0, 1, 2, \dots\}$).
+    - **MCQ Answer Diversity:** No `single_select_mcq` tier may resolve to the same correct option text across all seeds; rotate `sub_variant` pools so distractors and correct answers genuinely vary.
 - **South African CAPS Notation Compliance:**
   - Use South African / British English spelling (`factorise`, `normalise`, `categorise`, `programme`, `analyse`).
   - Use decimal commas `{,}` in all LaTeX and display previews (lenient `,` or `.` grading).
@@ -67,9 +77,16 @@ Every compiled node must follow the current `spec_engine.py` + `blueprints/<node
   - Include an explicit `target_answer` on every task.
   - Set top-level `"grading_mode": "per_task"` whenever tasks inside a node mix grading modes.
   - Enforce locked mastery rules: 5 consecutive with `hard_reset` for `single_answer` / `guided_steps`; 3 consecutive with `soft_decrement` for `multi_part_scenario`.
-- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 10 quality gates across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, and full Rule 10 faded-step self-verification).
+- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 9 quality gates and 7 Layer 1 guards across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, AST `ROUND_HALF_UP` compliance, worked/twin example concept alignment & answer-collision checks, and full Rule 10 faded-step self-verification).
+- **Mandatory Zero-Backfill Pre-Commit Gate (Every New Wave — Wave 5+):** Run this exact ordered sequence before committing any new wave so future backfill queues are never needed:
+  1. `.\.venv\Scripts\python.exe scripts\validate_blueprint.py <wave_ids>` (strict UTF-8 / zero BOM / zero mojibake, schema, SA decimal comma & single `=` checks)
+  2. `.\.venv\Scripts\python.exe scripts\lint_blueprint.py blueprints` (`0` issues across all nodes — enforces strict UTF-8 / zero BOM / zero mojibake across every `lesson.md` and `spec.json` plus AST `ROUND_HALF_UP` enforcement on financial/decimal generators)
+  3. `.\.venv\Scripts\python.exe verify_node.py <wave_ids> --seeds 200` (all 9 gates + 7 Layer 1 guards including Rule 10, `ROUND_HALF_UP`, and worked/twin example concept & answer-collision guards)
+  4. **Offline Agents 1 & 2 (`0` API calls):** Run deterministic Agents 1 & 2 from `scripts/qa_swarm.py` on `<wave_ids>` to confirm zero adversarial grading regressions, `duplicate_prompt_streak = 0`, mobile step width `<= 95` chars, CAPS terminology precision, and zero example/anti-spoiler collisions before invoking any live LLM calls
+  5. `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` (5-Agent QA Swarm on the new wave nodes only — `0` `BLOCK`, `0` criticals, `100%` Blind Solver agreement)
+  6. `.\.venv\Scripts\python.exe -m pytest -q -m "not asyncio"` followed by `.\.venv\Scripts\python.exe -m pytest -q -m asyncio` (full sync + async test suite green with `0` failures)
 - **Split Backend and Frontend Antigravity Passes:** Run Pass 1 strictly on `axiom-math-engine` (generators, graders, `verify_node.py`, `pytest`, `qa_swarm.py`), stop `uvicorn` to release the Windows file lock on `axiom_local.db`, discard `axiom_local.db` (`git checkout -- axiom_local.db`), seed PostgreSQL (`.\.venv\Scripts\python.exe scripts/seed_curriculum.py`), push, and restart `uvicorn`. Then run Pass 2 strictly on `axiom-frontend` (`app/page.tsx`, `LearnerDashboard.tsx`, `LessonPlayer.tsx`, `TeachersNotebook.tsx`, `tsc`, `lint`, `npx next build --webpack`).
-- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. With **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** complete and tagged `v0.4a-wave4a-stable`, the next target wave is **Wave 4B** (Grade 9 Term 2 Geometry). Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
+- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. With **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)**, **Step 2 (25/25 Wave 1–2 Layer 2 Backfill, Batches 1–5)**, and **Step 3 (Math Academy Architectural Audit)** complete at commit `878c075` (`165/165` tests green), the next target wave is **Wave 5+** (Grade 9 Term 2 Euclidean Geometry & beyond), followed by the **Pre-Beta Hardening Gate (P0.1–P0.4)** before the 13 Jan 2027 beta launch. Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
 
 ---
 

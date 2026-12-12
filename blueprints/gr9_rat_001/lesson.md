@@ -1,4 +1,4 @@
-﻿# Dividing and Scaling Quantities in a Given Ratio
+# Dividing and Scaling Quantities in a Given Ratio
 
 A ratio compares two or more quantities that have the **same unit**. In Grade 9, you use ratios in three key ways: simplifying ratios (including ratios containing fractions or mixed numbers), sharing a total quantity into parts, and increasing or decreasing a price or measurement in a given ratio.
 

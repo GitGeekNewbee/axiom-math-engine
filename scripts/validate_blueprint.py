@@ -20,6 +20,18 @@ CHAINED_EQUALS_RE = re.compile(r"(?<![<>!=])=(?![=>]).*(?<![<>!=])=(?![=>])")
 QUADRATIC_OR_SEP_RE = re.compile(r"(?:\\text\{\s*or\s*\}|(?<=\s)or(?=\s))")
 ALL_CAPS_TITLE_RE = re.compile(r"\b[A-Z]{4,}\b")
 ALLOWED_ACRONYMS = {"CAPS", "FIRE", "HCF", "LCM", "LCD", "DOTS", "FOIL", "LHS", "RHS", "EFAL", "BODMAS", "BEDMAS", "HTML", "JSON", "STEM"}
+UTF8_BOM = b"\xef\xbb\xbf"
+MOJIBAKE_MULTI_SEQUENCES: tuple[tuple[str, str], ...] = (
+    ("\ufffd", "Unicode replacement character '\\ufffd'"),
+    ("\u00e2\u201a\u00ac", "double-encoded Euro mojibake"),
+    ("\u00c2\u00a3", "double-encoded Pound mojibake"),
+    ("\u00e2\u20ac\u201c", "double-encoded en-dash mojibake"),
+    ("\u00e2\u20ac\u201d", "double-encoded em-dash mojibake"),
+)
+MOJIBAKE_SINGLE_CHARS: tuple[tuple[str, str], ...] = (
+    ("\u00c3", "double-encoded UTF-8 marker '\\u00c3'"),
+    ("\u00c2", "double-encoded UTF-8 marker '\\u00c2'"),
+)
 
 
 def _count_math_equals(line: str) -> int:
@@ -56,10 +68,33 @@ def validate_spec(spec_path: Path) -> tuple[list[str], list[str]]:
     if not spec_path.exists():
         return [f"Missing file: {spec_path}"], warnings
 
+    raw_bytes = spec_path.read_bytes()
+    decode_bytes = raw_bytes
+    if raw_bytes.startswith(UTF8_BOM):
+        errors.append(f"{spec_path.name}: UTF-8 BOM detected; save as strict UTF-8 without BOM.")
+        decode_bytes = raw_bytes[len(UTF8_BOM) :]
+
     try:
-        data = json.loads(spec_path.read_text(encoding="utf-8"))
+        raw_text = decode_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        errors.append(f"{spec_path.name}: Invalid UTF-8 encoding at byte {exc.start}: {exc.reason}")
+        return errors, warnings
+
+    for idx, line in enumerate(raw_text.splitlines(), start=1):
+        remaining = line
+        for seq, label in MOJIBAKE_MULTI_SEQUENCES:
+            if seq in remaining:
+                errors.append(f"{spec_path.name} line {idx}: {label} detected; re-save clean UTF-8.")
+                remaining = remaining.replace(seq, "")
+        for ch, label in MOJIBAKE_SINGLE_CHARS:
+            if ch in remaining:
+                errors.append(f"{spec_path.name} line {idx}: {label} detected; re-save clean UTF-8.")
+
+    try:
+        data = json.loads(raw_text)
     except json.JSONDecodeError as exc:
-        return [f"Invalid JSON in {spec_path}: {exc}"], warnings
+        errors.append(f"Invalid JSON in {spec_path}: {exc}")
+        return errors, warnings
 
     if not isinstance(data, dict):
         return [f"Top-level JSON must be an object: {spec_path}"], warnings

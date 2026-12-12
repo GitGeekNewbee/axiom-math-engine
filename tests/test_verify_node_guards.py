@@ -14,14 +14,22 @@ from app.generators.base import (
     NotebookStep,
     WorkedExampleStep,
 )
+from scripts.lint_blueprint import (
+    check_no_raw_python_round_in_source as lint_check_no_raw_round,
+    check_strict_utf8_no_bom_no_mojibake,
+)
+from scripts.validate_blueprint import validate_spec
 from scripts.verify_node import (
     AuditFinding,
     NodeAuditResult,
     check_faded_step_input_guard,
     check_generic_step_labels,
     check_mcq_answer_diversity,
+    check_no_raw_python_round_in_source,
     check_prompt_skeleton_diversity,
+    check_round_half_up_guard,
     check_rule10_set_notation_spoiler,
+    check_worked_example_alignment_and_answer_collision,
     main,
     normalise_prompt_skeleton,
     normalise_set_notation_tokens,
@@ -506,3 +514,143 @@ def test_sweep_continues_after_failures_writes_report_and_exits_nonzero(
         if line.startswith("#"):
             heading_text = line.lstrip("#").strip()
             assert heading_text != heading_text.upper(), f"All-caps heading found: {line!r}"
+
+
+# ---------------------------------------------------------------------------
+# Guard 6 & Pre-Flight Layer 1 Guards: UTF-8/BOM/Mojibake & ROUND_HALF_UP
+# ---------------------------------------------------------------------------
+
+
+def test_strict_utf8_bom_and_mojibake_guard_catches_defects_and_passes_clean_utf8(
+    tmp_path: Path,
+) -> None:
+    """Reject UTF-8 BOMs, U+FFFD, and common double-encoded mojibake in lesson.md and spec.json."""
+    clean_md = tmp_path / "lesson.md"
+    clean_md.write_text("Price: €120, £95 – en-dash — em-dash\n", encoding="utf-8")
+    text, errs = check_strict_utf8_no_bom_no_mojibake(clean_md)
+    assert text is not None
+    assert errs == []
+
+    bom_md = tmp_path / "bom_lesson.md"
+    bom_md.write_bytes(b"\xef\xbb\xbf# Clean Title\n")
+    _, bom_errs = check_strict_utf8_no_bom_no_mojibake(bom_md)
+    assert any("UTF-8 BOM" in err for err in bom_errs)
+
+    moji_md = tmp_path / "moji_lesson.md"
+    moji_md.write_text(
+        "Bad symbols: \ufffd \u00e2\u201a\u00ac \u00c2\u00a3 \u00e2\u20ac\u201c \u00e2\u20ac\u201d \u00c3\n",
+        encoding="utf-8",
+    )
+    _, moji_errs = check_strict_utf8_no_bom_no_mojibake(moji_md)
+    assert len(moji_errs) >= 6
+
+    # validate_blueprint.py also flags BOM and mojibake on spec.json
+    node_dir = tmp_path / "gr9_test_001"
+    node_dir.mkdir()
+    bad_spec = node_dir / "spec.json"
+    bad_spec.write_bytes(b'\xef\xbb\xbf{"node_id": "gr9_test_001", "title": "Euro \xc3\xa2\xe2\x80\x9a\xc2\xac"}')
+    spec_errors, _ = validate_spec(bad_spec)
+    assert any("UTF-8 BOM" in e for e in spec_errors)
+    assert any("mojibake" in e.lower() for e in spec_errors)
+
+
+def test_round_half_up_ast_guard_flags_raw_round_and_allows_spec_helpers() -> None:
+    """Flag raw Python round() calls while allowing round_half_up / Decimal ROUND_HALF_UP."""
+    bad_src = (
+        "def calc(val):\n"
+        "    # comment mentioning round(x) is ignored\n"
+        "    a = round(val, 2)\n"
+        "    b = round(val)\n"
+        "    return a + b\n"
+    )
+    assert check_no_raw_python_round_in_source(bad_src, module_label="bad.py") == [3, 4]
+    lint_errs = lint_check_no_raw_round(bad_src, module_label="bad.py")
+    assert len(lint_errs) == 2
+    assert all("round_half_up" in err for err in lint_errs)
+
+    good_src = (
+        "from decimal import Decimal, ROUND_HALF_UP\n"
+        "from app.generators.spec_engine import round_half_up, round_half_up_2\n"
+        "def calc(val):\n"
+        "    a = round_half_up(val, 2)\n"
+        "    b = round_half_up_2(val)\n"
+        "    c = Decimal(str(val)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)\n"
+        "    return a, b, c\n"
+    )
+    assert check_no_raw_python_round_in_source(good_src, module_label="good.py") == []
+    assert lint_check_no_raw_round(good_src, module_label="good.py") == []
+
+    # Real financial and decimal nodes in the repo pass with zero raw round() calls
+    for nid in ("gr9_fin_001", "gr9_fin_006", "gr9_rat_001", "gr9_rat_003"):
+        assert check_round_half_up_guard(nid) == []
+
+
+# ---------------------------------------------------------------------------
+# Guard 7: Worked-Example Concept Alignment & Answer-Collision Guard
+# ---------------------------------------------------------------------------
+
+
+def test_worked_example_alignment_and_answer_collision_guard() -> None:
+    """Catch cross-task worked_example mismatches and identical-answer/prompt spoilers."""
+    spec = {
+        "difficulty_ladder": {
+            "kp1": {
+                "tasks": [
+                    {
+                        "task_id": "calc_vat_inclusive",
+                        "prompt_template": "Calculate the VAT-inclusive price of R[[price]].",
+                    },
+                    {
+                        "task_id": "calc_discount_amount",
+                        "prompt_template": "Calculate the discount amount on R[[price]].",
+                    },
+                ]
+            }
+        }
+    }
+
+    active_bundle = GeneratedProblemBundle(
+        node_id="gr9_fin_001",
+        cognitive_level=1,
+        task_id="calc_vat_inclusive",
+        prompt_sa_latex="Calculate the VAT-inclusive price of R200.",
+        ui_input_type="math_input",
+        grading_mode="currency_rounded",
+        canonical_expr_strings=["230,00"],
+        worked_example=_make_worked_example(
+            example_prompt="Calculate the discount amount on R400.",
+            faded_prompt=r"$\text{Discount} = \square$",
+            canonical="230,00",
+        ),
+    )
+
+    findings = check_worked_example_alignment_and_answer_collision(
+        "gr9_fin_001",
+        spec,
+        [(1, 1, active_bundle, None)],
+    )
+    guards_hit = {f.guard for f in findings}
+    assert "worked_example_answer_collision" in guards_hit
+    assert "worked_example_concept_mismatch" in guards_hit
+
+    # Clean concept-matched example with distinct prompt and distinct answer passes
+    clean_bundle = GeneratedProblemBundle(
+        node_id="gr9_fin_001",
+        cognitive_level=1,
+        task_id="calc_vat_inclusive",
+        prompt_sa_latex="Calculate the VAT-inclusive price of R200.",
+        ui_input_type="math_input",
+        grading_mode="currency_rounded",
+        canonical_expr_strings=["230,00"],
+        worked_example=_make_worked_example(
+            example_prompt="Calculate the VAT-inclusive price of R300.",
+            faded_prompt=r"$\text{Final price} = \square$",
+            canonical="345,00",
+        ),
+    )
+    clean_findings = check_worked_example_alignment_and_answer_collision(
+        "gr9_fin_001",
+        spec,
+        [(1, 1, clean_bundle, None)],
+    )
+    assert clean_findings == []

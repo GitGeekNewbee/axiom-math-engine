@@ -13,7 +13,7 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -230,7 +230,7 @@ def _sample_task_params(
         price_sa = format_sa_decimal(price_cents / 100, 2)
         num = max(r_first, r_second) if direction == "increase" else min(r_first, r_second)
         den = min(r_first, r_second) if direction == "increase" else max(r_first, r_second)
-        new_price_sa = format_sa_decimal(round((num * price_cents / 100) / den, 2), 2)
+        new_price_sa = format_sa_decimal(round_half_up((num * price_cents / 100) / den, 2), 2)
         return {
             "direction": direction,
             "article": "an" if direction == "increase" else "a",
@@ -310,7 +310,7 @@ def _sample_task_params(
         den = small if direction == "increase" else large
         num = large if direction == "increase" else small
         ratio_str = f"{small}:{large}" if direction == "increase" else f"{large}:{small}"
-        result_sa = format_sa_decimal(round((num * value) / den, 2), 2)
+        result_sa = format_sa_decimal(round_half_up((num * value) / den, 2), 2)
         return {
             "direction": direction,
             "article": "an" if direction == "increase" else "a",
@@ -385,7 +385,7 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
                 params["unit_val"],
             )
             canonical_joined = f"{s1}; {s2}"
-            w1 = f"{round(total / a, 2)}; {round(total / b, 2)}".replace(".", ",")
+            w1 = f"{round_half_up(total / a, 2)}; {round_half_up(total / b, 2)}".replace(".", ",")
             w2 = f"{s2}; {s1}"
             w3 = f"{uv}; {total - uv}"
             w4 = f"{s1 + uv}; {max(1, s2 - uv)}"
@@ -490,28 +490,28 @@ class RatiosDivideAndScaleGenerator(QuestionGenerator):
                 else (params["price_cents"] / 100 if task_id == "scale_decimal_price_in_ratio" else params["value"])
             )
             correct_str = target_list[0]
-            inverted_val = round((den / num) * orig, 2)
+            inverted_val = round_half_up((den / num) * orig, 2)
             inv_str = (
-                str(int(round(inverted_val)))
-                if task_id == "scale_integer_in_ratio" and abs(inverted_val - round(inverted_val)) < 1e-6
+                str(int(round_half_up(inverted_val)))
+                if task_id == "scale_integer_in_ratio" and abs(inverted_val - round_half_up(inverted_val)) < 1e-6
                 else format_sa_decimal(inverted_val, 2)
             )
-            diff_val = round(orig + (num - den), 2)
+            diff_val = round_half_up(orig + (num - den), 2)
             diff_str = str(int(diff_val)) if task_id == "scale_integer_in_ratio" else format_sa_decimal(diff_val, 2)
             plus_one_str = (
                 str(int(params["result"]) + den)
                 if task_id == "scale_integer_in_ratio"
-                else format_sa_decimal(round((num * orig) / den + 1.0, 2), 2)
+                else format_sa_decimal(round_half_up((num * orig) / den + 1.0, 2), 2)
             )
             extra_d1 = (
                 str(int(params["result"]) + num)
                 if task_id == "scale_integer_in_ratio"
-                else format_sa_decimal(round((num * orig) / den + 2.0, 2), 2)
+                else format_sa_decimal(round_half_up((num * orig) / den + 2.0, 2), 2)
             )
             extra_d2 = (
                 str(int(params["result"]) + num + den)
                 if task_id == "scale_integer_in_ratio"
-                else format_sa_decimal(round(max(0.5, (num * orig) / den - 1.0), 2), 2)
+                else format_sa_decimal(round_half_up(max(0.5, (num * orig) / den - 1.0), 2), 2)
             )
             mc_options, correct_opt = build_mc_options(
                 correct_str, [inv_str, diff_str, plus_one_str, extra_d1, extra_d2], rng, wrap_math=True

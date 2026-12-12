@@ -1,4 +1,4 @@
-# Axiom Build Playbook (Waves 1–4A Verified)
+# Axiom Build Playbook (Waves 1–4A + Backfill & Step 3 Audit Verified)
 
 ## 1. Proven Pipeline Rules (Keep Locked for All Future Waves)
 
@@ -10,9 +10,16 @@
   - Include an explicit `target_answer` on every task.
   - Set top-level `"grading_mode": "per_task"` whenever tasks inside a node mix grading modes.
   - Enforce locked mastery rules: 5 consecutive with `hard_reset` for `single_answer` / `guided_steps`; 3 consecutive with `soft_decrement` for `multi_part_scenario`.
-- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 10 quality gates across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, and full Rule 10 faded-step self-verification).
+- **200-Seed Verification Gate (`verify_node.py`):** Every generator must pass all 9 quality gates and 7 Layer 1 guards across 200 seeds with `evaluate_trap_diagnostics(..., strict=True)` (zero `NameError`s, zero distractor collisions, zero canonical-answer trap matches, zero SymPy timeouts, AST `ROUND_HALF_UP` compliance, worked/twin example concept alignment & answer-collision checks, and full Rule 10 faded-step self-verification).
+- **Mandatory Zero-Backfill Pre-Commit Gate (Every New Wave — Wave 5+):** Run this exact ordered sequence before committing any new wave so future backfill queues are never needed:
+  1. `.\.venv\Scripts\python.exe scripts\validate_blueprint.py <wave_ids>` (strict UTF-8 / zero BOM / zero mojibake, schema, SA decimal comma & single `=` checks)
+  2. `.\.venv\Scripts\python.exe scripts\lint_blueprint.py blueprints` (`0` issues across all nodes — enforces strict UTF-8 / zero BOM / zero mojibake across every `lesson.md` and `spec.json` plus AST `ROUND_HALF_UP` enforcement on financial/decimal generators)
+  3. `.\.venv\Scripts\python.exe verify_node.py <wave_ids> --seeds 200` (all 9 gates + 7 Layer 1 guards including Rule 10, `ROUND_HALF_UP`, and worked/twin example concept & answer-collision guards)
+  4. **Offline Agents 1 & 2 (`0` API calls):** Run deterministic Agents 1 & 2 from `scripts/qa_swarm.py` on `<wave_ids>` to confirm zero adversarial grading regressions, `duplicate_prompt_streak = 0`, mobile step width `<= 95` chars, CAPS terminology precision, and zero example/anti-spoiler collisions before invoking any live LLM calls
+  5. `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` (5-Agent QA Swarm on the new wave nodes only — `0` `BLOCK`, `0` criticals, `100%` Blind Solver agreement)
+  6. `.\.venv\Scripts\python.exe -m pytest -q -m "not asyncio"` followed by `.\.venv\Scripts\python.exe -m pytest -q -m asyncio` (full sync + async test suite green with `0` failures)
 - **Split Backend and Frontend Antigravity Passes:** Run Pass 1 strictly on `axiom-math-engine` (generators, graders, `verify_node.py`, `pytest`, `qa_swarm.py`), stop `uvicorn` to release the Windows file lock on `axiom_local.db`, discard `axiom_local.db` (`git checkout -- axiom_local.db`), seed PostgreSQL (`.\.venv\Scripts\python.exe scripts/seed_curriculum.py`), push, and restart `uvicorn`. Then run Pass 2 strictly on `axiom-frontend` (`app/page.tsx`, `LearnerDashboard.tsx`, `LessonPlayer.tsx`, `TeachersNotebook.tsx`, `tsc`, `lint`, `npx next build --webpack`).
-- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. With **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** complete and tagged `v0.4a-wave4a-stable`, the next target wave is **Wave 4B** (Grade 9 Term 2 Geometry). Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
+- **Curriculum Build Order (Foundation Help Deferred):** Complete all Grade 9 nodes first before building Foundation Help / prerequisite-node drilling. With **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)**, **Step 2 (25/25 Wave 1–2 Layer 2 Backfill, Batches 1–5)**, and **Step 3 (Math Academy Architectural Audit)** complete at commit `878c075` (`165/165` tests green), the next target wave is **Wave 5+** (Grade 9 Term 2 Euclidean Geometry & beyond), followed by the **Pre-Beta Hardening Gate (P0.1–P0.4)** before the 13 Jan 2027 beta launch. Once Grade 9 is complete, work backwards down the prerequisite graph into Grade 8 and Grade 7 so every Foundation Help link points to a live, compiled node.
 
 ## 2. Hard Anti-Bug Rules (Caught in Waves 1–4A — Never Repeat)
 
@@ -95,12 +102,13 @@
 
 ## 6. Phase 1 Workflow Automation & Antigravity CLI (Wave 4A+)
 
-### 6.1 Rollback Safety Baseline
-* Both `axiom-math-engine` and `axiom-frontend` are tagged at `v0.4a-wave4a-stable` representing the verified **Wave 4A — Algebraic Equations (`gr9_equ_001`–`gr9_equ_005`)** baseline (superseding `v0.3e-wave3e-stable` and the earlier `v0.3d-wave3d-stable` tag / `backup/pre-phase1` branches):
+### 6.1 Rollback Safety Baseline & Completed Milestones
+* **Step 2 (25/25 Wave 1–2 Layer 2 Backfill, Batches 1–5)** and **Step 3 (Math Academy Architectural Audit)** are **COMPLETE** at commit `878c075` (`165/165` backend `pytest` tests green across sync + async), building on the `v0.4a-wave4a-stable` milestone tag:
   * **43** compiled Grade 9 blueprints (`84` weighted blueprint edges, `0` cycles)
   * **648** total seeded PostgreSQL nodes (`605` CAPS nodes + `43` compiled blueprints) and **1,016** directed edges (`943` full `weight=1.0`, `73` partial `weight<1.0`)
-  * **112** passing backend `pytest` tests (including QA Batch 1 + Layer 1 guards + Wave 4A)
-* Next target wave: **Wave 4B** (Grade 9 Term 2 Geometry).
+  * **25/25** Wave 1–2 nodes verified clean through Batches 1–5 (`gr9_num_001`–`004`, `gr9_int_001`–`002`, `gr9_rat_001`–`004`, `gr9_fin_001`–`006`, `gr9_exp_001`–`004`, `gr9_pat_001`–`003`, `gr9_fnc_001`–`002`)
+  * **165/165** passing backend `pytest` tests at commit `878c075` (plus new Layer 1 regression guards added post-`878c075`)
+* Next target wave: **Wave 5+** (Grade 9 Term 2 Euclidean Geometry & beyond), followed by the **Pre-Beta Hardening Gate (P0.1–P0.4)** prior to 13 Jan 2027.
 * Before any major infrastructure or schema upgrade, create an annotated Git tag in both repositories before editing files.
 
 ### 6.2 Split Context Packs (`scripts\build_context_packs.py`)
@@ -108,6 +116,32 @@
   ```powershell
   .\.venv\Scripts\python.exe scripts\build_context_packs.py
   ```
+
+## 7. Pre-Beta Hardening Gate (Post-Wave 5, Before 13 Jan 2027)
+
+Every item below was locked during the **Step 3 Math Academy Architectural Audit** (completed at commit `878c075`) and **must** ship after Wave 5 and before any beta learner touches production on **13 Jan 2027**:
+
+- **P0.1 — Security, Mastery Integrity, Telemetry & Adaptive Credit Hardening:**
+  - Gate `/inspector/*` endpoints (never exposed in learner/beta environments).
+  - Fix `COMPLETED`-session replay exploit and `_load_kp_mastery` deduplication.
+  - Enforce server-authoritative timestamps on practice attempts and review events.
+  - Wire `HINT_ASSISTED` properly into evaluation and mastery state transitions.
+  - Rebalance XP awards (`S0=15, S1=5, S3=10`).
+  - Enable FIRe implicit credit propagation on `S3` and reconcile `fire_credit_weights` with graph encompassing weights.
+  - Enforce learner authentication and locked-node override guards.
+  - Calibrate mastery streaks strictly against `LOCKED_MASTERY_RULES`.
+- **P0.2 — Grader Pedagogy (QA Item #13) & Frontend Structural Hygiene:**
+  - Implement QA Item #13 (`allow_direct_final_answer: bool = False` default; flexible Attempt 1 → strict Retry Diagnostic Breakdown; explicit opt-outs for formal Euclidean Geometry proofs and `gr9_equ_003` domain restrictions).
+  - Ship the `LessonPlayer.tsx` structural fix removing outer parentheses around `instructionLabel` (permanently eliminating `))` / `))))` artefacts).
+- **P0.3 — Unified DAG Frontier Routing & FSRS Review Engine:**
+  - Replace the hardcoded 11-node legacy spine with unified DAG frontier routing over all compiled blueprints.
+  - Wire the overdue FSRS `REVIEW` queue (`task_type`) into active routing and dashboard delivery.
+  - Implement FSRS `rating=1` lapse decay so forgotten nodes reliably resurface on shortened intervals.
+- **P0.4 — Beta Learner Dashboard & Cold-Start Cleanup:**
+  - Mount the adaptive learner flow cleanly in `app/page.tsx`.
+  - Env-gate all developer/inspector chrome so production/beta builds show zero dev controls.
+  - Drive the learner queue from the unified compiled blueprint catalog.
+  - Remove all hardcoded fake peer / leaderboard placeholders.
 
 ## Target Architectural Standards (Math Academy Way — Tracked for Post-Wave-4 Audit)
 

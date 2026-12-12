@@ -12,7 +12,7 @@ from app.generators.base import (
     SocraticStepServerOnly,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import format_sa_decimal, load_node_spec
+from app.generators.spec_engine import format_sa_decimal, load_node_spec, round_half_up
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -97,9 +97,9 @@ def _sample_task_params(
             cognitive_level=cognitive_level,
             seed=seed,
         )
-        hours_dec = round(minutes / 60, 2)
+        hours_dec = round_half_up(minutes / 60, 2)
         hours_sa = format_sa_decimal(hours_dec, 2)
-        distance = int(round(speed_kmh * (minutes / 60)))
+        distance = int(round_half_up(speed_kmh * (minutes / 60)))
         return {
             "minutes": minutes,
             "speed_kmh": speed_kmh,
@@ -126,8 +126,8 @@ def _sample_task_params(
             cognitive_level=cognitive_level,
             seed=seed,
         )
-        distance = int(round(speed * (whole_h + rem_min / 60)))
-        time_dec_sa = format_sa_decimal(round(whole_h + rem_min / 60, 2), 2)
+        distance = int(round_half_up(speed * (whole_h + rem_min / 60)))
+        time_dec_sa = format_sa_decimal(round_half_up(whole_h + rem_min / 60, 2), 2)
         return {
             "whole_h": whole_h,
             "rem_min": rem_min,
@@ -145,11 +145,11 @@ def _sample_task_params(
             seed=seed,
         )
         vol_l_sa = format_sa_decimal(vol_ml / 1000, 3).rstrip("0").rstrip(",")
-        can_price = round(price_per_l * (vol_ml / 1000), 2)
+        can_price = round_half_up(price_per_l * (vol_ml / 1000), 2)
         can_price_sa = format_sa_decimal(can_price, 2)
         price_per_l_sa = format_sa_decimal(price_per_l, 2)
         target_litres_sa = format_sa_decimal(target_litres, 1).replace(",0", "")
-        bundle_price_sa = format_sa_decimal(round(price_per_l * target_litres, 2), 2)
+        bundle_price_sa = format_sa_decimal(round_half_up(price_per_l * target_litres, 2), 2)
         return {
             "vol_ml": vol_ml,
             "vol_l_sa": vol_l_sa,
@@ -333,7 +333,7 @@ class RateAndDstGenerator(QuestionGenerator):
                 params["speed"],
             )
             canonical_joined = f"{t_sa}; {wh}; {rm}"
-            dec_as_min = int(round((rm / 60) * 100))
+            dec_as_min = int(round_half_up((rm / 60) * 100))
             w_dec_min = f"{t_sa}; {wh}; {dec_as_min}"
             w_inv = f"{format_sa_decimal(spd / dist, 2)}; 0; {rm}"
             w_wrong_h = f"{t_sa}; {wh + 1}; {rm}"

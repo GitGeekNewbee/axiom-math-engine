@@ -8,10 +8,11 @@ Usage:
 
 from __future__ import annotations
 
+import ast
 import math
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +35,8 @@ from app.generators.spec_engine import (
     has_node_spec,
     has_unresolved_placeholders,
     load_curriculum_graph,
+    load_node_spec,
+    to_display_latex,
     validate_locked_mastery_rules,
 )
 from app.generators.sympy_pool import verify_symbolic_equivalence
@@ -1252,10 +1255,321 @@ def validate_worked_example_faded_step(
     return errors
 
 
+_REPO_ROOT = Path(__file__).resolve().parent
+_DECIMAL_GRADING_MODES: frozenset[str] = frozenset({"currency_rounded", "numeric_rounded"})
+_SPEC_PLACEHOLDER_RE = re.compile(r"\[\[[^\]]+\]\]")
+_INLINE_MATH_SPAN_RE = re.compile(r"\$[^$]+\$")
+_FIXED_EXAMPLE_ANSWERS: frozenset[str] = frozenset(
+    {
+        "0",
+        "1",
+        "non-real",
+        "undefined",
+        "no solution",
+        "constant difference",
+        "constant ratio",
+        "neither",
+        "surplus",
+        "deficit",
+        "straight line",
+        "hyperbola",
+    }
+)
+
+
+def check_no_raw_python_round_in_source(source: str, *, module_label: str = "<source>") -> list[int]:
+    """Return sorted 1-based line numbers containing raw Python builtin round() calls."""
+    tree = ast.parse(source, filename=module_label)
+    return sorted(
+        {
+            node.lineno
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "round"
+        }
+    )
+
+
+def check_round_half_up_guard(node_id: str) -> list[AuditFinding]:
+    """Guard 6: Flag raw Python round() calls in financial/decimal generator modules."""
+    if not has_node_spec(node_id):
+        return []
+    spec = load_node_spec(node_id)
+    task_modes = {
+        str(task.get("grading_mode", "")).strip()
+        for tier in spec.get("difficulty_ladder", {}).values()
+        for task in tier.get("tasks", [])
+    }
+    if not (task_modes & _DECIMAL_GRADING_MODES) and "_fin_" not in node_id:
+        return []
+
+    gen_mod = spec.get("generator_module")
+    if not isinstance(gen_mod, str) or not gen_mod.strip():
+        return []
+
+    module_path = _REPO_ROOT / Path(*gen_mod.strip().split(".")).with_suffix(".py")
+    if not module_path.exists():
+        return []
+
+    rel_label = str(module_path.relative_to(_REPO_ROOT)).replace("\\", "/")
+    try:
+        bad_lines = check_no_raw_python_round_in_source(
+            module_path.read_text(encoding="utf-8"),
+            module_label=rel_label,
+        )
+    except SyntaxError as exc:
+        return [
+            AuditFinding(
+                node_id=node_id,
+                tier="Node",
+                guard="round_half_up_guard",
+                detail=f"{rel_label}: SyntaxError while scanning for raw round(): {exc}",
+                metric=rel_label,
+            )
+        ]
+
+    return [
+        AuditFinding(
+            node_id=node_id,
+            tier="Node",
+            guard="round_half_up_guard",
+            detail=(
+                f"{rel_label} line {lineno}: Raw Python round() is forbidden in financial/decimal "
+                "generators (banker's rounding); use round_half_up / round_half_up_2 from "
+                "app/generators/spec_engine.py or Decimal(..., ROUND_HALF_UP)."
+            ),
+            metric=f"{rel_label}:{lineno}",
+        )
+        for lineno in bad_lines
+    ]
+
+
+def _normalise_prompt_compare(raw: str) -> str:
+    return re.sub(r"\s+", " ", to_display_latex((raw or "").strip())).lower()
+
+
+def _normalise_canonical_answer_compare(raw: str) -> str:
+    return re.sub(r"\s+", "", (raw or "").strip().replace("{,}", ",")).lower()
+
+
+def _prompt_prose_skeleton(prompt_text: str) -> str:
+    collapsed = _INLINE_MATH_SPAN_RE.sub("<MATH>", (prompt_text or "").strip())
+    return re.sub(r"\s+", " ", collapsed).lower()
+
+
+def _compile_spec_prompt_regexes(spec: Mapping[str, Any] | None) -> list[tuple[str, re.Pattern[str]]]:
+    if not spec:
+        return []
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    for tier in spec.get("difficulty_ladder", {}).values():
+        for task in tier.get("tasks", []):
+            tid = str(task.get("task_id", "")).strip()
+            tpl = str(task.get("prompt_template", "")).strip()
+            if not tid or not tpl:
+                continue
+            rendered = to_display_latex(tpl)
+            parts = _SPEC_PLACEHOLDER_RE.split(rendered)
+            pattern = "^" + ".*?".join(re.escape(part) for part in parts) + "$"
+            compiled.append((tid, re.compile(pattern, re.DOTALL)))
+    return compiled
+
+
+def _infer_example_task_ids(
+    example_prompt: str,
+    template_regexes: Sequence[tuple[str, re.Pattern[str]]],
+    skeleton_to_tasks: Mapping[str, set[str]],
+) -> set[str]:
+    cleaned = to_display_latex((example_prompt or "").strip())
+    regex_matches = {tid for tid, rx in template_regexes if rx.match(cleaned)}
+    if regex_matches:
+        return regex_matches
+    return set(skeleton_to_tasks.get(_prompt_prose_skeleton(cleaned), ()))
+
+
+def _extract_optional_example_meta(ex_obj: Any) -> tuple[str | None, str | None]:
+    if isinstance(ex_obj, Mapping):
+        ex_tid = ex_obj.get("task_id")
+        ex_sv = ex_obj.get("sub_variant") or ex_obj.get("variant")
+    else:
+        ex_tid = getattr(ex_obj, "task_id", None)
+        ex_sv = getattr(ex_obj, "sub_variant", None) or getattr(ex_obj, "variant", None)
+    return (
+        str(ex_tid).strip() if ex_tid is not None and str(ex_tid).strip() else None,
+        str(ex_sv).strip() if ex_sv is not None and str(ex_sv).strip() else None,
+    )
+
+
+def check_worked_example_alignment_and_answer_collision(
+    node_id: str,
+    spec: Mapping[str, Any] | None,
+    sampled_items: Sequence[
+        tuple[int, int, GeneratedProblemBundle, InteractiveWorkedExample | None]
+    ],
+) -> list[AuditFinding]:
+    """Guard 7: Catch worked/twin example concept mismatches and prompt/answer spoilers."""
+    template_regexes = _compile_spec_prompt_regexes(spec)
+    skeleton_to_tasks: dict[str, set[str]] = defaultdict(set)
+    for _kp, _seed, bundle, _twin in sampled_items:
+        if bundle.task_id and bundle.prompt_sa_latex:
+            skel = _prompt_prose_skeleton(to_display_latex(bundle.prompt_sa_latex))
+            skeleton_to_tasks[skel].add(bundle.task_id)
+
+    findings: list[AuditFinding] = []
+    reported: set[tuple[str, str, str, str]] = set()
+
+    for kp, seed, bundle, twin_we in sampled_items:
+        tier_label = f"KP{kp}"
+        active_tid = bundle.task_id
+        params = bundle.seed_parameters or {}
+        active_sv_raw = params.get("sub_variant") or params.get("variant")
+        active_sv = (
+            str(active_sv_raw).strip()
+            if active_sv_raw is not None and str(active_sv_raw).strip()
+            else None
+        )
+        active_prompt_norm = _normalise_prompt_compare(bundle.prompt_sa_latex)
+        ui = bundle.ui_input_type or "math_input"
+        if ui == "multi_line_steps" and bundle.canonical_expr_strings:
+            active_ans_compare = _normalise_canonical_answer_compare(
+                bundle.canonical_expr_strings[-1]
+            )
+        elif len(bundle.canonical_expr_strings) == 1:
+            active_ans_compare = _normalise_canonical_answer_compare(
+                bundle.canonical_expr_strings[0]
+            )
+        elif bundle.canonical_expr_strings:
+            active_ans_compare = _normalise_canonical_answer_compare(
+                "; ".join(bundle.canonical_expr_strings)
+            )
+        else:
+            active_ans_compare = ""
+
+        for ex_kind, ex_obj in (("worked_example", bundle.worked_example), ("twin_example", twin_we)):
+            if ex_obj is None:
+                continue
+            ex_prompt = (ex_obj.example_prompt_sa_latex or "").strip()
+            ex_ans = (ex_obj.faded_step_canonical_answer or "").strip()
+            tid_key = active_tid or tier_label
+
+            # 1. Identical prompt spoiler
+            if ex_prompt and _normalise_prompt_compare(ex_prompt) == active_prompt_norm:
+                dedup = (tier_label, tid_key, ex_kind, "prompt_spoiler")
+                if dedup not in reported:
+                    reported.add(dedup)
+                    findings.append(
+                        AuditFinding(
+                            node_id=node_id,
+                            tier=tier_label,
+                            guard="worked_example_prompt_spoiler",
+                            seed=seed,
+                            detail=(
+                                f"{ex_kind} prompt duplicates active practice prompt for "
+                                f"task '{tid_key}': {ex_prompt[:100]!r}"
+                            ),
+                            metric=f"{tid_key}:{ex_kind}:identical_prompt",
+                        )
+                    )
+
+            # 2. Identical final canonical answer spoiler
+            if (
+                ui not in ("single_select_mcq", "multi_select_chips")
+                and active_ans_compare
+                and active_ans_compare not in _FIXED_EXAMPLE_ANSWERS
+                and _normalise_canonical_answer_compare(ex_ans) == active_ans_compare
+            ):
+                dedup = (tier_label, tid_key, ex_kind, "answer_collision")
+                if dedup not in reported:
+                    reported.add(dedup)
+                    findings.append(
+                        AuditFinding(
+                            node_id=node_id,
+                            tier=tier_label,
+                            guard="worked_example_answer_collision",
+                            seed=seed,
+                            detail=(
+                                f"{ex_kind} canonical answer {ex_ans!r} equals active practice "
+                                f"answer {bundle.canonical_expr_strings!r} for task '{tid_key}'."
+                            ),
+                            metric=f"{tid_key}:{ex_kind}:{ex_ans!r}",
+                        )
+                    )
+
+            if not active_tid:
+                continue
+
+            # 3. Cross-task / sub_variant concept alignment
+            ex_tid, ex_sv = _extract_optional_example_meta(ex_obj)
+            if ex_tid is not None and ex_tid != active_tid:
+                dedup = (tier_label, active_tid, ex_kind, f"meta_tid:{ex_tid}")
+                if dedup not in reported:
+                    reported.add(dedup)
+                    findings.append(
+                        AuditFinding(
+                            node_id=node_id,
+                            tier=tier_label,
+                            guard="worked_example_concept_mismatch",
+                            seed=seed,
+                            detail=(
+                                f"{ex_kind} task_id '{ex_tid}' does not match active task_id "
+                                f"'{active_tid}'."
+                            ),
+                            metric=f"{active_tid}->{ex_tid} ({ex_kind})",
+                        )
+                    )
+                continue
+
+            if ex_sv is not None and active_sv is not None and ex_sv != active_sv:
+                dedup = (tier_label, active_tid, ex_kind, f"meta_sv:{active_sv}->{ex_sv}")
+                if dedup not in reported:
+                    reported.add(dedup)
+                    findings.append(
+                        AuditFinding(
+                            node_id=node_id,
+                            tier=tier_label,
+                            guard="worked_example_concept_mismatch",
+                            seed=seed,
+                            detail=(
+                                f"{ex_kind} sub_variant '{ex_sv}' does not match active "
+                                f"sub_variant '{active_sv}' for task '{active_tid}'."
+                            ),
+                            metric=f"{active_tid}:{active_sv}->{ex_sv} ({ex_kind})",
+                        )
+                    )
+                continue
+
+            if ex_tid is None and ex_prompt:
+                inferred = _infer_example_task_ids(ex_prompt, template_regexes, skeleton_to_tasks)
+                if inferred and active_tid not in inferred:
+                    inferred_str = ", ".join(sorted(inferred))
+                    dedup = (tier_label, active_tid, ex_kind, f"inferred:{inferred_str}")
+                    if dedup not in reported:
+                        reported.add(dedup)
+                        findings.append(
+                            AuditFinding(
+                                node_id=node_id,
+                                tier=tier_label,
+                                guard="worked_example_concept_mismatch",
+                                seed=seed,
+                                detail=(
+                                    f"{ex_kind} prompt matches task(s) [{inferred_str}] instead of "
+                                    f"active task '{active_tid}': {ex_prompt[:95]!r}"
+                                ),
+                                metric=f"{active_tid}->[{inferred_str}] ({ex_kind})",
+                            )
+                        )
+
+    return findings
+
+
 def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
-    """Run all 9 Math Academy Quality Gates and 5 Layer 1 Guards without aborting early."""
+    """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
     result = NodeAuditResult(node_id=node_id, seeds_per_kp=seeds_per_kp)
+    node_spec: dict[str, Any] | None = None
+    sampled_for_alignment: list[
+        tuple[int, int, GeneratedProblemBundle, InteractiveWorkedExample | None]
+    ] = []
 
     def _add(tier: str, guard: str, detail: str, *, seed: int | None = None, metric: str = "") -> None:
         result.findings.append(
@@ -1269,8 +1583,12 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             )
         )
 
-    # Enforce locked mastery rules upfront for nodes backed by spec.json blueprints.
+    # Enforce locked mastery rules and SA CAPS ROUND_HALF_UP upfront for spec-backed nodes.
     if has_node_spec(node_id):
+        try:
+            node_spec = load_node_spec(node_id)
+        except Exception as exc:
+            _add("Node", "spec_load_error", str(exc))
         try:
             policy = get_mastery_policy_for_node(node_id)
             if policy is None:
@@ -1284,6 +1602,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                 )
         except Exception as exc:
             _add("Node", "locked_mastery_policy", str(exc))
+        result.findings.extend(check_round_half_up_guard(node_id))
 
     for kp in (1, 2, 3, 4):
         tier_label = f"KP{kp}"
@@ -1339,6 +1658,8 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                     else "twin_example_faded_step"
                 )
                 _add(tier_label, guard_name, err, seed=seed)
+
+            sampled_for_alignment.append((kp, seed, bundle, twin_we))
 
             # Guard 2: Faded-Step Input Guard
             result.findings.extend(
@@ -1705,11 +2026,20 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
         if skel_finding is not None:
             result.findings.append(skel_finding)
 
+    # Guard 7: Worked-Example Concept Alignment & Identical-Answer Spoiler Guard
+    result.findings.extend(
+        check_worked_example_alignment_and_answer_collision(
+            node_id,
+            node_spec,
+            sampled_for_alignment,
+        )
+    )
+
     return result
 
 
 def verify_node(node_id: str, seeds_per_kp: int = 50) -> None:
-    """Run all 9 Math Academy Quality Gates and 5 Layer 1 Guards across KP1–KP4."""
+    """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards across KP1–KP4."""
     result = audit_node(node_id, seeds_per_kp=seeds_per_kp)
     if not result.passed:
         first = result.findings[0]
