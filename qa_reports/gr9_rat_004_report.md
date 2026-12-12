@@ -3,7 +3,8 @@
 **Title:** Indirect (Inverse) Proportion and the Constant Product  
 **Grade / CAPS Phase:** Grade 9 — Senior Phase (Grades 7–9)  
 **Verdict:** `INSPECT`  
-**Runtime:** 3.07s
+**Audited:** 2026-12-09 13:58  
+**Runtime:** 24.22s
 
 ## Executive Scorecard
 
@@ -37,22 +38,22 @@
 - Mastery Streak FSM Simulation: **PASS**
 - Mobile KaTeX Width Overflows (> 95 chars): **0**
 
-## Agent 3: Blind Solver (`gemini-3.5-flash-lite`, 12 Stripped Seeds)
+## Agent 3: Blind Solver (`gemini-3.6-flash`, 12 Stripped Seeds)
 
 | Seed | Task ID | Blind Solver Answer | Target Answer | Match | Notes |
 | ---: | :--- | :--- | :--- | :---: | :--- |
-| 1 | `indirect_prop_table_k_and_missing` | `48; 6; 3` | `48; 6; 3` | `PASS` | k = 4 * 12 = 48; when x = 8, y = 48/8 = 6; when x = 16, y = 48/16 = 3. |
-| 3 | `indirect_prop_workers_and_days` | `28,00` | `28` | `PASS` | Total worker-days = 12 * 35 = 420. For 15 workers, days = 420 / 15 = 28. |
-| 1 | `indirect_prop_speed_and_decimal_time` | `360,00; 3,00` | `360; 3` | `PASS` | Distance = 80 * 4,5 = 360; Time at 120 km/h = 360 / 120 = 3. |
-| 1 | `indirect_prop_decimal_pressure_and_graph` | `96,00; 80,00; Hyperbola` | `96; 80; Hyperbola` | `PASS` | k = 0,4 * 240 = 96; Pressure at 1,2 m^3 = 96 / 1,2 = 80; Inverse proportion graph is a Hyperbola. |
-| 20 | `indirect_prop_table_k_and_missing` | `24; 6; 3` | `24; 6; 3` | `PASS` | k = 2 * 12 = 24; when x = 4, y = 24/4 = 6; when x = 8, y = 24/8 = 3. |
-| 12 | `indirect_prop_workers_and_days` | `16,00` | `16` | `PASS` | Total worker-days = 16 * 30 = 480. For 30 workers, days = 480 / 30 = 16. |
-| 8 | `indirect_prop_speed_and_decimal_time` | `405,00; 3,38` | `405; 3,38` | `PASS` | Distance = 90 * 4,5 = 405; Time at 120 km/h = 405 / 120 = 3,375 rounds to 3,38. |
-| 8 | `indirect_prop_decimal_pressure_and_graph` | `216,00; 180,00; Hyperbola` | `216; 180; Hyperbola` | `PASS` | k = 0,6 * 360 = 216; Pressure at 1,2 m^3 = 216 / 1,2 = 180; Graph is Hyperbola. |
-| 38 | `indirect_prop_table_k_and_missing` | `48; 12; 6` | `48; 12; 6` | `PASS` | k = 2 * 24 = 48; when x = 4, y = 48/4 = 12; when x = 8, y = 48/8 = 6. |
-| 25 | `indirect_prop_workers_and_days` | `63,00` | `63` | `PASS` | Total worker-days = 18 * 35 = 630. For 10 workers, days = 630 / 10 = 63. |
-| 15 | `indirect_prop_speed_and_decimal_time` | `315,00; 4,20` | `315; 4,2` | `PASS` | Distance = 90 * 3,5 = 315; Time at 75 km/h = 315 / 75 = 4,2. |
-| 15 | `indirect_prop_decimal_pressure_and_graph` | `144,00; 90,00; Hyperbola` | `144; 90; Hyperbola` | `PASS` | k = 0,4 * 360 = 144; Pressure at 1,6 m^3 = 144 / 1,6 = 90; Graph is Hyperbola. |
+| 1 | `indirect_prop_table_k_and_missing` | `48; 6; 3` | `48; 6; 3` | `PASS` | k = 4 * 12 = 48. When x = 8, y = 48 / 8 = 6. When x = 16, y = 48 / 16 = 3. |
+| 3 | `indirect_prop_workers_and_days` | `28` | `28` | `PASS` | Constant product k = 12 * 35 = 420. Days for 15 workers = 420 / 15 = 28. |
+| 1 | `indirect_prop_speed_and_decimal_time` | `360; 3` | `360; 3` | `PASS` | Distance k = 80 * 4,5 = 360 km. Time at 120 km/h = 360 / 120 = 3 hours. |
+| 1 | `indirect_prop_decimal_pressure_and_graph` | `96; 80; Hyperbola` | `96; 80; Hyperbola` | `PASS` | k = 0,4 * 240 = 96. Pressure at 1,2 m^3 = 96 / 1,2 = 80 kPa. The inverse proportion graph shape is a Hyperbola. |
+| 20 | `indirect_prop_table_k_and_missing` | `24; 6; 3` | `24; 6; 3` | `PASS` | k = 2 * 12 = 24. When x = 4, y = 24 / 4 = 6. When x = 8, y = 24 / 8 = 3. |
+| 12 | `indirect_prop_workers_and_days` | `16` | `16` | `PASS` | Constant product k = 16 * 30 = 480. Days for 30 workers = 480 / 30 = 16. |
+| 8 | `indirect_prop_speed_and_decimal_time` | `405; 3,375` | `405; 3,38` | `PASS` | Distance k = 90 * 4,5 = 405 km. Time at 120 km/h = 405 / 120 = 3,375 hours. |
+| 8 | `indirect_prop_decimal_pressure_and_graph` | `216; 180; Hyperbola` | `216; 180; Hyperbola` | `PASS` | k = 0,6 * 360 = 216. Pressure at 1,2 m^3 = 216 / 1,2 = 180 kPa. Graph shape is Hyperbola. |
+| 38 | `indirect_prop_table_k_and_missing` | `48; 12; 6` | `48; 12; 6` | `PASS` | k = 2 * 24 = 48. When x = 4, y = 48 / 4 = 12. When x = 8, y = 48 / 8 = 6. |
+| 25 | `indirect_prop_workers_and_days` | `63` | `63` | `PASS` | Constant product k = 18 * 35 = 630. Days for 10 workers = 630 / 10 = 63. |
+| 15 | `indirect_prop_speed_and_decimal_time` | `315; 4,2` | `315; 4,2` | `PASS` | Distance k = 90 * 3,5 = 315 km. Time at 75 km/h = 315 / 75 = 4,2 hours. |
+| 15 | `indirect_prop_decimal_pressure_and_graph` | `144; 90; Hyperbola` | `144; 90; Hyperbola` | `PASS` | k = 0,4 * 360 = 144. Pressure at 1,6 m^3 = 144 / 1,6 = 90 kPa. Graph shape is Hyperbola. |
 
 ## Agent 4: Grade-Adaptive EFAL Learner Persona (Grade 9)
 
@@ -74,4 +75,4 @@
 | **HIGH** | Seed & Width Auditor | `duplicate_prompt_streak` | `KP=4, seeds 20..24` | Duplicate prompt detected within a 5-seed window at KP=4: 'A bus travelling at an average speed of $100\\text{ km/h}$ takes $4,5\\text{ hours}$ to complete a journey. (a) ' | Expand parameter pool or add anti-repeat seed diversity for KP=4 in 'gr9_rat_004' so no identical prompt repeats within 5 consecutive seeds. |
 | **HIGH** | Seed & Width Auditor | `anti_spoiler_collision` | `indirect_prop_speed_and_decimal_time (KP=2, seed=38) vs ## Worked Example 1: Speed and Time on a Journey` | Generated word problem shares identical numbers {4,5,80,90} with worked example in lesson.md (## Worked Example 1: Speed and Time on a Journey). | Add a parameter constraint in 'gr9_rat_004' (indirect_prop_speed_and_decimal_time) to exclude the worked example number combination {4,5,80,90}. |
 | **HIGH** | Seed & Width Auditor | `anti_spoiler_collision` | `indirect_prop_table_k_and_missing (KP=1, seed=1) vs ## Worked Example 2: Completing a Table Using $k = xy$` | Generated word problem shares identical numbers {12,4,8} with worked example in lesson.md (## Worked Example 2: Completing a Table Using $k = xy$). | Add a parameter constraint in 'gr9_rat_004' (indirect_prop_table_k_and_missing) to exclude the worked example number combination {12,4,8}. |
-| **MEDIUM** | EFAL Learner Persona | `efal_jargon` | `lesson.md Key Vocabulary` | The term 'hyperbola' is introduced in the key vocabulary and used in the text, but its definition might still feel a bit abstract for a Grade 9 EFAL learner without a visual ASCII or text-based description of what a curved graph looks like near the axes. | Add a simple sentence in the Key Vocabulary entry for Hyperbola explaining: 'It is a curved line that never touches the straight lines of the page (the axes).' |
+| **MEDIUM** | EFAL Learner Persona | `efal_jargon` | `lesson.md section ## Core Rules and Step-by-Step Method` | The mathematical term 'quotient' is introduced in the Direct vs. Indirect comparison table without definition or inclusion in Key Vocabulary. | Add 'Quotient' to ## Key Vocabulary (e.g., 'Quotient: The result obtained when dividing one number by another') or add an explanatory note in the table. |
