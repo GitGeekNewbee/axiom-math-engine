@@ -85,6 +85,11 @@ def register_prefix_generator(
 def get_generator_for_node(node: NodeRecord) -> QuestionGenerator:
     """Resolve a QuestionGenerator strictly via Tier 1 (node_id), Tier 2 (proof modality), or Tier 3 (prefix)."""
     # Ensure template modules are imported and registered
+    import generators.grade9.gr9_ssg_001  # noqa: F401
+    import generators.grade9.gr9_ssg_002  # noqa: F401
+    import generators.grade9.gr9_ssg_008  # noqa: F401
+    import generators.grade9.gr9_ssg_014  # noqa: F401
+
     import app.generators.algebraic.exponents_gr8_core  # noqa: F401
     import app.generators.algebraic.exponents_gr9_laws  # noqa: F401
     import app.generators.algebraic.exponents_prototype  # noqa: F401

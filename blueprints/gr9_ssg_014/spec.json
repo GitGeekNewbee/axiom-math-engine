@@ -226,7 +226,7 @@
           "rounding": null,
           "parameters": {
             "n": {
-              "choices": [4, 5, 6, 9, 10, 12]
+              "choices": [6, 7, 8, 9, 10]
             },
             "tri_count": {
               "derived": "n - 2"
@@ -238,8 +238,8 @@
               "derived": "f'{S // 1000}\\\\,{S % 1000:03d}' if S >= 1000 else f'{S}'"
             },
             "constraints": [
-              "n != 7",
-              "n != 8"
+              "n != 4",
+              "n != 5"
             ]
           },
           "prompt_template": "The sum of the interior angles of a polygon is $[[sum_disp]]^\\circ$. Find the number of sides $n$ and select the SA CAPS reason.",

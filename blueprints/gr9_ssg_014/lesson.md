@@ -8,7 +8,7 @@ Every closed polygon can be split into triangles by drawing diagonals from **one
 - **Interior Angle:** An angle sitting inside a polygon where two adjacent sides meet.
 - **Regular Polygon:** A polygon whose sides are all equal and whose interior angles are all equal.
 - **Irregular Polygon:** A polygon whose sides or interior angles are not all equal.
-- **Triangle Decomposition:** Drawing diagonals from one vertex to split an $n$-sided polygon into $(n - 2)$ triangles.
+- **Triangle Decomposition (Splitting Into Triangles):** Splitting a shape into triangles by drawing diagonals from one corner.
 - **Quadrilateral:** A $4$-sided polygon whose interior angles always add up to $360^\circ$.
 - **Pentagon:** A $5$-sided polygon whose interior angles always add up to $540^\circ$.
 - **Hexagon:** A $6$-sided polygon whose interior angles always add up to $720^\circ$.
@@ -93,6 +93,12 @@ Calculate the size of one interior angle $x$ of a regular pentagon ($n = 5$).
 
 **Twin Practice Check:** Calculate one interior angle $x$ of a regular octagon ($n = 8$).
 *(Total sum: $1\,080^\circ$; divide by $8$; final answer: $x = 135^\circ$.)*
+
+**Algebraic Angle Note:** If one angle of a regular hexagon is $2x + 12^\circ$, set it equal
+to $120^\circ$ first, then solve step by step:
+$$2x + 12^\circ = 120^\circ \ (\text{regular polygon: equal int. }\angle\text{s})$$
+$$2x = 108^\circ$$
+$$x = 54^\circ$$
 
 ## Worked Example 4: Missing Angle in an Irregular Pentagon
 

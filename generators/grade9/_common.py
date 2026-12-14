@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
 import random
 import re
+from decimal import Decimal
 from typing import Any
 
 from app.generators.base import (
@@ -12,13 +12,13 @@ from app.generators.base import (
     InteractiveWorkedExample,
     MultipleChoiceOption,
     SocraticStepServerOnly,
+    StatementReasonSpec,
     WorkedExampleStep,
 )
 from app.generators.spec_engine import (
     interpolate_target_answer,
     interpolate_template,
     load_node_spec,
-    round_half_up_2,
     to_display_latex,
 )
 from app.notation.ast_forms import RequiredASTForm
@@ -250,6 +250,8 @@ def build_worked_example_from_steps(
     faded_step_canonical_answer: str,
     notebook_title: str | None = None,
     step_labels: list[str] | None = None,
+    diagram_spec: dict[str, Any] | None = None,
+    step_highlight_ids: list[list[str] | None] | None = None,
 ) -> InteractiveWorkedExample:
     """Construct a spoiler-free InteractiveWorkedExample from interpolated solution steps."""
     canonical_norm = _normalize_compare_token(faded_step_canonical_answer)
@@ -271,10 +273,16 @@ def build_worked_example_from_steps(
             if step_labels is not None and idx < len(step_labels)
             else _derive_concise_step_label(step_clean, step_num)
         )
+        hl_ids = (
+            step_highlight_ids[idx]
+            if step_highlight_ids is not None and idx < len(step_highlight_ids)
+            else None
+        )
         modelled.append(
             WorkedExampleStep(
                 step_latex=step_clean,
                 explanation_short=label,
+                active_highlight_ids=hl_ids,
             )
         )
 
@@ -314,7 +322,72 @@ def build_worked_example_from_steps(
         faded_step_prompt_latex=faded_prompt,
         faded_step_canonical_answer=faded_step_canonical_answer,
         notebook_title=notebook_title,
+        diagram_spec=diagram_spec,
     )
+
+
+def build_geometry_worked_example(
+    *,
+    rule_summary_sa_latex: str,
+    example_prompt_sa_latex: str,
+    solution_steps: list[str],
+    step_labels: list[str],
+    step_highlight_ids: list[list[str] | None],
+    faded_step_prompt_latex: str,
+    faded_step_canonical_answer: str,
+    notebook_title: str | None = None,
+    diagram_spec: dict[str, Any] | None = None,
+) -> InteractiveWorkedExample:
+    """Build an explicit, spoiler-free geometry InteractiveWorkedExample preserving all modelled steps."""
+    faded_prompt = to_display_latex(faded_step_prompt_latex.strip())
+    if not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
+        raise ValueError(
+            f"faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt}"
+        )
+    modelled = [
+        WorkedExampleStep(
+            step_latex=to_display_latex(step.strip()),
+            explanation_short=label,
+            active_highlight_ids=hl_ids,
+        )
+        for step, label, hl_ids in zip(solution_steps, step_labels, step_highlight_ids, strict=True)
+    ]
+    return InteractiveWorkedExample(
+        rule_summary_sa_latex=to_display_latex(rule_summary_sa_latex),
+        example_prompt_sa_latex=to_display_latex(example_prompt_sa_latex),
+        modelled_steps=modelled,
+        faded_step_prompt_latex=faded_prompt,
+        faded_step_canonical_answer=faded_step_canonical_answer,
+        notebook_title=notebook_title,
+        diagram_spec=diagram_spec,
+    )
+
+
+def sanitize_geometry_misconceptions(
+    misconceptions: dict[str, str],
+    *,
+    canonical_expr_strings: list[str],
+    socratic_steps: list[SocraticStepServerOnly],
+    fallback_base: int,
+    reason_suffix: str | None = None,
+    fallback_msg: str = "Check your diagram markings and recalculate step by step.",
+) -> dict[str, str]:
+    """Ensure misconception keys never collide with canonical/socratic answers and have >= 2 entries."""
+    forbidden: set[str] = set(canonical_expr_strings)
+    for st in socratic_steps:
+        forbidden.update(st.expected_sub_answer_exprs)
+
+    cleaned = {k: v for k, v in misconceptions.items() if k not in forbidden}
+    for delta in (7, -7, 13, -13, 19, 23):
+        if len(cleaned) >= 2:
+            break
+        cand_num = fallback_base + delta
+        if cand_num <= 0:
+            cand_num = fallback_base + abs(delta) + 5
+        key = f"{cand_num} | {reason_suffix}" if reason_suffix else str(cand_num)
+        if key not in forbidden and key not in cleaned:
+            cleaned[key] = fallback_msg
+    return cleaned
 
 
 def build_spec_bundle(
@@ -337,6 +410,8 @@ def build_spec_bundle(
     expect_integer: bool = False,
     part_grading_modes: list[str] | None = None,
     format_caps_thousands: bool = False,
+    diagram_spec: dict[str, Any] | None = None,
+    statement_reason_spec: StatementReasonSpec | None = None,
 ) -> GeneratedProblemBundle:
     """Assemble a complete GeneratedProblemBundle carrying all spec.json locked metadata."""
     spec = load_node_spec(node_id)
@@ -381,6 +456,7 @@ def build_spec_bundle(
                     WorkedExampleStep(
                         step_latex=format_caps_thousands_in_text(st.step_latex),
                         explanation_short=st.explanation_short,
+                        active_highlight_ids=st.active_highlight_ids,
                     )
                     for st in final_worked_example.modelled_steps
                 ],
@@ -389,6 +465,8 @@ def build_spec_bundle(
                 ),
                 faded_step_canonical_answer=final_worked_example.faded_step_canonical_answer,
                 notebook_title=final_worked_example.notebook_title,
+                notebook_steps=final_worked_example.notebook_steps,
+                diagram_spec=final_worked_example.diagram_spec,
             )
         final_misconceptions = {
             k: format_caps_thousands_in_text(v) for k, v in misconception_diagnostics.items()
@@ -409,6 +487,8 @@ def build_spec_bundle(
         required_ast_form=required_ast_form,
         expected_arity=len(canonical_expr_strings),
         expect_integer=expect_integer,
+        diagram_spec=diagram_spec,
+        statement_reason_spec=statement_reason_spec,
         mc_options=final_mc_options,
         worked_example=final_worked_example,
         seed_parameters=safe_params,

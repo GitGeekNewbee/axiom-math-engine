@@ -40,28 +40,29 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(REPO_ROOT / ".env")
 load_dotenv()
 
-import sympy
-from app.adaptive.perseverance_fsm import (
+import sympy  # noqa: E402
+from app.adaptive.perseverance_fsm import (  # noqa: E402
     MasteryPolicy,
     advance_perseverance_fsm,
     compute_kp_mastery_state,
     get_mastery_policy_for_node,
 )
-from app.db.models import EvaluationStatusEnum, FSMStateEnum, NodeStatusEnum
-from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
-from app.generators.grading import (
+from app.api.practice import _notebook_extras  # noqa: E402
+from app.db.models import EvaluationStatusEnum, FSMStateEnum, NodeStatusEnum  # noqa: E402
+from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample  # noqa: E402
+from app.generators.grading import (  # noqa: E402
     GradingMode,
     grade_submission,
     normalize_scientific_input,
     validate_raw_symbolic_guards,
 )
-from app.generators.registry import generate_problem_for_node
-from app.generators.spec_engine import (
+from app.generators.registry import generate_problem_for_node  # noqa: E402
+from app.generators.spec_engine import (  # noqa: E402
     BLUEPRINTS_DIR,
     evaluate_trap_diagnostics,
     load_curriculum_graph,
@@ -70,16 +71,14 @@ from app.generators.spec_engine import (
     to_display_latex,
     validate_locked_mastery_rules,
 )
-from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence
-from app.notation.ast_forms import RequiredASTForm
-from app.notation.sa_lexer import parse_sa_input
-from google import genai
-from google.genai import types
-from pydantic import BaseModel
-from app.api.practice import _notebook_extras
-from scripts.verify_node import validate_worked_example_faded_step
+from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence  # noqa: E402
+from app.notation.ast_forms import RequiredASTForm  # noqa: E402
+from app.notation.sa_lexer import parse_sa_input  # noqa: E402
+from google import genai  # noqa: E402
+from google.genai import types  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
-from scripts.qa_schemas import (
+from scripts.qa_schemas import (  # noqa: E402
     BlindSolveItem,
     BlindSolverReport,
     ExaminerAuditReport,
@@ -88,6 +87,7 @@ from scripts.qa_schemas import (
     NodeQAReport,
     Verdict,
 )
+from scripts.verify_node import validate_worked_example_faded_step  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Constants & Configuration
@@ -254,6 +254,7 @@ def _grade_bundle_input_unlocked(
             part_grading_modes=bundle.part_grading_modes,
             task_id=bundle.task_id,
             seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
         )
 
     # Mirror symbolic_exact + math_input branch in app/api/practice.py
@@ -1533,9 +1534,8 @@ def _iter_worked_example_text_fields(
     for step_list_attr in ("modelled_steps", "notebook_steps"):
         steps = get(step_list_attr) or []
         for idx, step in enumerate(steps):
-            s_get = step.get if isinstance(step, dict) else lambda k, d=None: getattr(step, k, d)
             for s_attr in ("step_latex", "explanation_short"):
-                s_val = s_get(s_attr)
+                s_val = step.get(s_attr) if isinstance(step, dict) else getattr(step, s_attr, None)
                 if isinstance(s_val, str) and s_val:
                     fields.append((f"{prefix}.{step_list_attr}[{idx}].{s_attr}", s_val))
     return fields
@@ -2141,6 +2141,9 @@ class Agent2Result:
 _UNIT_ONLY_MATH_RE = re.compile(
     r"^(?:\\text\{R\}|R)?-?\d+(?:[.,]\d+)?(?:\s*(?:\\text\{[^}]+\}|\\ell|\^\d+|%|[a-zA-Z/]))*$"
 )
+_SCALAR_ANGLE_LITERAL_RE = re.compile(
+    r"^-?\d+(?:\\,\d+)*(?:[.,]\d+)?(?:\^\{\\circ\}|\^\\circ|\\degree|°)$"
+)
 
 
 def _extract_lesson_worked_example_signatures(
@@ -2203,8 +2206,13 @@ def _extract_lesson_worked_example_signatures(
             norm = _normalize_math_token(expr)
             if len(norm) < 4 or not re.search(r"\d", norm):
                 continue
-            # Exclude domain restrictions (x \neq 0, a \neq 0, b \neq 0) and bare substitution values (x = -4)
-            if r"\neq" in norm or re.fullmatch(r"[a-zA-Z]=-?\d+(?:,\d+)?", norm):
+            # Exclude domain restrictions (x \neq 0, a \neq 0, b \neq 0), bare substitution values
+            # (x = -4), and bare single-angle scalar literals (e.g. 90^\circ, 48^\circ, 52^\circ, 104^\circ)
+            if (
+                r"\neq" in norm
+                or re.fullmatch(r"[a-zA-Z]=-?\d+(?:,\d+)?", norm)
+                or _SCALAR_ANGLE_LITERAL_RE.fullmatch(norm)
+            ):
                 continue
             has_math_op = bool(
                 re.search(r"(\^|\\sqrt|\\frac|\\times|\\div|\+|-|\(|=|\\overline)", norm)
@@ -2455,9 +2463,10 @@ def run_agent2_seed_diversity_and_width(
     for sb in pool_200:
         b = sb.bundle
         prompt_math_norms = {
-            _normalize_math_token(m.group(1))
+            tok
             for m in re.finditer(r"(?<!\$)\$([^$]+)\$(?!\$)", b.prompt_sa_latex)
-            if len(_normalize_math_token(m.group(1))) >= 4
+            for tok in (_normalize_math_token(m.group(1)),)
+            if len(tok) >= 4 and not _SCALAR_ANGLE_LITERAL_RE.fullmatch(tok)
         }
         for heading, we_norm in we_exprs:
             if we_norm in prompt_math_norms:
@@ -2826,6 +2835,21 @@ def _build_stripped_item_payload(sb: SampledBundle) -> dict[str, Any]:
         payload["answer_format_instruction"] = (
             "Return ONLY the single correct option letter (A, B, C, or D)."
         )
+    elif mode == "geometry_statement_reason" and b.statement_reason_spec is not None:
+        sr = b.statement_reason_spec
+        payload["reason_bank"] = list(sr.reason_bank)
+        if len(sr.rows) > 1:
+            payload["rows_count"] = len(sr.rows)
+            payload["answer_format_instruction"] = (
+                f"Return EXACTLY {len(sr.rows)} lines separated by '\\n', one per step, "
+                "each in the exact format '<numeric/algebraic value> | <exact chosen reason from reason_bank>'. "
+                "Copy the chosen reason verbatim from reason_bank (no extra prose)."
+            )
+        else:
+            payload["answer_format_instruction"] = (
+                "Return ONLY '<numeric/algebraic value> | <exact chosen reason from reason_bank>' "
+                "(e.g. '68 | sum of ∠s in △'). Copy the chosen reason verbatim from reason_bank (no extra prose)."
+            )
     elif ui == "multi_select_chips" or mode == "set_classification":
         payload["allowed_chips"] = ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"]
         payload["answer_format_instruction"] = (
@@ -2977,10 +3001,16 @@ async def run_agent3_blind_solver(
             )
             continue
 
-        # Normalize minor JSON double-escaped newlines for multi_line_steps before Axiom grading
+        # Normalize minor JSON double-escaped newlines for multi_line_steps / multi-row geometry
         computed = item.computed_answer.strip()
         if b.ui_input_type == "multi_line_steps":
             computed = computed.replace("\\n", "\n")
+        elif (
+            b.grading_mode == "geometry_statement_reason"
+            and b.statement_reason_spec is not None
+            and len(b.statement_reason_spec.rows) > 1
+        ):
+            computed = re.sub(r"\\n(?![a-zA-Z])", "\n", computed)
         outcome = grade_bundle_input(b, computed)
         if outcome.is_correct:
             agreed += 1

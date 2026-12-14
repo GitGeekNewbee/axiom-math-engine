@@ -394,6 +394,7 @@ def _try_parse_float_part(raw: str) -> float | None:
         s,
         flags=re.IGNORECASE,
     ).strip()
+    s = re.sub(r"(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree|°)\s*$", "", s).strip()
     s = re.sub(
         r"\s*(?:\\text\{\s*(?:cm|mm|m|km|years|year|yrs|yr)\s*\}|%|km/h|km|kpa|cm|mm|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|rands|rand)\s*$",
         "",
@@ -772,6 +773,23 @@ def evaluate_trap_diagnostics(
     eff_task_id = task_id or str(params.get("task_id", ""))
     if eff_task_id in _WORD_PROBLEM_SE_TASKS and not (cleaned.startswith("[") and cleaned.endswith("]")):
         parts = [seg.strip() for seg in cleaned.split(";") if seg.strip()] if ";" in cleaned else [cleaned]
+    elif cleaned.startswith(("[", "{")):
+        sr_stmts: list[str] | None = None
+        try:
+            parsed_obj = json.loads(cleaned)
+            if isinstance(parsed_obj, dict) and "statement" in parsed_obj:
+                sr_stmts = [str(parsed_obj["statement"]).strip()]
+            elif (
+                isinstance(parsed_obj, list)
+                and parsed_obj
+                and all(isinstance(item, dict) and "statement" in item for item in parsed_obj)
+            ):
+                sr_stmts = [str(item["statement"]).strip() for item in parsed_obj]
+        except json.JSONDecodeError:
+            sr_stmts = None
+        parts = sr_stmts if sr_stmts is not None else (_split_raw_steps(cleaned) or [cleaned])
+    elif re.search(r"(?<!\|)\|(?!\|)", cleaned):
+        parts = [re.split(r"(?<!\|)\|(?!\|)", cleaned, maxsplit=1)[0].strip()]
     else:
         parts = _split_raw_steps(cleaned) or [cleaned]
     part_floats = [_try_parse_float_part(p) for p in parts]

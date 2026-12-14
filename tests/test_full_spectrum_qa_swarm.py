@@ -1,7 +1,6 @@
 """Full-Spectrum QA regression suite verifying all 605 CAPS nodes across diagnostic and lesson modes."""
 
 import pytest
-
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import NodeRecord
 from app.curriculum.strands import extract_topic_prefix, is_3d_geometry_node
@@ -13,6 +12,7 @@ from app.generators.base import (
     QuestionGenerator,
     StatisticsChartPayload,
 )
+from app.generators.grading import GradingMode, grade_submission
 from app.generators.registry import (
     generate_problem_for_node,
     get_generator_for_node,
@@ -21,6 +21,7 @@ from app.generators.registry import (
 )
 from app.notation.ast_forms import RequiredASTForm, validate_ast_form
 from app.notation.sa_lexer import parse_sa_input
+from generators.grade9._geometry_layout import validate_diagram_spec
 
 
 def test_registry_forbids_generic_modality_and_strand_fallbacks() -> None:
@@ -157,22 +158,36 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
         assert len(bundle.canonical_expr_strings) == bundle.expected_arity, (
             f"Node {node.id} canonical_expr_strings length mismatch with expected_arity"
         )
-        for expr_str in bundle.canonical_expr_strings:
-            parse_res = parse_sa_input(
-                expr_str,
-                expected_arity=1,
-                expect_integer=bundle.expect_integer,
+        if bundle.grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON.value:
+            outcome = grade_submission(
+                raw_input=bundle.canonical_expr_strings[0],
+                target_answers=bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                ui_input_type=bundle.ui_input_type,
+                statement_reason_spec=bundle.statement_reason_spec,
             )
-            assert not parse_res.is_format_intercept, (
-                f"Node {node.id} canonical expr {expr_str!r} triggered format intercept: "
-                f"{parse_res.format_hint_message}"
+            assert outcome.is_correct, (
+                f"Node {node.id} canonical statement-reason answer failed self-grading: {outcome}"
             )
-            assert parse_res.parsed_items is not None and len(parse_res.parsed_items) == 1
-            ast_ok, ast_err = validate_ast_form(parse_res.parsed_items[0], bundle.required_ast_form)
-            assert ast_ok, (
-                f"Node {node.id} canonical expr {expr_str!r} failed {bundle.required_ast_form}: "
-                f"{ast_err}"
-            )
+        else:
+            for expr_str in bundle.canonical_expr_strings:
+                parse_res = parse_sa_input(
+                    expr_str,
+                    expected_arity=1,
+                    expect_integer=bundle.expect_integer,
+                )
+                assert not parse_res.is_format_intercept, (
+                    f"Node {node.id} canonical expr {expr_str!r} triggered format intercept: "
+                    f"{parse_res.format_hint_message}"
+                )
+                assert parse_res.parsed_items is not None and len(parse_res.parsed_items) == 1
+                ast_ok, ast_err = validate_ast_form(
+                    parse_res.parsed_items[0], bundle.required_ast_form
+                )
+                assert ast_ok, (
+                    f"Node {node.id} canonical expr {expr_str!r} failed {bundle.required_ast_form}: "
+                    f"{ast_err}"
+                )
 
 
 @pytest.mark.parametrize("is_placement_mc", [True, False])
@@ -222,25 +237,30 @@ def test_zero_arithmetic_bleed_through_across_algebra_calculus_geometry_and_visu
                 token in prompt for token in ("x", r"\sqrt", "f(x)", "f'(x)")
             ), f"Node {node.id} (prefix={prefix}) lacks algebraic/calculus symbols: {prompt!r}"
 
-        # Every 2D ssg and geo node must populate EuclideanSVGPayload or CartesianGraphPayload,
-        # while 3D geometry nodes MUST return visual_payload=None (never a 2D SVG).
+        # Every 2D ssg and geo node must populate EuclideanSVGPayload, CartesianGraphPayload,
+        # or a validated Wave 5+ diagram_spec v1.1, while 3D geometry nodes MUST return visual_payload=None.
         if prefix in {"ssg", "geo"}:
             if is_3d_geometry_node(node.id, node.micro_concept):
                 assert bundle.visual_payload is None, (
                     f"3D geometry node {node.id} must not return a 2D visual_payload, got {bundle.visual_payload!r}"
                 )
+            elif bundle.diagram_spec is not None:
+                assert validate_diagram_spec(bundle.diagram_spec) == [], (
+                    f"Wave 5+ geometry node {node.id} failed diagram_spec validation"
+                )
             else:
                 assert isinstance(
                     bundle.visual_payload, (EuclideanSVGPayload, CartesianGraphPayload)
                 ), f"2D geometry node {node.id} (prefix={prefix}) missing geometric visual_payload"
-            assert "+" not in prompt, (
-                f"Node {node.id} (prefix={prefix}) contains '+' in geometric prompt: {prompt!r}"
-            )
-            if bundle.mc_options is not None:
-                for opt in bundle.mc_options:
-                    assert "+" not in opt.label_sa_latex, (
-                        f"Node {node.id} option {opt.option_id} contains '+': {opt.label_sa_latex!r}"
-                    )
+            if bundle.diagram_spec is None:
+                assert "+" not in prompt, (
+                    f"Node {node.id} (prefix={prefix}) contains '+' in geometric prompt: {prompt!r}"
+                )
+                if bundle.mc_options is not None:
+                    for opt in bundle.mc_options:
+                        assert "+" not in opt.label_sa_latex, (
+                            f"Node {node.id} option {opt.option_id} contains '+': {opt.label_sa_latex!r}"
+                        )
 
         if prefix in {"mea", "ms"} and is_3d_geometry_node(node.id, node.micro_concept):
             assert bundle.visual_payload is None, (

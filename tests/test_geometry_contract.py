@@ -85,12 +85,14 @@ def _make_valid_triangle_diagram(*, vertices: tuple[str, str, str] = ("A", "B", 
 
 def test_caps_reason_bank_locked_groups_and_validation() -> None:
     """All locked SA CAPS reason groups are present, fixed-point normalised, and valid."""
-    assert len(STRAIGHT_AND_PARALLEL_REASONS) == 6
+    assert len(STRAIGHT_AND_PARALLEL_REASONS) == 7
     assert len(TRIANGLE_REASONS) == 6
     assert len(QUADRILATERAL_REASONS) == 10
     assert len(POLYGON_REASONS) == 4
     assert len(CONGRUENCY_SIMILARITY_REASONS) == 10
-    assert len(ALL_CANONICAL_CAPS_REASONS) == 36
+    assert len(ALL_CANONICAL_CAPS_REASONS) == 37
+    assert is_valid_caps_reason("adj. compl. ∠s") is True
+    assert normalise_caps_reason(r"adj. compl. \angle s") == "adj. compl. ∠s"
 
     for reason in ALL_CANONICAL_CAPS_REASONS:
         assert normalise_caps_reason(reason) == reason
@@ -140,6 +142,33 @@ def test_caps_reason_normalisation_and_equivalences() -> None:
     # Competing isosceles check
     assert has_competing_isosceles_reasons(["∠s opp. equal sides", "base ∠s of isos. △"]) is True
     assert has_competing_isosceles_reasons(["∠s opp. equal sides", "sum of ∠s in △"]) is False
+
+
+def test_caps_reason_times_star_equivalence() -> None:
+    """Normalise ASCII '*' and LaTeX '\\times' to '×' so polygon reasons grade as equivalent."""
+    canonical = "sum of int. ∠s of n-gon = (n - 2) × 180°"
+    star_variant = "sum of int. ∠s of n-gon = (n - 2) * 180°"
+    compact_star = "sum of int. ∠s of n-gon = (n - 2)*180°"
+    latex_variant = r"sum of int. \angle s of n-gon = (n - 2) \times 180^\circ"
+
+    assert normalise_caps_reason(star_variant) == canonical
+    assert normalise_caps_reason(compact_star) == canonical
+    assert normalise_caps_reason(latex_variant) == canonical
+    assert normalise_caps_reason("(n - 2) * 180°") == "(n - 2) × 180°"
+    assert is_valid_caps_reason(star_variant) is True
+    assert reasons_equivalent(star_variant, canonical) is True
+    assert reasons_equivalent(compact_star, canonical) is True
+    assert reasons_equivalent(latex_variant, canonical) is True
+    assert reasons_equivalent("(n - 2) * 180°", "(n - 2) × 180°") is True
+
+    out = grade_submission(
+        f"720 | {star_variant}",
+        [f"720 | {canonical}"],
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+    )
+    assert out.is_correct is True
+    assert out.reason == "MATCH"
 
 
 # ---------------------------------------------------------------------------

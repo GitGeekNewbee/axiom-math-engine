@@ -11,6 +11,7 @@ import re
 from collections.abc import Sequence
 
 STRAIGHT_AND_PARALLEL_REASONS: tuple[str, ...] = (
+    "adj. compl. ∠s",
     "vert. opp. ∠s",
     "∠s on a str. line",
     "∠s around a pt",
@@ -115,7 +116,7 @@ def _strip_outer_wrappers(text: str) -> str:
 
 
 def normalise_caps_reason(raw: str) -> str:
-    """Normalise SA CAPS reason notation (``//`` vs ``∥``, ``∠`` vs ``\\angle``, and whitespace)."""
+    """Normalise SA CAPS reason notation (``//`` vs ``∥``, ``∠`` vs ``\\angle``, ``*``/``\\times`` vs ``×``, and whitespace)."""
     if not isinstance(raw, str):
         return ""
     s = _strip_outer_wrappers(raw)
@@ -130,7 +131,7 @@ def normalise_caps_reason(raw: str) -> str:
     s = re.sub(r"\\triangle(?![a-zA-Z])", "△", s)
     s = re.sub(r"\\perp(?![a-zA-Z])", "⊥", s)
     s = re.sub(r"\\equiv(?![a-zA-Z])", "≡", s)
-    s = re.sub(r"\\times(?![a-zA-Z])", "×", s)
+    s = re.sub(r"\s*(?:\\times(?![a-zA-Z])|\*|×)\s*", " × ", s)
     s = re.sub(r"\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree(?![a-zA-Z])", "°", s)
 
     # Preserve parallelogram shorthand '∥m' (and normalise '//m' or '\parallel m' to '∥m').
