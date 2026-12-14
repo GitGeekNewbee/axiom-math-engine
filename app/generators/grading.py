@@ -7,6 +7,7 @@ Registered modes:
 - ``ratio_exact``
 - ``set_classification``
 - ``integer_bounds``
+- ``geometry_statement_reason``
 - ``per_task`` (delegates per-task or per-part for multi-part inputs)
 """
 
@@ -304,6 +305,7 @@ class GradingMode(StrEnum):
     RATIO_EXACT = "ratio_exact"
     SET_CLASSIFICATION = "set_classification"
     INTEGER_BOUNDS = "integer_bounds"
+    GEOMETRY_STATEMENT_REASON = "geometry_statement_reason"
     PER_TASK = "per_task"
 
 
@@ -2510,7 +2512,7 @@ def grade_multi_line_steps(
                         f"Step {step_num}: The left-hand side of '=' is not equivalent to the given expression.",
                     )
             u_expr = u_final_p.parsed_items[0]
-            t_expr = t_final_p.parsed_items[0]
+            _t_expr = t_final_p.parsed_items[0]
 
             if is_alg_multiline:
                 if task_id in _ALG_FACTOR_MULTILINE_TASKS:
@@ -3403,6 +3405,381 @@ def grade_integer_bounds(
     )
 
 
+_GEOM_SINGLE_PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
+_GEOM_DEGREE_RE = re.compile(r"(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\circ\b|\\degree\b|°)")
+_GEOM_TRAILING_LENGTH_UNIT_RE = re.compile(
+    r"(?<=[0-9)])\s*(?:\\text\{\s*(?:mm|cm|km|m)\s*\}|mm|cm|km|m)\s*$",
+    flags=re.IGNORECASE,
+)
+_GEOM_THEREFORE_RE = re.compile(r"^\s*(?:\\therefore|∴)\s*")
+_GEOM_FRAC_RE = re.compile(
+    r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
+)
+
+
+def _normalise_row_dict(item: dict[str, Any], default_idx: int) -> dict[str, str]:
+    row_id = str(item.get("row_id") or f"r{default_idx}").strip()
+    statement = "" if item.get("statement") is None else str(item.get("statement")).strip()
+    reason = "" if item.get("reason") is None else str(item.get("reason")).strip()
+    return {"row_id": row_id, "statement": statement, "reason": reason}
+
+
+def _split_statement_reason_pipe_line(line: str, default_idx: int) -> dict[str, str]:
+    parts = _GEOM_SINGLE_PIPE_RE.split(line, maxsplit=1)
+    if len(parts) == 2:
+        return {
+            "row_id": f"r{default_idx}",
+            "statement": parts[0].strip(),
+            "reason": parts[1].strip(),
+        }
+    return {
+        "row_id": f"r{default_idx}",
+        "statement": line.strip(),
+        "reason": "",
+    }
+
+
+def parse_statement_reason_rows(
+    payload: str | Sequence[Any],
+) -> list[dict[str, str]] | None:
+    """Parse JSON or ``'statement | reason'`` payloads into normalised row dicts.
+
+    Returns ``None`` on malformed JSON payloads so callers can emit ``FORMAT_INTERCEPT``.
+    """
+    if isinstance(payload, str):
+        cleaned = payload.strip()
+        if not cleaned:
+            return []
+        if cleaned.startswith(("[", "{")):
+            try:
+                parsed = json.loads(cleaned)
+            except json.JSONDecodeError:
+                return None
+            if isinstance(parsed, dict):
+                return [_normalise_row_dict(parsed, 1)]
+            if isinstance(parsed, list):
+                rows: list[dict[str, str]] = []
+                for idx, entry in enumerate(parsed, start=1):
+                    if isinstance(entry, dict):
+                        rows.append(_normalise_row_dict(entry, idx))
+                    elif isinstance(entry, str):
+                        rows.append(_split_statement_reason_pipe_line(entry, idx))
+                    else:
+                        return None
+                return rows
+            return None
+        lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
+        if len(lines) > 1 and all(_GEOM_SINGLE_PIPE_RE.search(ln) for ln in lines):
+            return [
+                _split_statement_reason_pipe_line(ln, idx)
+                for idx, ln in enumerate(lines, start=1)
+            ]
+        return [_split_statement_reason_pipe_line(cleaned, 1)]
+
+    items = list(payload)
+    if not items:
+        return []
+    if len(items) == 1 and isinstance(items[0], str):
+        return parse_statement_reason_rows(items[0])
+
+    out: list[dict[str, str]] = []
+    for idx, entry in enumerate(items, start=1):
+        if isinstance(entry, dict):
+            out.append(_normalise_row_dict(entry, idx))
+        elif isinstance(entry, str):
+            stripped = entry.strip()
+            if stripped.startswith("{"):
+                try:
+                    obj = json.loads(stripped)
+                except json.JSONDecodeError:
+                    return None
+                if not isinstance(obj, dict):
+                    return None
+                out.append(_normalise_row_dict(obj, idx))
+            else:
+                out.append(_split_statement_reason_pipe_line(stripped, idx))
+        else:
+            return None
+    return out
+
+
+def _clean_geometry_statement_math(raw: str) -> str:
+    """Strip outer ``$``, optional degree symbols, trailing length units, and LaTeX wrappers."""
+    s = raw.strip()
+    s = re.sub(r"^\$+|\$+$", "", s).strip()
+    s = _GEOM_THEREFORE_RE.sub("", s).strip()
+    s = _GEOM_DEGREE_RE.sub("", s)
+    s = _GEOM_TRAILING_LENGTH_UNIT_RE.sub("", s)
+    s = s.replace("{,}", ",")
+    s = s.replace(r"\left(", "(").replace(r"\right)", ")")
+    s = s.replace(r"\left", "").replace(r"\right", "")
+    for _ in range(6):
+        if not _GEOM_FRAC_RE.search(s):
+            break
+        s = _GEOM_FRAC_RE.sub(r"((\1)/(\2))", s)
+    s = s.replace(r"\times", "*").replace(r"\cdot", "*")
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _normalise_geometry_statement_text(raw: str) -> str:
+    """Normalise symbolic geometry statements (e.g. ``△ABC ≡ △DEF``, ``AB = CD``) for fallback matching."""
+    s = _clean_geometry_statement_math(raw)
+    s = re.sub(r"\\triangle(?![a-zA-Z])", "△", s)
+    s = re.sub(r"\\equiv(?![a-zA-Z])", "≡", s)
+    s = re.sub(r"\\(?:measured)?angle(?![a-zA-Z])", "∠", s)
+    s = re.sub(r"\\perp(?![a-zA-Z])", "⊥", s)
+    s = re.sub(r"\\parallel(?![a-zA-Z])|∥", "//", s)
+    s = re.sub(r"\s*=\s*", " = ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _grade_geometry_statement(
+    submitted: str,
+    expected: str,
+) -> tuple[bool, GradingOutcome | None]:
+    """Grade one geometry statement value/expression/equation independently of its CAPS reason."""
+    if not submitted.strip():
+        return False, None
+
+    u_clean = _clean_geometry_statement_math(submitted)
+    t_clean = _clean_geometry_statement_math(expected)
+    if not u_clean or not t_clean:
+        return False, None
+
+    if _normalise_geometry_statement_text(u_clean) == _normalise_geometry_statement_text(t_clean):
+        return True, None
+
+    if "=" in u_clean and "=" in t_clean:
+        u_sides = [part.strip() for part in u_clean.split("=")]
+        t_sides = [part.strip() for part in t_clean.split("=")]
+        if len(u_sides) == 2 and len(t_sides) == 2 and all(u_sides) and all(t_sides):
+            try:
+                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=True)
+                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=True)
+                if u_lhs_p.is_format_intercept:
+                    return False, GradingOutcome(
+                        False,
+                        "FORMAT_INTERCEPT",
+                        u_lhs_p.format_hint_message or "Use South African CAPS notation.",
+                    )
+                if u_rhs_p.is_format_intercept:
+                    return False, GradingOutcome(
+                        False,
+                        "FORMAT_INTERCEPT",
+                        u_rhs_p.format_hint_message or "Use South African CAPS notation.",
+                    )
+                t_lhs_p = parse_sa_input(t_sides[0], expected_arity=1, allow_decimal_point=True)
+                t_rhs_p = parse_sa_input(t_sides[1], expected_arity=1, allow_decimal_point=True)
+                if (
+                    u_lhs_p.parsed_items
+                    and u_rhs_p.parsed_items
+                    and t_lhs_p.parsed_items
+                    and t_rhs_p.parsed_items
+                ):
+                    u_diff = u_lhs_p.parsed_items[0] - u_rhs_p.parsed_items[0]
+                    t_diff = t_lhs_p.parsed_items[0] - t_rhs_p.parsed_items[0]
+                    eq_same = verify_symbolic_equivalence(
+                        user_exprs=(u_diff,),
+                        target_exprs=(t_diff,),
+                        required_form=RequiredASTForm.ANY_EQUIVALENT,
+                    )
+                    if eq_same.is_correct:
+                        return True, None
+                    eq_flip = verify_symbolic_equivalence(
+                        user_exprs=(u_diff,),
+                        target_exprs=(-t_diff,),
+                        required_form=RequiredASTForm.ANY_EQUIVALENT,
+                    )
+                    if eq_flip.is_correct:
+                        return True, None
+            except ValueError:
+                pass
+        return False, None
+
+    u_expr_str = u_clean
+    t_expr_str = t_clean
+    if "=" in u_expr_str and "=" not in t_expr_str:
+        m_lead = _LEADING_EQ_VAR_RE.match(u_expr_str)
+        if m_lead:
+            u_expr_str = m_lead.group(1).strip()
+        else:
+            m_trail = _TRAILING_EQ_VAR_RE.match(u_expr_str)
+            if m_trail:
+                u_expr_str = m_trail.group(1).strip()
+    elif "=" in t_expr_str and "=" not in u_expr_str:
+        m_lead = _LEADING_EQ_VAR_RE.match(t_expr_str)
+        if m_lead:
+            t_expr_str = m_lead.group(1).strip()
+
+    try:
+        u_parse = parse_sa_input(u_expr_str, expected_arity=1, allow_decimal_point=True)
+        if u_parse.is_format_intercept:
+            return False, GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                u_parse.format_hint_message or "Use South African CAPS notation.",
+            )
+        t_parse = parse_sa_input(t_expr_str, expected_arity=1, allow_decimal_point=True)
+        if u_parse.parsed_items and t_parse.parsed_items:
+            outcome = verify_symbolic_equivalence(
+                user_exprs=u_parse.parsed_items,
+                target_exprs=t_parse.parsed_items,
+                required_form=RequiredASTForm.ANY_EQUIVALENT,
+            )
+            if outcome.is_correct:
+                return True, None
+    except ValueError:
+        if _is_plain_text_or_inequality_target(t_expr_str):
+            if _normalize_text_choice(u_expr_str) == _normalize_text_choice(t_expr_str):
+                return True, None
+
+    return False, None
+
+
+def _row_requires_reason(
+    row_id: str,
+    expected_reason: str,
+    statement_reason_spec: Any | None,
+) -> bool:
+    """Resolve whether a row requires a SA CAPS reason from spec metadata or canonical data."""
+    if statement_reason_spec is not None:
+        raw_rows = (
+            statement_reason_spec.get("rows")
+            if isinstance(statement_reason_spec, dict)
+            else getattr(statement_reason_spec, "rows", None)
+        )
+        if raw_rows:
+            for row_spec in raw_rows:
+                rid = (
+                    row_spec.get("row_id")
+                    if isinstance(row_spec, dict)
+                    else getattr(row_spec, "row_id", None)
+                )
+                if rid == row_id:
+                    req = (
+                        row_spec.get("require_reason", True)
+                        if isinstance(row_spec, dict)
+                        else getattr(row_spec, "require_reason", True)
+                    )
+                    return bool(req)
+    return bool(expected_reason.strip())
+
+
+def grade_geometry_statement_reason(
+    raw_input: str | Sequence[Any],
+    target_answers: Sequence[Any],
+    *,
+    required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+    rounding: dict[str, Any] | None = None,
+    ui_input_type: str = "statement_reason_picker",
+    correct_option_id: str | None = None,
+    part_grading_modes: Sequence[str] | None = None,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
+    statement_reason_spec: Any | None = None,
+    **_extra: Any,
+) -> GradingOutcome:
+    """Grade one or more Wave 5+ SA CAPS Euclidean Geometry statement-and-reason rows."""
+    from generators.grade9._caps_reasons import reasons_equivalent
+
+    _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes, task_id, seed_parameters
+
+    expected_rows = parse_statement_reason_rows(target_answers)
+    if not expected_rows:
+        return GradingOutcome(False, "VALUE_MISMATCH", "No target statement-and-reason rows configured.")
+
+    submitted_rows = parse_statement_reason_rows(raw_input)
+    if submitted_rows is None:
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            "Could not read your statement-and-reason submission. Enter each statement and select its SA CAPS reason.",
+        )
+    if not submitted_rows:
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            "Please enter your mathematical statement and select a SA CAPS geometric reason.",
+        )
+    if len(submitted_rows) != len(expected_rows):
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            f"Expected {len(expected_rows)} statement-and-reason row(s), got {len(submitted_rows)}.",
+        )
+
+    # Align submitted rows by row_id when all expected row_ids are present; else positionally.
+    sub_by_id = {row["row_id"]: row for row in submitted_rows if row["row_id"]}
+    exp_ids = [row["row_id"] for row in expected_rows]
+    if len(sub_by_id) == len(submitted_rows) and all(rid in sub_by_id for rid in exp_ids):
+        paired = [(sub_by_id[exp["row_id"]], exp) for exp in expected_rows]
+    else:
+        paired = list(zip(submitted_rows, expected_rows, strict=True))
+
+    multi_row = len(paired) > 1
+    for idx, (sub_row, exp_row) in enumerate(paired, start=1):
+        prefix = f"Row {idx}: " if multi_row else ""
+        stmt_ok, format_err = _grade_geometry_statement(
+            sub_row["statement"], exp_row["statement"]
+        )
+        if format_err is not None:
+            return GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                f"{prefix}{format_err.detail_message or 'Use South African CAPS notation.'}",
+            )
+
+        need_reason = _row_requires_reason(
+            exp_row["row_id"], exp_row["reason"], statement_reason_spec
+        )
+        if need_reason:
+            reason_missing = not sub_row["reason"].strip()
+            reason_ok = (
+                False
+                if reason_missing
+                else reasons_equivalent(sub_row["reason"], exp_row["reason"])
+            )
+        else:
+            reason_missing = False
+            reason_ok = True
+
+        if stmt_ok and reason_ok:
+            continue
+        if stmt_ok and not reason_ok:
+            if reason_missing:
+                return GradingOutcome(
+                    False,
+                    "REASON_MISMATCH",
+                    f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
+                )
+            return GradingOutcome(
+                False,
+                "REASON_MISMATCH",
+                f"{prefix}Your statement is correct, but your geometric reason does not match this step. Check the diagram markings and choose the right SA CAPS reason.",
+            )
+        if not stmt_ok and reason_ok:
+            if need_reason:
+                return GradingOutcome(
+                    False,
+                    "STATEMENT_MISMATCH",
+                    f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
+                )
+            return GradingOutcome(
+                False,
+                "STATEMENT_MISMATCH",
+                f"{prefix}Your statement is incorrect. Check your calculation and try again.",
+            )
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
+        )
+
+    return GradingOutcome(True, "MATCH")
+
+
 def _infer_part_mode(target: str) -> GradingMode:
     if _is_plain_text_or_inequality_target(target):
         return GradingMode.SYMBOLIC_EXACT
@@ -3424,8 +3801,23 @@ def grade_per_task(
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
+    statement_reason_spec: Any | None = None,
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
+    if ui_input_type == "statement_reason_picker":
+        return grade_geometry_statement_reason(
+            raw_input,
+            target_answers,
+            required_form=required_form,
+            rounding=rounding,
+            ui_input_type=ui_input_type,
+            correct_option_id=correct_option_id,
+            part_grading_modes=part_grading_modes,
+            task_id=task_id,
+            seed_parameters=seed_parameters,
+            statement_reason_spec=statement_reason_spec,
+        )
+
     if ui_input_type == "multi_line_steps":
         return grade_multi_line_steps(
             raw_input,
@@ -3495,6 +3887,7 @@ GRADING_MODE_REGISTRY: dict[GradingMode, GraderFn] = {
     GradingMode.RATIO_EXACT: grade_ratio_exact,
     GradingMode.SET_CLASSIFICATION: grade_set_classification,
     GradingMode.INTEGER_BOUNDS: grade_integer_bounds,
+    GradingMode.GEOMETRY_STATEMENT_REASON: grade_geometry_statement_reason,
     GradingMode.PER_TASK: grade_per_task,
 }
 
@@ -3511,18 +3904,20 @@ def grade_submission(
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
+    statement_reason_spec: Any | None = None,
 ) -> GradingOutcome:
     """Dispatch grading to the registered handler for ``grading_mode``."""
     mode = grading_mode if isinstance(grading_mode, GradingMode) else GradingMode(grading_mode)
     grader = GRADING_MODE_REGISTRY[mode]
-    return grader(
-        raw_input,
-        target_answers,
-        required_form=required_form,
-        rounding=rounding,
-        ui_input_type=ui_input_type,
-        correct_option_id=correct_option_id,
-        part_grading_modes=part_grading_modes,
-        task_id=task_id,
-        seed_parameters=seed_parameters,
-    )
+    kwargs: dict[str, Any] = {
+        "required_form": required_form,
+        "rounding": rounding,
+        "ui_input_type": ui_input_type,
+        "correct_option_id": correct_option_id,
+        "part_grading_modes": part_grading_modes,
+        "task_id": task_id,
+        "seed_parameters": seed_parameters,
+    }
+    if mode in (GradingMode.GEOMETRY_STATEMENT_REASON, GradingMode.PER_TASK):
+        kwargs["statement_reason_spec"] = statement_reason_spec
+    return grader(raw_input, target_answers, **kwargs)

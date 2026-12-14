@@ -19,7 +19,30 @@ DECIMAL_POINT_RE = re.compile(r"(?<![A-Za-z0-9_\\])\d+\.\d+(?![A-Za-z0-9_])")
 CHAINED_EQUALS_RE = re.compile(r"(?<![<>!=])=(?![=>]).*(?<![<>!=])=(?![=>])")
 QUADRATIC_OR_SEP_RE = re.compile(r"(?:\\text\{\s*or\s*\}|(?<=\s)or(?=\s))")
 ALL_CAPS_TITLE_RE = re.compile(r"\b[A-Z]{4,}\b")
-ALLOWED_ACRONYMS = {"CAPS", "FIRE", "HCF", "LCM", "LCD", "DOTS", "FOIL", "LHS", "RHS", "EFAL", "BODMAS", "BEDMAS", "HTML", "JSON", "STEM"}
+VALID_UI_INPUT_TYPES = {
+    "math_input",
+    "multi_select_chips",
+    "single_select_mcq",
+    "two_box_bounds",
+    "multi_line_steps",
+    "multi_part_inputs",
+    "statement_reason_picker",
+}
+VALID_GRADING_MODES = {
+    "symbolic_exact",
+    "currency_rounded",
+    "numeric_rounded",
+    "ratio_exact",
+    "set_classification",
+    "integer_bounds",
+    "geometry_statement_reason",
+    "per_task",
+}
+ALLOWED_ACRONYMS = {
+    "CAPS", "FIRE", "HCF", "LCM", "LCD", "DOTS", "FOIL", "LHS", "RHS",
+    "EFAL", "BODMAS", "BEDMAS", "HTML", "JSON", "STEM",
+    "SSS", "SAS", "AAS", "AAA", "SSA", "ATP", "DBE",
+}
 UTF8_BOM = b"\xef\xbb\xbf"
 MOJIBAKE_MULTI_SEQUENCES: tuple[tuple[str, str], ...] = (
     ("\ufffd", "Unicode replacement character '\\ufffd'"),
@@ -103,6 +126,22 @@ def validate_spec(spec_path: Path) -> tuple[list[str], list[str]]:
     declared_id = data.get("node_id") or data.get("id")
     if declared_id and declared_id != folder_id:
         errors.append(f"ID mismatch: folder is '{folder_id}' but spec declares '{declared_id}'")
+
+    ladder = data.get("difficulty_ladder")
+    if isinstance(ladder, dict):
+        for tier_obj in ladder.values():
+            if not isinstance(tier_obj, dict):
+                continue
+            for task in tier_obj.get("tasks", []) or []:
+                if not isinstance(task, dict):
+                    continue
+                tid = task.get("task_id", "<missing>")
+                ui_type = task.get("ui_input_type")
+                if ui_type is not None and ui_type not in VALID_UI_INPUT_TYPES:
+                    errors.append(f"spec.json [{tid}]: Invalid ui_input_type '{ui_type}'.")
+                g_mode = task.get("grading_mode")
+                if g_mode is not None and g_mode not in VALID_GRADING_MODES:
+                    errors.append(f"spec.json [{tid}]: Invalid grading_mode '{g_mode}'.")
 
     for field_path, key_name, text in walk_strings(data):
         # 1. Decimal point check inside math/instruction strings

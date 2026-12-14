@@ -36,6 +36,7 @@ VALID_UI_INPUT_TYPES = {
     "two_box_bounds",
     "multi_line_steps",
     "multi_part_inputs",
+    "statement_reason_picker",
 }
 VALID_GRADING_MODES = {
     "symbolic_exact",
@@ -44,6 +45,7 @@ VALID_GRADING_MODES = {
     "ratio_exact",
     "set_classification",
     "integer_bounds",
+    "geometry_statement_reason",
     "per_task",
 }
 VALID_CALCULATOR_POLICIES = {"allowed", "forbidden"}
@@ -71,6 +73,7 @@ ALLOWED_ACRONYMS = {
     "SA", "HP", "SDT", "SI", "CI", "NB", "LHS", "RHS", "II", "III",
     "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "LED", "TV", "ID",
     "JSON", "SVG", "PDF", "AI", "UI", "PA", "KCC", "ZAR", "USD", "EUR", "GBP",
+    "SSS", "SAS", "AAS", "AAA", "SSA", "ATP", "DBE",
 }
 
 

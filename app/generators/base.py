@@ -78,11 +78,37 @@ class SocraticStepServerOnly(BaseModel):
     expected_arity: int = 1
 
 
+class StatementReasonRowPrompt(BaseModel):
+    """Single client-safe row prompt in a SA CAPS Statement & Reason Picker problem."""
+
+    row_id: str
+    part: int = 1
+    statement_prefix_latex: str = ""
+    statement_placeholder: str = ""
+    statement_input_type: Literal["math_input", "fixed_statement", "select_statement"] = (
+        "math_input"
+    )
+    statement_options: list[str] | None = None
+    require_reason: bool = True
+    unit_suffix: str | None = None
+
+
+class StatementReasonSpec(BaseModel):
+    """Client-safe Wave 5+ SA CAPS Statement & Reason Picker specification."""
+
+    mode: Literal["single_step_reason", "multi_step_reason", "two_part_proof"] = (
+        "single_step_reason"
+    )
+    reason_bank: list[str]
+    rows: list[StatementReasonRowPrompt]
+
+
 class WorkedExampleStep(BaseModel):
     """Single modelled transformation step in a Faded Worked Example lesson."""
 
     step_latex: str
     explanation_short: str
+    active_highlight_ids: list[str] | None = None
 
 
 class MarginBadge(BaseModel):
@@ -100,6 +126,7 @@ class NotebookStep(BaseModel):
     margin_badge: MarginBadge | None = None
     diagram_anchor: str | None = None  # JSXGraph point name, never pixel coords
     reveal_ms: int | None = None
+    active_highlight_ids: list[str] | None = None
 
 
 class EalToken(BaseModel):
@@ -142,6 +169,7 @@ class GeneratedProblemBundle(BaseModel):
     expect_integer: bool = False
     visual_payload: VisualPayload | None = None
     diagram_spec: dict[str, Any] | None = None
+    statement_reason_spec: StatementReasonSpec | None = None
     proof_line_prompt: EuclideanProofLinePrompt | None = None
     mc_options: list[MultipleChoiceOption] | None = None
     worked_example: InteractiveWorkedExample | None = None

@@ -46,6 +46,7 @@ from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
     MultipleChoiceOption,
+    StatementReasonSpec,
     VerifiedEuclideanProofLine,
     VisualPayload,
 )
@@ -422,6 +423,7 @@ class PracticeNextResponse(BaseModel):
     expected_arity: int = 1
     visual_payload: VisualPayload | None = None
     diagram_spec: dict[str, Any] | None = None
+    statement_reason_spec: StatementReasonSpec | None = None
     proof_line_prompt: EuclideanProofLinePrompt | None = None
     mc_options: list[MultipleChoiceOption] | None = None
     worked_example: InteractiveWorkedExample | None = None
@@ -852,6 +854,11 @@ def _create_active_session_from_bundle(
                 if bundle.proof_line_prompt
                 else None
             ),
+            "statement_reason_spec": (
+                bundle.statement_reason_spec.model_dump(mode="json")
+                if bundle.statement_reason_spec
+                else None
+            ),
             "mc_options": (
                 [o.model_dump(mode="json") for o in bundle.mc_options]
                 if bundle.mc_options
@@ -900,6 +907,7 @@ def _build_practice_next_response(
         expected_arity=bundle.expected_arity,
         visual_payload=bundle.visual_payload,
         diagram_spec=bundle.diagram_spec,
+        statement_reason_spec=bundle.statement_reason_spec,
         proof_line_prompt=bundle.proof_line_prompt,
         mc_options=bundle.mc_options,
         worked_example=bundle.worked_example,
@@ -1528,6 +1536,7 @@ async def submit_practice_attempt(
             part_grading_modes=part_grading_modes,
             task_id=sol_data.get("task_id"),
             seed_parameters=session_row.seed_parameters,
+            statement_reason_spec=sol_data.get("statement_reason_spec"),
         )
         if spec_outcome.is_correct:
             eval_status = EvaluationStatusEnum.CORRECT

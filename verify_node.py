@@ -20,13 +20,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import sympy
-
 from app.adaptive.perseverance_fsm import get_mastery_policy_for_node
 from app.api.practice import _notebook_extras, match_student_misconception
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
     grade_submission,
+    parse_statement_reason_rows,
     validate_raw_symbolic_guards,
 )
 from app.generators.registry import generate_problem_for_node
@@ -1562,6 +1562,389 @@ def check_worked_example_alignment_and_answer_collision(
     return findings
 
 
+_GEOM_TEXT_CMD_RE = re.compile(r"\\(?:text|mathrm|operatorname|mathbf)\s*\{[^{}]*\}")
+_GEOM_HAT_CMD_RE = re.compile(r"\\(?:wide)?hat\s*\{[^{}]*\}")
+_GEOM_LOWER_VAR_RE = re.compile(r"(?<![A-Za-z\\])[a-z](?![A-Za-z])")
+_GEOM_DIAGRAM_UNIT_RE = re.compile(r"(?<=[0-9)])\s*(?:mm|cm|km|m)\b", flags=re.IGNORECASE)
+
+
+def _collect_diagram_valid_ids(spec: Mapping[str, Any]) -> set[str]:
+    """Collect all valid vertex, segment, and angle IDs from a ``diagram_spec``."""
+    valid_ids: set[str] = set()
+    points = spec.get("points")
+    if isinstance(points, Mapping):
+        valid_ids.update(str(k) for k in points.keys())
+    vertices = spec.get("vertices")
+    if isinstance(vertices, Mapping):
+        valid_ids.update(str(k) for k in vertices.keys())
+    elif isinstance(vertices, (list, tuple, set)):
+        valid_ids.update(str(v) for v in vertices if isinstance(v, str) and v.strip())
+    for seg in spec.get("segments") or []:
+        if isinstance(seg, Mapping):
+            seg_id = seg.get("id")
+            if isinstance(seg_id, str) and seg_id.strip():
+                valid_ids.add(seg_id.strip())
+    for ang in spec.get("angles") or []:
+        if isinstance(ang, Mapping):
+            ang_id = ang.get("id")
+            if isinstance(ang_id, str) and ang_id.strip():
+                valid_ids.add(ang_id.strip())
+    return valid_ids
+
+
+def _collect_diagram_vertex_letters(spec: Mapping[str, Any]) -> set[str]:
+    """Return case-folded single-letter vertex labels present in ``diagram_spec``."""
+    letters: set[str] = set()
+    points = spec.get("points")
+    if isinstance(points, Mapping):
+        for pid, pt in points.items():
+            label = pt.get("label") if isinstance(pt, Mapping) else None
+            if isinstance(label, str) and label.strip():
+                clean_lbl = label.strip()
+                if len(clean_lbl) == 1 and clean_lbl.isalpha():
+                    letters.add(clean_lbl.lower())
+            elif isinstance(pid, str) and len(pid.strip()) == 1 and pid.strip().isalpha():
+                if not isinstance(pt, Mapping) or pt.get("label", pid) != "":
+                    letters.add(pid.strip().lower())
+    vertices = spec.get("vertices")
+    if isinstance(vertices, Mapping):
+        for vid in vertices.keys():
+            if isinstance(vid, str) and len(vid.strip()) == 1 and vid.strip().isalpha():
+                letters.add(vid.strip().lower())
+    elif isinstance(vertices, (list, tuple, set)):
+        for vid in vertices:
+            if isinstance(vid, str) and len(vid.strip()) == 1 and vid.strip().isalpha():
+                letters.add(vid.strip().lower())
+    return letters
+
+
+def _extract_unknown_vars_from_latex_math(text: str) -> set[str]:
+    """Extract standalone lowercase unknown variables inside ``$...$`` math spans."""
+    if not text:
+        return set()
+    vars_found: set[str] = set()
+    segments = re.findall(r"\$([^$]+)\$", text)
+    for seg in segments:
+        cleaned = _GEOM_TEXT_CMD_RE.sub(" ", seg)
+        cleaned = _GEOM_HAT_CMD_RE.sub(" ", cleaned)
+        cleaned = _LATEX_COMMAND_RE.sub(" ", cleaned)
+        cleaned = _GEOM_DIAGRAM_UNIT_RE.sub(" ", cleaned)
+        vars_found.update(_GEOM_LOWER_VAR_RE.findall(cleaned))
+    return vars_found
+
+
+def _extract_unknown_vars_from_plain_math(text: str) -> set[str]:
+    """Extract standalone lowercase unknown variables from a plain math/statement expression."""
+    if not text:
+        return set()
+    cleaned = text.strip().replace("$", "")
+    cleaned = _GEOM_TEXT_CMD_RE.sub(" ", cleaned)
+    cleaned = _GEOM_HAT_CMD_RE.sub(" ", cleaned)
+    cleaned = _LATEX_COMMAND_RE.sub(" ", cleaned)
+    cleaned = _GEOM_DIAGRAM_UNIT_RE.sub(" ", cleaned)
+    return set(_GEOM_LOWER_VAR_RE.findall(cleaned))
+
+
+def _collect_bundle_unknown_variables(
+    bundle: GeneratedProblemBundle,
+    spec: Mapping[str, Any] | None = None,
+) -> set[str]:
+    """Collect lowercase unknown variables referenced by prompt, canonical statements, and labels."""
+    unknowns = _extract_unknown_vars_from_latex_math(bundle.prompt_sa_latex or "")
+
+    # Extract variables from canonical mathematical statements (never from CAPS reason text).
+    if bundle.statement_reason_spec is not None or (
+        bundle.grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON.value
+    ):
+        canon_rows = parse_statement_reason_rows(bundle.canonical_expr_strings) or []
+        for row in canon_rows:
+            unknowns.update(_extract_unknown_vars_from_plain_math(row.get("statement", "")))
+        if bundle.statement_reason_spec is not None:
+            for row_prompt in bundle.statement_reason_spec.rows:
+                prefix = row_prompt.statement_prefix_latex or ""
+                if "$" in prefix:
+                    unknowns.update(_extract_unknown_vars_from_latex_math(prefix))
+                else:
+                    unknowns.update(_extract_unknown_vars_from_plain_math(prefix))
+    else:
+        for canon in bundle.canonical_expr_strings:
+            unknowns.update(_extract_unknown_vars_from_plain_math(canon))
+
+    params = bundle.seed_parameters or {}
+    for key in ("unknown_var", "var", "variable"):
+        raw_v = params.get(key)
+        if isinstance(raw_v, str) and len(raw_v.strip()) == 1 and raw_v.strip().isalpha():
+            unknowns.add(raw_v.strip().lower())
+    raw_vars = params.get("unknown_vars")
+    if isinstance(raw_vars, (list, tuple, set)):
+        for item in raw_vars:
+            if isinstance(item, str) and len(item.strip()) == 1 and item.strip().isalpha():
+                unknowns.add(item.strip().lower())
+
+    if isinstance(spec, Mapping):
+        for ang in spec.get("angles") or []:
+            if isinstance(ang, Mapping) and isinstance(ang.get("label"), str):
+                unknowns.update(_extract_unknown_vars_from_plain_math(ang["label"]))
+        for seg in spec.get("segments") or []:
+            if isinstance(seg, Mapping) and isinstance(seg.get("label"), str):
+                unknowns.update(_extract_unknown_vars_from_plain_math(seg["label"]))
+
+    return unknowns
+
+
+def check_geometry_contract_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Geometry-gated Layer 1 guard for Wave 5+ diagrams and Statement & Reason Picker bundles.
+
+    Executes only when at least one of ``bundle.diagram_spec``, ``worked_example.diagram_spec``,
+    ``twin_example.diagram_spec``, or ``bundle.statement_reason_spec`` is not ``None``.
+    """
+    we = bundle.worked_example
+    has_geometry_payload = (
+        bundle.diagram_spec is not None
+        or (we is not None and we.diagram_spec is not None)
+        or (twin_example is not None and twin_example.diagram_spec is not None)
+        or bundle.statement_reason_spec is not None
+    )
+    if not has_geometry_payload:
+        return []
+
+    from generators.grade9._caps_reasons import (
+        has_competing_isosceles_reasons,
+        is_valid_caps_reason,
+        normalise_caps_reason,
+    )
+    from generators.grade9._geometry_layout import validate_diagram_spec
+
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    # (a) Validate every non-None diagram_spec via validate_diagram_spec(spec) == [].
+    diagram_targets: list[tuple[str, dict[str, Any] | None]] = [
+        ("bundle.diagram_spec", bundle.diagram_spec),
+        ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
+        ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
+    ]
+    for label, spec in diagram_targets:
+        if spec is None:
+            continue
+        spec_errors = validate_diagram_spec(spec)
+        for err in spec_errors:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_diagram_spec",
+                    seed=seed,
+                    detail=f"{label}: {err}",
+                    metric=f"{label}: {err}",
+                )
+            )
+
+    # (b) Every ID in active_highlight_ids must exist in that example's diagram_spec.
+    for ex_label, ex_obj in (("worked_example", we), ("twin_example", twin_example)):
+        if ex_obj is None:
+            continue
+        valid_ids = (
+            _collect_diagram_valid_ids(ex_obj.diagram_spec)
+            if isinstance(ex_obj.diagram_spec, Mapping)
+            else set()
+        )
+        step_groups: list[tuple[str, Sequence[Any]]] = [
+            ("modelled_steps", ex_obj.modelled_steps),
+            ("notebook_steps", ex_obj.notebook_steps or []),
+        ]
+        for group_name, steps in step_groups:
+            for idx, step in enumerate(steps):
+                highlight_ids = getattr(step, "active_highlight_ids", None)
+                if not highlight_ids:
+                    continue
+                if ex_obj.diagram_spec is None:
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_highlight_id",
+                            seed=seed,
+                            detail=(
+                                f"{ex_label}.{group_name}[{idx}] declares active_highlight_ids="
+                                f"{list(highlight_ids)!r} but {ex_label}.diagram_spec is None."
+                            ),
+                            metric=f"{ex_label}.{group_name}[{idx}]:missing_diagram_spec",
+                        )
+                    )
+                    continue
+                for hid in highlight_ids:
+                    if hid not in valid_ids:
+                        findings.append(
+                            AuditFinding(
+                                node_id=resolved_node,
+                                tier=resolved_tier,
+                                guard="geometry_highlight_id",
+                                seed=seed,
+                                detail=(
+                                    f"{ex_label}.{group_name}[{idx}] references unknown "
+                                    f"active_highlight_id {hid!r} not in {ex_label}.diagram_spec "
+                                    f"(valid IDs: {sorted(valid_ids)})."
+                                ),
+                                metric=f"{ex_label}.{group_name}[{idx}]:{hid!r}",
+                            )
+                        )
+
+    # (c) Zero variable-vs-vertex letter clashes (case-insensitive).
+    if isinstance(bundle.diagram_spec, Mapping):
+        vertex_letters = _collect_diagram_vertex_letters(bundle.diagram_spec)
+        unknown_vars = _collect_bundle_unknown_variables(bundle, bundle.diagram_spec)
+        clashes = sorted(vertex_letters & unknown_vars)
+        if clashes:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_variable_vertex_clash",
+                    seed=seed,
+                    detail=(
+                        f"bundle.diagram_spec: variable-vs-vertex letter clash {clashes!r} "
+                        f"between unknown variables {sorted(unknown_vars)} and diagram vertices "
+                        f"{sorted(vertex_letters)}."
+                    ),
+                    metric=f"bundle:clash={','.join(clashes)}",
+                )
+            )
+
+    for ex_label, ex_obj in (("worked_example", we), ("twin_example", twin_example)):
+        if ex_obj is None or not isinstance(ex_obj.diagram_spec, Mapping):
+            continue
+        ex_vertices = _collect_diagram_vertex_letters(ex_obj.diagram_spec)
+        ex_unknowns = _extract_unknown_vars_from_latex_math(ex_obj.example_prompt_sa_latex or "")
+        ex_unknowns.update(
+            _extract_unknown_vars_from_plain_math(ex_obj.faded_step_canonical_answer or "")
+        )
+        for ang in ex_obj.diagram_spec.get("angles") or []:
+            if isinstance(ang, Mapping) and isinstance(ang.get("label"), str):
+                ex_unknowns.update(_extract_unknown_vars_from_plain_math(ang["label"]))
+        for seg in ex_obj.diagram_spec.get("segments") or []:
+            if isinstance(seg, Mapping) and isinstance(seg.get("label"), str):
+                ex_unknowns.update(_extract_unknown_vars_from_plain_math(seg["label"]))
+        ex_clashes = sorted(ex_vertices & ex_unknowns)
+        if ex_clashes:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_variable_vertex_clash",
+                    seed=seed,
+                    detail=(
+                        f"{ex_label}.diagram_spec: variable-vs-vertex letter clash {ex_clashes!r} "
+                        f"between unknown variables {sorted(ex_unknowns)} and diagram vertices "
+                        f"{sorted(ex_vertices)}."
+                    ),
+                    metric=f"{ex_label}:clash={','.join(ex_clashes)}",
+                )
+            )
+
+    # (d) Statement & Reason Picker canonical reasons and reason_bank hygiene.
+    sr_spec = bundle.statement_reason_spec
+    if sr_spec is not None:
+        if has_competing_isosceles_reasons(sr_spec.reason_bank):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_reason_bank_competing_isosceles",
+                    seed=seed,
+                    detail=(
+                        "statement_reason_spec.reason_bank must never present both "
+                        "'∠s opp. equal sides' and 'base ∠s of isos. △' simultaneously."
+                    ),
+                    metric="competing_isosceles_reasons",
+                )
+            )
+
+        norm_bank = {normalise_caps_reason(opt) for opt in sr_spec.reason_bank}
+        row_req_by_id = {row.row_id: row.require_reason for row in sr_spec.rows}
+        canon_rows = parse_statement_reason_rows(bundle.canonical_expr_strings)
+        if canon_rows is None or not canon_rows:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_canonical_reason",
+                    seed=seed,
+                    detail=(
+                        "statement_reason_spec is set but canonical_expr_strings could not be "
+                        f"parsed into statement-and-reason rows: {bundle.canonical_expr_strings!r}"
+                    ),
+                    metric="unparseable_canonical_rows",
+                )
+            )
+        else:
+            for idx, crow in enumerate(canon_rows):
+                rid = crow.get("row_id") or f"r{idx + 1}"
+                if rid in row_req_by_id:
+                    req_reason = row_req_by_id[rid]
+                elif idx < len(sr_spec.rows):
+                    req_reason = sr_spec.rows[idx].require_reason
+                else:
+                    req_reason = bool((crow.get("reason") or "").strip())
+
+                if not req_reason:
+                    continue
+
+                canon_reason = (crow.get("reason") or "").strip()
+                if not canon_reason:
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_canonical_reason",
+                            seed=seed,
+                            detail=f"Row '{rid}' requires a reason but canonical reason is empty.",
+                            metric=f"{rid}:empty_reason",
+                        )
+                    )
+                    continue
+
+                if not is_valid_caps_reason(canon_reason):
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_canonical_reason_invalid",
+                            seed=seed,
+                            detail=(
+                                f"Row '{rid}' canonical reason {canon_reason!r} failed "
+                                "is_valid_caps_reason()."
+                            ),
+                            metric=f"{rid}:invalid_reason:{canon_reason!r}",
+                        )
+                    )
+
+                if normalise_caps_reason(canon_reason) not in norm_bank:
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_canonical_reason_missing_from_bank",
+                            seed=seed,
+                            detail=(
+                                f"Row '{rid}' canonical reason {canon_reason!r} is missing from "
+                                f"statement_reason_spec.reason_bank ({sr_spec.reason_bank!r})."
+                            ),
+                            metric=f"{rid}:missing_from_bank:{canon_reason!r}",
+                        )
+                    )
+
+    return findings
+
+
 def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
     """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
@@ -1676,6 +2059,17 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             # Guard 3: Generic Step Label Ban
             result.findings.extend(
                 check_generic_step_labels(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+
+            # Guard 8 (Wave 5 Geometry-Gated): diagram_spec, active_highlight_ids, vertex clashes, CAPS reasons
+            result.findings.extend(
+                check_geometry_contract_guard(
                     bundle,
                     twin_example=twin_we,
                     node_id=node_id,
@@ -1836,7 +2230,22 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                         seed=seed,
                     )
             else:
-                canonical_joined = "; ".join(bundle.canonical_expr_strings)
+                if grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON:
+                    if len(bundle.canonical_expr_strings) == 1:
+                        canonical_joined = bundle.canonical_expr_strings[0]
+                    else:
+                        import json as _json
+
+                        parsed_canon_rows = parse_statement_reason_rows(
+                            bundle.canonical_expr_strings
+                        )
+                        canonical_joined = (
+                            _json.dumps(parsed_canon_rows, ensure_ascii=False)
+                            if parsed_canon_rows is not None
+                            else "; ".join(bundle.canonical_expr_strings)
+                        )
+                else:
+                    canonical_joined = "; ".join(bundle.canonical_expr_strings)
                 try:
                     outcome = grade_submission(
                         raw_input=canonical_joined,
@@ -1849,6 +2258,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                         part_grading_modes=bundle.part_grading_modes,
                         task_id=bundle.task_id,
                         seed_parameters=bundle.seed_parameters,
+                        statement_reason_spec=bundle.statement_reason_spec,
                     )
                     if not outcome.is_correct:
                         _add(
@@ -2081,7 +2491,7 @@ def render_audit_report(
 
     guard_node_sets: dict[str, set[str]] = {}
     guard_row_counts: Counter[str] = Counter()
-    for (nid, _tier, guard), items in grouped.items():
+    for (nid, _tier, guard), _items in grouped.items():
         guard_node_sets.setdefault(guard, set()).add(nid)
         guard_row_counts[guard] += 1
 
