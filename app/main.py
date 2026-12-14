@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.curriculum import router as curriculum_router
+from app.api.dev import router as dev_router
 from app.api.placement import router as placement_router
 from app.api.practice import router as practice_router
 from app.api.sync import router as sync_router
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     application.include_router(sync_router)
     application.include_router(curriculum_router)
     application.include_router(teacher_router)
+    application.include_router(dev_router)
 
     @application.get("/healthz", tags=["health"])
     async def healthcheck() -> dict[str, object]:

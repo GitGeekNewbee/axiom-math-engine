@@ -5,6 +5,7 @@ import re
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
 
 import sympy
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -420,6 +421,7 @@ class PracticeNextResponse(BaseModel):
     required_ast_form: RequiredASTForm | None = None
     expected_arity: int = 1
     visual_payload: VisualPayload | None = None
+    diagram_spec: dict[str, Any] | None = None
     proof_line_prompt: EuclideanProofLinePrompt | None = None
     mc_options: list[MultipleChoiceOption] | None = None
     worked_example: InteractiveWorkedExample | None = None
@@ -485,6 +487,7 @@ class PracticeExampleResponse(BaseModel):
     topic_title: str
     worked_example: InteractiveWorkedExample | None = None
     twin_example: InteractiveWorkedExample | None = None
+    diagram_spec: dict[str, Any] | None = None
     eal_tokens: list[EalToken] | None = None
     lesson_markdown: str | None = None
 
@@ -896,6 +899,7 @@ def _build_practice_next_response(
         required_ast_form=bundle.required_ast_form,
         expected_arity=bundle.expected_arity,
         visual_payload=bundle.visual_payload,
+        diagram_spec=bundle.diagram_spec,
         proof_line_prompt=bundle.proof_line_prompt,
         mc_options=bundle.mc_options,
         worked_example=bundle.worked_example,
@@ -1278,6 +1282,7 @@ async def get_practice_example(
         topic_title=_get_node_display_title(target_node),
         worked_example=bundle.worked_example,
         twin_example=extras["twin_example"],
+        diagram_spec=bundle.diagram_spec,
         eal_tokens=extras["eal_tokens"],
         lesson_markdown=graph.get_lesson_markdown(target_node.id),
     )

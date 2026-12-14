@@ -121,6 +121,7 @@ class InteractiveWorkedExample(BaseModel):
     # Additive, optional notebook metadata (older clients/nodes simply omit it).
     notebook_title: str | None = None
     notebook_steps: list["NotebookStep"] | None = None
+    diagram_spec: dict[str, Any] | None = None
 
     @field_validator("faded_step_prompt_latex")
     @classmethod
@@ -140,6 +141,7 @@ class GeneratedProblemBundle(BaseModel):
     expected_arity: int = 1
     expect_integer: bool = False
     visual_payload: VisualPayload | None = None
+    diagram_spec: dict[str, Any] | None = None
     proof_line_prompt: EuclideanProofLinePrompt | None = None
     mc_options: list[MultipleChoiceOption] | None = None
     worked_example: InteractiveWorkedExample | None = None

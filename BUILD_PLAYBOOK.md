@@ -108,6 +108,9 @@
   * **648** total seeded PostgreSQL nodes (`605` CAPS nodes + `43` compiled blueprints) and **1,016** directed edges (`943` full `weight=1.0`, `73` partial `weight<1.0`)
   * **25/25** Wave 1–2 nodes verified clean through Batches 1–5 (`gr9_num_001`–`004`, `gr9_int_001`–`002`, `gr9_rat_001`–`004`, `gr9_fin_001`–`006`, `gr9_exp_001`–`004`, `gr9_pat_001`–`003`, `gr9_fnc_001`–`002`)
   * **165/165** passing backend `pytest` tests at commit `878c075` (plus new Layer 1 regression guards added post-`878c075`)
+* **Wave 5 Euclidean Geometry Status:**
+  * **Stage 0 / 0.6 Geometry Engine: COMPLETE** — backend analytic kernel and layout validator (`generators/grade9/_geometry.py`, `generators/grade9/_geometry_layout.py`, `generators/grade9/_geometry_preview.py`), read-only Contact Sheet endpoint (`app/api/dev.py`), and behavioural test suite (`tests/test_geometry_engine.py`); frontend `lib/geometryTypes.ts`, `components/geometry/GeometryDiagram.tsx` v1.1 renderer with `activeHighlightIds`, and `/dev/geometry-preview` 12-Seed Contact Sheet + Mobile `360 px` workbench.
+  * **Next Up:** Wave 5A (`gr9_ssg_008`, `gr9_ssg_001`, `gr9_ssg_002`, `gr9_ssg_014`) + SA CAPS Statement & Reason Picker UX, followed by Wave 5B (`gr9_ssg_003`, `gr9_ssg_004` with 2-part formal proof + "Hence deduce" scaffold), Wave 5C, Wave 5D, and then Pre-Beta Hardening (`P0.1`–`P0.4`) ahead of the 13 January 2027 beta.
 * Next target wave: **Wave 5+** (Grade 9 Term 2 Euclidean Geometry & beyond), followed by the **Pre-Beta Hardening Gate (P0.1–P0.4)** prior to 13 Jan 2027.
 * Before any major infrastructure or schema upgrade, create an annotated Git tag in both repositories before editing files.
 
