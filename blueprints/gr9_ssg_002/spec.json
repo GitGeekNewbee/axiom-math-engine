@@ -1,0 +1,607 @@
+{
+  "node_id": "gr9_ssg_002",
+  "title": "Quadrilaterals and Their Diagonals",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "generator_module": "generators.grade9.gr9_ssg_002",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 70,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_002_parallelogram",
+      "cognitive_level": 1,
+      "title": "Parallelogram Sides, Angles and Bisecting Diagonals",
+      "rule_summary_sa_latex": "In a parallelogram ($\\parallel\\text{m}$), opposite sides are equal, opposite angles are equal, consecutive angles add up to $180^\\circ$, and diagonals bisect each other.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In parallelogram $PQRS$, diagonals meet at $T$. Segment $PT$ is $(2x - 3)\\text{ cm}$ and $TR$ is $11\\text{ cm}$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x - 3 = 11 \\quad (\\text{diags of }\\parallel\\text{m bisect})$",
+            "explanation_short": "Diagonals of a parallelogram bisect each other, so $PT$ equals $TR$."
+          },
+          {
+            "step_latex": "$2x = 14$",
+            "explanation_short": "Add $3$ to both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 14$, find $x = \\square$",
+        "faded_step_canonical_answer": "7"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In parallelogram $ABCD$, $\\angle A$ is $68^\\circ$ and opposite angle $\\angle C$ is $2x + 12^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x + 12^\\circ = 68^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{m})$",
+            "explanation_short": "Opposite interior angles of a parallelogram are equal."
+          },
+          {
+            "step_latex": "$2x = 56^\\circ$",
+            "explanation_short": "Subtract $12^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 56^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "28"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_002_rectangle_square",
+      "cognitive_level": 2,
+      "title": "Rectangles and Squares (Right Angles and Diagonals)",
+      "rule_summary_sa_latex": "A rectangle is a parallelogram with $90^\\circ$ corners and equal diagonals. A square combines rectangle and rhombus properties, with equal perpendicular diagonals.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In rectangle $ABCD$, diagonal $AC$ is $(3x + 4)\\text{ cm}$ and diagonal $BD$ is $22\\text{ cm}$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x + 4 = 22 \\quad (\\text{diags of rectangle equal})$",
+            "explanation_short": "Diagonals of a rectangle are equal in length."
+          },
+          {
+            "step_latex": "$3x = 18$",
+            "explanation_short": "Subtract $4$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 18$, find $x = \\square$",
+        "faded_step_canonical_answer": "6"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In square $PQRS$, diagonals meet at $T$ with $\\angle PTQ$ of $3x + 15^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x + 15^\\circ = 90^\\circ \\quad (\\text{diags of square equal and }\\perp)$",
+            "explanation_short": "Diagonals of a square intersect at a $90^\\circ$ right angle."
+          },
+          {
+            "step_latex": "$3x = 75^\\circ$",
+            "explanation_short": "Subtract $15^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 75^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "25"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_002_rhombus",
+      "cognitive_level": 3,
+      "title": "Rhombus Diagonals and Angle Bisectors",
+      "rule_summary_sa_latex": "A rhombus has four equal sides. Its diagonals bisect each other at $90^\\circ$ and bisect the interior vertex angles.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In rhombus $KLMN$ (four equal sides), diagonal $KM$ gives $\\angle NKM$ of $32^\\circ$. Find $x = \\angle NKL$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle LKM = 32^\\circ \\quad (\\text{diags of rhombus bisect }\\angle\\text{s})$",
+            "explanation_short": "Diagonal $KM$ bisects vertex angle $\\angle NKL$ into two equal halves."
+          },
+          {
+            "step_latex": "$x = 32^\\circ + 32^\\circ$",
+            "explanation_short": "Add the two equal halves to get $\\angle NKL$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 32^\\circ + 32^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In rhombus $PQRS$, diagonals meet at $O$ with $\\angle POQ$ of $4x - 10^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$4x - 10^\\circ = 90^\\circ \\ (\\text{diags of rhombus bisect at }90^\\circ)$",
+            "explanation_short": "Diagonals of a rhombus bisect each other at $90^\\circ$."
+          },
+          {
+            "step_latex": "$4x = 100^\\circ$",
+            "explanation_short": "Add $10^\\circ$ to both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $4x = 100^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "25"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_002_kite_multistep",
+      "cognitive_level": 4,
+      "title": "Kites and Multi-Step Quadrilateral Problems",
+      "rule_summary_sa_latex": "In a kite, diagonals meet at $90^\\circ$ and one pair of opposite angles (where the unequal sides meet) is equal. Combine these rules with triangle ($180^\\circ$) or quadrilateral ($360^\\circ$) sums.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In kite $ABCD$, $AB$ equals $AD$ and $CB$ equals $CD$. If $\\angle A$ is $72^\\circ$ and $\\angle C$ is $56^\\circ$, find $x = \\angle B$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle D = x \\quad (\\text{one pair opp. }\\angle\\text{s of kite equal})$",
+            "explanation_short": "The opposite angles $\\angle B$ and $\\angle D$ where unequal sides meet are equal."
+          },
+          {
+            "step_latex": "$x + x + 72^\\circ + 56^\\circ = 360^\\circ \\ (\\text{sum of int. }\\angle\\text{s of quad})$",
+            "explanation_short": "The four interior angles of kite $ABCD$ add up to $360^\\circ$."
+          },
+          {
+            "step_latex": "$2x = 232^\\circ$",
+            "explanation_short": "Subtract $128^\\circ$ from $360^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 232^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "116"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In kite $PQRS$ ($PQ$ equals $PS$, $RQ$ equals $RS$), diagonals meet at $T$. If $\\angle QPT$ is $34^\\circ$, find $k = \\angle PQT$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle PTQ = 90^\\circ \\quad (\\text{diags of kite }\\perp)$",
+            "explanation_short": "Diagonals of a kite intersect at a $90^\\circ$ right angle."
+          },
+          {
+            "step_latex": "$k + 90^\\circ + 34^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Sum the interior angles of right-angled $\\triangle PQT$."
+          },
+          {
+            "step_latex": "$k + 124^\\circ = 180^\\circ$",
+            "explanation_short": "Add $90^\\circ$ and $34^\\circ$ on the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k + 124^\\circ = 180^\\circ$, find $k = \\square^\\circ$",
+        "faded_step_canonical_answer": "56"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "parallelogram_opp_angles_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [54, 62, 66, 72, 108, 114, 122, 128]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [18, 20, 22, 24, 26, 30, 34, 38]
+            },
+            "c": {
+              "derived": "a - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "a - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 30",
+              "not (a == 68 and m == 2 and c == 12)"
+            ]
+          },
+          "prompt_template": "In parallelogram $ABCD$, $\\angle A$ is $[[a]]^\\circ$ and opposite angle $\\angle C$ is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | opp. ∠s of ∥m",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[a]]^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{m})$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "parallelogram_diags_bisect_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [4, 5, 6, 8, 9, 10]
+            },
+            "c": {
+              "choices": [-7, -5, -4, 3, 4, 5]
+            },
+            "seg_len": {
+              "derived": "m * x_val + c"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "rhs_val": {
+              "derived": "seg_len - c"
+            },
+            "constraints": [
+              "7 <= seg_len <= 28",
+              "not (m == 2 and c == -3 and seg_len == 11)"
+            ]
+          },
+          "prompt_template": "In parallelogram $PQRS$, diagonals meet at $T$ with $PT$ of $[[m]]x [[c_disp]]\\text{ cm}$ and $TR$ of $[[seg_len]]\\text{ cm}$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | diags of ∥m bisect",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[seg_len]] \\quad (\\text{diags of }\\parallel\\text{m bisect})$",
+            "$[[m]]x = [[rhs_val]]$",
+            "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "parallelogram_opp_sides_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3, 4]
+            },
+            "x_val": {
+              "choices": [4, 5, 6, 7, 8, 9]
+            },
+            "c": {
+              "choices": [-6, -4, -2, 2, 4, 6]
+            },
+            "side_len": {
+              "derived": "m * x_val + c"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "rhs_val": {
+              "derived": "side_len - c"
+            },
+            "constraints": [
+              "10 <= side_len <= 34"
+            ]
+          },
+          "prompt_template": "In parallelogram $ABCD$, side $AB$ is $[[m]]x [[c_disp]]\\text{ cm}$ and opposite side $DC$ is $[[side_len]]\\text{ cm}$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | opp. sides of ∥m",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[side_len]] \\quad (\\text{opp. sides of }\\parallel\\text{m})$",
+            "$[[m]]x = [[rhs_val]]$",
+            "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "rectangle_corner_angle_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [24, 28, 32, 36, 42, 52, 56, 62, 66]
+            },
+            "x_val": {
+              "derived": "90 - a"
+            },
+            "constraints": [
+              "a != 45"
+            ]
+          },
+          "prompt_template": "In rectangle $ABCD$, diagonal $AC$ splits $\\angle BAD$ into $\\angle BAC$ of $[[a]]^\\circ$ and $\\angle CAD$ of $x$. Find $x$ with reason.",
+          "target_answer": "[[x_val]] | ∠s of rectangle = 90°",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = 90^\\circ \\quad (\\angle\\text{s of rectangle are }90^\\circ)$",
+            "$x = 90^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "rectangle_diags_equal_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3, 4]
+            },
+            "x_val": {
+              "choices": [4, 5, 7, 8, 9, 10]
+            },
+            "c": {
+              "choices": [-6, -4, -2, 2, 4, 6]
+            },
+            "diag_len": {
+              "derived": "m * x_val + c"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "rhs_val": {
+              "derived": "diag_len - c"
+            },
+            "constraints": [
+              "12 <= diag_len <= 36",
+              "not (m == 3 and c == 4 and diag_len == 22)"
+            ]
+          },
+          "prompt_template": "In rectangle $ABCD$, diagonal $AC$ is $[[m]]x [[c_disp]]\\text{ cm}$ and diagonal $BD$ is $[[diag_len]]\\text{ cm}$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | diags of rectangle =",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[diag_len]] \\quad (\\text{diags of rectangle equal})$",
+            "$[[m]]x = [[rhs_val]]$",
+            "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "square_diags_perp_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3, 4, 5]
+            },
+            "x_val": {
+              "choices": [16, 18, 20, 22, 24, 28, 30]
+            },
+            "c": {
+              "derived": "90 - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "90 - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 34",
+              "not (m == 3 and c == 15)"
+            ]
+          },
+          "prompt_template": "In square $PQRS$, diagonals meet at $T$ with $\\angle PTQ$ of $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | diags of square = and ⊥",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = 90^\\circ \\quad (\\text{diags of square equal and }\\perp)$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "rhombus_diags_perp_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3, 4, 5]
+            },
+            "x_val": {
+              "choices": [15, 18, 20, 22, 26, 28, 32]
+            },
+            "c": {
+              "derived": "90 - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "90 - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 34",
+              "not (m == 4 and c == -10)"
+            ]
+          },
+          "prompt_template": "In rhombus $PQRS$ (four equal sides), diagonals meet at $O$ with $\\angle POQ$ of $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | diags of rhombus bisect at 90°",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = 90^\\circ \\ (\\text{diags of rhombus bisect at }90^\\circ)$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "rhombus_diags_bisect_angles_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "half_ang": {
+              "choices": [24, 28, 30, 34, 36, 54, 58, 62]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [10, 12, 14, 16, 18, 20, 22]
+            },
+            "c": {
+              "derived": "half_ang - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "half_ang - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 20",
+              "half_ang != 32"
+            ]
+          },
+          "prompt_template": "In rhombus $KLMN$ (four equal sides), diagonal $KM$ gives $\\angle NKM$ of $[[half_ang]]^\\circ$ and $\\angle LKM$ of $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | diags of rhombus bisect ∠s",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[half_ang]]^\\circ \\ (\\text{diags of rhombus bisect }\\angle\\text{s})$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "kite_opp_angles_equal_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "b_ang": {
+              "choices": [104, 108, 112, 118, 122, 126]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [32, 34, 36, 38, 42, 46, 50]
+            },
+            "c": {
+              "derived": "b_ang - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "b_ang - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 30"
+            ]
+          },
+          "prompt_template": "In kite $ABCD$ ($AB$ equals $AD$, $CB$ equals $CD$), $\\angle D$ is $[[b_ang]]^\\circ$ and $\\angle B$ is $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | one pair opp. ∠s of kite =",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[b_ang]]^\\circ \\ (\\text{one pair opp. }\\angle\\text{s of kite equal})$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "kite_diag_perp_triangle_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [22, 26, 28, 32, 36, 38, 42, 48, 52]
+            },
+            "sum_known": {
+              "derived": "90 + a"
+            },
+            "x_val": {
+              "derived": "90 - a"
+            },
+            "constraints": [
+              "a != 34",
+              "a != 45"
+            ]
+          },
+          "prompt_template": "In kite $PQRS$ ($PQ$ equals $PS$, $RQ$ equals $RS$), diagonals meet at $T$ with $\\angle QPT$ of $[[a]]^\\circ$. Calculate $x = \\angle PQT$ (in degrees).",
+          "target_answer": "[[x_val]]",
+          "solution_steps_template": [
+            "$\\angle PTQ = 90^\\circ \\quad (\\text{diags of kite }\\perp)$",
+            "$x + 90^\\circ + [[a]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$x + [[sum_known]]^\\circ = 180^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "kite_full_quad_angle_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [64, 68, 74, 78, 84, 106, 112]
+            },
+            "c": {
+              "choices": [48, 52, 58, 62, 66, 70]
+            },
+            "ac_sum": {
+              "derived": "a + c"
+            },
+            "rem": {
+              "derived": "360 - ac_sum"
+            },
+            "x_val": {
+              "derived": "rem // 2"
+            },
+            "constraints": [
+              "rem % 2 == 0",
+              "a != c",
+              "104 <= x_val <= 128",
+              "not (a == 72 and c == 56)"
+            ]
+          },
+          "prompt_template": "In kite $ABCD$ ($AB$ equals $AD$, $CB$ equals $CD$), $\\angle A$ is $[[a]]^\\circ$ and $\\angle C$ is $[[c]]^\\circ$. Calculate equal opposite angle $x = \\angle B$ (in degrees).",
+          "target_answer": "[[x_val]]",
+          "solution_steps_template": [
+            "$\\angle D = x \\quad (\\text{one pair opp. }\\angle\\text{s of kite equal})$",
+            "$x + x + [[a]]^\\circ + [[c]]^\\circ = 360^\\circ \\ (\\text{sum of int. }\\angle\\text{s of quad})$",
+            "$2x = [[rem]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "parallelogram_opp_angles_sum_180",
+      "applies_to_tasks": [
+        "parallelogram_opp_angles_sr"
+      ],
+      "trigger_condition": "submitted_final == (180 - a - c) / m",
+      "feedback": "Opposite angles of a parallelogram are equal, not supplementary. Set the two opposite angles equal to each other."
+    },
+    {
+      "trap_id": "rhombus_square_diags_assumed_180",
+      "applies_to_tasks": [
+        "rhombus_diags_perp_sr",
+        "square_diags_perp_sr"
+      ],
+      "trigger_condition": "submitted_final == (180 - c) / m",
+      "feedback": "Diagonals of a rhombus or square meet perpendicularly at 90°, not 180°."
+    },
+    {
+      "trap_id": "kite_forgot_divide_by_two",
+      "applies_to_tasks": [
+        "kite_full_quad_angle_calc",
+        "kite_diag_perp_triangle_calc"
+      ],
+      "trigger_condition": "(task_id == 'kite_full_quad_angle_calc' and submitted_final == 360 - a - c) or (task_id == 'kite_diag_perp_triangle_calc' and submitted_final == 180 - a)",
+      "feedback": "Check your kite step: divide the remaining sum by 2 for the two equal opposite angles, or include the 90° diagonal intersection angle in the right-angled triangle."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_008",
+    "gr9_ssg_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_008": 0.5,
+    "gr9_ssg_001": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_008": 0.3,
+    "gr9_ssg_001": 0.35
+  },
+  "is_diagnostic_anchor": true
+}

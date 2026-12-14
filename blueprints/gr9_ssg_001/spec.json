@@ -1,0 +1,593 @@
+{
+  "node_id": "gr9_ssg_001",
+  "title": "Triangles and Exterior Angle of a Triangle",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "generator_module": "generators.grade9.gr9_ssg_001",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_001_sum_right_equil",
+      "cognitive_level": 1,
+      "title": "Interior Angle Sum, Right-Angled and Equilateral Triangles",
+      "rule_summary_sa_latex": "The three interior angles of any triangle add up to $180^\\circ$ ($\\text{sum of }\\angle\\text{s in }\\triangle$). Every interior angle of an equilateral triangle measures $60^\\circ$ ($\\text{equilateral }\\triangle$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, $\\angle P$ is $64^\\circ$ and $\\angle Q$ is $48^\\circ$. Find $x = \\angle R$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 64^\\circ + 48^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "The three interior angles of $\\triangle PQR$ add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$x + 112^\\circ = 180^\\circ$",
+            "explanation_short": "Add the two given angles on the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x + 112^\\circ = 180^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "68"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle DEF$, $\\angle E$ is $90^\\circ$ and $\\angle D$ is $38^\\circ$. Find $k = \\angle F$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k + 90^\\circ + 38^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Include the $90^\\circ$ right angle in the triangle sum."
+          },
+          {
+            "step_latex": "$k + 128^\\circ = 180^\\circ$",
+            "explanation_short": "Add $90^\\circ$ and $38^\\circ$ on the $\\text{LHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k + 128^\\circ = 180^\\circ$, find $k = \\square^\\circ$",
+        "faded_step_canonical_answer": "52"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_001_isosceles_converse",
+      "cognitive_level": 2,
+      "title": "Isosceles Triangles and the Converse Theorem",
+      "rule_summary_sa_latex": "Angles opposite equal sides are equal ($\\angle\\text{s opp. equal sides}$ or $\\text{base }\\angle\\text{s of isos. }\\triangle$). Conversely, sides opposite equal angles are equal ($\\text{sides opp. equal }\\angle\\text{s}$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle ABC$, side $AB$ equals side $AC$ and apex angle $\\angle A$ is $52^\\circ$. Find base angle $x = \\angle B$ with reasons.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle C = x \\quad (\\angle\\text{s opp. equal sides})$",
+            "explanation_short": "Angles opposite the equal sides $AB$ and $AC$ are equal."
+          },
+          {
+            "step_latex": "$x + x + 52^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Sum all three interior angles of $\\triangle ABC$ to $180^\\circ$."
+          },
+          {
+            "step_latex": "$2x = 128^\\circ$",
+            "explanation_short": "Collect $x$-terms and subtract $52^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $2x = 128^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In $\\triangle KLM$, side $KL$ equals side $KM$ and base angle $\\angle L$ is $66^\\circ$. Find apex angle $x = \\angle K$ with reasons.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle M = 66^\\circ \\quad (\\angle\\text{s opp. equal sides})$",
+            "explanation_short": "The second base angle opposite equal side $KL$ is $66^\\circ$."
+          },
+          {
+            "step_latex": "$x + 66^\\circ + 66^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Sum all three interior angles of $\\triangle KLM$."
+          },
+          {
+            "step_latex": "$x + 132^\\circ = 180^\\circ$",
+            "explanation_short": "Add the two equal base angles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x + 132^\\circ = 180^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "48"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_001_exterior_angle",
+      "cognitive_level": 3,
+      "title": "Exterior Angle of a Triangle",
+      "rule_summary_sa_latex": "The exterior angle formed by extending one side of a triangle equals the sum of the two opposite interior angles ($\\text{ext. }\\angle\\text{ of }\\triangle$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, side $QR$ extends to $S$ with $\\angle PRS$ of $118^\\circ$. If $\\angle P$ is $54^\\circ$, find $x = \\angle Q$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 54^\\circ = 118^\\circ \\quad (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "explanation_short": "The sum of the two opposite interior angles equals the exterior angle."
+          },
+          {
+            "step_latex": "$x = 118^\\circ - 54^\\circ$",
+            "explanation_short": "Subtract $54^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 118^\\circ - 54^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In $\\triangle DEF$, side $EF$ extends to $G$ with $\\angle D$ of $46^\\circ$ and $\\angle E$ of $68^\\circ$. Find $k = \\angle DFG$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k = 46^\\circ + 68^\\circ \\quad (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "explanation_short": "The exterior angle equals the sum of the two opposite interior angles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k = 46^\\circ + 68^\\circ$, find $k = \\square^\\circ$",
+        "faded_step_canonical_answer": "114"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_001_algebraic_triangles",
+      "cognitive_level": 4,
+      "title": "Algebraic Equations in Triangles and Exterior Angles",
+      "rule_summary_sa_latex": "Turn triangle angle sums, isosceles equalities, or exterior-angle rules into one linear equation with its same-line CAPS reason, then solve.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle ABC$, exterior angle $\\angle ACD$ is $3x + 24^\\circ$, while $\\angle A$ is $x + 32^\\circ$ and $\\angle B$ is $x + 28^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x + 24^\\circ = x + 32^\\circ + x + 28^\\circ \\ (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "explanation_short": "Set the exterior angle equal to the sum of both opposite interior angles."
+          },
+          {
+            "step_latex": "$3x + 24^\\circ = 2x + 60^\\circ$",
+            "explanation_short": "Collect like terms on the $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$3x - 2x = 60^\\circ - 24^\\circ$",
+            "explanation_short": "Group $x$-terms on the $\\text{LHS}$ and constants on the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 60^\\circ - 24^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "36"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, the interior angles are $2k - 6^\\circ$, $k$, and $66^\\circ$. Solve for $k$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2k - 6^\\circ + k + 66^\\circ = 180^\\circ \\ (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "The three interior angles of $\\triangle PQR$ add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$3k + 60^\\circ = 180^\\circ$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3k = 120^\\circ$",
+            "explanation_short": "Subtract $60^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3k = 120^\\circ$, find $k = \\square^\\circ$",
+        "faded_step_canonical_answer": "40"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "triangle_interior_sum_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [40, 44, 48, 52, 56, 62, 68, 72]
+            },
+            "b": {
+              "choices": [42, 46, 50, 54, 58, 64, 70]
+            },
+            "ab_sum": {
+              "derived": "a + b"
+            },
+            "x_val": {
+              "derived": "180 - ab_sum"
+            },
+            "constraints": [
+              "a != b",
+              "(38 <= x_val <= 76) or (104 <= x_val <= 132)",
+              "not (a == 64 and b == 48)",
+              "not (a == 48 and b == 64)"
+            ]
+          },
+          "prompt_template": "In $\\triangle PQR$, $\\angle P$ is $[[a]]^\\circ$ and $\\angle Q$ is $[[b]]^\\circ$. Find $x = \\angle R$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | sum of ∠s in △",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ + [[b]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$x + [[ab_sum]]^\\circ = 180^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "triangle_right_angle_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [24, 28, 32, 36, 42, 48, 54, 58, 62, 66]
+            },
+            "sum_known": {
+              "derived": "90 + a"
+            },
+            "x_val": {
+              "derived": "90 - a"
+            },
+            "constraints": [
+              "a != 38",
+              "a != 45"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle DEF$, $\\angle E$ is $90^\\circ$ and $\\angle D$ is $[[a]]^\\circ$. Find $x = \\angle F$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | sum of ∠s in △",
+          "solution_steps_template": [
+            "$x + 90^\\circ + [[a]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$x + [[sum_known]]^\\circ = 180^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "triangle_equilateral_algebra_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "m": {
+              "choices": [2, 3, 4]
+            },
+            "x_val": {
+              "choices": [12, 14, 16, 18, 20, 22, 24]
+            },
+            "c": {
+              "derived": "60 - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "60 - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 36"
+            ]
+          },
+          "prompt_template": "In equilateral $\\triangle PQR$, interior angle $\\angle P$ is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | equilateral △",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = 60^\\circ \\quad (\\text{equilateral }\\triangle)$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "isosceles_base_algebra_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "base_ang": {
+              "choices": [54, 56, 58, 62, 64, 66, 68, 70]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [16, 18, 20, 22, 24, 26, 28, 30]
+            },
+            "c": {
+              "derived": "base_ang - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "base_ang - c"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 24",
+              "base_ang != 60"
+            ]
+          },
+          "prompt_template": "In $\\triangle ABC$, side $AB$ equals side $AC$, $\\angle C$ is $[[base_ang]]^\\circ$, and $\\angle B$ is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | ∠s opp. equal sides",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[base_ang]]^\\circ \\quad (\\angle\\text{s opp. equal sides})$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "isosceles_converse_side_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "base_ang": {
+              "choices": [54, 58, 62, 64, 68]
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [4, 5, 6, 7, 8, 9]
+            },
+            "c": {
+              "choices": [-5, -3, -2, 2, 3, 4]
+            },
+            "side_len": {
+              "derived": "m * x_val + c"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "rhs_val": {
+              "derived": "side_len - c"
+            },
+            "constraints": [
+              "8 <= side_len <= 28"
+            ]
+          },
+          "prompt_template": "In $\\triangle KLM$, both $\\angle L$ and $\\angle M$ are $[[base_ang]]^\\circ$. If $KL$ is $[[m]]x [[c_disp]]\\text{ cm}$ and $KM$ is $[[side_len]]\\text{ cm}$, solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | sides opp. equal ∠s",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[side_len]] \\quad (\\text{sides opp. equal }\\angle\\text{s})$",
+            "$[[m]]x = [[rhs_val]]$",
+            "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "exterior_angle_find_ext_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [40, 44, 48, 52, 56, 62, 66]
+            },
+            "b": {
+              "choices": [42, 46, 50, 54, 58, 64, 70]
+            },
+            "x_val": {
+              "derived": "a + b"
+            },
+            "third_int": {
+              "derived": "180 - x_val"
+            },
+            "constraints": [
+              "a != b",
+              "(38 <= third_int <= 76) or (104 <= third_int <= 132)",
+              "not (a == 46 and b == 68)",
+              "not (a == 68 and b == 46)"
+            ]
+          },
+          "prompt_template": "In $\\triangle DEF$, side $EF$ extends to $G$, with $\\angle D$ of $[[a]]^\\circ$ and $\\angle E$ of $[[b]]^\\circ$. Find $x = \\angle DFG$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | ext. ∠ of △",
+          "solution_steps_template": [
+            "$x = [[a]]^\\circ + [[b]]^\\circ \\quad (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "exterior_angle_find_int_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [42, 46, 50, 56, 62, 66, 70]
+            },
+            "x_val": {
+              "choices": [40, 44, 48, 52, 58, 64, 68]
+            },
+            "e": {
+              "derived": "a + x_val"
+            },
+            "adj_int": {
+              "derived": "180 - e"
+            },
+            "constraints": [
+              "a != x_val",
+              "(38 <= adj_int <= 76) or (104 <= adj_int <= 132)",
+              "not (e == 118 and a == 54)"
+            ]
+          },
+          "prompt_template": "In $\\triangle PQR$, exterior angle $\\angle PRS$ is $[[e]]^\\circ$ and $\\angle P$ is $[[a]]^\\circ$. Find $x = \\angle Q$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | ext. ∠ of △",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = [[e]]^\\circ \\quad (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "$x = [[e]]^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "triangle_ext_algebraic_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "x_val": {
+              "choices": [22, 26, 28, 30, 32, 34, 38]
+            },
+            "p": {
+              "choices": [18, 22, 26, 30, 34]
+            },
+            "q": {
+              "choices": [16, 20, 24, 28, 32]
+            },
+            "c": {
+              "derived": "p + q - x_val"
+            },
+            "ang_a": {
+              "derived": "x_val + p"
+            },
+            "ang_b": {
+              "derived": "x_val + q"
+            },
+            "ext_ang": {
+              "derived": "3 * x_val + c"
+            },
+            "adj_int": {
+              "derived": "180 - ext_ang"
+            },
+            "pq_sum": {
+              "derived": "p + q"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "constraints": [
+              "p != q",
+              "c != 0",
+              "abs(c) <= 34",
+              "38 <= ang_a <= 76",
+              "38 <= ang_b <= 76",
+              "38 <= adj_int <= 76",
+              "not (x_val == 36 and p == 32 and q == 28)"
+            ]
+          },
+          "prompt_template": "In $\\triangle ABC$, exterior angle $\\angle ACD$ is $3x [[c_disp]]$, while $\\angle A$ is $x + [[p]]^\\circ$ and $\\angle B$ is $x + [[q]]^\\circ$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | ext. ∠ of △",
+          "solution_steps_template": [
+            "$3x [[c_disp]] = x + [[p]]^\\circ + x + [[q]]^\\circ \\ (\\text{ext. }\\angle\\text{ of }\\triangle)$",
+            "$3x [[c_disp]] = 2x + [[pq_sum]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "triangle_isosceles_find_base_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "apex": {
+              "choices": [40, 44, 48, 56, 64, 68, 72, 104]
+            },
+            "rem": {
+              "derived": "180 - apex"
+            },
+            "x_val": {
+              "derived": "rem // 2"
+            },
+            "constraints": [
+              "apex != 52",
+              "apex != 60"
+            ]
+          },
+          "prompt_template": "In isosceles $\\triangle PQR$, side $PQ$ equals side $PR$ and apex angle $\\angle P$ is $[[apex]]^\\circ$. Calculate base angle $x = \\angle Q$ (in degrees).",
+          "target_answer": "[[x_val]]",
+          "solution_steps_template": [
+            "$\\angle R = x \\quad (\\angle\\text{s opp. equal sides})$",
+            "$x + x + [[apex]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$2x = [[rem]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "triangle_sum_algebraic_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "x_val": {
+              "choices": [38, 42, 44, 46, 48, 50]
+            },
+            "c1": {
+              "choices": [-24, -18, -14, -10, -6]
+            },
+            "a": {
+              "derived": "180 - 3 * x_val - c1"
+            },
+            "ang1": {
+              "derived": "2 * x_val + c1"
+            },
+            "c1_disp": {
+              "derived": "f'- {-c1}^\\\\circ'"
+            },
+            "const_sum": {
+              "derived": "c1 + a"
+            },
+            "rhs_val": {
+              "derived": "180 - const_sum"
+            },
+            "constraints": [
+              "38 <= ang1 <= 76",
+              "38 <= a <= 76",
+              "ang1 != a",
+              "ang1 != x_val",
+              "a != x_val",
+              "const_sum > 0",
+              "not (x_val == 40 and c1 == -6 and a == 66)"
+            ]
+          },
+          "prompt_template": "In $\\triangle PQR$, the three interior angles are $2x [[c1_disp]]$, $x$, and $[[a]]^\\circ$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | sum of ∠s in △",
+          "solution_steps_template": [
+            "$2x [[c1_disp]] + x + [[a]]^\\circ = 180^\\circ \\ (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$3x + [[const_sum]]^\\circ = 180^\\circ$",
+            "$3x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "exterior_adjacent_confusion",
+      "applies_to_tasks": [
+        "exterior_angle_find_int_sr",
+        "exterior_angle_find_ext_sr"
+      ],
+      "trigger_condition": "(task_id == 'exterior_angle_find_int_sr' and submitted_final == 180 - e) or (task_id == 'exterior_angle_find_ext_sr' and submitted_final == 180 - a - b)",
+      "feedback": "Check which angle is asked. Subtracting from 180° gives the adjacent angle, while ext. ∠ of △ equals the sum of the two opposite interior angles."
+    },
+    {
+      "trap_id": "isosceles_forgot_divide_by_two",
+      "applies_to_tasks": [
+        "triangle_isosceles_find_base_calc"
+      ],
+      "trigger_condition": "submitted_final == 180 - apex",
+      "feedback": "Subtracting the apex angle from 180° gives both base angles together. Divide by 2 to find one base angle."
+    },
+    {
+      "trap_id": "triangle_sum_used_360",
+      "applies_to_tasks": [
+        "triangle_interior_sum_sr",
+        "triangle_right_angle_sr"
+      ],
+      "trigger_condition": "(task_id == 'triangle_interior_sum_sr' and submitted_final == 360 - a - b) or (task_id == 'triangle_right_angle_sr' and submitted_final == 270 - a)",
+      "feedback": "The three interior angles of a triangle always add up to 180°, not 360°."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_008",
+    "gr9_equ_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_008": 0.65,
+    "gr9_equ_001": 0.35
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_008": 0.4,
+    "gr9_equ_001": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

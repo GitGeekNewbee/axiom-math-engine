@@ -1,0 +1,508 @@
+{
+  "node_id": "gr9_ssg_014",
+  "title": "Interior Angles of Polygons",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "generator_module": "generators.grade9.gr9_ssg_014",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 60,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_014_polygon_angle_sum",
+      "cognitive_level": 1,
+      "title": "Triangle Decomposition and Sum of Interior Angles",
+      "rule_summary_sa_latex": "Drawing diagonals from one vertex splits an $n$-sided polygon into $(n - 2)$ triangles, so the sum of its interior angles is $(n - 2) \\times 180^\\circ$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Calculate the sum $S$ of the interior angles of a hexagon ($n = 6$) by splitting it into triangles.",
+        "modelled_steps": [
+          {
+            "step_latex": "$S = (6 - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Substitute $n = 6$ into the $(n - 2) \\times 180^\\circ$ formula."
+          },
+          {
+            "step_latex": "$S = 4 \\times 180^\\circ$",
+            "explanation_short": "A hexagon splits into $4$ triangles from one vertex."
+          }
+        ],
+        "faded_step_prompt_latex": "From $S = 4 \\times 180^\\circ$, find $S = \\square^\\circ$",
+        "faded_step_canonical_answer": "720"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Calculate the sum $S$ of the interior angles of an octagon ($n = 8$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$S = (8 - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Substitute $n = 8$ into the interior angle sum formula."
+          },
+          {
+            "step_latex": "$S = 6 \\times 180^\\circ$",
+            "explanation_short": "An octagon splits into $6$ triangles from one vertex."
+          }
+        ],
+        "faded_step_prompt_latex": "From $S = 6 \\times 180^\\circ$, find $S = \\square^\\circ$",
+        "faded_step_canonical_answer": "1080"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_014_find_sides_from_sum",
+      "cognitive_level": 2,
+      "title": "Finding the Number of Sides From the Interior Angle Sum",
+      "rule_summary_sa_latex": "To find the number of sides $n$ from a given interior angle sum $S$, set $(n - 2) \\times 180^\\circ = S$, divide by $180^\\circ$, and add $2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "The sum of the interior angles of a polygon is $900^\\circ$. Find the number of sides $n$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$(n - 2) \\times 180^\\circ = 900^\\circ \\ (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Set the interior angle sum formula equal to $900^\\circ$."
+          },
+          {
+            "step_latex": "$n - 2 = \\frac{900^\\circ}{180^\\circ}$",
+            "explanation_short": "Divide both sides by $180^\\circ$."
+          },
+          {
+            "step_latex": "$n - 2 = 5$",
+            "explanation_short": "Simplify the division to find the number of triangles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $n - 2 = 5$, find $n = \\square$",
+        "faded_step_canonical_answer": "7"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "The sum of the interior angles of a polygon is $1\\,080^\\circ$. Find the number of sides $n$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$(n - 2) \\times 180^\\circ = 1\\,080^\\circ \\ (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Set the interior angle sum formula equal to $1\\,080^\\circ$."
+          },
+          {
+            "step_latex": "$n - 2 = \\frac{1\\,080^\\circ}{180^\\circ}$",
+            "explanation_short": "Divide both sides by $180^\\circ$."
+          },
+          {
+            "step_latex": "$n - 2 = 6$",
+            "explanation_short": "Simplify to find the number of triangles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $n - 2 = 6$, find $n = \\square$",
+        "faded_step_canonical_answer": "8"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_014_regular_polygon_angle",
+      "cognitive_level": 3,
+      "title": "Interior Angles of Regular Polygons",
+      "rule_summary_sa_latex": "All interior angles of a regular $n$-gon are equal ($\\text{regular polygon: equal int. }\\angle\\text{s}$), so each interior angle equals $(n - 2) \\times 180^\\circ \\div n$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Calculate one interior angle $x$ of a regular pentagon ($n = 5$) with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$S = (5 - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Find the sum of all five interior angles first."
+          },
+          {
+            "step_latex": "$S = 540^\\circ$",
+            "explanation_short": "A pentagon splits into $3$ triangles totalling $540^\\circ$."
+          },
+          {
+            "step_latex": "$x = \\frac{540^\\circ}{5} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "explanation_short": "Divide the total sum equally among the $5$ interior angles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = \\frac{540^\\circ}{5}$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "108"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Calculate one interior angle $x$ of a regular octagon ($n = 8$) with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$S = (8 - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "explanation_short": "Find the sum of all eight interior angles."
+          },
+          {
+            "step_latex": "$S = 1\\,080^\\circ$",
+            "explanation_short": "An octagon splits into $6$ triangles totalling $1\\,080^\\circ$."
+          },
+          {
+            "step_latex": "$x = \\frac{1\\,080^\\circ}{8} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "explanation_short": "Divide equally among all $8$ interior angles."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = \\frac{1\\,080^\\circ}{8}$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "135"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_014_irregular_quad_pentagon",
+      "cognitive_level": 4,
+      "title": "Missing Angles in Irregular Quadrilaterals and Pentagons",
+      "rule_summary_sa_latex": "In an irregular quadrilateral, all four interior angles add up to $360^\\circ$. In an irregular pentagon, all five interior angles add up to $540^\\circ$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Irregular pentagon $PQRST$ has four angles of $110^\\circ$, $104^\\circ$, $118^\\circ$, and $96^\\circ$. Find the fifth angle $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$110^\\circ + 104^\\circ + 118^\\circ + 96^\\circ = 428^\\circ$",
+            "explanation_short": "Add the four given interior angles first."
+          },
+          {
+            "step_latex": "$x + 428^\\circ = 540^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of pentagon})$",
+            "explanation_short": "The five interior angles of a pentagon add up to $540^\\circ$."
+          },
+          {
+            "step_latex": "$x = 540^\\circ - 428^\\circ$",
+            "explanation_short": "Subtract $428^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 540^\\circ - 428^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "112"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Irregular quadrilateral $ABCD$ has interior angles $2x + 12^\\circ$, $x + 18^\\circ$, $104^\\circ$, and $82^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$104^\\circ + 82^\\circ + 12^\\circ + 18^\\circ = 216^\\circ$",
+            "explanation_short": "Add all constant angle terms together."
+          },
+          {
+            "step_latex": "$3x + 216^\\circ = 360^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of quad})$",
+            "explanation_short": "Set the sum of all four angles equal to $360^\\circ$."
+          },
+          {
+            "step_latex": "$3x = 144^\\circ$",
+            "explanation_short": "Subtract $216^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 144^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_canonical_answer": "48"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "polygon_interior_sum_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "n": {
+              "choices": [4, 5, 7, 9, 10]
+            },
+            "tri_count": {
+              "derived": "n - 2"
+            },
+            "S": {
+              "derived": "tri_count * 180"
+            },
+            "sum_disp": {
+              "derived": "f'{S // 1000}\\\\,{S % 1000:03d}' if S >= 1000 else f'{S}'"
+            },
+            "poly_name": {
+              "derived": "{4: 'quadrilateral', 5: 'pentagon', 7: 'heptagon', 9: 'nonagon', 10: 'decagon'}[n]"
+            },
+            "constraints": [
+              "n != 6",
+              "n != 8"
+            ]
+          },
+          "prompt_template": "Split a [[poly_name]] ($n = [[n]]$) into triangles from one vertex. Calculate its interior angle sum $S$ and select the SA CAPS reason.",
+          "target_answer": "[[S]] | sum of int. ∠s of n-gon = (n - 2) × 180°",
+          "solution_steps_template": [
+            "$S = ([[n]] - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "$S = [[tri_count]] \\times 180^\\circ$",
+            "$S = [[sum_disp]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "polygon_find_n_from_sum_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "n": {
+              "choices": [4, 5, 6, 9, 10, 12]
+            },
+            "tri_count": {
+              "derived": "n - 2"
+            },
+            "S": {
+              "derived": "tri_count * 180"
+            },
+            "sum_disp": {
+              "derived": "f'{S // 1000}\\\\,{S % 1000:03d}' if S >= 1000 else f'{S}'"
+            },
+            "constraints": [
+              "n != 7",
+              "n != 8"
+            ]
+          },
+          "prompt_template": "The sum of the interior angles of a polygon is $[[sum_disp]]^\\circ$. Find the number of sides $n$ and select the SA CAPS reason.",
+          "target_answer": "[[n]] | sum of int. ∠s of n-gon = (n - 2) × 180°",
+          "solution_steps_template": [
+            "$(n - 2) \\times 180^\\circ = [[sum_disp]]^\\circ \\ (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "$n - 2 = [[tri_count]]$",
+            "$n = [[n]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "regular_polygon_interior_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "n": {
+              "choices": [6, 9, 10, 12]
+            },
+            "tri_count": {
+              "derived": "n - 2"
+            },
+            "S": {
+              "derived": "tri_count * 180"
+            },
+            "angle_val": {
+              "derived": "S // n"
+            },
+            "sum_disp": {
+              "derived": "f'{S // 1000}\\\\,{S % 1000:03d}' if S >= 1000 else f'{S}'"
+            },
+            "poly_name": {
+              "derived": "{6: 'regular hexagon', 9: 'regular nonagon', 10: 'regular decagon', 12: 'regular dodecagon'}[n]"
+            },
+            "constraints": [
+              "n != 5",
+              "n != 8"
+            ]
+          },
+          "prompt_template": "Calculate the size of one interior angle $x$ of a [[poly_name]] ($n = [[n]]$) and select the SA CAPS reason.",
+          "target_answer": "[[angle_val]] | regular polygon: equal int. ∠s",
+          "solution_steps_template": [
+            "$S = ([[n]] - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
+            "$S = [[sum_disp]]^\\circ$",
+            "$x = \\frac{[[sum_disp]]^\\circ}{[[n]]} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "$x = [[angle_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "regular_polygon_algebraic_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "n": {
+              "choices": [5, 6, 8]
+            },
+            "int_ang": {
+              "derived": "(n - 2) * 180 // n"
+            },
+            "m": {
+              "choices": [2, 3]
+            },
+            "x_val": {
+              "choices": [24, 28, 32, 34, 38, 42, 46]
+            },
+            "c": {
+              "derived": "int_ang - m * x_val"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}^\\\\circ' if c > 0 else f'- {-c}^\\\\circ'"
+            },
+            "rhs_val": {
+              "derived": "int_ang - c"
+            },
+            "poly_name": {
+              "derived": "{5: 'regular pentagon', 6: 'regular hexagon', 8: 'regular octagon'}[n]"
+            },
+            "constraints": [
+              "c != 0",
+              "abs(c) <= 36"
+            ]
+          },
+          "prompt_template": "One interior angle of a [[poly_name]] ($n = [[n]]$) is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | regular polygon: equal int. ∠s",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[int_ang]]^\\circ \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "$[[m]]x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "irregular_quad_missing_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [72, 78, 84, 96, 104, 112]
+            },
+            "b": {
+              "choices": [68, 76, 82, 94, 106, 116]
+            },
+            "c": {
+              "choices": [64, 74, 86, 98, 108, 114]
+            },
+            "known_sum": {
+              "derived": "a + b + c"
+            },
+            "x_val": {
+              "derived": "360 - known_sum"
+            },
+            "constraints": [
+              "a != b",
+              "b != c",
+              "a != c",
+              "62 <= x_val <= 132"
+            ]
+          },
+          "prompt_template": "Irregular quadrilateral $ABCD$ has interior angles $[[a]]^\\circ$, $[[b]]^\\circ$, $[[c]]^\\circ$, and $x$. Find $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | sum of int. ∠s of quad = 360°",
+          "solution_steps_template": [
+            "$[[a]]^\\circ + [[b]]^\\circ + [[c]]^\\circ = [[known_sum]]^\\circ$",
+            "$x + [[known_sum]]^\\circ = 360^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of quad})$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "irregular_pentagon_missing_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [94, 98, 106, 112, 118, 124]
+            },
+            "b": {
+              "choices": [88, 96, 102, 108, 116, 122]
+            },
+            "c": {
+              "choices": [92, 100, 104, 114, 120]
+            },
+            "d": {
+              "choices": [86, 94, 102, 110, 118]
+            },
+            "known_sum": {
+              "derived": "a + b + c + d"
+            },
+            "x_val": {
+              "derived": "540 - known_sum"
+            },
+            "constraints": [
+              "76 <= x_val <= 136",
+              "not (a == 110 and b == 104 and c == 118 and d == 96)"
+            ]
+          },
+          "prompt_template": "Irregular pentagon $PQRST$ has four angles of $[[a]]^\\circ$, $[[b]]^\\circ$, $[[c]]^\\circ$, and $[[d]]^\\circ$. Find the fifth angle $x$ with reason.",
+          "target_answer": "[[x_val]] | sum of int. ∠s of pentagon = 540°",
+          "solution_steps_template": [
+            "$[[a]]^\\circ + [[b]]^\\circ + [[c]]^\\circ + [[d]]^\\circ = [[known_sum]]^\\circ$",
+            "$x + [[known_sum]]^\\circ = 540^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of pentagon})$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "irregular_quad_algebraic_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "x_val": {
+              "choices": [36, 40, 42, 44, 46, 50, 52]
+            },
+            "c1": {
+              "choices": [8, 10, 14, 16]
+            },
+            "c2": {
+              "choices": [12, 16, 20, 22]
+            },
+            "a": {
+              "choices": [82, 86, 94, 98, 102, 106]
+            },
+            "b": {
+              "derived": "360 - 3 * x_val - c1 - c2 - a"
+            },
+            "const_sum": {
+              "derived": "c1 + c2 + a + b"
+            },
+            "rhs_val": {
+              "derived": "360 - const_sum"
+            },
+            "ang1": {
+              "derived": "2 * x_val + c1"
+            },
+            "ang2": {
+              "derived": "x_val + c2"
+            },
+            "constraints": [
+              "68 <= b <= 126",
+              "a != b",
+              "ang1 <= 132",
+              "ang2 <= 116",
+              "not (x_val == 48 and c1 == 12 and c2 == 18 and a == 104 and b == 82)"
+            ]
+          },
+          "prompt_template": "Irregular quadrilateral $ABCD$ has interior angles $2x + [[c1]]^\\circ$, $x + [[c2]]^\\circ$, $[[a]]^\\circ$, and $[[b]]^\\circ$. Solve for $x$ with reason.",
+          "target_answer": "[[x_val]] | sum of int. ∠s of quad = 360°",
+          "solution_steps_template": [
+            "$[[a]]^\\circ + [[b]]^\\circ + [[c1]]^\\circ + [[c2]]^\\circ = [[const_sum]]^\\circ$",
+            "$3x + [[const_sum]]^\\circ = 360^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of quad})$",
+            "$3x = [[rhs_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "polygon_forgot_minus_two",
+      "applies_to_tasks": [
+        "polygon_interior_sum_sr",
+        "polygon_find_n_from_sum_sr"
+      ],
+      "trigger_condition": "(task_id == 'polygon_interior_sum_sr' and submitted_final == n * 180) or (task_id == 'polygon_find_n_from_sum_sr' and submitted_final == n - 2)",
+      "feedback": "Remember the (n - 2) rule: subtract 2 before multiplying by 180° for the angle sum, and add 2 back after dividing by 180° to find n."
+    },
+    {
+      "trap_id": "regular_polygon_sum_not_single",
+      "applies_to_tasks": [
+        "regular_polygon_interior_sr"
+      ],
+      "trigger_condition": "submitted_final == S",
+      "feedback": "You calculated the total sum of all interior angles. Divide by the number of sides n to find one equal interior angle."
+    },
+    {
+      "trap_id": "pentagon_used_hexagon_sum",
+      "applies_to_tasks": [
+        "irregular_pentagon_missing_sr"
+      ],
+      "trigger_condition": "submitted_final == 720 - known_sum",
+      "feedback": "A pentagon has 5 sides and splits into 3 triangles, so its interior angles add up to 540°, not 720°."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_001",
+    "gr9_equ_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_001": 0.65,
+    "gr9_equ_001": 0.35
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_001": 0.4,
+    "gr9_equ_001": 0.2
+  },
+  "is_diagnostic_anchor": false
+}
