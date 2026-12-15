@@ -42,6 +42,12 @@ if TYPE_CHECKING:
     from generators.grade9._geometry_layout import (
         validate_diagram_spec as validate_diagram_spec,
     )
+    from generators.grade9._geometry_layout import (
+        validate_internal_diagonal_label_placement as validate_internal_diagonal_label_placement,
+    )
+    from generators.grade9._geometry_layout import (
+        validate_unequal_angle_markings as validate_unequal_angle_markings,
+    )
 
 DIAGRAM_SPEC_VERSION = "1.0"
 DIAGRAM_SPEC_KIND = "euclidean"
@@ -60,7 +66,7 @@ VALID_SEGMENT_ARROWS: frozenset[str] = frozenset({"none", "start", "end", "both"
 VALID_PARALLEL_MARKS: frozenset[int] = frozenset({0, 1, 2})
 VALID_TICK_MARKS: frozenset[int] = frozenset({0, 1, 2, 3})
 VALID_ANGLE_KINDS: frozenset[str] = frozenset({"arc", "right"})
-VALID_ARC_COUNTS: frozenset[int] = frozenset({1, 2, 3})
+VALID_ARC_COUNTS: frozenset[int] = frozenset({0, 1, 2, 3})
 VALID_ANGLE_MARKERS: frozenset[str] = frozenset({"none", "dot", "cross"})
 REQUIRED_TOP_LEVEL_KEYS: tuple[str, ...] = (
     "version",
@@ -77,6 +83,8 @@ Point2D = tuple[float, float]
 _REEXPORTED_LAYOUT_SYMBOLS: frozenset[str] = frozenset(
     {
         "validate_diagram_spec",
+        "validate_unequal_angle_markings",
+        "validate_internal_diagonal_label_placement",
         "build_validated_diagram",
         "compute_unobstructed_mark_positions",
         "diagram_structural_fingerprint",

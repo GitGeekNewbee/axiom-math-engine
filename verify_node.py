@@ -9,11 +9,12 @@ Usage:
 from __future__ import annotations
 
 import ast
+import json
 import math
 import re
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -1945,6 +1946,680 @@ def check_geometry_contract_guard(
     return findings
 
 
+_GEOM_DEGREE_STRIP_RE = re.compile(r"(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\circ\b|\\degree\b|°)")
+_GEOM_LENGTH_UNIT_RE = re.compile(
+    r"(?:(?<=[0-9)])\s*(?:mm|cm|km|m)\b|\\text\{\s*(?:mm|cm|km|m)\s*\})",
+    re.IGNORECASE,
+)
+_GEOM_LEGACY_PARALLELOGRAM_RE = re.compile(
+    r"(?:∥|//)m\b|\\parallel\s*\\text\{\s*m\b|(?:\bof\s+)\\parallel\s*m\b"
+)
+_GEOM_SIDE_COUNT_PROMPT_RE = re.compile(
+    r"\b(?:number\s+of\s+sides|how\s+many\s+sides|find\s+(?:the\s+number\s+of\s+sides|\$?n\$?))\b",
+    re.IGNORECASE,
+)
+_GEOM_PREFIX_VAR_RE = re.compile(r"^\s*\$?\s*([a-zA-Z])\s*=\s*\$?\s*$")
+
+
+def _bundle_has_geometry_payload(
+    bundle: GeneratedProblemBundle,
+    twin_example: InteractiveWorkedExample | None = None,
+) -> bool:
+    we = bundle.worked_example
+    return (
+        bundle.diagram_spec is not None
+        or (we is not None and we.diagram_spec is not None)
+        or (twin_example is not None and twin_example.diagram_spec is not None)
+        or bundle.statement_reason_spec is not None
+    )
+
+
+def check_geometry_unequal_angle_arcs(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Phase 0 Guard 2 (Option B): Flag unequal/ungrouped angles drawing arcs on geometry diagrams."""
+    if not _bundle_has_geometry_payload(bundle, twin_example):
+        return []
+
+    from generators.grade9._geometry_layout import validate_unequal_angle_markings
+
+    we = bundle.worked_example
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    for label, spec in (
+        ("bundle.diagram_spec", bundle.diagram_spec),
+        ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
+        ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
+    ):
+        if spec is None:
+            continue
+        for err in validate_unequal_angle_markings(spec):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_unequal_angle_arcs",
+                    seed=seed,
+                    detail=f"{label}: {err}",
+                    metric=f"{label}: {err}",
+                )
+            )
+    return findings
+
+
+def check_geometry_diagonal_label_placement(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Phase 0 Guard 3: Flag diagonal/half-diagonal labels closer to an outer edge than their diagonal."""
+    if not _bundle_has_geometry_payload(bundle, twin_example):
+        return []
+
+    from generators.grade9._geometry_layout import validate_internal_diagonal_label_placement
+
+    we = bundle.worked_example
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    for label, spec in (
+        ("bundle.diagram_spec", bundle.diagram_spec),
+        ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
+        ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
+    ):
+        if spec is None:
+            continue
+        for err in validate_internal_diagonal_label_placement(spec):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_diagonal_label_placement",
+                    seed=seed,
+                    detail=f"{label}: {err}",
+                    metric=f"{label}: {err}",
+                )
+            )
+    return findings
+
+
+def _strip_degree_symbols(text: str) -> str:
+    return re.sub(r"\s+", " ", _GEOM_DEGREE_STRIP_RE.sub("", text or "")).strip()
+
+
+def _is_geometry_angle_row(
+    bundle: GeneratedProblemBundle,
+    row_spec: Any | None,
+    canon_stmt: str,
+    *,
+    total_rows: int = 1,
+) -> bool:
+    """Return True when a Statement & Reason geometry row expects an angle in degrees."""
+    unit_suffix = (
+        (row_spec.get("unit_suffix") if isinstance(row_spec, Mapping) else getattr(row_spec, "unit_suffix", None))
+        if row_spec is not None
+        else None
+    )
+    if isinstance(unit_suffix, str) and unit_suffix.strip():
+        u = unit_suffix.strip().lower()
+        if u in {"°", "deg", "degree", "degrees"}:
+            return True
+        if u in {"cm", "mm", "m", "km", "sides"}:
+            return False
+
+    if _GEOM_DEGREE_STRIP_RE.search(canon_stmt or ""):
+        return True
+
+    prefix = (
+        (
+            row_spec.get("statement_prefix_latex")
+            if isinstance(row_spec, Mapping)
+            else getattr(row_spec, "statement_prefix_latex", "")
+        )
+        if row_spec is not None
+        else ""
+    ) or ""
+    if re.search(r"^\s*\$?\s*n\s*=\s*\$?\s*$", prefix):
+        return False
+
+    if total_rows == 1:
+        steps = bundle.solution_steps_sa_latex or []
+        last_step = steps[-1] if steps else ""
+        if _GEOM_LENGTH_UNIT_RE.search(last_step) or _GEOM_SIDE_COUNT_PROMPT_RE.search(
+            bundle.prompt_sa_latex or ""
+        ):
+            return False
+        if _GEOM_DEGREE_STRIP_RE.search(last_step):
+            return True
+    return False
+
+
+def _is_geometry_angle_math_task(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when a math_input geometry task targets an angle in degrees (excluding lengths & n)."""
+    canon_joined = " ".join(bundle.canonical_expr_strings or [])
+    if _GEOM_LENGTH_UNIT_RE.search(canon_joined):
+        return False
+    if _GEOM_SIDE_COUNT_PROMPT_RE.search(bundle.prompt_sa_latex or ""):
+        return False
+    if _GEOM_DEGREE_STRIP_RE.search(canon_joined):
+        return True
+    steps = bundle.solution_steps_sa_latex or []
+    last_step = steps[-1] if steps else ""
+    if _GEOM_LENGTH_UNIT_RE.search(last_step):
+        return False
+    if _GEOM_DEGREE_STRIP_RE.search(last_step):
+        return True
+    return False
+
+
+def check_geometry_degree_symbol_grading(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+    grader_fn: Callable[..., Any] | None = None,
+) -> list[AuditFinding]:
+    """Phase 0 Guard 4: Verify degree-less angle answers fail with MISSING_DEGREE_SYMBOL while lengths/n pass."""
+    if not _bundle_has_geometry_payload(bundle):
+        return []
+    ui_type = (bundle.ui_input_type or "math_input").strip().lower()
+    if ui_type in {"single_select_mcq", "multi_select_chips"}:
+        return []
+
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    tid = bundle.task_id or "<unknown>"
+    grading_mode = bundle.grading_mode or GradingMode.SYMBOLIC_EXACT.value
+    invoke_grader = grader_fn if grader_fn is not None else grade_submission
+    findings: list[AuditFinding] = []
+
+    sr_spec = bundle.statement_reason_spec
+    if sr_spec is not None or grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON.value:
+        canon_rows = parse_statement_reason_rows(bundle.canonical_expr_strings)
+        if not canon_rows:
+            return []
+
+        spec_rows = list(sr_spec.rows) if sr_spec is not None else []
+        angle_indices: list[int] = []
+        non_angle_indices: list[int] = []
+        for idx, crow in enumerate(canon_rows):
+            row_spec = spec_rows[idx] if idx < len(spec_rows) else None
+            if _is_geometry_angle_row(
+                bundle, row_spec, crow.get("statement", ""), total_rows=len(canon_rows)
+            ):
+                angle_indices.append(idx)
+            else:
+                non_angle_indices.append(idx)
+
+        if angle_indices:
+            degreeless_rows: list[dict[str, str]] = []
+            for idx, crow in enumerate(canon_rows):
+                stmt_val = crow.get("statement", "")
+                if idx in angle_indices:
+                    stmt_val = _strip_degree_symbols(stmt_val)
+                degreeless_rows.append(
+                    {
+                        "row_id": crow.get("row_id") or f"r{idx + 1}",
+                        "statement": stmt_val,
+                        "reason": crow.get("reason", ""),
+                    }
+                )
+
+            probe_payloads: list[tuple[str, str]] = [
+                ("bare_degreeless", json.dumps(degreeless_rows, ensure_ascii=False))
+            ]
+            # Also probe "<var> = <num>" degree-less form when a single-letter variable prefix exists.
+            if len(degreeless_rows) == 1 and spec_rows:
+                m_var = _GEOM_PREFIX_VAR_RE.match(spec_rows[0].statement_prefix_latex or "")
+                base_stmt = degreeless_rows[0]["statement"]
+                if m_var and "=" not in base_stmt:
+                    var_rows = [
+                        {
+                            **degreeless_rows[0],
+                            "statement": f"{m_var.group(1)} = {base_stmt}",
+                        }
+                    ]
+                    probe_payloads.append(
+                        ("var_eq_degreeless", json.dumps(var_rows, ensure_ascii=False))
+                    )
+
+            for probe_label, payload in probe_payloads:
+                outcome = invoke_grader(
+                    raw_input=payload,
+                    target_answers=bundle.canonical_expr_strings,
+                    grading_mode=grading_mode,
+                    required_form=bundle.required_ast_form,
+                    rounding=bundle.rounding,
+                    ui_input_type=bundle.ui_input_type or "statement_reason_picker",
+                    correct_option_id=bundle.correct_option_id,
+                    part_grading_modes=bundle.part_grading_modes,
+                    task_id=bundle.task_id,
+                    seed_parameters=bundle.seed_parameters,
+                    statement_reason_spec=sr_spec,
+                )
+                if outcome.is_correct:
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_degree_symbol_required",
+                            seed=seed,
+                            detail=(
+                                f"[{tid}] Grader falsely marked degree-less angle submission "
+                                f"({probe_label}={payload!r}) as CORRECT instead of returning "
+                                "'MISSING_DEGREE_SYMBOL'."
+                            ),
+                            metric=f"{tid}:{probe_label}:accepted_without_degree",
+                        )
+                    )
+                    break
+                if outcome.reason != "MISSING_DEGREE_SYMBOL":
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="geometry_degree_symbol_diagnostic",
+                            seed=seed,
+                            detail=(
+                                f"[{tid}] Grader rejected degree-less angle submission "
+                                f"({probe_label}={payload!r}) with reason={outcome.reason!r} "
+                                "instead of 'MISSING_DEGREE_SYMBOL'."
+                            ),
+                            metric=f"{tid}:{probe_label}:reason={outcome.reason!r}",
+                        )
+                    )
+                    break
+        elif non_angle_indices:
+            # Non-angle task (side length in cm/m/mm or polygon side count n) MUST pass without '°'.
+            plain_rows = [
+                {
+                    "row_id": crow.get("row_id") or f"r{idx + 1}",
+                    "statement": _strip_degree_symbols(crow.get("statement", "")),
+                    "reason": crow.get("reason", ""),
+                }
+                for idx, crow in enumerate(canon_rows)
+            ]
+            payload = json.dumps(plain_rows, ensure_ascii=False)
+            outcome = invoke_grader(
+                raw_input=payload,
+                target_answers=bundle.canonical_expr_strings,
+                grading_mode=grading_mode,
+                required_form=bundle.required_ast_form,
+                rounding=bundle.rounding,
+                ui_input_type=bundle.ui_input_type or "statement_reason_picker",
+                correct_option_id=bundle.correct_option_id,
+                part_grading_modes=bundle.part_grading_modes,
+                task_id=bundle.task_id,
+                seed_parameters=bundle.seed_parameters,
+                statement_reason_spec=sr_spec,
+            )
+            if not outcome.is_correct:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="geometry_non_angle_degree_false_positive",
+                        seed=seed,
+                        detail=(
+                            f"[{tid}] Non-angle geometry submission ({payload!r}) failed without "
+                            f"'°' ({outcome.reason}: {outcome.detail_message})."
+                        ),
+                        metric=f"{tid}:non_angle_rejected:{outcome.reason}",
+                    )
+                )
+        return findings
+
+    # Non-SR geometry math_input tasks (e.g. complementary_right_angle_calc, zigzag crook, kite calc).
+    if not bundle.canonical_expr_strings:
+        return []
+    degreeless_val = "; ".join(_strip_degree_symbols(c) for c in bundle.canonical_expr_strings)
+    if _is_geometry_angle_math_task(bundle):
+        outcome = invoke_grader(
+            raw_input=degreeless_val,
+            target_answers=bundle.canonical_expr_strings,
+            grading_mode=grading_mode,
+            required_form=bundle.required_ast_form,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type or "math_input",
+            correct_option_id=bundle.correct_option_id,
+            part_grading_modes=bundle.part_grading_modes,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=None,
+        )
+        if outcome.is_correct:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_degree_symbol_required",
+                    seed=seed,
+                    detail=(
+                        f"[{tid}] Grader falsely marked degree-less angle math_input "
+                        f"{degreeless_val!r} as CORRECT instead of returning "
+                        "'MISSING_DEGREE_SYMBOL'."
+                    ),
+                    metric=f"{tid}:math_input:accepted_without_degree",
+                )
+            )
+        elif outcome.reason != "MISSING_DEGREE_SYMBOL":
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_degree_symbol_diagnostic",
+                    seed=seed,
+                    detail=(
+                        f"[{tid}] Grader rejected degree-less angle math_input "
+                        f"{degreeless_val!r} with reason={outcome.reason!r} instead of "
+                        "'MISSING_DEGREE_SYMBOL'."
+                    ),
+                    metric=f"{tid}:math_input:reason={outcome.reason!r}",
+                )
+            )
+    else:
+        outcome = invoke_grader(
+            raw_input=degreeless_val,
+            target_answers=bundle.canonical_expr_strings,
+            grading_mode=grading_mode,
+            required_form=bundle.required_ast_form,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type or "math_input",
+            correct_option_id=bundle.correct_option_id,
+            part_grading_modes=bundle.part_grading_modes,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=None,
+        )
+        if not outcome.is_correct:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_non_angle_degree_false_positive",
+                    seed=seed,
+                    detail=(
+                        f"[{tid}] Non-angle geometry math_input {degreeless_val!r} failed "
+                        f"without '°' ({outcome.reason}: {outcome.detail_message})."
+                    ),
+                    metric=f"{tid}:non_angle_rejected:{outcome.reason}",
+                )
+            )
+    return findings
+
+
+def check_caps_reason_bank_parallelogram_notation(node_id: str) -> list[AuditFinding]:
+    """Phase 0 Guard 5 (Node-level): Verify _caps_reasons uses '∥gram' primarily and '∥m' as synonym only."""
+    if "_ssg_" not in node_id:
+        return []
+    from generators.grade9._caps_reasons import (
+        ALL_CANONICAL_CAPS_REASONS,
+        normalise_caps_reason,
+        reasons_equivalent,
+    )
+
+    findings: list[AuditFinding] = []
+    legacy_primary = [
+        r for r in ALL_CANONICAL_CAPS_REASONS if _GEOM_LEGACY_PARALLELOGRAM_RE.search(r)
+    ]
+    if legacy_primary:
+        findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier="Node",
+                guard="geometry_canonical_parallelogram_notation",
+                detail=(
+                    "generators/grade9/_caps_reasons.py still lists legacy '∥m' in primary "
+                    f"ALL_CANONICAL_CAPS_REASONS ({legacy_primary!r}); use canonical '∥gram'."
+                ),
+                metric=f"caps_reasons_primary_legacy={len(legacy_primary)}",
+            )
+        )
+
+    norm_synonym = normalise_caps_reason("opp. ∠s of ∥m")
+    if norm_synonym != "opp. ∠s of ∥gram" or not reasons_equivalent(
+        "opp. ∠s of ∥m", "opp. ∠s of ∥gram"
+    ):
+        findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier="Node",
+                guard="geometry_parallelogram_synonym_normalisation",
+                detail=(
+                    "normalise_caps_reason('opp. ∠s of ∥m') returned "
+                    f"{norm_synonym!r} instead of canonical 'opp. ∠s of ∥gram' "
+                    "('∥m' must normalise to '∥gram' as a synonym only)."
+                ),
+                metric=f"normalise('∥m')->{norm_synonym!r}",
+            )
+        )
+    return findings
+
+
+def check_geometry_parallelogram_notation(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Phase 0 Guard 5 (Bundle-level): Flag primary '∥m' in reason_bank, canonical reasons, or display text."""
+    if not _bundle_has_geometry_payload(bundle, twin_example):
+        return []
+
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    checks: list[tuple[str, str]] = []
+    sr_spec = bundle.statement_reason_spec
+    if sr_spec is not None:
+        for idx, opt in enumerate(sr_spec.reason_bank):
+            checks.append((f"statement_reason_spec.reason_bank[{idx}]", opt))
+    for idx, c_str in enumerate(bundle.canonical_expr_strings or []):
+        checks.append((f"canonical_expr_strings[{idx}]", c_str))
+    if bundle.prompt_sa_latex:
+        checks.append(("prompt_sa_latex", bundle.prompt_sa_latex))
+    for idx, step in enumerate(bundle.solution_steps_sa_latex or []):
+        checks.append((f"solution_steps_sa_latex[{idx}]", step))
+    for ex_label, ex_obj in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex_obj is None:
+            continue
+        if ex_obj.rule_summary_sa_latex:
+            checks.append((f"{ex_label}.rule_summary_sa_latex", ex_obj.rule_summary_sa_latex))
+        if ex_obj.example_prompt_sa_latex:
+            checks.append((f"{ex_label}.example_prompt_sa_latex", ex_obj.example_prompt_sa_latex))
+        for idx, st in enumerate(ex_obj.modelled_steps):
+            checks.append((f"{ex_label}.modelled_steps[{idx}].step_latex", st.step_latex))
+        for idx, st in enumerate(ex_obj.notebook_steps or []):
+            checks.append((f"{ex_label}.notebook_steps[{idx}].step_latex", st.step_latex))
+
+    for loc, text in checks:
+        match = _GEOM_LEGACY_PARALLELOGRAM_RE.search(text or "")
+        if match:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_canonical_parallelogram_notation",
+                    seed=seed,
+                    detail=(
+                        f"{loc} uses legacy parallelogram shorthand {match.group(0)!r} "
+                        f"in {text[:100]!r}; use canonical '∥gram' instead of '∥m'."
+                    ),
+                    metric=f"{loc}:{match.group(0)!r}",
+                )
+            )
+    return findings
+
+
+def _is_multipath_eligible_geometry_task(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when a geometry task admits multiple valid SA CAPS reasons or algebraic setups."""
+    sr_spec = bundle.statement_reason_spec
+    prompt_low = (bundle.prompt_sa_latex or "").lower()
+    steps = bundle.solution_steps_sa_latex or []
+    tid = (bundle.task_id or "").lower()
+
+    if sr_spec is not None:
+        bank_low = " | ".join(sr_spec.reason_bank).lower()
+        # Multiple valid geometric theorems/paths in scope:
+        # 1. Right-angled triangle or rectangle corner (90° sum vs complementary angles)
+        if "right-angled" in prompt_low or "rectangle" in prompt_low or "90°" in bank_low:
+            return True
+        # 2. Exterior angle of triangle (direct ext. angle vs straight line + triangle sum)
+        if "ext. ∠ of △" in bank_low or "exterior angle" in prompt_low:
+            return True
+        # 3. Polygons (n-gon formula vs quad=360° / pentagon=540° / regular polygon)
+        if "n-gon" in bank_low or "quad = 360°" in bank_low or "pentagon = 540°" in bank_low:
+            return True
+        # 4. Squares / rhombuses / parallelograms (inherited quadrilateral ladder properties)
+        if any(shape in prompt_low for shape in ("square", "rhombus", "parallelogram", "kite")):
+            return True
+        # 5. Parallel lines with transversal / algebraic setups
+        if "//" in bank_low or "parallel" in prompt_low:
+            return True
+        # 6. Isosceles triangles (interchangeable reasons & multi-step setups)
+        if "isosceles" in prompt_low or "opp. equal sides" in bank_low:
+            return True
+
+    if len(steps) >= 3 or "calc" in tid or "algebra" in tid:
+        return True
+    return False
+
+
+def _has_valid_retry_working_schema(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when bundle defines Retry step-working (Step 1 equation + CAPS reason + solving steps)."""
+    from generators.grade9._caps_reasons import is_valid_caps_reason
+
+    sr_spec = bundle.statement_reason_spec
+    params = bundle.seed_parameters or {}
+    retry_spec = (
+        getattr(bundle, "retry_working_spec", None)
+        or (getattr(sr_spec, "retry_working_spec", None) if sr_spec is not None else None)
+        or (getattr(sr_spec, "retry_steps", None) if sr_spec is not None else None)
+        or params.get("retry_working_spec")
+    )
+    if isinstance(retry_spec, Mapping):
+        steps = retry_spec.get("steps") or retry_spec.get("rows") or []
+        if isinstance(steps, list) and len(steps) >= 2:
+            step1 = steps[0]
+            if isinstance(step1, Mapping):
+                has_eq = bool(step1.get("require_equation") or "=" in str(step1.get("equation", "")))
+                has_reason = bool(
+                    step1.get("require_reason")
+                    or is_valid_caps_reason(str(step1.get("reason", "")))
+                )
+                if has_eq and has_reason:
+                    return True
+    elif isinstance(retry_spec, list) and len(retry_spec) >= 2:
+        step1 = retry_spec[0]
+        if isinstance(step1, Mapping):
+            has_eq = bool(step1.get("require_equation") or "=" in str(step1.get("equation", "")))
+            has_reason = bool(
+                step1.get("require_reason")
+                or is_valid_caps_reason(str(step1.get("reason", "")))
+            )
+            if has_eq and has_reason:
+                return True
+
+    # Also accept structured socratic_steps when Step 1 explicitly pairs equation + same-line CAPS reason.
+    soc_steps = bundle.socratic_steps or []
+    if len(soc_steps) >= 2:
+        step1_exprs = soc_steps[0].expected_sub_answer_exprs or []
+        for expr in step1_exprs:
+            if "|" in expr and "=" in expr.split("|", 1)[0]:
+                reason_part = expr.split("|", 1)[1].strip()
+                if is_valid_caps_reason(reason_part):
+                    return True
+    return False
+
+
+def _has_multipath_accepted_metadata(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when bundle or statement_reason_spec exposes multi-path accepted setups/reasons."""
+    sr_spec = bundle.statement_reason_spec
+    params = bundle.seed_parameters or {}
+    for attr in ("accepted_paths", "accepted_reasons", "accepted_setups", "alternative_reasons"):
+        if getattr(bundle, attr, None):
+            return True
+        if sr_spec is not None and getattr(sr_spec, attr, None):
+            return True
+        if params.get(attr):
+            return True
+    if sr_spec is not None:
+        for row in sr_spec.rows:
+            for attr in ("accepted_reasons", "accepted_setups", "accepted_paths", "alternative_reasons"):
+                if getattr(row, attr, None):
+                    return True
+    return False
+
+
+def check_geometry_retry_and_multipath_contract(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Phase 0 Guard 6: Verify Retry step-working schema (S1/S2) and multi-path accepted setups/reasons."""
+    if not _bundle_has_geometry_payload(bundle):
+        return []
+    ui_type = (bundle.ui_input_type or "math_input").strip().lower()
+    if ui_type in {"single_select_mcq", "multi_select_chips"}:
+        return []
+
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    tid = bundle.task_id or "<unknown>"
+    findings: list[AuditFinding] = []
+
+    if not _has_valid_retry_working_schema(bundle):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_retry_working_contract",
+                seed=seed,
+                detail=(
+                    f"[{tid}] Missing Retry step-working schema for S1_SOCRATIC_RETRY / "
+                    "S2_SOCRATIC_GUIDED: Step 1 must model a geometric equation + same-line "
+                    "SA CAPS reason followed by explicit solving step(s)."
+                ),
+                metric=f"{tid}:missing_retry_working_schema",
+            )
+        )
+
+    if _is_multipath_eligible_geometry_task(bundle) and not _has_multipath_accepted_metadata(bundle):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_multipath_reason_contract",
+                seed=seed,
+                detail=(
+                    f"[{tid}] Multi-path eligible geometry task does not expose explicit "
+                    "accepted_paths / accepted_reasons / accepted_setups metadata for valid "
+                    "alternative geometric setups or reasons."
+                ),
+                metric=f"{tid}:missing_multipath_acceptance",
+            )
+        )
+
+    return findings
+
+
 def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
     """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
@@ -1986,6 +2661,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
         except Exception as exc:
             _add("Node", "locked_mastery_policy", str(exc))
         result.findings.extend(check_round_half_up_guard(node_id))
+        result.findings.extend(check_caps_reason_bank_parallelogram_notation(node_id))
 
     for kp in (1, 2, 3, 4):
         tier_label = f"KP{kp}"
@@ -2072,6 +2748,50 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                 check_geometry_contract_guard(
                     bundle,
                     twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            # Phase 0 Guards 2–6 (Wave 5 Geometry-Gated): Option B arcs, diagonal labels, strict '°', '∥gram', Retry/Multi-path
+            result.findings.extend(
+                check_geometry_unequal_angle_arcs(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_geometry_diagonal_label_placement(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_geometry_degree_symbol_grading(
+                    bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_geometry_parallelogram_notation(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_geometry_retry_and_multipath_contract(
+                    bundle,
                     node_id=node_id,
                     tier=kp,
                     seed=seed,

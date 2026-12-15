@@ -15,6 +15,19 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 UTF8_BOM = b"\xef\xbb\xbf"
 DECIMAL_GRADING_MODES = {"currency_rounded", "numeric_rounded"}
+GEOMETRY_DIAGRAM_FENCE_TAG = "geometry-diagram"
+REQUIRED_LESSON_DIAGRAM_KEYS: tuple[str, ...] = (
+    "version",
+    "kind",
+    "viewBox",
+    "points",
+    "segments",
+    "angles",
+    "altText",
+)
+LEGACY_PARALLELOGRAM_SHORTHAND_RE = re.compile(
+    r"(?:∥|//)m\b|\\parallel\s*\\text\{\s*m\b|(?:\bof\s+)\\parallel\s*m\b"
+)
 
 MOJIBAKE_MULTI_SEQUENCES: tuple[tuple[str, str], ...] = (
     ("\ufffd", "Unicode replacement character '\\ufffd'"),
@@ -193,7 +206,200 @@ def check_no_raw_python_round(module_path: Path) -> list[str]:
     )
 
 
-def lint_lesson_md(md_path: Path) -> list[str]:
+def is_geometry_blueprint_node(node_id: str) -> bool:
+    """Return True when ``node_id`` belongs to the Euclidean Geometry strand (e.g. ``gr9_ssg_*``)."""
+    return bool(node_id) and (node_id.startswith("gr9_ssg_") or "_ssg_" in node_id)
+
+
+def check_legacy_parallelogram_notation_in_text(text: str, *, location: str) -> list[str]:
+    """Guard 5: Flag any primary display text using legacy ``∥m`` instead of canonical ``∥gram``."""
+    errors: list[str] = []
+    for match in LEGACY_PARALLELOGRAM_SHORTHAND_RE.finditer(text or ""):
+        errors.append(
+            f"{location}: Legacy parallelogram shorthand {match.group(0)!r} detected; "
+            "use canonical '∥gram' (or '\\parallel\\text{gram}') as primary display notation "
+            "('∥m' is synonym-only inside normalise_caps_reason)."
+        )
+    return errors
+
+
+def _validate_inline_geometry_diagram_block(
+    raw_json: str,
+    *,
+    section_label: str,
+    start_line: int,
+) -> list[str]:
+    """Validate that a fenced ``geometry-diagram`` block contains a well-formed DiagramSpec JSON."""
+    errors: list[str] = []
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        return [
+            f"lesson.md line {start_line} ({section_label}): Invalid JSON inside "
+            f"```{GEOMETRY_DIAGRAM_FENCE_TAG}``` block: {exc.msg}."
+        ]
+    if not isinstance(parsed, dict):
+        return [
+            f"lesson.md line {start_line} ({section_label}): "
+            f"```{GEOMETRY_DIAGRAM_FENCE_TAG}``` block must contain a JSON object."
+        ]
+    missing = [k for k in REQUIRED_LESSON_DIAGRAM_KEYS if k not in parsed]
+    if missing:
+        errors.append(
+            f"lesson.md line {start_line} ({section_label}): "
+            f"```{GEOMETRY_DIAGRAM_FENCE_TAG}``` block is missing required DiagramSpec keys: "
+            f"{', '.join(missing)}."
+        )
+    elif parsed.get("kind") != "euclidean":
+        errors.append(
+            f"lesson.md line {start_line} ({section_label}): "
+            f"```{GEOMETRY_DIAGRAM_FENCE_TAG}``` block must declare kind='euclidean', "
+            f"got {parsed.get('kind')!r}."
+        )
+    return errors
+
+
+def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[str]:
+    """Guard 1: Verify every Worked Example and Watch Out item in a geometry lesson.md has a diagram block.
+
+    Canonical inline diagram block format consumed by Phase 1 ``LessonMarkdownRenderer.tsx``:
+        ```geometry-diagram
+        { "version": "1.0", "kind": "euclidean", "viewBox": ..., "points": ..., "segments": ..., "angles": ..., "altText": ... }
+        ```
+    """
+    _ = node_id
+    errors: list[str] = []
+    lines = content.splitlines()
+
+    # Collect (section_kind, heading_text, start_line, body_lines) for Worked Examples and Watch Out items.
+    tracked_sections: list[tuple[str, str, int, list[tuple[int, str]]]] = []
+    in_fence = False
+    in_watch_out = False
+    watch_out_heading: tuple[str, int] | None = None
+    watch_out_has_subitems = False
+    watch_out_body: list[tuple[int, str]] = []
+    active_section: tuple[str, str, int, list[tuple[int, str]]] | None = None
+
+    def _flush_active() -> None:
+        nonlocal active_section
+        if active_section is not None:
+            tracked_sections.append(active_section)
+            active_section = None
+
+    def _flush_watch_out() -> None:
+        nonlocal in_watch_out, watch_out_heading, watch_out_has_subitems, watch_out_body
+        if in_watch_out and not watch_out_has_subitems and watch_out_heading is not None:
+            tracked_sections.append(
+                ("Watch Out item", watch_out_heading[0], watch_out_heading[1], list(watch_out_body))
+            )
+        in_watch_out = False
+        watch_out_heading = None
+        watch_out_has_subitems = False
+        watch_out_body = []
+
+    for line_no, raw_line in enumerate(lines, start=1):
+        stripped = raw_line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            if active_section is not None:
+                active_section[3].append((line_no, raw_line))
+            elif in_watch_out:
+                watch_out_body.append((line_no, raw_line))
+            continue
+
+        if not in_fence and stripped.startswith("## "):
+            _flush_active()
+            _flush_watch_out()
+            heading_title = stripped[3:].strip()
+            low = heading_title.lower()
+            if "worked example" in low:
+                active_section = ("Worked Example", heading_title, line_no, [])
+            elif "watch out" in low or "common mistake" in low:
+                in_watch_out = True
+                watch_out_heading = (heading_title, line_no)
+            continue
+
+        if not in_fence and stripped.startswith("### "):
+            heading_title = stripped[4:].strip()
+            low = heading_title.lower()
+            if in_watch_out:
+                _flush_active()
+                watch_out_has_subitems = True
+                active_section = ("Watch Out item", heading_title, line_no, [])
+                continue
+            if "worked example" in low:
+                _flush_active()
+                active_section = ("Worked Example", heading_title, line_no, [])
+                continue
+
+        if active_section is not None:
+            active_section[3].append((line_no, raw_line))
+        elif in_watch_out:
+            watch_out_body.append((line_no, raw_line))
+
+    _flush_active()
+    _flush_watch_out()
+
+    for sec_kind, heading, sec_line, body_lines in tracked_sections:
+        diagram_blocks: list[tuple[int, str]] = []
+        capturing = False
+        block_start = 0
+        block_buf: list[str] = []
+        for lno, raw_line in body_lines:
+            stripped = raw_line.strip()
+            if stripped.startswith("```"):
+                if not capturing:
+                    fence_tag = stripped[3:].strip().lower()
+                    if fence_tag == GEOMETRY_DIAGRAM_FENCE_TAG:
+                        capturing = True
+                        block_start = lno
+                        block_buf = []
+                else:
+                    diagram_blocks.append((block_start, "\n".join(block_buf).strip()))
+                    capturing = False
+                    block_buf = []
+            elif capturing:
+                block_buf.append(raw_line)
+
+        if capturing:
+            errors.append(
+                f"lesson.md line {block_start} ({sec_kind} '{heading}'): "
+                f"Unclosed ```{GEOMETRY_DIAGRAM_FENCE_TAG}``` fenced block."
+            )
+        elif not diagram_blocks:
+            errors.append(
+                f"lesson.md line {sec_line}: Missing required ```{GEOMETRY_DIAGRAM_FENCE_TAG}``` "
+                f"diagram block in {sec_kind} '{heading}'."
+            )
+        else:
+            for b_line, raw_json in diagram_blocks:
+                errors.extend(
+                    _validate_inline_geometry_diagram_block(
+                        raw_json,
+                        section_label=f"{sec_kind} '{heading}'",
+                        start_line=b_line,
+                    )
+                )
+
+    return errors
+
+
+def _walk_json_string_leaves(obj: object, path: str = "") -> list[tuple[str, str]]:
+    """Yield ``(json_path, string_value)`` pairs recursively from a parsed JSON object."""
+    found: list[tuple[str, str]] = []
+    if isinstance(obj, str):
+        found.append((path or "<root>", obj))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            next_path = f"{path}.{k}" if path else str(k)
+            found.extend(_walk_json_string_leaves(v, next_path))
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            found.extend(_walk_json_string_leaves(item, f"{path}[{idx}]"))
+    return found
+
+
+def lint_lesson_md(md_path: Path, *, node_id: str | None = None) -> list[str]:
     errors: list[str] = []
     if not md_path.exists():
         return [f"Missing required file: {md_path}"]
@@ -240,6 +446,13 @@ def lint_lesson_md(md_path: Path) -> list[str]:
                 f"lesson.md line {idx}: Decimal point '{match.group(0)}' detected; use South African decimal comma."
             )
 
+        # Guard 5: Reject legacy primary '∥m' parallelogram shorthand in lesson.md display text.
+        errors.extend(
+            check_legacy_parallelogram_notation_in_text(
+                stripped, location=f"lesson.md line {idx}"
+            )
+        )
+
         # Enforce single '=' per line on displayed equations ($$ ... $$) and left-hand Working Steps cells
         if stripped.startswith("$$") and "\\quad" not in stripped and has_forbidden_multiple_equals(stripped):
             errors.append(
@@ -251,6 +464,10 @@ def lint_lesson_md(md_path: Path) -> list[str]:
                 errors.append(
                     f"lesson.md line {idx}: More than one '=' sign in Working Steps cell -> {cells[0]}"
                 )
+
+    effective_node_id = node_id if node_id is not None else md_path.parent.name
+    if is_geometry_blueprint_node(effective_node_id):
+        errors.extend(check_geometry_lesson_diagrams(content, node_id=effective_node_id))
 
     return errors
 
@@ -461,6 +678,14 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
                     f"spec.json: trap '{trap.get('trap_id')}' references unknown task_id '{tid}'."
                 )
 
+    # Guard 5: Reject legacy primary '∥m' parallelogram shorthand anywhere in spec.json.
+    for json_path, str_val in _walk_json_string_leaves(spec):
+        errors.extend(
+            check_legacy_parallelogram_notation_in_text(
+                str_val, location=f"spec.json:{json_path}"
+            )
+        )
+
     is_financial_or_decimal = (
         bool(task_grading_modes & DECIMAL_GRADING_MODES)
         or "_fin_" in expected_node_id
@@ -474,23 +699,27 @@ def lint_spec_json(spec_path: Path, expected_node_id: str) -> list[str]:
 
 
 def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("blueprints")
-    if not root.exists():
-        print(f"Directory not found: {root}")
-        return 1
-
-    if (root / "spec.json").exists() or (root / "lesson.md").exists():
-        node_dirs = [root]
-    else:
-        node_dirs = sorted(p for p in root.iterdir() if p.is_dir())
+    raw_args = sys.argv[1:] if len(sys.argv) > 1 else ["blueprints"]
+    node_dirs: list[Path] = []
+    for arg in raw_args:
+        root = Path(arg)
+        if not root.exists():
+            print(f"Directory not found: {root}")
+            return 1
+        if (root / "spec.json").exists() or (root / "lesson.md").exists():
+            node_dirs.append(root)
+        else:
+            node_dirs.extend(sorted(p for p in root.iterdir() if p.is_dir()))
     if not node_dirs:
-        print(f"No node folders found inside {root}")
+        print(f"No node folders found inside {raw_args}")
         return 1
 
     total_errors = 0
     for node_dir in node_dirs:
         node_id = node_dir.name
-        errs = lint_lesson_md(node_dir / "lesson.md") + lint_spec_json(node_dir / "spec.json", node_id)
+        errs = lint_lesson_md(node_dir / "lesson.md", node_id=node_id) + lint_spec_json(
+            node_dir / "spec.json", node_id
+        )
         if errs:
             total_errors += len(errs)
             print(f"\n[FAIL] {node_id} ({len(errs)} issues):")

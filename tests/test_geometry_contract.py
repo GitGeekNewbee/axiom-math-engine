@@ -25,6 +25,7 @@ from app.generators.grading import (
     GradingMode,
     grade_submission,
 )
+from app.generators.sympy_pool import GradingOutcome
 from generators.grade9._caps_reasons import (
     ALL_CANONICAL_CAPS_REASONS,
     CONGRUENCY_SIMILARITY_REASONS,
@@ -42,13 +43,24 @@ from generators.grade9._geometry import (
     build_diagram_spec,
     make_angle,
     make_point,
+    make_polygon,
     make_segment,
     solve_triangle_aas,
     transform_diagram_spec,
     validate_diagram_spec,
+    validate_internal_diagonal_label_placement,
+    validate_unequal_angle_markings,
 )
 from scripts import lint_blueprint, validate_blueprint
-from scripts.verify_node import check_geometry_contract_guard
+from scripts.verify_node import (
+    check_caps_reason_bank_parallelogram_notation,
+    check_geometry_contract_guard,
+    check_geometry_degree_symbol_grading,
+    check_geometry_diagonal_label_placement,
+    check_geometry_parallelogram_notation,
+    check_geometry_retry_and_multipath_contract,
+    check_geometry_unequal_angle_arcs,
+)
 
 
 def _make_valid_triangle_diagram(*, vertices: tuple[str, str, str] = ("A", "B", "C")) -> dict:
@@ -568,3 +580,488 @@ def test_verify_node_geometry_guard_catches_all_four_violations() -> None:
     )
     findings_d2 = check_geometry_contract_guard(competing_iso_bundle, seed=5)
     assert any(f.guard == "geometry_reason_bank_competing_isosceles" for f in findings_d2)
+
+
+# ---------------------------------------------------------------------------
+# 5. Phase 0 Audit Guards (Guards 1–6: Positive & Negative Unit Tests)
+# ---------------------------------------------------------------------------
+
+
+def _make_option_b_clean_triangle_diagram() -> dict:
+    """Build a triangle DiagramSpec complying with Option B (arcCount=0 on unequal angles)."""
+    p1, p2, p3 = solve_triangle_aas((80.0, 200.0), 0.0, 180.0, 52.0, 64.0)
+    raw = build_diagram_spec(
+        alt_text="Triangle ABC with plain angle labels and zero unequal arcs.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[
+            make_segment("A", "B", seg_id="seg_AB"),
+            make_segment("B", "C", seg_id="seg_BC"),
+            make_segment("C", "A", seg_id="seg_CA"),
+        ],
+        angles=[
+            make_angle("A", "B", "C", arc_count=0, radius=24.0, label="52°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=0, radius=24.0, label="64°", angle_id="ang_B"),
+            make_angle("C", "A", "B", arc_count=0, radius=24.0, label="k", highlight=True, angle_id="ang_C"),
+        ],
+    )
+    spec = transform_diagram_spec(raw, rotation_deg=0.0)
+    assert validate_diagram_spec(spec, strict_audit=True) == []
+    return spec
+
+
+def test_guard1_mandatory_geometry_lesson_diagrams(tmp_path) -> None:
+    """Guard 1: Every Worked Example & Watch Out item in gr9_ssg_* lesson.md requires a geometry-diagram block."""
+    valid_diagram_json = json.dumps(_make_option_b_clean_triangle_diagram(), ensure_ascii=False)
+    valid_lesson = (
+        "# Sample Geometry Lesson\n\n"
+        "## Key Vocabulary (EFAL Key Cards)\n"
+        "- **Triangle:** A three-sided polygon.\n\n"
+        "## Worked Example 1: Finding a Missing Angle\n\n"
+        f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"
+        "Find $k$ in $\\triangle ABC$.\n\n"
+        "## Watch Out: Common Mistakes\n\n"
+        "### Trap 1: Using $360^\\circ$ Instead of $180^\\circ$\n\n"
+        f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"
+        "- **Incorrect:** Setting the sum equal to $360^\\circ$.\n"
+    )
+    geom_dir = tmp_path / "gr9_ssg_999"
+    geom_dir.mkdir()
+    geom_md = geom_dir / "lesson.md"
+    geom_md.write_text(valid_lesson, encoding="utf-8")
+    assert lint_blueprint.check_geometry_lesson_diagrams(valid_lesson, node_id="gr9_ssg_999") == []
+    assert lint_blueprint.lint_lesson_md(geom_md, node_id="gr9_ssg_999") == []
+
+    # Negative: missing diagram in Worked Example 2 and Watch Out Trap 2
+    missing_lesson = (
+        "# Sample Geometry Lesson\n\n"
+        "## Key Vocabulary (EFAL Key Cards)\n"
+        "- **Triangle:** A three-sided polygon.\n\n"
+        "## Worked Example 1: Has Diagram\n\n"
+        f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"
+        "## Worked Example 2: Missing Diagram Example\n\n"
+        "No diagram block here.\n\n"
+        "## Watch Out: Common Mistakes\n\n"
+        "### Trap 1: Has Diagram\n\n"
+        f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"
+        "### Trap 2: Missing Diagram Trap\n\n"
+        "- **Incorrect:** No diagram provided.\n"
+    )
+    errs = lint_blueprint.check_geometry_lesson_diagrams(missing_lesson, node_id="gr9_ssg_999")
+    assert len(errs) == 2
+    assert any("Worked Example 2: Missing Diagram Example" in e for e in errs)
+    assert any("Trap 2: Missing Diagram Trap" in e for e in errs)
+
+    # Negative: malformed JSON inside geometry-diagram block
+    malformed_lesson = (
+        "# Bad Diagram JSON\n\n"
+        "## Key Vocabulary\n- Term\n\n"
+        "## Worked Example 1: Broken Block\n\n"
+        "```geometry-diagram\n{not-valid-json}\n```\n\n"
+        "## Watch Out\n\n"
+        "### Trap 1: Missing Keys\n\n"
+        '```geometry-diagram\n{"version": "1.0"}\n```\n'
+    )
+    malformed_errs = lint_blueprint.check_geometry_lesson_diagrams(malformed_lesson, node_id="gr9_ssg_999")
+    assert len(malformed_errs) == 2
+    assert any("Invalid JSON" in e for e in malformed_errs)
+    assert any("missing required DiagramSpec keys" in e for e in malformed_errs)
+
+    # Non-geometry blueprint must NOT require geometry-diagram blocks
+    alg_dir = tmp_path / "gr9_alg_999"
+    alg_dir.mkdir()
+    alg_md = alg_dir / "lesson.md"
+    alg_md.write_text(
+        "# Algebra Lesson\n\n## Key Vocabulary\n- Term\n\n"
+        "## Worked Example 1: Simplify\nSimplify $2x + 3x$.\n\n"
+        "## Watch Out\n### Trap 1: Sign Mistake\nWatch signs.\n",
+        encoding="utf-8",
+    )
+    assert lint_blueprint.lint_lesson_md(alg_md, node_id="gr9_alg_999") == []
+
+
+def test_guard2_unequal_angle_markings_option_b() -> None:
+    """Guard 2 (Option B): Plain arcCount=0 labels and equal-angle pairs pass; unequal arcs fail."""
+    # Positive 1: Plain angle labels (arcCount=0) on unequal angles
+    clean_tri = _make_option_b_clean_triangle_diagram()
+    assert validate_unequal_angle_markings(clean_tri) == []
+
+    # Positive 2: Equal base angles (arcCount=1) + unequal apex (arcCount=0)
+    p1, p2, p3 = solve_triangle_aas((80.0, 200.0), 0.0, 180.0, 64.0, 64.0)
+    iso_spec = build_diagram_spec(
+        alt_text="Isosceles triangle with equal base angles marked and plain apex label.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[
+            make_segment("A", "B"),
+            make_segment("B", "C", tick_marks=1),
+            make_segment("C", "A", tick_marks=1),
+        ],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, radius=24.0, label="64°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=1, radius=24.0, label="64°", angle_id="ang_B"),
+            make_angle("C", "A", "B", arc_count=0, radius=24.0, label="52°", angle_id="ang_C"),
+        ],
+    )
+    assert validate_unequal_angle_markings(iso_spec) == []
+
+    # Positive 3: Two distinct equal pairs in a parallelogram (68°/68° arcCount=1, 112°/112° arcCount=2)
+    para_equal_pairs = build_diagram_spec(
+        alt_text="Parallelogram with two distinct equal angle groups.",
+        points={
+            "A": make_point(80.0, 190.0, "A", dx=-14.0, dy=14.0),
+            "B": make_point(250.0, 190.0, "B", dx=14.0, dy=14.0),
+            "C": make_point(295.0, 80.0, "C", dx=14.0, dy=-14.0),
+            "D": make_point(125.0, 80.0, "D", dx=-14.0, dy=-14.0),
+        },
+        segments=[
+            make_segment("A", "B"),
+            make_segment("B", "C"),
+            make_segment("C", "D"),
+            make_segment("D", "A"),
+        ],
+        angles=[
+            make_angle("A", "B", "D", arc_count=1, label="68°", angle_id="ang_A"),
+            make_angle("C", "B", "D", arc_count=1, label="68°", angle_id="ang_C"),
+            make_angle("B", "A", "C", arc_count=2, label="112°", angle_id="ang_B"),
+            make_angle("D", "A", "C", arc_count=2, label="112°", angle_id="ang_D"),
+        ],
+    )
+    assert validate_unequal_angle_markings(para_equal_pairs) == []
+
+    # Negative 1: Unequal angles both drawing arcCount=1
+    bad_same_arc = _make_valid_triangle_diagram()
+    same_arc_errs = validate_unequal_angle_markings(bad_same_arc)
+    assert same_arc_errs
+    assert any("Unequal angle markings violation" in e for e in same_arc_errs)
+    assert validate_diagram_spec(bad_same_arc, strict_audit=True)
+
+    # Negative 2 (Option B): Unequal angles with arcCount=1 and arcCount=2 (neither in an equal pair)
+    bad_diff_arc = build_diagram_spec(
+        alt_text="Triangle with unequal angles drawing 1 arc and 2 arcs.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[make_segment("A", "B"), make_segment("B", "C"), make_segment("C", "A")],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, label="52°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=2, label="64°", angle_id="ang_B"),
+        ],
+    )
+    diff_arc_errs = validate_unequal_angle_markings(bad_diff_arc)
+    assert any("Option B" in e for e in diff_arc_errs)
+
+    # Verify verify_node Guard 2 wrapper surfaces findings
+    bad_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_001",
+        cognitive_level=1,
+        prompt_sa_latex=r"Find $k$ in $\triangle ABC$.",
+        diagram_spec=bad_same_arc,
+        canonical_expr_strings=["64"],
+    )
+    g2_findings = check_geometry_unequal_angle_arcs(bad_bundle, seed=1)
+    assert any(f.guard == "geometry_unequal_angle_arcs" for f in g2_findings)
+
+
+def test_guard3_internal_diagonal_label_placement() -> None:
+    """Guard 3: Diagonal labels stay closer to their diagonal than outer edges; drifted labels fail."""
+    points = {
+        "A": make_point(80.0, 200.0, "A", dx=-16.0, dy=14.0),
+        "B": make_point(280.0, 200.0, "B", dx=16.0, dy=14.0),
+        "C": make_point(330.0, 70.0, "C", dx=16.0, dy=-14.0),
+        "D": make_point(130.0, 70.0, "D", dx=-16.0, dy=-14.0),
+        "O": make_point(205.0, 135.0, "O", dx=0.0, dy=-18.0),
+    }
+    base_outer = [
+        make_segment("A", "B", parallel_marks=1),
+        make_segment("D", "C", parallel_marks=1),
+        make_segment("A", "D", parallel_marks=2),
+        make_segment("B", "C", parallel_marks=2),
+    ]
+    polys = [make_polygon(["A", "B", "C", "D"])]
+
+    # Positive: label on half-diagonal A-O sits 8 px from A-O (well inside polygon, far from outer edges)
+    good_diag = build_diagram_spec(
+        alt_text="Parallelogram with well-placed half-diagonal label.",
+        points=points,
+        segments=[
+            *base_outer,
+            make_segment("A", "O", style="internal", label="2x - 3 cm", label_offset=(6.0, 6.0)),
+            make_segment("O", "C", style="internal", label="11 cm", label_offset=(-6.0, -6.0)),
+            make_segment("B", "O", style="internal"),
+            make_segment("O", "D", style="internal"),
+        ],
+        polygons=polys,
+    )
+    assert validate_internal_diagonal_label_placement(good_diag) == []
+
+    # Negative: label on half-diagonal A-O pushed outward onto outer edge A-D
+    drifted_diag = build_diagram_spec(
+        alt_text="Parallelogram with drifted half-diagonal label closer to outer edge.",
+        points=points,
+        segments=[
+            *base_outer,
+            make_segment("A", "O", style="internal", label="2x - 3 cm", label_offset=(-42.0, -30.0)),
+            make_segment("O", "C", style="internal", label="11 cm", label_offset=(-6.0, -6.0)),
+            make_segment("B", "O", style="internal"),
+            make_segment("O", "D", style="internal"),
+        ],
+        polygons=polys,
+    )
+    diag_errs = validate_internal_diagonal_label_placement(drifted_diag)
+    assert diag_errs
+    assert any("A-O" in e and "closer to outer edge" in e for e in diag_errs)
+
+    bad_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_002",
+        cognitive_level=1,
+        prompt_sa_latex="In parallelogram $ABCD$, find $x$.",
+        diagram_spec=drifted_diag,
+        canonical_expr_strings=["7"],
+    )
+    g3_findings = check_geometry_diagonal_label_placement(bad_bundle, seed=1)
+    assert any(f.guard == "geometry_diagonal_label_placement" for f in g3_findings)
+
+
+def test_guard4_strict_degree_symbol_grading_regression() -> None:
+    """Guard 4: Degree-less angle answers fail unless MISSING_DEGREE_SYMBOL returned; lengths & n pass."""
+    diagram = _make_option_b_clean_triangle_diagram()
+
+    # Angle SR bundle (e.g. x = 20°)
+    angle_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_001",
+        cognitive_level=1,
+        task_id="triangle_equilateral_algebra_sr",
+        prompt_sa_latex=r"In equilateral $\triangle ABC$, $\angle A = 3x$. Find $x$ with a reason.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["equilateral △", "sum of ∠s in △"],
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=r"$x =$",
+                    unit_suffix="°",
+                )
+            ],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=[
+            json.dumps([{"row_id": "r1", "statement": "20°", "reason": "equilateral △"}])
+        ],
+        solution_steps_sa_latex=[r"$3x = 60^\circ$", r"$x = 20^\circ$"],
+    )
+
+    # Negative 1: Current production grader accepts degree-less '20' as CORRECT -> Guard 4 MUST fail!
+    current_findings = check_geometry_degree_symbol_grading(angle_bundle, seed=1)
+    assert any(f.guard == "geometry_degree_symbol_required" for f in current_findings)
+
+    # Negative 2: Grader rejects degree-less '20' with wrong reason code -> Guard 4 flags diagnostic mismatch
+    def _wrong_code_grader(*_args, **_kwargs) -> GradingOutcome:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Wrong value.")
+
+    wrong_code_findings = check_geometry_degree_symbol_grading(
+        angle_bundle, seed=1, grader_fn=_wrong_code_grader
+    )
+    assert any(f.guard == "geometry_degree_symbol_diagnostic" for f in wrong_code_findings)
+
+    # Positive 1: Strict grader returns MISSING_DEGREE_SYMBOL on degree-less angle input -> Guard 4 PASSES
+    def _strict_degree_grader(*_args, **_kwargs) -> GradingOutcome:
+        return GradingOutcome(
+            False, "MISSING_DEGREE_SYMBOL", "Include the degree symbol (°) on angle answers."
+        )
+
+    assert (
+        check_geometry_degree_symbol_grading(angle_bundle, seed=1, grader_fn=_strict_degree_grader)
+        == []
+    )
+
+    # Positive 2: Side length (cm) task MUST be excluded from '°' requirement and pass without '°'
+    length_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_002",
+        cognitive_level=1,
+        task_id="parallelogram_opp_sides_sr",
+        prompt_sa_latex=r"In parallelogram $ABCD$, $AB = (2x + 3)\text{ cm}$ and $DC = 17\text{ cm}$. Solve for $x$.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["opp. sides of ∥m", "diags of ∥m bisect"],
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=r"$x =$",
+                    unit_suffix=None,
+                )
+            ],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["7 | opp. sides of ∥m"],
+        solution_steps_sa_latex=[r"$2x + 3 = 17$", r"$x = 7$"],
+    )
+    assert check_geometry_degree_symbol_grading(length_bundle, seed=1) == []
+
+    # Positive 3: Polygon side count (n) MUST be excluded from '°' requirement and pass without '°'
+    polygon_n_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_014",
+        cognitive_level=1,
+        task_id="polygon_find_n_from_sum_sr",
+        prompt_sa_latex=r"The sum of interior angles of a polygon is $900^\circ$. Find the number of sides $n$.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["sum of int. ∠s of n-gon = (n - 2) × 180°"],
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=r"$n =$",
+                    unit_suffix=None,
+                )
+            ],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["7 | sum of int. ∠s of n-gon = (n - 2) × 180°"],
+        solution_steps_sa_latex=[r"$(n - 2) \times 180^\circ = 900^\circ$", r"$n = 7$"],
+    )
+    assert check_geometry_degree_symbol_grading(polygon_n_bundle, seed=1) == []
+
+    # Regression: math_input angle task whose variable is 'm' ($m = 62^\circ$) must NOT be misclassified as metres
+    var_m_angle_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_002",
+        cognitive_level=4,
+        task_id="kite_diag_perp_triangle_calc",
+        prompt_sa_latex=r"In kite $PQRS$, diagonals cross at $T$ and $\angle QPT = 28^\circ$. Find $m = \angle PQT$.",
+        diagram_spec=diagram,
+        ui_input_type="math_input",
+        grading_mode=GradingMode.SYMBOLIC_EXACT.value,
+        canonical_expr_strings=["62"],
+        solution_steps_sa_latex=[r"$m + 28^\circ = 90^\circ$", r"$m = 62^\circ$"],
+    )
+    m_findings = check_geometry_degree_symbol_grading(var_m_angle_bundle, seed=1)
+    assert any(f.guard == "geometry_degree_symbol_required" for f in m_findings)
+
+
+def test_guard5_canonical_parallelogram_notation() -> None:
+    """Guard 5: Flag primary '∥m' in lesson.md, spec.json, reason_bank, and canonical reasons; allow '∥gram'."""
+    # Positive: canonical '∥gram' and parallel lines 'l // m' produce zero errors
+    assert (
+        lint_blueprint.check_legacy_parallelogram_notation_in_text(
+            "Opposite angles are equal: `opp. ∠s of ∥gram` and `alt. ∠s; l // m` ($\\parallel\\text{gram}$).",
+            location="lesson.md line 10",
+        )
+        == []
+    )
+
+    # Negative: primary '∥m', '//m', and '\parallel\text{m}' are all caught
+    for bad_text in (
+        "Opposite angles: `opp. ∠s of ∥m`",
+        "Parallelogram ($\\parallel\\text{m}$)",
+        "$$2x - 3 = 11 \\quad (\\text{diags of }\\parallel\\text{m bisect})$$",
+        "opp. sides of //m",
+    ):
+        errs = lint_blueprint.check_legacy_parallelogram_notation_in_text(
+            bad_text, location="lesson.md line 20"
+        )
+        assert errs, f"Expected Guard 5 to catch {bad_text!r}"
+
+    # Bundle-level Guard 5 positive vs negative
+    diagram = _make_option_b_clean_triangle_diagram()
+    clean_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_002",
+        cognitive_level=1,
+        prompt_sa_latex=r"In parallelogram $ABCD$, find $x$.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["opp. ∠s of ∥gram", "opp. sides of ∥gram"],
+            rows=[StatementReasonRowPrompt(row_id="r1")],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["20° | opp. ∠s of ∥gram"],
+        solution_steps_sa_latex=[r"$2x = 40^\circ \quad (\text{opp. }\angle\text{s of }\parallel\text{gram})$"],
+    )
+    assert check_geometry_parallelogram_notation(clean_bundle, seed=1) == []
+
+    legacy_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_002",
+        cognitive_level=1,
+        prompt_sa_latex=r"In parallelogram $ABCD$, find $x$.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["opp. ∠s of ∥m", "diags of ∥m bisect"],
+            rows=[StatementReasonRowPrompt(row_id="r1")],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["20 | opp. ∠s of ∥m"],
+    )
+    g5_findings = check_geometry_parallelogram_notation(legacy_bundle, seed=1)
+    assert any(f.guard == "geometry_canonical_parallelogram_notation" for f in g5_findings)
+
+    # Node-level _caps_reasons audit detects primary '∥m' in current Phase 0 baseline
+    caps_findings = check_caps_reason_bank_parallelogram_notation("gr9_ssg_002")
+    assert any(f.guard == "geometry_canonical_parallelogram_notation" for f in caps_findings)
+    assert any(f.guard == "geometry_parallelogram_synonym_normalisation" for f in caps_findings)
+
+
+def test_guard6_retry_working_and_multipath_contract() -> None:
+    """Guard 6: Verify Retry step-working schema (S1/S2) and multi-path accepted setups/reasons."""
+    diagram = _make_option_b_clean_triangle_diagram()
+
+    # Negative: lacks retry working schema (Step 1 equation + reason) and multi-path acceptance metadata
+    incomplete_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_001",
+        cognitive_level=3,
+        task_id="exterior_angle_find_int_sr",
+        prompt_sa_latex=r"In $\triangle PQR$, exterior angle $\angle PRS = 118^\circ$ and $\angle P = 54^\circ$. Find $x$.",
+        diagram_spec=diagram,
+        statement_reason_spec=StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=["ext. ∠ of △", "sum of ∠s in △", "∠s on a str. line"],
+            rows=[StatementReasonRowPrompt(row_id="r1", unit_suffix="°")],
+        ),
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["64° | ext. ∠ of △"],
+        solution_steps_sa_latex=[r"$x + 54^\circ = 118^\circ$", r"$x = 118^\circ - 54^\circ$", r"$x = 64^\circ$"],
+    )
+    g6_findings = check_geometry_retry_and_multipath_contract(incomplete_bundle, seed=1)
+    guards_hit = {f.guard for f in g6_findings}
+    assert "geometry_retry_working_contract" in guards_hit
+    assert "geometry_multipath_reason_contract" in guards_hit
+
+    # Positive: provides explicit retry_working_spec (Step 1 equation + reason + solving step) and accepted_paths
+    complete_bundle = incomplete_bundle.model_copy(
+        update={
+            "seed_parameters": {
+                "retry_working_spec": {
+                    "steps": [
+                        {
+                            "equation": "x + 54° = 118°",
+                            "require_equation": True,
+                            "require_reason": True,
+                            "reason": "ext. ∠ of △",
+                        },
+                        {"equation": "x = 64°", "require_reason": False},
+                    ]
+                },
+                "accepted_paths": [
+                    {"reason": "ext. ∠ of △", "setup": "x + 54° = 118°"},
+                    {"reason": "∠s on a str. line", "setup": "∠PRQ = 180° - 118°"},
+                ],
+            }
+        }
+    )
+    assert check_geometry_retry_and_multipath_contract(complete_bundle, seed=1) == []

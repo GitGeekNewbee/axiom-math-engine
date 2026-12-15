@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from generators.grade9._geometry import (
@@ -1368,11 +1369,321 @@ def _check_aabb_in_bounds(
         )
 
 
+_ANGLE_NUMERIC_DEG_RE = re.compile(
+    r"^\s*(\d+(?:[.,]\d+)?)\s*(?:°|\^\s*\{\s*\\circ\s*\}|\^\s*\\circ)\s*$"
+)
+
+
+def _parse_angle_numeric_degrees(label: str | None) -> float | None:
+    """Return numeric degree value from an angle label like '52°' or '128,6°', or None."""
+    if not isinstance(label, str) or not label.strip():
+        return None
+    match = _ANGLE_NUMERIC_DEG_RE.match(label)
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _normalise_symbolic_angle_label(label: str | None) -> str:
+    """Normalise a non-empty symbolic angle label for syntactic equality checks."""
+    if not isinstance(label, str) or not label.strip():
+        return ""
+    cleaned = label.strip().replace("$", "")
+    cleaned = re.sub(r"\^\s*\{\s*\\circ\s*\}|\^\s*\\circ", "°", cleaned)
+    return re.sub(r"\s+", "", cleaned)
+
+
+def validate_unequal_angle_markings(spec: Mapping[str, Any]) -> list[str]:
+    """Guard 2 (Option B): Flag unequal/ungrouped angles that both draw arcs or share markers.
+
+    Plain angle labels with ``arcCount == 0`` (and ``marker`` absent or ``'none'``) are valid
+    on unequal angles. Identical arc counts, dots, or crosses are strictly reserved for equal
+    angle groups, and multiple unequal angles must not simultaneously draw arcs.
+    """
+    if not isinstance(spec, Mapping):
+        return []
+    points = spec.get("points")
+    angles = spec.get("angles")
+    if not isinstance(points, Mapping) or not isinstance(angles, list) or len(angles) < 2:
+        return []
+
+    marked: list[dict[str, Any]] = []
+    for idx, ang in enumerate(angles):
+        if not isinstance(ang, Mapping):
+            continue
+        kind = str(ang.get("kind") or "arc").strip().lower()
+        if kind == "right":
+            continue
+        raw_arc = ang.get("arcCount", 1)
+        if isinstance(raw_arc, bool) or not isinstance(raw_arc, (int, float)):
+            continue
+        arc_count = int(raw_arc)
+        marker = str(ang.get("marker") or "none").strip().lower()
+        has_mark = (arc_count >= 1) or (marker in {"dot", "cross"})
+        if not has_mark:
+            continue
+
+        v_id, r1_id, r2_id = ang.get("vertex"), ang.get("ray1"), ang.get("ray2")
+        deg: float | None = None
+        if (
+            isinstance(v_id, str)
+            and isinstance(r1_id, str)
+            and isinstance(r2_id, str)
+            and v_id in points
+            and r1_id in points
+            and r2_id in points
+        ):
+            vp, r1p, r2p = points[v_id], points[r1_id], points[r2_id]
+            if (
+                isinstance(vp, Mapping)
+                and isinstance(r1p, Mapping)
+                and isinstance(r2p, Mapping)
+                and _is_finite_number(vp.get("x"))
+                and _is_finite_number(vp.get("y"))
+                and _is_finite_number(r1p.get("x"))
+                and _is_finite_number(r1p.get("y"))
+                and _is_finite_number(r2p.get("x"))
+                and _is_finite_number(r2p.get("y"))
+            ):
+                deg = compute_angle_degrees(
+                    (float(vp["x"]), float(vp["y"])),
+                    (float(r1p["x"]), float(r1p["y"])),
+                    (float(r2p["x"]), float(r2p["y"])),
+                )
+
+        raw_label = ang.get("label") if isinstance(ang.get("label"), str) else ""
+        raw_label = raw_label.strip()
+        num_val = _parse_angle_numeric_degrees(raw_label)
+        norm_sym = _normalise_symbolic_angle_label(raw_label)
+        equal_group = str(ang.get("equalGroup") or "").strip()
+        ang_id = str(ang.get("id") or f"angle[{idx}]@{v_id}")
+        desc = raw_label if raw_label else (f"{deg:.1f}°" if deg is not None else "<unlabelled>")
+        marked.append(
+            {
+                "idx": idx,
+                "tag": ang_id,
+                "sig": (arc_count, marker),
+                "arc_count": arc_count,
+                "marker": marker,
+                "raw_label": raw_label,
+                "num_val": num_val,
+                "norm_sym": norm_sym,
+                "equal_group": equal_group,
+                "deg": deg,
+                "desc": desc,
+            }
+        )
+
+    if len(marked) < 2:
+        return []
+
+    def _angles_equal(a: dict[str, Any], b: dict[str, Any]) -> bool:
+        if a["num_val"] is not None and b["num_val"] is not None:
+            return abs(a["num_val"] - b["num_val"]) <= 0.5
+        if a["equal_group"] and b["equal_group"]:
+            if a["equal_group"] != b["equal_group"]:
+                return False
+            if a["deg"] is not None and b["deg"] is not None and abs(a["deg"] - b["deg"]) > 2.5:
+                return False
+            return True
+        if a["norm_sym"] and b["norm_sym"] and a["norm_sym"] == b["norm_sym"]:
+            if a["deg"] is not None and b["deg"] is not None and abs(a["deg"] - b["deg"]) > 2.5:
+                return False
+            return True
+        if not a["raw_label"] and not b["raw_label"]:
+            if a["deg"] is not None and b["deg"] is not None:
+                return abs(a["deg"] - b["deg"]) <= 2.0
+            return False
+        return False
+
+    errors: list[str] = []
+    by_sig: dict[tuple[int, str], list[dict[str, Any]]] = {}
+    for item in marked:
+        by_sig.setdefault(item["sig"], []).append(item)
+
+    valid_equal_sigs: set[tuple[int, str]] = set()
+    flagged_pairs: set[tuple[int, int]] = set()
+
+    # Check A: Identical non-zero arcCount or identical dot/cross marker on unequal/ungrouped angles.
+    for sig, members in by_sig.items():
+        if len(members) < 2:
+            continue
+        all_equal = True
+        for i in range(len(members)):
+            for j in range(i + 1, len(members)):
+                a, b = members[i], members[j]
+                if not _angles_equal(a, b):
+                    all_equal = False
+                    pair_key = (min(a["idx"], b["idx"]), max(a["idx"], b["idx"]))
+                    if pair_key not in flagged_pairs:
+                        flagged_pairs.add(pair_key)
+                        errors.append(
+                            f"Unequal angle markings violation: {a['tag']} ({a['desc']}) and "
+                            f"{b['tag']} ({b['desc']}) have unequal/ungrouped measures but share "
+                            f"identical mark (arcCount={sig[0]}, marker={sig[1]!r}). "
+                            "Use arcCount=0 for plain angle labels on unequal angles."
+                        )
+        if all_equal:
+            valid_equal_sigs.add(sig)
+
+    # Check B (Option B): Multiple unequal angles drawing arcs outside valid equal-angle groups.
+    arc_marked = [m for m in marked if m["arc_count"] >= 1]
+    if len(arc_marked) >= 2:
+        for i in range(len(arc_marked)):
+            a = arc_marked[i]
+            if a["sig"] in valid_equal_sigs:
+                continue
+            for j in range(len(arc_marked)):
+                if i == j:
+                    continue
+                b = arc_marked[j]
+                if a["sig"] == b["sig"] or _angles_equal(a, b):
+                    continue
+                pair_key = (min(a["idx"], b["idx"]), max(a["idx"], b["idx"]))
+                if pair_key not in flagged_pairs:
+                    flagged_pairs.add(pair_key)
+                    errors.append(
+                        f"Unequal angle markings violation (Option B): {a['tag']} ({a['desc']}, "
+                        f"arcCount={a['arc_count']}) and {b['tag']} ({b['desc']}, "
+                        f"arcCount={b['arc_count']}) have unequal/ungrouped measures yet both draw "
+                        "arcs. Use arcCount=0 for plain labels on unequal angles; reserve arcs "
+                        "strictly for equal angle groups."
+                    )
+
+    return errors
+
+
+def validate_internal_diagonal_label_placement(spec: Mapping[str, Any]) -> list[str]:
+    """Guard 3: Flag any internal diagonal/half-diagonal label closer to an outer edge than its diagonal."""
+    if not isinstance(spec, Mapping):
+        return []
+    points_raw = spec.get("points")
+    segments = spec.get("segments")
+    polygons = spec.get("polygons") or []
+    if not isinstance(points_raw, Mapping) or not isinstance(segments, list) or not segments:
+        return []
+
+    valid_points: dict[str, dict[str, Any]] = {}
+    for pid, pt in points_raw.items():
+        if isinstance(pt, Mapping) and _is_finite_number(pt.get("x")) and _is_finite_number(pt.get("y")):
+            valid_points[str(pid)] = dict(pt)
+    if not valid_points:
+        return []
+
+    # Collect outer polygon edges and polygon vertex coordinate loops.
+    edge_poly_counts: dict[frozenset[str], int] = {}
+    edge_ordered_names: dict[frozenset[str], tuple[str, str]] = {}
+    poly_loops: list[list[Point2D]] = []
+    if isinstance(polygons, list):
+        for poly in polygons:
+            if not isinstance(poly, Mapping):
+                continue
+            verts = poly.get("vertices")
+            if not isinstance(verts, list) or len(verts) < 3:
+                continue
+            str_verts = [str(v) for v in verts]
+            if not all(v in valid_points for v in str_verts):
+                continue
+            poly_loops.append(
+                [(float(valid_points[v]["x"]), float(valid_points[v]["y"])) for v in str_verts]
+            )
+            m = len(str_verts)
+            for i in range(m):
+                u_id, v_id = str_verts[i], str_verts[(i + 1) % m]
+                key = frozenset((u_id, v_id))
+                edge_poly_counts[key] = edge_poly_counts.get(key, 0) + 1
+                edge_ordered_names.setdefault(key, (u_id, v_id))
+
+    outer_edges: list[tuple[str, Point2D, Point2D, frozenset[str]]] = []
+    for key, count in edge_poly_counts.items():
+        if count == 1:
+            u_id, v_id = edge_ordered_names[key]
+            u_pt = (float(valid_points[u_id]["x"]), float(valid_points[u_id]["y"]))
+            v_pt = (float(valid_points[v_id]["x"]), float(valid_points[v_id]["y"]))
+            outer_edges.append((f"{u_id}-{v_id}", u_pt, v_pt, key))
+
+    # Fallback when polygons list is omitted in a synthetic spec: use non-internal perimeter segments.
+    if not outer_edges:
+        for seg in segments:
+            if not isinstance(seg, Mapping) or seg.get("style") == "internal":
+                continue
+            p_from, p_to = seg.get("from"), seg.get("to")
+            if p_from in valid_points and p_to in valid_points and p_from != p_to:
+                key = frozenset((str(p_from), str(p_to)))
+                u_pt = (float(valid_points[p_from]["x"]), float(valid_points[p_from]["y"]))
+                v_pt = (float(valid_points[p_to]["x"]), float(valid_points[p_to]["y"]))
+                outer_edges.append((f"{p_from}-{p_to}", u_pt, v_pt, key))
+
+    if not outer_edges:
+        return []
+
+    outer_edge_keys = {entry[3] for entry in outer_edges}
+    internal_indices = _collect_internal_diagonal_indices(
+        [s for s in segments if isinstance(s, dict)],
+        [p for p in polygons if isinstance(p, dict)] if isinstance(polygons, list) else [],
+    )
+
+    # Also treat any non-outer segment touching a strictly interior point (e.g. half-diagonal AO) as internal.
+    for idx, seg in enumerate(segments):
+        if idx in internal_indices or not isinstance(seg, Mapping):
+            continue
+        p_from, p_to = seg.get("from"), seg.get("to")
+        if p_from not in valid_points or p_to not in valid_points:
+            continue
+        key = frozenset((str(p_from), str(p_to)))
+        if key in outer_edge_keys:
+            continue
+        a_pt = (float(valid_points[p_from]["x"]), float(valid_points[p_from]["y"]))
+        b_pt = (float(valid_points[p_to]["x"]), float(valid_points[p_to]["y"]))
+        if any(_point_in_polygon(a_pt, loop) or _point_in_polygon(b_pt, loop) for loop in poly_loops):
+            internal_indices.add(idx)
+
+    errors: list[str] = []
+    for idx in sorted(internal_indices):
+        seg = segments[idx]
+        if not isinstance(seg, Mapping):
+            continue
+        seg_label = seg.get("label")
+        if not isinstance(seg_label, str) or not seg_label.strip():
+            continue
+        p_from, p_to = seg.get("from"), seg.get("to")
+        if p_from not in valid_points or p_to not in valid_points:
+            continue
+        a_pt = (float(valid_points[p_from]["x"]), float(valid_points[p_from]["y"]))
+        b_pt = (float(valid_points[p_to]["x"]), float(valid_points[p_to]["y"]))
+        label_pt = compute_segment_midpoint_label_position(valid_points, dict(seg))
+        dist_own = point_to_segment_distance(label_pt, a_pt, b_pt)
+
+        nearest_edge_name = ""
+        min_outer_dist = float("inf")
+        for edge_name, e1, e2, _ in outer_edges:
+            d_outer = point_to_segment_distance(label_pt, e1, e2)
+            if d_outer < min_outer_dist:
+                min_outer_dist = d_outer
+                nearest_edge_name = edge_name
+
+        if min_outer_dist < dist_own - 1e-6:
+            errors.append(
+                f"Internal diagonal label placement violation: label {seg_label!r} on diagonal "
+                f"'{p_from}-{p_to}' at ({label_pt[0]:.1f}, {label_pt[1]:.1f}) is closer to outer "
+                f"edge '{nearest_edge_name}' ({min_outer_dist:.1f} px) than to its own diagonal "
+                f"({dist_own:.1f} px)."
+            )
+
+    return errors
+
+
 def validate_diagram_spec(
     spec: dict[str, Any],
     *,
     margin: float = DEFAULT_BOUNDS_MARGIN,
     min_segment_length: float = MIN_SEGMENT_LENGTH,
+    check_angle_markings: bool = False,
+    check_diagonal_labels: bool = False,
+    strict_audit: bool = False,
 ) -> list[str]:
     """Validate a ``diagram_spec`` dict and return human-readable error strings (``[]`` = PASS)."""
     errors: list[str] = []
@@ -1826,6 +2137,11 @@ def validate_diagram_spec(
                     f"SubLabel ray clearance violation: {tag} is {dist:.1f} px < "
                     f"{SUBLABEL_RAY_CLEARANCE_PX:.1f} px from segment '{seg_name}'."
                 )
+
+    if strict_audit or check_angle_markings:
+        errors.extend(validate_unequal_angle_markings(spec))
+    if strict_audit or check_diagonal_labels:
+        errors.extend(validate_internal_diagonal_label_placement(spec))
 
     return errors
 

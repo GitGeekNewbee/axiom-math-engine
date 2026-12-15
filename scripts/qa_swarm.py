@@ -78,6 +78,11 @@ from google import genai  # noqa: E402
 from google.genai import types  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
+from scripts.lint_blueprint import (  # noqa: E402
+    check_geometry_lesson_diagrams,
+    check_legacy_parallelogram_notation_in_text,
+    is_geometry_blueprint_node,
+)
 from scripts.qa_schemas import (  # noqa: E402
     BlindSolveItem,
     BlindSolverReport,
@@ -87,7 +92,13 @@ from scripts.qa_schemas import (  # noqa: E402
     NodeQAReport,
     Verdict,
 )
-from scripts.verify_node import validate_worked_example_faded_step  # noqa: E402
+from scripts.verify_node import (  # noqa: E402
+    check_geometry_degree_symbol_grading,
+    check_geometry_diagonal_label_placement,
+    check_geometry_parallelogram_notation,
+    check_geometry_unequal_angle_arcs,
+    validate_worked_example_faded_step,
+)
 
 # ---------------------------------------------------------------------------
 # Constants & Configuration
@@ -185,7 +196,16 @@ def get_phase_profile(grade: int) -> dict[str, Any]:
                 "geometric reasons on the same line as statements when geometry is present), "
                 "worked-solution step gaps, and MCQ distractor diagnostic quality."
             ),
-            "geometry_note": "When geometry statements appear, verify that the CAPS reason sits on the SAME line as the statement.",
+            "geometry_note": (
+                "When geometry statements appear, verify: (a) no prompt/reason ambiguity where "
+                "multiple valid SA CAPS reasons or setups apply without being accepted, "
+                "(b) strict degree symbol ('°') enforcement on all angle answers (excluding "
+                "lengths in cm/m/mm and polygon side counts n), (c) mandatory ```geometry-diagram``` "
+                "blocks in every lesson.md Worked Example and Watch Out item, (d) Option B angle "
+                "marking hygiene (unequal angles must NOT share arcs; diagonal labels must stay "
+                "closer to their diagonal than outer sides), and (e) canonical '∥gram' instead of "
+                "primary '∥m', with every CAPS reason on the SAME line as its statement."
+            ),
         }
     return {
         "phase_code": "FET",
@@ -1541,6 +1561,126 @@ def _iter_worked_example_text_fields(
     return fields
 
 
+def audit_wave5a_geometry_hygiene(
+    node_id: str,
+    spec: dict[str, Any],
+    lesson_md: str,
+    pool_200: list[SampledBundle],
+) -> list[IssueItem]:
+    """Deterministic Wave 5A Geometry Audit (Rubric items c, d, e): lesson diagrams, arcs/diagonals, '∥gram'."""
+    is_geom_node = is_geometry_blueprint_node(node_id) or any(
+        sb.bundle.diagram_spec is not None or sb.bundle.statement_reason_spec is not None
+        for sb in pool_200[:12]
+    )
+    if not is_geom_node:
+        return []
+
+    issues: list[IssueItem] = []
+
+    # (c) Missing geometry diagrams in lesson.md Worked Examples or Watch Out items.
+    if is_geometry_blueprint_node(node_id):
+        for diag_err in check_geometry_lesson_diagrams(lesson_md, node_id=node_id):
+            issues.append(
+                IssueItem(
+                    agent="Seed & Width Auditor",
+                    severity="high",
+                    category="missing_geometry_lesson_diagram",
+                    location=f"blueprints/{node_id}/lesson.md",
+                    summary=diag_err,
+                    fix_instruction=(
+                        f"Add a valid fenced ```geometry-diagram``` DiagramSpec JSON block to "
+                        f"this Worked Example or Watch Out item in blueprints/{node_id}/lesson.md."
+                    ),
+                )
+            )
+
+    # (e) Legacy primary '∥m' instead of canonical '∥gram' in lesson.md and spec.json.
+    for line_no, line in enumerate(lesson_md.splitlines(), start=1):
+        for err in check_legacy_parallelogram_notation_in_text(
+            line, location=f"lesson.md line {line_no}"
+        ):
+            issues.append(
+                IssueItem(
+                    agent="Seed & Width Auditor",
+                    severity="high",
+                    category="legacy_parallelogram_notation",
+                    location=f"lesson.md line {line_no}",
+                    summary=err,
+                    fix_instruction=(
+                        f"Replace primary '∥m' / '\\parallel\\text{{m}}' with canonical '∥gram' "
+                        f"/ '\\parallel\\text{{gram}}' at lesson.md line {line_no}."
+                    ),
+                )
+            )
+
+    seen_spec_legacy: set[str] = set()
+    for json_path, str_val in _walk_json_strings(spec):
+        errs = check_legacy_parallelogram_notation_in_text(
+            str_val, location=f"spec.json:{json_path}"
+        )
+        if errs and json_path not in seen_spec_legacy:
+            seen_spec_legacy.add(json_path)
+            issues.append(
+                IssueItem(
+                    agent="Seed & Width Auditor",
+                    severity="high",
+                    category="legacy_parallelogram_notation",
+                    location=f"spec.json:{json_path}",
+                    summary=errs[0],
+                    fix_instruction=(
+                        f"Replace primary '∥m' with canonical '∥gram' in blueprints/{node_id}/spec.json "
+                        f"at {json_path}."
+                    ),
+                )
+            )
+
+    # (d) Unequal angles sharing arcs, diagonal labels drifting onto outer sides, and (e) bundle '∥m'.
+    seen_bundle_flags: set[tuple[str, str]] = set()
+    for sb in pool_200:
+        b = sb.bundle
+        tid = b.task_id or "<unknown>"
+        for finding in (
+            check_geometry_unequal_angle_arcs(b, node_id=node_id, tier=sb.kp, seed=sb.seed)
+            + check_geometry_diagonal_label_placement(b, node_id=node_id, tier=sb.kp, seed=sb.seed)
+            + check_geometry_parallelogram_notation(b, node_id=node_id, tier=sb.kp, seed=sb.seed)
+        ):
+            dedup_key = (tid, finding.guard)
+            if dedup_key in seen_bundle_flags:
+                continue
+            seen_bundle_flags.add(dedup_key)
+            cat_map = {
+                "geometry_unequal_angle_arcs": "geometry_unequal_angle_arcs",
+                "geometry_diagonal_label_placement": "geometry_diagonal_label_placement",
+                "geometry_canonical_parallelogram_notation": "legacy_parallelogram_notation",
+            }
+            fix_map = {
+                "geometry_unequal_angle_arcs": (
+                    f"Use arcCount=0 for plain angle labels on unequal angles in '{tid}'; "
+                    "reserve identical arcs/dots/crosses strictly for equal angle groups."
+                ),
+                "geometry_diagonal_label_placement": (
+                    f"Adjust diagonal segment labelOffset in '{tid}' so diagonal/half-diagonal "
+                    "labels stay closer to their own diagonal than to any outer polygon edge."
+                ),
+                "geometry_canonical_parallelogram_notation": (
+                    f"Replace primary '∥m' with canonical '∥gram' in '{tid}' reason_bank, "
+                    "canonical answers, and display text."
+                ),
+            }
+            issues.append(
+                IssueItem(
+                    agent="Seed & Width Auditor",
+                    severity="high",
+                    category=cat_map.get(finding.guard, finding.guard),
+                    location=f"{tid} (KP={sb.kp}, seed={sb.seed})",
+                    summary=finding.detail,
+                    fix_instruction=fix_map.get(finding.guard, finding.detail),
+                )
+            )
+
+    return issues
+
+
 def audit_caps_terminology_precision(
     node_id: str,
     spec: dict[str, Any],
@@ -2006,6 +2146,30 @@ def run_agent1_adversarial_grader(
                                 ),
                             )
                         )
+
+            # Wave 5A Rubric (b): Strict degree symbol ('°') enforcement on geometry angle answers.
+            deg_findings = check_geometry_degree_symbol_grading(
+                b, node_id=node_id, tier=sb.kp, seed=sb.seed
+            )
+            for deg_f in deg_findings:
+                res.passed = False
+                dedup_key = (tid, deg_f.guard)
+                if dedup_key not in fp_reported_tasks:
+                    fp_reported_tasks.add(dedup_key)
+                    res.issues.append(
+                        IssueItem(
+                            agent="Adversarial Grader",
+                            severity="high",
+                            category="missing_degree_symbol_enforcement",
+                            location=f"{tid} (KP={sb.kp}, seed={sb.seed})",
+                            summary=deg_f.detail,
+                            fix_instruction=(
+                                f"Enforce strict '°' grading with diagnostic code "
+                                f"'MISSING_DEGREE_SYMBOL' on angle task '{tid}' while keeping "
+                                "side lengths (cm/m/mm) and side counts (n) degree-free."
+                            ),
+                        )
+                    )
 
     # 3. Synthesize and verify EVERY trap_id in spec.json
     traps = spec.get("trap_diagnostics", [])
@@ -2650,6 +2814,9 @@ def run_agent2_seed_diversity_and_width(
     # 6. SA CAPS Terminology Precision audit (Check A — non-CAPS number-set phrases -> high)
     issues.extend(audit_caps_terminology_precision(node_id, spec, lesson_md, pool_200))
 
+    # 7. Wave 5A Geometry Hygiene audit (Rubric items c, d, e: lesson diagrams, arcs/diagonals, '∥gram')
+    issues.extend(audit_wave5a_geometry_hygiene(node_id, spec, lesson_md, pool_200))
+
     return Agent2Result(
         passed=passed,
         unique_answer_ratio=round(unique_ratio, 4),
@@ -3119,9 +3286,14 @@ async def run_agent4_efal_learner(
         "1. `jargon_flags`: Unexplained mathematical or English jargon in `lesson.md` or prompts, "
         "or important terms used in the lesson/prompts that are missing from `## Key Vocabulary (EFAL Key Cards)`.\n"
         "2. `instruction_clarity_flags`: Ambiguous instructions (e.g., unclear rounding, unclear units, "
-        "unclear input format, confusing phrasing for an EFAL learner).\n"
+        "unclear input format, confusing phrasing for an EFAL learner, OR geometry prompt/reason ambiguity "
+        "where multiple valid SA CAPS geometric reasons or algebraic setups could apply without clear "
+        "guidance, OR missing '°' unit expectations on angle answers).\n"
         "3. `cognitive_leap_flags`: Unbridged conceptual jumps between the Worked Examples in `lesson.md` "
-        "and the Q1-Q5 practice prompts.\n\n"
+        "and the Q1-Q5 practice prompts — for geometry nodes (`gr9_ssg_*`), explicitly flag any Worked "
+        "Example or Watch Out / Trap item in `lesson.md` that is missing a visual ```geometry-diagram``` "
+        "block, or any confusing diagram markings (unequal angles falsely sharing angle arcs, or diagonal "
+        "labels drifting onto outer polygon sides).\n\n"
         "Severity calibration (BE DISCIPLINED — do not inflate severity):\n"
         "- `critical`: ONLY if a prompt is literally unsolvable, contradictory, or mathematically broken.\n"
         "- `high`: A major unexplained concept/jargon term or a steep unmodelled cognitive leap that "
@@ -3191,24 +3363,59 @@ async def run_agent5_caps_examiner(
             continue
         sb = samples[0]
         b = sb.bundle
-        rendered_samples.append(
-            {
-                "tier": tier_map.get(tid, ""),
-                "task_id": tid,
-                "seed": sb.seed,
-                "ui_input_type": b.ui_input_type,
-                "grading_mode": b.grading_mode,
-                "prompt_sa_latex": b.prompt_sa_latex,
-                "canonical_expr_strings": b.canonical_expr_strings,
-                "solution_steps_sa_latex": b.solution_steps_sa_latex,
-                "mc_options": (
-                    [f"{o.option_id}: {o.label_sa_latex}" for o in b.mc_options]
-                    if b.mc_options
-                    else []
-                ),
-                "correct_option_id": b.correct_option_id,
+        sample_entry: dict[str, Any] = {
+            "tier": tier_map.get(tid, ""),
+            "task_id": tid,
+            "seed": sb.seed,
+            "ui_input_type": b.ui_input_type,
+            "grading_mode": b.grading_mode,
+            "prompt_sa_latex": b.prompt_sa_latex,
+            "canonical_expr_strings": b.canonical_expr_strings,
+            "solution_steps_sa_latex": b.solution_steps_sa_latex,
+            "mc_options": (
+                [f"{o.option_id}: {o.label_sa_latex}" for o in b.mc_options]
+                if b.mc_options
+                else []
+            ),
+            "correct_option_id": b.correct_option_id,
+        }
+        if b.statement_reason_spec is not None:
+            sample_entry["statement_reason_spec"] = {
+                "mode": b.statement_reason_spec.mode,
+                "reason_bank": list(b.statement_reason_spec.reason_bank),
+                "rows": [
+                    {
+                        "row_id": r.row_id,
+                        "prefix": r.statement_prefix_latex,
+                        "unit_suffix": r.unit_suffix,
+                    }
+                    for r in b.statement_reason_spec.rows
+                ],
             }
-        )
+        if isinstance(b.diagram_spec, dict):
+            sample_entry["diagram_summary"] = {
+                "angles": [
+                    {
+                        "vertex": a.get("vertex"),
+                        "kind": a.get("kind", "arc"),
+                        "arcCount": a.get("arcCount", 1),
+                        "marker": a.get("marker"),
+                        "label": a.get("label"),
+                    }
+                    for a in (b.diagram_spec.get("angles") or [])
+                ],
+                "internal_segments": [
+                    {
+                        "from": s.get("from"),
+                        "to": s.get("to"),
+                        "style": s.get("style"),
+                        "label": s.get("label"),
+                    }
+                    for s in (b.diagram_spec.get("segments") or [])
+                    if s.get("style") == "internal"
+                ],
+            }
+        rendered_samples.append(sample_entry)
 
     system_instruction = (
         f"You are a senior {phase['examiner_profile']}\n"
@@ -3227,6 +3434,23 @@ async def run_agent5_caps_examiner(
         "whether Direct Instruction scaffolding matches the CAPS grade expectations, and worked-solution step gaps.\n"
         "3. `distractor_and_solution_flags`: Audit MCQ distractor diagnostic quality (plausibility, misconception "
         "mapping, uniqueness, no duplicate or accidentally correct distractors) and worked-solution accuracy.\n\n"
+        "WAVE 5+ GEOMETRY AUDIT RUBRIC (Mandatory whenever this node is Euclidean Geometry / `gr9_ssg_*`):\n"
+        "Explicitly check and flag all five defect classes below:\n"
+        "  (a) Prompt / Reason Ambiguity: Flag any task where multiple valid SA CAPS geometric reasons or "
+        "algebraic setups could legitimately apply (e.g. `ext. ∠ of △` vs `∠s on a str. line` + `sum of ∠s in △`, "
+        "`sum of int. ∠s of quad = 360°` vs `sum of int. ∠s of n-gon = (n - 2) × 180°`, `∠s of rectangle = 90°` "
+        "vs `adj. compl. ∠s`, square inheriting rhombus/rectangle diagonal rules, or parallel-line multi-path setups) "
+        "without accepting all valid paths.\n"
+        "  (b) Missing Degree Symbol (`°`) Enforcement: Flag angle answers (including angle variables solved from "
+        "degree equations like `x = 20°`) that omit `°` in canonical targets or lack `°` enforcement, while "
+        "confirming side lengths (`cm`, `m`, `mm`) and polygon side counts (`n`) are degree-free.\n"
+        "  (c) Missing `lesson.md` Diagrams: Flag every Worked Example and every Watch Out / Trap item in "
+        "`lesson.md` that is missing a fenced ```geometry-diagram``` DiagramSpec block.\n"
+        "  (d) Unequal Angle Markings & Diagonal Label Placement: Flag diagrams where unequal/ungrouped angles "
+        "both draw arcs (`arcCount >= 1` instead of `arcCount == 0` plain labels), or where internal diagonal "
+        "labels drift closer to outer polygon sides than to their own diagonal.\n"
+        "  (e) Canonical `∥gram` Notation: Flag any primary canonical reason, `lesson.md` display text, or "
+        "`reason_bank` option that uses `∥m` instead of canonical `∥gram` (`∥m` is synonym-only).\n\n"
         "Severity calibration (BE DISCIPLINED — do not inflate severity):\n"
         "- `critical`: ONLY for mathematically WRONG answers/solutions, mathematically WRONG CAPS rules, "
         "or an MCQ with two correct options or zero correct options.\n"
