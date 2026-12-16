@@ -71,6 +71,8 @@ class CompiledBlueprintSummary(BaseModel):
     fire_credit_weights: dict[str, float]
     unlocks: list[str]
     target_seconds_per_item: float | None = None
+    display_order: int | None = None
+    is_compiled: bool = True
     has_lesson_markdown: bool
 
 
@@ -95,6 +97,7 @@ class NodeLessonResponse(BaseModel):
     fire_credit_weights: dict[str, float]
     unlocks: list[str]
     target_seconds_per_item: float | None = None
+    display_order: int | None = None
     lesson_markdown: str
 
 
@@ -122,6 +125,8 @@ async def list_compiled_blueprints(request: Request) -> BlueprintCatalogResponse
             fire_credit_weights=dict(bp.fire_credit_weights),
             unlocks=list(bp.unlocks),
             target_seconds_per_item=bp.target_seconds_per_item,
+            display_order=bp.display_order,
+            is_compiled=bp.is_compiled,
             has_lesson_markdown=bool(bp.lesson_markdown),
         )
         for bp in graph.all_blueprint_nodes
@@ -160,6 +165,7 @@ async def get_node_lesson(node_id: str, request: Request) -> NodeLessonResponse:
         fire_credit_weights=dict(bp.fire_credit_weights),
         unlocks=list(bp.unlocks),
         target_seconds_per_item=bp.target_seconds_per_item,
+        display_order=bp.display_order,
         lesson_markdown=bp.lesson_markdown,
     )
 

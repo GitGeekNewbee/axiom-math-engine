@@ -77,8 +77,16 @@ class ImmutableCAPSGraph:
                     weight=edge.implicit_weight,
                 )
         self._blueprint_graph: nx.DiGraph = nx.freeze(bp_dg)
+
+        def _bp_pedagogical_key(nid: str) -> tuple[int, int, int, str]:
+            rec = self._blueprint_records[nid]
+            order_val = rec.display_order if rec.display_order is not None else 10_000
+            return (rec.node.grade, rec.term, order_val, nid)
+
         self._blueprint_topo_order: tuple[str, ...] = (
-            tuple(nx.topological_sort(self._blueprint_graph)) if bp_recs else ()
+            tuple(nx.lexicographical_topological_sort(self._blueprint_graph, key=_bp_pedagogical_key))
+            if bp_recs
+            else ()
         )
 
     @classmethod
@@ -103,8 +111,17 @@ class ImmutableCAPSGraph:
 
     @property
     def all_blueprint_nodes(self) -> tuple[BlueprintNodeRecord, ...]:
-        """Return all compiled blueprint nodes in topological order."""
+        """Return all registered curriculum blueprint nodes in pedagogical topological order."""
         return tuple(self._blueprint_records[nid] for nid in self._blueprint_topo_order)
+
+    @property
+    def compiled_blueprint_nodes(self) -> tuple[BlueprintNodeRecord, ...]:
+        """Return only compiled (generator-backed) blueprint nodes in pedagogical topological order."""
+        return tuple(
+            self._blueprint_records[nid]
+            for nid in self._blueprint_topo_order
+            if self._blueprint_records[nid].is_compiled
+        )
 
     @property
     def edge_count(self) -> int:

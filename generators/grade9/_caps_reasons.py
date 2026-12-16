@@ -62,6 +62,13 @@ CONGRUENCY_SIMILARITY_REASONS: tuple[str, ...] = (
     "||| △s",
 )
 
+CONVERSE_LINE_REASONS: tuple[str, ...] = (
+    "adj. ∠s supp.",
+    "corr. ∠s =",
+    "alt. ∠s =",
+    "co-int. ∠s supp.",
+)
+
 ALL_CANONICAL_CAPS_REASONS: tuple[str, ...] = (
     *STRAIGHT_AND_PARALLEL_REASONS,
     *TRIANGLE_REASONS,
@@ -99,9 +106,55 @@ _LINE_NAME_RE = re.compile(r"^(?:[A-Z]{2}|[a-z][0-9]?)$")
 _PARALLEL_REASON_RE = re.compile(
     r"^(corr\. ∠s|alt\. ∠s|co-int\. ∠s);\s*([A-Z]{2}|[a-z][0-9]?)\s*//\s*([A-Z]{2}|[a-z][0-9]?)$"
 )
-_STATIC_CANONICAL_SET: frozenset[str] = frozenset(ALL_CANONICAL_CAPS_REASONS)
+_STATIC_CANONICAL_SET: frozenset[str] = frozenset(
+    (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS)
+)
 _STATIC_CANONICAL_LOWER_MAP: dict[str, str] = {
-    reason.lower(): reason for reason in ALL_CANONICAL_CAPS_REASONS
+    reason.lower(): reason for reason in (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS)
+}
+
+_CONVERSE_SYNONYM_MAP: dict[str, str] = {
+    "adj. ∠s supp.": "adj. ∠s supp.",
+    "adj. ∠s supp": "adj. ∠s supp.",
+    "adj ∠s supp.": "adj. ∠s supp.",
+    "adj ∠s supp": "adj. ∠s supp.",
+    "adj. ∠s = 180°": "adj. ∠s supp.",
+    "adj. ∠s add up to 180°": "adj. ∠s supp.",
+    "adj. ∠s sum to 180°": "adj. ∠s supp.",
+    "adjacent ∠s supp.": "adj. ∠s supp.",
+    "adjacent ∠s supplementary": "adj. ∠s supp.",
+    "adjacent angles supplementary": "adj. ∠s supp.",
+    "converse of ∠s on a str. line": "adj. ∠s supp.",
+    "converse: ∠s on a str. line": "adj. ∠s supp.",
+    "corr. ∠s =": "corr. ∠s =",
+    "corr ∠s =": "corr. ∠s =",
+    "corr. ∠s equal": "corr. ∠s =",
+    "corr ∠s equal": "corr. ∠s =",
+    "corresponding ∠s =": "corr. ∠s =",
+    "corresponding ∠s equal": "corr. ∠s =",
+    "corresponding angles =": "corr. ∠s =",
+    "corresponding angles equal": "corr. ∠s =",
+    "converse corr. ∠s": "corr. ∠s =",
+    "alt. ∠s =": "alt. ∠s =",
+    "alt ∠s =": "alt. ∠s =",
+    "alt. ∠s equal": "alt. ∠s =",
+    "alt ∠s equal": "alt. ∠s =",
+    "alternate ∠s =": "alt. ∠s =",
+    "alternate ∠s equal": "alt. ∠s =",
+    "alternate angles =": "alt. ∠s =",
+    "alternate angles equal": "alt. ∠s =",
+    "converse alt. ∠s": "alt. ∠s =",
+    "co-int. ∠s supp.": "co-int. ∠s supp.",
+    "co-int. ∠s supp": "co-int. ∠s supp.",
+    "co-int ∠s supp.": "co-int. ∠s supp.",
+    "co-int ∠s supp": "co-int. ∠s supp.",
+    "co-int. ∠s = 180°": "co-int. ∠s supp.",
+    "co-int. ∠s add up to 180°": "co-int. ∠s supp.",
+    "co-int. ∠s sum to 180°": "co-int. ∠s supp.",
+    "co-interior ∠s supp.": "co-int. ∠s supp.",
+    "co-interior ∠s supplementary": "co-int. ∠s supp.",
+    "co-interior angles supplementary": "co-int. ∠s supp.",
+    "converse co-int. ∠s": "co-int. ∠s supp.",
 }
 
 
@@ -149,6 +202,12 @@ def normalise_caps_reason(raw: str) -> str:
     # Normalise semicolon spacing and collapse runs of whitespace.
     s = re.sub(r"\s*;\s*", "; ", s)
     s = re.sub(r"\s+", " ", s).strip()
+
+    # Canonicalise converse straight-line and parallel-line reason synonyms.
+    converse_canon = _CONVERSE_SYNONYM_MAP.get(s.lower())
+    if converse_canon is not None:
+        return converse_canon
+
     return s
 
 

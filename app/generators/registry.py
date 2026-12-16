@@ -88,6 +88,8 @@ def get_generator_for_node(node: NodeRecord) -> QuestionGenerator:
     import generators.grade9.gr9_ssg_001  # noqa: F401
     import generators.grade9.gr9_ssg_002  # noqa: F401
     import generators.grade9.gr9_ssg_008  # noqa: F401
+    import generators.grade9.gr9_ssg_009  # noqa: F401
+    import generators.grade9.gr9_ssg_010  # noqa: F401
     import generators.grade9.gr9_ssg_014  # noqa: F401
 
     import app.generators.algebraic.exponents_gr8_core  # noqa: F401

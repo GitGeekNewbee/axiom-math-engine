@@ -412,6 +412,9 @@ def build_spec_bundle(
     format_caps_thousands: bool = False,
     diagram_spec: dict[str, Any] | None = None,
     statement_reason_spec: StatementReasonSpec | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
+    accepted_setups: list[dict[str, Any]] | None = None,
+    accepted_reasons: list[str] | None = None,
 ) -> GeneratedProblemBundle:
     """Assemble a complete GeneratedProblemBundle carrying all spec.json locked metadata."""
     spec = load_node_spec(node_id)
@@ -496,6 +499,9 @@ def build_spec_bundle(
         misconception_diagnostics=final_misconceptions,
         correct_option_id=correct_option_id,
         socratic_steps=final_socratic,
+        retry_working_spec=retry_working_spec,
+        accepted_setups=accepted_setups,
+        accepted_reasons=accepted_reasons,
         grading_mode=str(task["grading_mode"]),
         ui_input_type=str(task["ui_input_type"]),
         rounding=task.get("rounding"),

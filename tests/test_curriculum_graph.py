@@ -1,10 +1,17 @@
 """Phase 1 tests: 605-node CAPS DAG validation, set-union bridge merging, and strand mapping."""
 
 from collections import Counter
+from pathlib import Path
 
+import pytest
 from app.curriculum.graph import ImmutableCAPSGraph
+from app.curriculum.loader import load_and_validate_seed_files
 from app.db.models import AssessmentModalityEnum, MacroStrandEnum, PhaseEnum
 from app.generators.registry import generate_problem_for_node
+from app.main import create_app
+from httpx import ASGITransport, AsyncClient
+
+_ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 def test_caps_605_node_topology(caps_graph: ImmutableCAPSGraph) -> None:
@@ -112,4 +119,67 @@ def test_gr7_ssg_008_generates_straight_line_geometry_not_arithmetic(
     assert arith_bundle.mc_options is not None
     for opt in arith_bundle.mc_options:
         assert opt.label_sa_latex.startswith("$") and opt.label_sa_latex.endswith("$")
+
+
+@pytest.mark.asyncio
+async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> None:
+    """Verify Grade 9 Geometry follows strict pedagogical sequence in DAG and /v1/curriculum/blueprints."""
+    expected_order = [
+        "gr9_ssg_008",
+        "gr9_ssg_009",
+        "gr9_ssg_010",
+        "gr9_ssg_001",
+        "gr9_ssg_005",
+        "gr9_ssg_002",
+        "gr9_ssg_014",
+    ]
+    nodes, edges = load_and_validate_seed_files(_ROOT_DIR)
+    graph = ImmutableCAPSGraph.from_records(nodes, edges)
+
+    # 1. Topological / pedagogical ordering on ImmutableCAPSGraph
+    geo_bps = [bp for bp in graph.all_blueprint_nodes if bp.node.id.startswith("gr9_ssg_")]
+    assert [bp.node.id for bp in geo_bps] == expected_order
+    assert [bp.display_order for bp in geo_bps] == [1, 2, 3, 4, 5, 6, 7]
+    for bp in geo_bps:
+        assert bp.node.macro_strand == MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT
+        if bp.node.id == "gr9_ssg_005":
+            assert bp.is_compiled is False
+            assert bp.generator_module == ""
+        else:
+            assert bp.is_compiled is True
+            assert bp.generator_module.startswith("generators.grade9.")
+
+    # 2. Exact prerequisite DAG edges
+    expected_prereqs = {
+        "gr9_ssg_009": {"gr9_ssg_008"},
+        "gr9_ssg_010": {"gr9_ssg_008", "gr9_ssg_009"},
+        "gr9_ssg_001": {"gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010"},
+        "gr9_ssg_005": {"gr9_ssg_001"},
+        "gr9_ssg_002": {"gr9_ssg_001", "gr9_ssg_005"},
+        "gr9_ssg_014": {"gr9_ssg_001", "gr9_ssg_002"},
+    }
+    for nid, prereq_set in expected_prereqs.items():
+        bp = graph.get_blueprint_node(nid)
+        assert prereq_set.issubset(set(bp.prerequisite_ids)), (
+            f"Expected {prereq_set} in prerequisites for {nid}, got {bp.prerequisite_ids}"
+        )
+
+    # 3. /v1/curriculum/blueprints API preserves exact pedagogical order (never alphabetical)
+    app = create_app()
+    app.state.caps_graph = graph
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        resp = await client.get("/v1/curriculum/blueprints")
+        assert resp.status_code == 200
+        payload = resp.json()
+        api_geo_nodes = [
+            item for item in payload["nodes"] if item["node_id"].startswith("gr9_ssg_")
+        ]
+        assert [item["node_id"] for item in api_geo_nodes] == expected_order
+        assert [item["display_order"] for item in api_geo_nodes] == [1, 2, 3, 4, 5, 6, 7]
+        assert api_geo_nodes[4]["node_id"] == "gr9_ssg_005"
+        assert api_geo_nodes[4]["is_compiled"] is False
+        assert api_geo_nodes[4]["has_lesson_markdown"] is False
+
 

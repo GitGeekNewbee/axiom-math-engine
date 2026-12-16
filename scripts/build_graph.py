@@ -7,12 +7,92 @@ Run from repo root:
     python scripts/build_graph.py blueprints curriculum_graph.json
 """
 
+import heapq
 import json
 import math
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
+
+# Phase 2A pedagogical ordering & planned/overridden DAG metadata for Grade 9 Geometry.
+# Applied only when compiling the full curriculum (gr9_ssg_008 present) until Phase 2B
+# rewrites gr9_ssg_001, gr9_ssg_002, gr9_ssg_005, and gr9_ssg_014 blueprints.
+_GR9_GEOMETRY_DISPLAY_ORDER: dict[str, int] = {
+    "gr9_ssg_008": 1,
+    "gr9_ssg_009": 2,
+    "gr9_ssg_010": 3,
+    "gr9_ssg_001": 4,
+    "gr9_ssg_005": 5,
+    "gr9_ssg_002": 6,
+    "gr9_ssg_014": 7,
+}
+
+_PHASE2A_GEOMETRY_PREREQ_OVERRIDES: dict[str, dict[str, Any]] = {
+    "gr9_ssg_001": {
+        "prerequisite_ids": ["gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010"],
+        "prerequisite_edges": [
+            {"prerequisite_id": "gr9_ssg_008", "weight": 0.4},
+            {"prerequisite_id": "gr9_ssg_009", "weight": 0.35},
+            {"prerequisite_id": "gr9_ssg_010", "weight": 0.25},
+        ],
+        "fire_credit_weights": {
+            "gr9_ssg_008": 0.25,
+            "gr9_ssg_009": 0.2,
+            "gr9_ssg_010": 0.15,
+        },
+    },
+    "gr9_ssg_002": {
+        "prerequisite_ids": ["gr9_ssg_001", "gr9_ssg_005"],
+        "prerequisite_edges": [
+            {"prerequisite_id": "gr9_ssg_001", "weight": 0.6},
+            {"prerequisite_id": "gr9_ssg_005", "weight": 0.4},
+        ],
+        "fire_credit_weights": {
+            "gr9_ssg_001": 0.35,
+            "gr9_ssg_005": 0.25,
+        },
+    },
+    "gr9_ssg_014": {
+        "prerequisite_ids": ["gr9_ssg_001", "gr9_ssg_002"],
+        "prerequisite_edges": [
+            {"prerequisite_id": "gr9_ssg_001", "weight": 0.55},
+            {"prerequisite_id": "gr9_ssg_002", "weight": 0.45},
+        ],
+        "fire_credit_weights": {
+            "gr9_ssg_001": 0.35,
+            "gr9_ssg_002": 0.25,
+        },
+    },
+}
+
+_PLANNED_GEOMETRY_NODES: dict[str, dict[str, Any]] = {
+    "gr9_ssg_005": {
+        "node_id": "gr9_ssg_005",
+        "title": "Theorem of Pythagoras and Its Converse",
+        "grade": 9,
+        "term": 2,
+        "topic": "Space and Shape (Geometry)",
+        "generator_module": None,
+        "working_mode": "guided_steps",
+        "calculator_policy": "allowed",
+        "mastery_streak_required": 5,
+        "streak_reset_policy": "hard_reset",
+        "review_reps_required": 2,
+        "is_diagnostic_anchor": True,
+        "target_seconds_per_item": 65,
+        "display_order": 5,
+        "is_compiled": False,
+        "prerequisite_ids": ["gr9_ssg_001"],
+        "prerequisite_edges": [
+            {"prerequisite_id": "gr9_ssg_001", "weight": 0.65},
+        ],
+        "fire_credit_weights": {
+            "gr9_ssg_001": 0.35,
+        },
+        "unlocks": [],
+    }
+}
 
 
 def _validate_edge_weight(value: Any, *, context: str) -> float:
@@ -109,6 +189,47 @@ def detect_cycles(nodes: dict) -> list[str]:
     return []
 
 
+def topological_order_nodes(nodes: dict[str, dict[str, Any]]) -> list[str]:
+    """Return all node IDs in deterministic pedagogical topological order.
+
+    Strictly satisfies every directed prerequisite edge, breaking ties by
+    ``(grade, term, display_order_or_inf, node_id)`` so Space & Shape (Geometry)
+    and all other strands never fall back to alphabetical node_id order.
+    """
+    in_degree = {nid: 0 for nid in nodes}
+    adj: dict[str, list[str]] = defaultdict(list)
+
+    for nid, data in nodes.items():
+        for prereq in data["prerequisite_ids"]:
+            if prereq in nodes:
+                adj[prereq].append(nid)
+                in_degree[nid] += 1
+
+    def _sort_key(nid: str) -> tuple[int, int, int, str]:
+        meta = nodes[nid]
+        raw_order = meta.get("display_order")
+        order_val = int(raw_order) if isinstance(raw_order, int) else 10_000
+        return (int(meta.get("grade", 9)), int(meta.get("term", 1)), order_val, nid)
+
+    heap: list[tuple[tuple[int, int, int, str], str]] = [
+        (_sort_key(nid), nid) for nid, deg in in_degree.items() if deg == 0
+    ]
+    heapq.heapify(heap)
+
+    ordered: list[str] = []
+    while heap:
+        _, curr = heapq.heappop(heap)
+        ordered.append(curr)
+        for nxt in adj[curr]:
+            in_degree[nxt] -= 1
+            if in_degree[nxt] == 0:
+                heapq.heappush(heap, (_sort_key(nxt), nxt))
+
+    if len(ordered) != len(nodes):
+        return list(nodes.keys())
+    return ordered
+
+
 def build_curriculum_graph(blueprints_dir: Path, output_path: Path) -> int:
     """Compile all blueprints/*/spec.json files into curriculum_graph.json."""
     spec_files = sorted(blueprints_dir.glob("*/spec.json"))
@@ -128,6 +249,9 @@ def build_curriculum_graph(blueprints_dir: Path, output_path: Path) -> int:
             spec.get("target_seconds_per_item"),
             context=nid,
         )
+        raw_display_order = spec.get("display_order")
+        if raw_display_order is None and nid in _GR9_GEOMETRY_DISPLAY_ORDER:
+            raw_display_order = _GR9_GEOMETRY_DISPLAY_ORDER[nid]
         nodes[nid] = {
             "node_id": nid,
             "title": spec["title"],
@@ -142,11 +266,27 @@ def build_curriculum_graph(blueprints_dir: Path, output_path: Path) -> int:
             "review_reps_required": spec["review_reps_required"],
             "is_diagnostic_anchor": spec["is_diagnostic_anchor"],
             "target_seconds_per_item": target_seconds,
+            "display_order": int(raw_display_order) if raw_display_order is not None else None,
+            "is_compiled": True,
             "prerequisite_ids": spec["prerequisite_ids"],
             "prerequisite_edges": prereq_edges,
             "fire_credit_weights": spec["fire_credit_weights"],
             "unlocks": [],
         }
+
+    # Wire Phase 2A Grade 9 Geometry DAG metadata & planned gr9_ssg_005 node
+    # only when compiling the real curriculum containing gr9_ssg_008.
+    if "gr9_ssg_008" in nodes:
+        for planned_id, planned_meta in _PLANNED_GEOMETRY_NODES.items():
+            if planned_id not in nodes:
+                nodes[planned_id] = dict(planned_meta)
+        for target_id, override in _PHASE2A_GEOMETRY_PREREQ_OVERRIDES.items():
+            if target_id in nodes:
+                nodes[target_id]["prerequisite_ids"] = list(override["prerequisite_ids"])
+                nodes[target_id]["prerequisite_edges"] = [
+                    dict(e) for e in override["prerequisite_edges"]
+                ]
+                nodes[target_id]["fire_credit_weights"] = dict(override["fire_credit_weights"])
 
     # Check missing prerequisites, build forward unlock edges and top-level weighted edges
     missing_refs = []
@@ -165,29 +305,34 @@ def build_curriculum_graph(blueprints_dir: Path, output_path: Path) -> int:
                     }
                 )
 
-    for nid, children in unlocks_map.items():
-        nodes[nid]["unlocks"] = sorted(children)
-
     cycle_nodes = detect_cycles(nodes)
     if cycle_nodes:
         print(f"[ERROR] Dependency cycle detected involving nodes: {cycle_nodes}")
         return 1
+
+    ordered_ids = topological_order_nodes(nodes)
+    order_rank = {nid: idx for idx, nid in enumerate(ordered_ids)}
+
+    for nid, children in unlocks_map.items():
+        nodes[nid]["unlocks"] = sorted(children, key=lambda c: order_rank.get(c, 10_000))
 
     if missing_refs:
         print("[WARNING] References to prerequisite nodes not yet in blueprints/:")
         for nid, prereq in missing_refs:
             print(f"  - {nid} depends on missing node '{prereq}'")
 
+    ordered_nodes = {nid: nodes[nid] for nid in ordered_ids}
+
     graph_payload = {
         "schema_version": "2.1",
-        "node_count": len(nodes),
+        "node_count": len(ordered_nodes),
         "edge_count": len(compiled_edges),
         "edges": compiled_edges,
-        "nodes": dict(sorted(nodes.items())),
+        "nodes": ordered_nodes,
     }
 
     output_path.write_text(json.dumps(graph_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[OK] Compiled {len(nodes)} nodes and {len(compiled_edges)} weighted edges into {output_path} (0 cycles).")
+    print(f"[OK] Compiled {len(ordered_nodes)} nodes and {len(compiled_edges)} weighted edges into {output_path} (0 cycles).")
     return 0
 
 

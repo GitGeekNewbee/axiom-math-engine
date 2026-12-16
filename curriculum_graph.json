@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 47,
-  "edge_count": 91,
+  "node_count": 50,
+  "edge_count": 96,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -426,22 +426,32 @@
     {
       "prerequisite_id": "gr9_ssg_008",
       "target_id": "gr9_ssg_001",
-      "weight": 0.65
+      "weight": 0.4
     },
     {
-      "prerequisite_id": "gr9_equ_001",
+      "prerequisite_id": "gr9_ssg_009",
       "target_id": "gr9_ssg_001",
       "weight": 0.35
     },
     {
-      "prerequisite_id": "gr9_ssg_008",
-      "target_id": "gr9_ssg_002",
-      "weight": 0.5
+      "prerequisite_id": "gr9_ssg_010",
+      "target_id": "gr9_ssg_001",
+      "weight": 0.25
     },
     {
       "prerequisite_id": "gr9_ssg_001",
       "target_id": "gr9_ssg_002",
-      "weight": 0.5
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_ssg_005",
+      "target_id": "gr9_ssg_002",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_ssg_001",
+      "target_id": "gr9_ssg_005",
+      "weight": 0.65
     },
     {
       "prerequisite_id": "gr9_equ_001",
@@ -449,17 +459,472 @@
       "weight": 0.45
     },
     {
-      "prerequisite_id": "gr9_ssg_001",
-      "target_id": "gr9_ssg_014",
-      "weight": 0.65
+      "prerequisite_id": "gr9_ssg_008",
+      "target_id": "gr9_ssg_009",
+      "weight": 0.7
     },
     {
-      "prerequisite_id": "gr9_equ_001",
+      "prerequisite_id": "gr9_ssg_008",
+      "target_id": "gr9_ssg_010",
+      "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_ssg_009",
+      "target_id": "gr9_ssg_010",
+      "weight": 0.55
+    },
+    {
+      "prerequisite_id": "gr9_ssg_001",
       "target_id": "gr9_ssg_014",
-      "weight": 0.35
+      "weight": 0.55
+    },
+    {
+      "prerequisite_id": "gr9_ssg_002",
+      "target_id": "gr9_ssg_014",
+      "weight": 0.45
     }
   ],
   "nodes": {
+    "gr9_num_001": {
+      "node_id": "gr9_num_001",
+      "title": "Classifying Real, Irrational, Non-Real and Undefined Numbers",
+      "grade": 9,
+      "term": 1,
+      "topic": "The Real Number System",
+      "generator_module": "generators.grade9.real_number_classification",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [],
+      "prerequisite_edges": [],
+      "fire_credit_weights": {},
+      "unlocks": [
+        "gr9_num_002",
+        "gr9_num_003",
+        "gr9_num_004",
+        "gr9_equ_003"
+      ]
+    },
+    "gr9_num_002": {
+      "node_id": "gr9_num_002",
+      "title": "Bounding Irrational Surds Between Consecutive Integers",
+      "grade": 9,
+      "term": 1,
+      "topic": "The Real Number System",
+      "generator_module": "generators.grade9.surd_bounding",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.25
+      },
+      "unlocks": [
+        "gr9_int_002"
+      ]
+    },
+    "gr9_num_003": {
+      "node_id": "gr9_num_003",
+      "title": "Number Properties and Distributive Bracket Traps",
+      "grade": 9,
+      "term": 1,
+      "topic": "Properties of Real Numbers",
+      "generator_module": "generators.grade9.number_properties_and_distribution",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.2
+      },
+      "unlocks": [
+        "gr9_int_001",
+        "gr9_alg_002"
+      ]
+    },
+    "gr9_int_001": {
+      "node_id": "gr9_int_001",
+      "title": "Integer Operations and Order of Operations (BODMAS)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Integers and Operations",
+      "generator_module": "generators.grade9.integer_bodmas",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_num_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_003",
+          "weight": 0.45
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_num_003": 0.2
+      },
+      "unlocks": [
+        "gr9_int_002",
+        "gr9_alg_001",
+        "gr9_alg_003",
+        "gr9_equ_001"
+      ]
+    },
+    "gr9_int_002": {
+      "node_id": "gr9_int_002",
+      "title": "Squares, Cubes, Roots and Bracket-Sign Traps",
+      "grade": 9,
+      "term": 1,
+      "topic": "Integers, Powers and Roots",
+      "generator_module": "generators.grade9.squares_cubes_roots_traps",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_int_001",
+        "gr9_num_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_num_002",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_001": 0.3,
+        "gr9_num_002": 0.2
+      },
+      "unlocks": [
+        "gr9_exp_001",
+        "gr9_exp_002",
+        "gr9_fnc_001",
+        "gr9_alg_001",
+        "gr9_alg_004",
+        "gr9_alg_008"
+      ]
+    },
+    "gr9_exp_001": {
+      "node_id": "gr9_exp_001",
+      "title": "Scientific Notation",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.scientific_notation",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 30,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.2
+      },
+      "unlocks": [
+        "gr9_pat_003"
+      ]
+    },
+    "gr9_exp_002": {
+      "node_id": "gr9_exp_002",
+      "title": "Laws of Exponents",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.laws_of_exponents",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 35,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.3
+      },
+      "unlocks": [
+        "gr9_exp_003",
+        "gr9_alg_002",
+        "gr9_alg_003",
+        "gr9_alg_005",
+        "gr9_alg_011"
+      ]
+    },
+    "gr9_exp_003": {
+      "node_id": "gr9_exp_003",
+      "title": "Negative Exponents and Roots of Powers",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.negative_exponents_and_roots",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 45,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_exp_002": 0.4
+      },
+      "unlocks": [
+        "gr9_exp_004",
+        "gr9_alg_005"
+      ]
+    },
+    "gr9_exp_004": {
+      "node_id": "gr9_exp_004",
+      "title": "Solving Exponential Equations",
+      "grade": 9,
+      "term": 1,
+      "topic": "Exponents and Scientific Notation",
+      "generator_module": "generators.grade9.exponential_equations",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_exp_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_exp_003",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_exp_003": 0.35
+      },
+      "unlocks": []
+    },
+    "gr9_num_004": {
+      "node_id": "gr9_num_004",
+      "title": "Prime Factorisation (Ladder Method), HCF and LCM",
+      "grade": 9,
+      "term": 1,
+      "topic": "Whole Numbers, Factors and Multiples",
+      "generator_module": "generators.grade9.prime_factorisation_hcf_lcm",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_num_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_001",
+          "weight": 0.35
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_num_001": 0.15
+      },
+      "unlocks": [
+        "gr9_rat_001",
+        "gr9_alg_006",
+        "gr9_alg_012",
+        "gr9_equ_002"
+      ]
+    },
+    "gr9_pat_001": {
+      "node_id": "gr9_pat_001",
+      "title": "Extending and Classifying Number Patterns",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.patterns_classify",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 35,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr8_pfa_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr8_pfa_001",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr8_pfa_001": 0.25
+      },
+      "unlocks": [
+        "gr9_pat_002"
+      ]
+    },
+    "gr9_pat_002": {
+      "node_id": "gr9_pat_002",
+      "title": "Finding the General Term (T_n = dn + c)",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.linear_patterns",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 55,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pat_001",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pat_001": 0.35
+      },
+      "unlocks": [
+        "gr9_fnc_001",
+        "gr9_fnc_002",
+        "gr9_pat_003"
+      ]
+    },
+    "gr9_fnc_001": {
+      "node_id": "gr9_fnc_001",
+      "title": "Functions: Inputs, Outputs, Domain and Range",
+      "grade": 9,
+      "term": 1,
+      "topic": "Functions and Relationships",
+      "generator_module": "generators.grade9.functions_io",
+      "working_mode": "guided_steps",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 45,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_int_002",
+        "gr9_pat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_int_002": 0.25,
+        "gr9_pat_002": 0.2
+      },
+      "unlocks": [
+        "gr9_alg_001",
+        "gr9_fnc_002"
+      ]
+    },
     "gr9_alg_001": {
       "node_id": "gr9_alg_001",
       "title": "Algebraic Language, Substitution and Like Terms",
@@ -474,6 +939,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
       "target_seconds_per_item": 30,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_int_001",
         "gr9_int_002",
@@ -517,6 +984,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 35,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_001",
         "gr9_num_003",
@@ -564,6 +1033,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
       "target_seconds_per_item": 45,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_002",
         "gr9_int_001",
@@ -607,6 +1078,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 40,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_003",
         "gr9_int_002"
@@ -643,6 +1116,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 45,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_002",
         "gr9_exp_002",
@@ -671,6 +1146,416 @@
         "gr9_alg_006"
       ]
     },
+    "gr9_fnc_002": {
+      "node_id": "gr9_fnc_002",
+      "title": "Determining Algebraic Rules From Tables and Flow Diagrams",
+      "grade": 9,
+      "term": 1,
+      "topic": "Functions and Relationships",
+      "generator_module": "generators.grade9.functions_rules",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 55,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fnc_001",
+        "gr9_pat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fnc_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fnc_001": 0.35,
+        "gr9_pat_002": 0.3
+      },
+      "unlocks": []
+    },
+    "gr9_pat_003": {
+      "node_id": "gr9_pat_003",
+      "title": "Geometric and Non-Linear Patterns",
+      "grade": 9,
+      "term": 1,
+      "topic": "Numeric and Geometric Patterns",
+      "generator_module": "generators.grade9.geometric_nonlinear_patterns",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pat_002",
+        "gr9_exp_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pat_002",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_exp_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pat_002": 0.25,
+        "gr9_exp_001": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_rat_001": {
+      "node_id": "gr9_rat_001",
+      "title": "Dividing and Scaling Quantities in a Given Ratio",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.ratios_divide_and_scale",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_num_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_num_004",
+          "weight": 0.45
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_num_004": 0.35
+      },
+      "unlocks": [
+        "gr9_fin_001",
+        "gr9_rat_002",
+        "gr9_rat_003"
+      ]
+    },
+    "gr9_fin_001": {
+      "node_id": "gr9_fin_001",
+      "title": "Profit, Loss, Discount and VAT",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.profit_loss_discount_vat",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_rat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_002"
+      ]
+    },
+    "gr9_fin_002": {
+      "node_id": "gr9_fin_002",
+      "title": "Simple Interest",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.simple_interest",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fin_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_001",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_001": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_003",
+        "gr9_fin_004"
+      ]
+    },
+    "gr9_fin_003": {
+      "node_id": "gr9_fin_003",
+      "title": "Hire Purchase Agreements",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.hire_purchase",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fin_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_002",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_002": 0.4
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_fin_004": {
+      "node_id": "gr9_fin_004",
+      "title": "Compound Interest and Growth Comparison",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.compound_interest",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fin_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_002",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_002": 0.3
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_rat_002": {
+      "node_id": "gr9_rat_002",
+      "title": "Rate and Speed-Distance-Time Calculations",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.rate_and_dst",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_rat_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25
+      },
+      "unlocks": [
+        "gr9_rat_003"
+      ]
+    },
+    "gr9_rat_003": {
+      "node_id": "gr9_rat_003",
+      "title": "Direct Proportion and the Constant Ratio",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.direct_proportion",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_rat_001",
+        "gr9_rat_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_001",
+          "weight": 1.0
+        },
+        {
+          "prerequisite_id": "gr9_rat_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_001": 0.25,
+        "gr9_rat_002": 0.25
+      },
+      "unlocks": [
+        "gr9_fin_005",
+        "gr9_rat_004"
+      ]
+    },
+    "gr9_fin_005": {
+      "node_id": "gr9_fin_005",
+      "title": "Exchange Rates and Foreign Currency Conversions",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.exchange_rates",
+      "working_mode": "single_answer",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_rat_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_003",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_003": 0.35
+      },
+      "unlocks": [
+        "gr9_fin_006"
+      ]
+    },
+    "gr9_fin_006": {
+      "node_id": "gr9_fin_006",
+      "title": "Inflation, Budgets and Combined Financial Scenarios",
+      "grade": 9,
+      "term": 1,
+      "topic": "Financial Mathematics",
+      "generator_module": "generators.grade9.inflation_budgets_combined",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fin_003",
+        "gr9_fin_004",
+        "gr9_fin_005"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fin_003",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_fin_004",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_fin_005",
+          "weight": 0.35
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fin_003": 0.2,
+        "gr9_fin_004": 0.25,
+        "gr9_fin_005": 0.2
+      },
+      "unlocks": []
+    },
+    "gr9_rat_004": {
+      "node_id": "gr9_rat_004",
+      "title": "Indirect (Inverse) Proportion and the Constant Product",
+      "grade": 9,
+      "term": 1,
+      "topic": "Ratio, Rate and Proportion",
+      "generator_module": "generators.grade9.indirect_proportion",
+      "working_mode": "multi_part_scenario",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 3,
+      "streak_reset_policy": "soft_decrement",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": null,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_rat_003"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_rat_003",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_rat_003": 0.35
+      },
+      "unlocks": []
+    },
     "gr9_alg_006": {
       "node_id": "gr9_alg_006",
       "title": "Factorising by Highest Common Factor (Monomial HCF)",
@@ -685,6 +1570,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_002",
         "gr9_alg_005",
@@ -733,6 +1620,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": false,
       "target_seconds_per_item": 75,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_006",
         "gr9_alg_002"
@@ -770,6 +1659,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 70,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_006",
         "gr9_alg_004",
@@ -814,6 +1705,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 85,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_006",
         "gr9_alg_003"
@@ -852,6 +1745,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 55,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_006",
         "gr9_alg_007",
@@ -902,6 +1797,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 75,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_010",
         "gr9_alg_009",
@@ -948,6 +1845,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 65,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_002",
         "gr9_alg_010",
@@ -997,6 +1896,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 80,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_012",
         "gr9_alg_010",
@@ -1045,6 +1946,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 65,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_alg_002",
         "gr9_int_001"
@@ -1064,13 +1967,268 @@
         "gr9_int_001": 0.25
       },
       "unlocks": [
+        "gr9_ssg_008",
         "gr9_equ_002",
         "gr9_equ_004",
-        "gr9_equ_005",
-        "gr9_ssg_001",
+        "gr9_equ_005"
+      ]
+    },
+    "gr9_ssg_008": {
+      "node_id": "gr9_ssg_008",
+      "title": "Straight-Line Angle Rules (Naming Angles, Adjacent, Vertically Opposite & Revolution)",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_008",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 1,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_equ_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.45
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_equ_001": 0.25
+      },
+      "unlocks": [
+        "gr9_ssg_009",
+        "gr9_ssg_010",
+        "gr9_ssg_001"
+      ]
+    },
+    "gr9_ssg_009": {
+      "node_id": "gr9_ssg_009",
+      "title": "Parallel Lines Cut by a Transversal",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_009",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 2,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_008"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_008",
+          "weight": 0.7
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_008": 0.35
+      },
+      "unlocks": [
+        "gr9_ssg_010",
+        "gr9_ssg_001"
+      ]
+    },
+    "gr9_ssg_010": {
+      "node_id": "gr9_ssg_010",
+      "title": "Proving Straight Lines and Parallel Lines (Converse Rules)",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_010",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 3,
+      "is_compiled": true,
+      "prerequisite_ids": [
         "gr9_ssg_008",
+        "gr9_ssg_009"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_008",
+          "weight": 0.45
+        },
+        {
+          "prerequisite_id": "gr9_ssg_009",
+          "weight": 0.55
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_008": 0.2,
+        "gr9_ssg_009": 0.3
+      },
+      "unlocks": [
+        "gr9_ssg_001"
+      ]
+    },
+    "gr9_ssg_001": {
+      "node_id": "gr9_ssg_001",
+      "title": "Triangles and Exterior Angle of a Triangle",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_001",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 4,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_008",
+        "gr9_ssg_009",
+        "gr9_ssg_010"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_008",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_ssg_009",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_ssg_010",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_008": 0.25,
+        "gr9_ssg_009": 0.2,
+        "gr9_ssg_010": 0.15
+      },
+      "unlocks": [
+        "gr9_ssg_005",
+        "gr9_ssg_002",
         "gr9_ssg_014"
       ]
+    },
+    "gr9_ssg_005": {
+      "node_id": "gr9_ssg_005",
+      "title": "Theorem of Pythagoras and Its Converse",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": null,
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 5,
+      "is_compiled": false,
+      "prerequisite_ids": [
+        "gr9_ssg_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_001",
+          "weight": 0.65
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_001": 0.35
+      },
+      "unlocks": [
+        "gr9_ssg_002"
+      ]
+    },
+    "gr9_ssg_002": {
+      "node_id": "gr9_ssg_002",
+      "title": "Quadrilaterals and Their Diagonals",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_002",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 70,
+      "display_order": 6,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_001",
+        "gr9_ssg_005"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_001",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_ssg_005",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_001": 0.35,
+        "gr9_ssg_005": 0.25
+      },
+      "unlocks": [
+        "gr9_ssg_014"
+      ]
+    },
+    "gr9_ssg_014": {
+      "node_id": "gr9_ssg_014",
+      "title": "Interior Angles of Polygons",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_014",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 60,
+      "display_order": 7,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_001",
+        "gr9_ssg_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_001",
+          "weight": 0.55
+        },
+        {
+          "prerequisite_id": "gr9_ssg_002",
+          "weight": 0.45
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_001": 0.35,
+        "gr9_ssg_002": 0.25
+      },
+      "unlocks": []
     },
     "gr9_equ_002": {
       "node_id": "gr9_equ_002",
@@ -1086,6 +2244,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 75,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_equ_001",
         "gr9_num_004",
@@ -1128,6 +2288,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 80,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_equ_002",
         "gr9_alg_013",
@@ -1168,6 +2330,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 75,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_equ_001",
         "gr9_alg_006",
@@ -1214,6 +2378,8 @@
       "review_reps_required": 2,
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 120,
+      "display_order": null,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_equ_001",
         "gr9_alg_001"
@@ -1231,942 +2397,6 @@
       "fire_credit_weights": {
         "gr9_equ_001": 0.45,
         "gr9_alg_001": 0.25
-      },
-      "unlocks": []
-    },
-    "gr9_exp_001": {
-      "node_id": "gr9_exp_001",
-      "title": "Scientific Notation",
-      "grade": 9,
-      "term": 1,
-      "topic": "Exponents and Scientific Notation",
-      "generator_module": "generators.grade9.scientific_notation",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 30,
-      "prerequisite_ids": [
-        "gr9_int_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_int_002",
-          "weight": 0.4
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_int_002": 0.2
-      },
-      "unlocks": [
-        "gr9_pat_003"
-      ]
-    },
-    "gr9_exp_002": {
-      "node_id": "gr9_exp_002",
-      "title": "Laws of Exponents",
-      "grade": 9,
-      "term": 1,
-      "topic": "Exponents and Scientific Notation",
-      "generator_module": "generators.grade9.laws_of_exponents",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 35,
-      "prerequisite_ids": [
-        "gr9_int_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_int_002",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_int_002": 0.3
-      },
-      "unlocks": [
-        "gr9_alg_002",
-        "gr9_alg_003",
-        "gr9_alg_005",
-        "gr9_alg_011",
-        "gr9_exp_003"
-      ]
-    },
-    "gr9_exp_003": {
-      "node_id": "gr9_exp_003",
-      "title": "Negative Exponents and Roots of Powers",
-      "grade": 9,
-      "term": 1,
-      "topic": "Exponents and Scientific Notation",
-      "generator_module": "generators.grade9.negative_exponents_and_roots",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 45,
-      "prerequisite_ids": [
-        "gr9_exp_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_exp_002",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_exp_002": 0.4
-      },
-      "unlocks": [
-        "gr9_alg_005",
-        "gr9_exp_004"
-      ]
-    },
-    "gr9_exp_004": {
-      "node_id": "gr9_exp_004",
-      "title": "Solving Exponential Equations",
-      "grade": 9,
-      "term": 1,
-      "topic": "Exponents and Scientific Notation",
-      "generator_module": "generators.grade9.exponential_equations",
-      "working_mode": "guided_steps",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 60,
-      "prerequisite_ids": [
-        "gr9_exp_003"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_exp_003",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_exp_003": 0.35
-      },
-      "unlocks": []
-    },
-    "gr9_fin_001": {
-      "node_id": "gr9_fin_001",
-      "title": "Profit, Loss, Discount and VAT",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.profit_loss_discount_vat",
-      "working_mode": "single_answer",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_rat_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_rat_001",
-          "weight": 0.4
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_rat_001": 0.25
-      },
-      "unlocks": [
-        "gr9_fin_002"
-      ]
-    },
-    "gr9_fin_002": {
-      "node_id": "gr9_fin_002",
-      "title": "Simple Interest",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.simple_interest",
-      "working_mode": "single_answer",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_fin_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_fin_001",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_fin_001": 0.25
-      },
-      "unlocks": [
-        "gr9_fin_003",
-        "gr9_fin_004"
-      ]
-    },
-    "gr9_fin_003": {
-      "node_id": "gr9_fin_003",
-      "title": "Hire Purchase Agreements",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.hire_purchase",
-      "working_mode": "multi_part_scenario",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 3,
-      "streak_reset_policy": "soft_decrement",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_fin_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_fin_002",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_fin_002": 0.4
-      },
-      "unlocks": [
-        "gr9_fin_006"
-      ]
-    },
-    "gr9_fin_004": {
-      "node_id": "gr9_fin_004",
-      "title": "Compound Interest and Growth Comparison",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.compound_interest",
-      "working_mode": "single_answer",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_fin_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_fin_002",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_fin_002": 0.3
-      },
-      "unlocks": [
-        "gr9_fin_006"
-      ]
-    },
-    "gr9_fin_005": {
-      "node_id": "gr9_fin_005",
-      "title": "Exchange Rates and Foreign Currency Conversions",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.exchange_rates",
-      "working_mode": "single_answer",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_rat_003"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_rat_003",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_rat_003": 0.35
-      },
-      "unlocks": [
-        "gr9_fin_006"
-      ]
-    },
-    "gr9_fin_006": {
-      "node_id": "gr9_fin_006",
-      "title": "Inflation, Budgets and Combined Financial Scenarios",
-      "grade": 9,
-      "term": 1,
-      "topic": "Financial Mathematics",
-      "generator_module": "generators.grade9.inflation_budgets_combined",
-      "working_mode": "multi_part_scenario",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 3,
-      "streak_reset_policy": "soft_decrement",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_fin_003",
-        "gr9_fin_004",
-        "gr9_fin_005"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_fin_003",
-          "weight": 0.4
-        },
-        {
-          "prerequisite_id": "gr9_fin_004",
-          "weight": 0.45
-        },
-        {
-          "prerequisite_id": "gr9_fin_005",
-          "weight": 0.35
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_fin_003": 0.2,
-        "gr9_fin_004": 0.25,
-        "gr9_fin_005": 0.2
-      },
-      "unlocks": []
-    },
-    "gr9_fnc_001": {
-      "node_id": "gr9_fnc_001",
-      "title": "Functions: Inputs, Outputs, Domain and Range",
-      "grade": 9,
-      "term": 1,
-      "topic": "Functions and Relationships",
-      "generator_module": "generators.grade9.functions_io",
-      "working_mode": "guided_steps",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 45,
-      "prerequisite_ids": [
-        "gr9_int_002",
-        "gr9_pat_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_int_002",
-          "weight": 0.45
-        },
-        {
-          "prerequisite_id": "gr9_pat_002",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_int_002": 0.25,
-        "gr9_pat_002": 0.2
-      },
-      "unlocks": [
-        "gr9_alg_001",
-        "gr9_fnc_002"
-      ]
-    },
-    "gr9_fnc_002": {
-      "node_id": "gr9_fnc_002",
-      "title": "Determining Algebraic Rules From Tables and Flow Diagrams",
-      "grade": 9,
-      "term": 1,
-      "topic": "Functions and Relationships",
-      "generator_module": "generators.grade9.functions_rules",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 55,
-      "prerequisite_ids": [
-        "gr9_fnc_001",
-        "gr9_pat_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_fnc_001",
-          "weight": 1.0
-        },
-        {
-          "prerequisite_id": "gr9_pat_002",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_fnc_001": 0.35,
-        "gr9_pat_002": 0.3
-      },
-      "unlocks": []
-    },
-    "gr9_int_001": {
-      "node_id": "gr9_int_001",
-      "title": "Integer Operations and Order of Operations (BODMAS)",
-      "grade": 9,
-      "term": 1,
-      "topic": "Integers and Operations",
-      "generator_module": "generators.grade9.integer_bodmas",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_num_003"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_num_003",
-          "weight": 0.45
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_num_003": 0.2
-      },
-      "unlocks": [
-        "gr9_alg_001",
-        "gr9_alg_003",
-        "gr9_equ_001",
-        "gr9_int_002"
-      ]
-    },
-    "gr9_int_002": {
-      "node_id": "gr9_int_002",
-      "title": "Squares, Cubes, Roots and Bracket-Sign Traps",
-      "grade": 9,
-      "term": 1,
-      "topic": "Integers, Powers and Roots",
-      "generator_module": "generators.grade9.squares_cubes_roots_traps",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_int_001",
-        "gr9_num_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_int_001",
-          "weight": 1.0
-        },
-        {
-          "prerequisite_id": "gr9_num_002",
-          "weight": 0.4
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_int_001": 0.3,
-        "gr9_num_002": 0.2
-      },
-      "unlocks": [
-        "gr9_alg_001",
-        "gr9_alg_004",
-        "gr9_alg_008",
-        "gr9_exp_001",
-        "gr9_exp_002",
-        "gr9_fnc_001"
-      ]
-    },
-    "gr9_num_001": {
-      "node_id": "gr9_num_001",
-      "title": "Classifying Real, Irrational, Non-Real and Undefined Numbers",
-      "grade": 9,
-      "term": 1,
-      "topic": "The Real Number System",
-      "generator_module": "generators.grade9.real_number_classification",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [],
-      "prerequisite_edges": [],
-      "fire_credit_weights": {},
-      "unlocks": [
-        "gr9_equ_003",
-        "gr9_num_002",
-        "gr9_num_003",
-        "gr9_num_004"
-      ]
-    },
-    "gr9_num_002": {
-      "node_id": "gr9_num_002",
-      "title": "Bounding Irrational Surds Between Consecutive Integers",
-      "grade": 9,
-      "term": 1,
-      "topic": "The Real Number System",
-      "generator_module": "generators.grade9.surd_bounding",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_num_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_num_001",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_num_001": 0.25
-      },
-      "unlocks": [
-        "gr9_int_002"
-      ]
-    },
-    "gr9_num_003": {
-      "node_id": "gr9_num_003",
-      "title": "Number Properties and Distributive Bracket Traps",
-      "grade": 9,
-      "term": 1,
-      "topic": "Properties of Real Numbers",
-      "generator_module": "generators.grade9.number_properties_and_distribution",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_num_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_num_001",
-          "weight": 0.4
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_num_001": 0.2
-      },
-      "unlocks": [
-        "gr9_alg_002",
-        "gr9_int_001"
-      ]
-    },
-    "gr9_num_004": {
-      "node_id": "gr9_num_004",
-      "title": "Prime Factorisation (Ladder Method), HCF and LCM",
-      "grade": 9,
-      "term": 1,
-      "topic": "Whole Numbers, Factors and Multiples",
-      "generator_module": "generators.grade9.prime_factorisation_hcf_lcm",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_num_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_num_001",
-          "weight": 0.35
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_num_001": 0.15
-      },
-      "unlocks": [
-        "gr9_alg_006",
-        "gr9_alg_012",
-        "gr9_equ_002",
-        "gr9_rat_001"
-      ]
-    },
-    "gr9_pat_001": {
-      "node_id": "gr9_pat_001",
-      "title": "Extending and Classifying Number Patterns",
-      "grade": 9,
-      "term": 1,
-      "topic": "Numeric and Geometric Patterns",
-      "generator_module": "generators.grade9.patterns_classify",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 35,
-      "prerequisite_ids": [
-        "gr8_pfa_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr8_pfa_001",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr8_pfa_001": 0.25
-      },
-      "unlocks": [
-        "gr9_pat_002"
-      ]
-    },
-    "gr9_pat_002": {
-      "node_id": "gr9_pat_002",
-      "title": "Finding the General Term (T_n = dn + c)",
-      "grade": 9,
-      "term": 1,
-      "topic": "Numeric and Geometric Patterns",
-      "generator_module": "generators.grade9.linear_patterns",
-      "working_mode": "guided_steps",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 55,
-      "prerequisite_ids": [
-        "gr9_pat_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_pat_001",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_pat_001": 0.35
-      },
-      "unlocks": [
-        "gr9_fnc_001",
-        "gr9_fnc_002",
-        "gr9_pat_003"
-      ]
-    },
-    "gr9_pat_003": {
-      "node_id": "gr9_pat_003",
-      "title": "Geometric and Non-Linear Patterns",
-      "grade": 9,
-      "term": 1,
-      "topic": "Numeric and Geometric Patterns",
-      "generator_module": "generators.grade9.geometric_nonlinear_patterns",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 60,
-      "prerequisite_ids": [
-        "gr9_pat_002",
-        "gr9_exp_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_pat_002",
-          "weight": 1.0
-        },
-        {
-          "prerequisite_id": "gr9_exp_001",
-          "weight": 0.4
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_pat_002": 0.25,
-        "gr9_exp_001": 0.2
-      },
-      "unlocks": []
-    },
-    "gr9_rat_001": {
-      "node_id": "gr9_rat_001",
-      "title": "Dividing and Scaling Quantities in a Given Ratio",
-      "grade": 9,
-      "term": 1,
-      "topic": "Ratio, Rate and Proportion",
-      "generator_module": "generators.grade9.ratios_divide_and_scale",
-      "working_mode": "single_answer",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_num_004"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_num_004",
-          "weight": 0.45
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_num_004": 0.35
-      },
-      "unlocks": [
-        "gr9_fin_001",
-        "gr9_rat_002",
-        "gr9_rat_003"
-      ]
-    },
-    "gr9_rat_002": {
-      "node_id": "gr9_rat_002",
-      "title": "Rate and Speed-Distance-Time Calculations",
-      "grade": 9,
-      "term": 1,
-      "topic": "Ratio, Rate and Proportion",
-      "generator_module": "generators.grade9.rate_and_dst",
-      "working_mode": "multi_part_scenario",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 3,
-      "streak_reset_policy": "soft_decrement",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_rat_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_rat_001",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_rat_001": 0.25
-      },
-      "unlocks": [
-        "gr9_rat_003"
-      ]
-    },
-    "gr9_rat_003": {
-      "node_id": "gr9_rat_003",
-      "title": "Direct Proportion and the Constant Ratio",
-      "grade": 9,
-      "term": 1,
-      "topic": "Ratio, Rate and Proportion",
-      "generator_module": "generators.grade9.direct_proportion",
-      "working_mode": "multi_part_scenario",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 3,
-      "streak_reset_policy": "soft_decrement",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_rat_001",
-        "gr9_rat_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_rat_001",
-          "weight": 1.0
-        },
-        {
-          "prerequisite_id": "gr9_rat_002",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_rat_001": 0.25,
-        "gr9_rat_002": 0.25
-      },
-      "unlocks": [
-        "gr9_fin_005",
-        "gr9_rat_004"
-      ]
-    },
-    "gr9_rat_004": {
-      "node_id": "gr9_rat_004",
-      "title": "Indirect (Inverse) Proportion and the Constant Product",
-      "grade": 9,
-      "term": 1,
-      "topic": "Ratio, Rate and Proportion",
-      "generator_module": "generators.grade9.indirect_proportion",
-      "working_mode": "multi_part_scenario",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 3,
-      "streak_reset_policy": "soft_decrement",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": null,
-      "prerequisite_ids": [
-        "gr9_rat_003"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_rat_003",
-          "weight": 1.0
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_rat_003": 0.35
-      },
-      "unlocks": []
-    },
-    "gr9_ssg_001": {
-      "node_id": "gr9_ssg_001",
-      "title": "Triangles and Exterior Angle of a Triangle",
-      "grade": 9,
-      "term": 2,
-      "topic": "Space and Shape (Geometry)",
-      "generator_module": "generators.grade9.gr9_ssg_001",
-      "working_mode": "guided_steps",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 65,
-      "prerequisite_ids": [
-        "gr9_ssg_008",
-        "gr9_equ_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_ssg_008",
-          "weight": 0.65
-        },
-        {
-          "prerequisite_id": "gr9_equ_001",
-          "weight": 0.35
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_ssg_008": 0.4,
-        "gr9_equ_001": 0.2
-      },
-      "unlocks": [
-        "gr9_ssg_002",
-        "gr9_ssg_014"
-      ]
-    },
-    "gr9_ssg_002": {
-      "node_id": "gr9_ssg_002",
-      "title": "Quadrilaterals and Their Diagonals",
-      "grade": 9,
-      "term": 2,
-      "topic": "Space and Shape (Geometry)",
-      "generator_module": "generators.grade9.gr9_ssg_002",
-      "working_mode": "guided_steps",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 70,
-      "prerequisite_ids": [
-        "gr9_ssg_008",
-        "gr9_ssg_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_ssg_008",
-          "weight": 0.5
-        },
-        {
-          "prerequisite_id": "gr9_ssg_001",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_ssg_008": 0.3,
-        "gr9_ssg_001": 0.35
-      },
-      "unlocks": []
-    },
-    "gr9_ssg_008": {
-      "node_id": "gr9_ssg_008",
-      "title": "Straight Lines and Parallel Lines",
-      "grade": 9,
-      "term": 2,
-      "topic": "Space and Shape (Geometry)",
-      "generator_module": "generators.grade9.gr9_ssg_008",
-      "working_mode": "guided_steps",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 65,
-      "prerequisite_ids": [
-        "gr9_equ_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_equ_001",
-          "weight": 0.45
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_equ_001": 0.25
-      },
-      "unlocks": [
-        "gr9_ssg_001",
-        "gr9_ssg_002"
-      ]
-    },
-    "gr9_ssg_014": {
-      "node_id": "gr9_ssg_014",
-      "title": "Interior Angles of Polygons",
-      "grade": 9,
-      "term": 2,
-      "topic": "Space and Shape (Geometry)",
-      "generator_module": "generators.grade9.gr9_ssg_014",
-      "working_mode": "guided_steps",
-      "calculator_policy": "allowed",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": false,
-      "target_seconds_per_item": 60,
-      "prerequisite_ids": [
-        "gr9_ssg_001",
-        "gr9_equ_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_ssg_001",
-          "weight": 0.65
-        },
-        {
-          "prerequisite_id": "gr9_equ_001",
-          "weight": 0.35
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_ssg_001": 0.4,
-        "gr9_equ_001": 0.2
       },
       "unlocks": []
     }

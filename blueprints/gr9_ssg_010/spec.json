@@ -1,0 +1,479 @@
+{
+  "node_id": "gr9_ssg_010",
+  "title": "Proving Straight Lines and Parallel Lines (Converse Rules)",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 3,
+  "generator_module": "generators.grade9.gr9_ssg_010",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_010_converse_straight_line",
+      "cognitive_level": 1,
+      "title": "Proving Three Points Lie on a Straight Line",
+      "rule_summary_sa_latex": "To prove that $KML$ is a straight line, check whether the adjacent angles at $M$ add up to $180^\\circ$ ($\\text{adj. }\\angle\\text{s supp.}$). If the sum is not $180^\\circ$, then $KML$ is not a straight line.",
+      "worked_example": {
+        "example_prompt_sa_latex": "At point $M$, $\\angle KMN$ measures $64^\\circ$. Find the size of adjacent angle $x = \\angle LMN$ needed so that $KML$ is a straight line, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 64^\\circ = 180^\\circ \\quad (\\text{adj. }\\angle\\text{s supp.})$",
+            "explanation_short": "For $KML$ to be a straight line, the adjacent angles at $M$ must add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$x = 180^\\circ - 64^\\circ$",
+            "explanation_short": "Subtract $64^\\circ$ from $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 180^\\circ - 64^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "116"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "At point $B$, $\\angle ABD$ measures $108^\\circ$. Find the size of adjacent angle $k = \\angle CBD$ needed so that $ABC$ is a straight line, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k + 108^\\circ = 180^\\circ \\quad (\\text{adj. }\\angle\\text{s supp.})$",
+            "explanation_short": "Adjacent angles must be supplementary ($180^\\circ$) for $ABC$ to be a straight line."
+          },
+          {
+            "step_latex": "$k = 180^\\circ - 108^\\circ$",
+            "explanation_short": "Subtract $108^\\circ$ from $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k = 180^\\circ - 108^\\circ$, find $k = \\square$",
+        "faded_step_canonical_answer": "72"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_010_converse_parallel_tests",
+      "cognitive_level": 2,
+      "title": "Proving Lines Parallel Using Converse Angle Rules",
+      "rule_summary_sa_latex": "Never draw or assume parallel arrows before proving parallelism. Lines $AB \\parallel CD$ are proved parallel when corresponding angles are equal ($\\text{corr. }\\angle\\text{s} =$), alternate angles are equal ($\\text{alt. }\\angle\\text{s} =$), or co-interior angles add up to $180^\\circ$ ($\\text{co-int. }\\angle\\text{s supp.}$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB$ and $CD$ are cut by transversal $EF$. One co-interior angle measures $114^\\circ$. Find $x$ so that $AB \\parallel CD$, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 114^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s supp.})$",
+            "explanation_short": "For $AB \\parallel CD$, co-interior angles must add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$x = 180^\\circ - 114^\\circ$",
+            "explanation_short": "Subtract $114^\\circ$ from $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 180^\\circ - 114^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "66"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Lines $PQ$ and $RS$ are cut by transversal $TU$. Co-interior angles measure $74^\\circ$ and $116^\\circ$. Calculate their sum $S$ to test whether $PQ \\parallel RS$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$S = 74^\\circ + 116^\\circ$",
+            "explanation_short": "Add the two co-interior angles and compare the sum with $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $S = 74^\\circ + 116^\\circ$, find $S = \\square$",
+        "faded_step_canonical_answer": "190"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_010_twostep_and_algebraic_converse",
+      "cognitive_level": 3,
+      "title": "Two-Step and Algebraic Converse Proofs for Parallel Lines",
+      "rule_summary_sa_latex": "First compute any needed angle using straight-line rules, then set alternate or corresponding angles equal ($\\text{alt. }\\angle\\text{s} =$ or $\\text{corr. }\\angle\\text{s} =$) to prove $AB \\parallel CD$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB$ and $CD$ are cut by transversal $EF$. Corresponding angles measure $3x - 24^\\circ$ and $2x + 12^\\circ$. Solve for $x$ so that $AB \\parallel CD$, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3x - 24^\\circ = 2x + 12^\\circ \\quad (\\text{corr. }\\angle\\text{s} =)$",
+            "explanation_short": "Set corresponding angles equal to make $AB \\parallel CD$."
+          },
+          {
+            "step_latex": "$3x - 2x = 12^\\circ + 24^\\circ$",
+            "explanation_short": "Group $x$-terms on the $\\text{LHS}$ and constants on the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 12^\\circ + 24^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "36"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Lines $PQ$ and $RS$ are cut by transversal $TU$ at $M$ and $N$. Exterior angle $\\angle PMU$ is $122^\\circ$. Find alternate angle $k = \\angle QMN$ needed at $N$ so that $PQ \\parallel RS$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle QMN = 180^\\circ - 122^\\circ \\quad (\\angle\\text{s on a str. line})$",
+            "explanation_short": "Find the interior angle adjacent to $122^\\circ$ on straight line $PQ$."
+          },
+          {
+            "step_latex": "$k = 180^\\circ - 122^\\circ \\quad (\\text{alt. }\\angle\\text{s} =)$",
+            "explanation_short": "Alternate angles must be equal for $PQ \\parallel RS$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k = 180^\\circ - 122^\\circ$, find $k = \\square$",
+        "faded_step_canonical_answer": "58"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_010_algebraic_supplementary_converse",
+      "cognitive_level": 4,
+      "title": "Algebraic Supplementary Converse Proofs (Straight and Parallel Lines)",
+      "rule_summary_sa_latex": "Set the sum of algebraic co-interior angles equal to $180^\\circ$ ($\\text{co-int. }\\angle\\text{s supp.}$) to make two lines parallel, or set the sum of adjacent angles equal to $180^\\circ$ ($\\text{adj. }\\angle\\text{s supp.}$) to prove three points lie on a straight line.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB$ and $CD$ have co-interior angles $2x + 14^\\circ$ and $x + 16^\\circ$. Solve for $x$ so that $AB \\parallel CD$, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x + 14^\\circ + x + 16^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s supp.})$",
+            "explanation_short": "Co-interior angles must add up to $180^\\circ$ for $AB \\parallel CD$."
+          },
+          {
+            "step_latex": "$3x + 30^\\circ = 180^\\circ$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 150^\\circ$",
+            "explanation_short": "Subtract $30^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 150^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "50"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Adjacent angles $\\angle KMN$ and $\\angle LMN$ measure $3m - 10^\\circ$ and $2m + 20^\\circ$. Solve for $m$ so that $KML$ is a straight line, with converse reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3m - 10^\\circ + 2m + 20^\\circ = 180^\\circ \\quad (\\text{adj. }\\angle\\text{s supp.})$",
+            "explanation_short": "Adjacent angles must add up to $180^\\circ$ for $KML$ to be a straight line."
+          },
+          {
+            "step_latex": "$5m + 10^\\circ = 180^\\circ$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$5m = 170^\\circ$",
+            "explanation_short": "Subtract $10^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $5m = 170^\\circ$, find $m = \\square$",
+        "faded_step_canonical_answer": "34"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "converse_straight_line_required_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [48, 52, 56, 62, 68, 72, 76, 104, 112, 118, 124, 128]
+            },
+            "x_val": {
+              "derived": "180 - a"
+            },
+            "constraints": [
+              "a != 64",
+              "a != 108"
+            ]
+          },
+          "prompt_template": "At point $M$, $\\angle KMN$ measures $[[a]]^\\circ$. Find $x = \\angle LMN$ so that $KML$ is a straight line, and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | adj. ∠s supp.",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = 180^\\circ \\quad (\\text{adj. }\\angle\\text{s supp.})$",
+            "$x = 180^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "converse_straight_line_test_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "variant": {
+              "choices": [0, 1]
+            },
+            "a": {
+              "choices": [54, 58, 66, 72, 76, 104, 112, 118, 124]
+            },
+            "b": {
+              "derived": "180 - a if variant == 0 else (192 - a if a < 110 else 168 - a)"
+            },
+            "total": {
+              "derived": "a + b"
+            },
+            "constraints": [
+              "a != 64",
+              "b != 64"
+            ]
+          },
+          "prompt_template": "Adjacent angles $\\angle KMN$ and $\\angle LMN$ measure $[[a]]^\\circ$ and $[[b]]^\\circ$. Is $KML$ a straight line? Select the correct conclusion with reason.",
+          "target_answer": "Yes, adj. ∠s supp.",
+          "solution_steps_template": [
+            "$[[a]]^\\circ + [[b]]^\\circ = [[total]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "converse_parallel_required_coint_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [48, 54, 62, 68, 72, 76, 104, 108, 112, 118, 124, 128]
+            },
+            "x_val": {
+              "derived": "180 - a"
+            },
+            "constraints": [
+              "a != 114"
+            ]
+          },
+          "prompt_template": "Lines $AB$ and $CD$ are cut by transversal $EF$. One co-interior angle measures $[[a]]^\\circ$. Find $x$ so that $AB \\parallel CD$ and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | co-int. ∠s supp.",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s supp.})$",
+            "$x = 180^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "converse_parallel_test_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "variant": {
+              "choices": [0, 1, 2, 3]
+            },
+            "a": {
+              "choices": [54, 58, 62, 68, 72, 108, 112, 118, 124]
+            },
+            "b": {
+              "derived": "180 - a if variant == 0 else (a if variant == 2 else (192 - a if variant == 1 and a < 110 else (168 - a if variant == 1 else (a + 12 if a < 70 else a - 12))))"
+            },
+            "constraints": [
+              "a != 74"
+            ]
+          },
+          "prompt_template": "Lines $AB$ and $CD$ are cut by transversal $EF$ with marked angles $[[a]]^\\circ$ and $[[b]]^\\circ$. Is $AB \\parallel CD$? Select the correct conclusion with reason.",
+          "target_answer": "Yes, co-int. ∠s supp.",
+          "solution_steps_template": [
+            "Compare the marked angles $[[a]]^\\circ$ and $[[b]]^\\circ$ against the converse parallel-line test."
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "converse_twostep_alt_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "c": {
+              "choices": [104, 108, 112, 116, 120, 124, 128, 132]
+            },
+            "x_val": {
+              "derived": "180 - c"
+            },
+            "constraints": [
+              "c != 122"
+            ]
+          },
+          "prompt_template": "Lines $AB$ and $CD$ are cut by transversal $EF$ at $P$ and $Q$. Adjacent to interior angle $\\angle BPQ$ on straight line $AB$ is $\\angle APQ$ of $[[c]]^\\circ$. Calculate $x = \\angle CQP$ needed to prove $AB \\parallel CD$, and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | alt. ∠s =",
+          "solution_steps_template": [
+            "$\\angle BPQ = 180^\\circ - [[c]]^\\circ \\quad (\\angle\\text{s on a str. line})$",
+            "$\\angle BPQ = [[x_val]]^\\circ$",
+            "$x = [[x_val]]^\\circ \\quad (\\text{converse: alt. }\\angle\\text{s equal})$"
+          ]
+        },
+        {
+          "task_id": "converse_algebraic_corr_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a2": {
+              "choices": [1, 2]
+            },
+            "diff": {
+              "choices": [1, 2]
+            },
+            "a1": {
+              "derived": "a2 + diff"
+            },
+            "x_val": {
+              "choices": [22, 26, 28, 32, 34, 38, 42]
+            },
+            "b1": {
+              "choices": [-30, -22, -18, -12, -8]
+            },
+            "b2": {
+              "derived": "diff * x_val + b1"
+            },
+            "rhs_val": {
+              "derived": "b2 - b1"
+            },
+            "constraints": [
+              "b2 != 0",
+              "abs(b2) <= 50"
+            ]
+          },
+          "prompt_template": "Lines $AB$ and $CD$ are cut by transversal $EF$ with algebraic corresponding angles. Solve for $x$ so that $AB \\parallel CD$, and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | corr. ∠s =",
+          "solution_steps_template": [
+            "$[[diff]]x = [[rhs_val]]^\\circ \\quad (\\text{converse: corr. }\\angle\\text{s equal})$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "converse_algebraic_coint_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a1": {
+              "choices": [2, 3, 4]
+            },
+            "a2": {
+              "choices": [1, 2]
+            },
+            "x_val": {
+              "choices": [24, 28, 30, 32, 36, 40, 42]
+            },
+            "b1": {
+              "choices": [-20, -12, -8, 8, 12, 16, 20]
+            },
+            "sum_a": {
+              "derived": "a1 + a2"
+            },
+            "b2": {
+              "derived": "180 - sum_a * x_val - b1"
+            },
+            "sum_b": {
+              "derived": "b1 + b2"
+            },
+            "rhs_val": {
+              "derived": "180 - sum_b"
+            },
+            "constraints": [
+              "a1 != a2",
+              "b2 != 0",
+              "abs(b2) <= 40",
+              "sum_b != 0"
+            ]
+          },
+          "prompt_template": "Lines $AB$ and $CD$ are cut by transversal $EF$ with algebraic co-interior angles. Solve for $x$ so that $AB \\parallel CD$, and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | co-int. ∠s supp.",
+          "solution_steps_template": [
+            "$[[sum_a]]x = [[rhs_val]]^\\circ \\quad (\\text{co-int. }\\angle\\text{s supp.})$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "converse_algebraic_straight_line_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a1": {
+              "choices": [2, 3, 4]
+            },
+            "a2": {
+              "choices": [1, 2]
+            },
+            "x_val": {
+              "choices": [24, 28, 30, 32, 36, 40, 42]
+            },
+            "b1": {
+              "choices": [-18, -12, -8, 8, 12, 16, 20]
+            },
+            "sum_a": {
+              "derived": "a1 + a2"
+            },
+            "b2": {
+              "derived": "180 - sum_a * x_val - b1"
+            },
+            "sum_b": {
+              "derived": "b1 + b2"
+            },
+            "rhs_val": {
+              "derived": "180 - sum_b"
+            },
+            "constraints": [
+              "a1 != a2",
+              "b2 != 0",
+              "abs(b2) <= 40",
+              "sum_b != 0"
+            ]
+          },
+          "prompt_template": "Rays $MK$, $MN$, and $ML$ meet at $M$ with algebraic adjacent angles. Solve for $x$ so that $KML$ is a straight line, and select the converse SA CAPS reason.",
+          "target_answer": "[[x_val]]° | adj. ∠s supp.",
+          "solution_steps_template": [
+            "$[[sum_a]]x = [[rhs_val]]^\\circ \\quad (\\text{adj. }\\angle\\text{s supp.})$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "converse_coint_set_equal",
+      "applies_to_tasks": [
+        "converse_parallel_required_coint_sr",
+        "converse_algebraic_coint_sr"
+      ],
+      "trigger_condition": "(task_id == 'converse_parallel_required_coint_sr' and submitted_final == a) or (task_id == 'converse_algebraic_coint_sr' and submitted_final == (b2 - b1) / (a1 - a2))",
+      "feedback": "To prove lines parallel using co-interior angles, the angles must sum to 180° (co-int. ∠s supp.), not be equal."
+    },
+    {
+      "trap_id": "converse_straight_line_used_360",
+      "applies_to_tasks": [
+        "converse_straight_line_required_sr",
+        "converse_algebraic_straight_line_sr"
+      ],
+      "trigger_condition": "(task_id == 'converse_straight_line_required_sr' and submitted_final == 360 - a) or (task_id == 'converse_algebraic_straight_line_sr' and submitted_final == (360 - sum_b) / sum_a)",
+      "feedback": "To prove three points lie on a straight line, the adjacent angles must sum to 180° (adj. ∠s supp.), not 360°."
+    },
+    {
+      "trap_id": "converse_twostep_copied_adjacent",
+      "applies_to_tasks": [
+        "converse_twostep_alt_sr"
+      ],
+      "trigger_condition": "submitted_final == c",
+      "feedback": "First subtract from 180° on the straight line to find the interior angle, then match the alternate angle (alt. ∠s =)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_008",
+    "gr9_ssg_009"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_008": 0.45,
+    "gr9_ssg_009": 0.55
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_008": 0.2,
+    "gr9_ssg_009": 0.3
+  },
+  "is_diagnostic_anchor": true
+}

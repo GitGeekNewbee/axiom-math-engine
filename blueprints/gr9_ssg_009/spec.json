@@ -1,0 +1,515 @@
+{
+  "node_id": "gr9_ssg_009",
+  "title": "Parallel Lines Cut by a Transversal",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 2,
+  "generator_module": "generators.grade9.gr9_ssg_009",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_009_corr_and_alt_numeric",
+      "cognitive_level": 1,
+      "title": "Corresponding (F-Shape) and Alternate (Z/N-Shape) Angles",
+      "rule_summary_sa_latex": "Never assume lines are parallel unless matching arrows are marked. When $AB \\parallel CD$ is cut by a transversal, corresponding angles (F-shape) are equal ($\\text{corr. }\\angle\\text{s; }AB \\parallel CD$) and alternate angles (Z/N-shape) are equal ($\\text{alt. }\\angle\\text{s; }AB \\parallel CD$). Always name the parallel lines in your reason.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB \\parallel CD$ are cut by transversal $EF$. Corresponding angles measure $68^\\circ$ and $x + 10^\\circ$. Find $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 10^\\circ = 68^\\circ \\quad (\\text{corr. }\\angle\\text{s; }AB \\parallel CD)$",
+            "explanation_short": "Corresponding angles in the F-shape between $AB \\parallel CD$ are equal."
+          },
+          {
+            "step_latex": "$x = 68^\\circ - 10^\\circ$",
+            "explanation_short": "Subtract $10^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 68^\\circ - 10^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "58"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Lines $PQ \\parallel RS$ are cut by transversal $TU$. Alternate angles measure $124^\\circ$ and $k + 12^\\circ$. Find $k$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k + 12^\\circ = 124^\\circ \\quad (\\text{alt. }\\angle\\text{s; }PQ \\parallel RS)$",
+            "explanation_short": "Alternate angles in the Z-shape between $PQ \\parallel RS$ are equal."
+          },
+          {
+            "step_latex": "$k = 124^\\circ - 12^\\circ$",
+            "explanation_short": "Subtract $12^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k = 124^\\circ - 12^\\circ$, find $k = \\square$",
+        "faded_step_canonical_answer": "112"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_009_coint_and_triangle_between",
+      "cognitive_level": 2,
+      "title": "Co-Interior (U-Shape) Angles and Triangles Between Parallel Lines",
+      "rule_summary_sa_latex": "Co-interior angles inside a U-shape between parallel lines add up to $180^\\circ$ ($\\text{co-int. }\\angle\\text{s; }AB \\parallel CD$). You can also combine parallel-line rules with angles on a straight line or angles in a triangle.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB \\parallel CD$ are cut by transversal $EF$. Co-interior angles measure $116^\\circ$ and $x$. Find $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x + 116^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s; }AB \\parallel CD)$",
+            "explanation_short": "Co-interior angles in the U-shape between $AB \\parallel CD$ add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$x = 180^\\circ - 116^\\circ$",
+            "explanation_short": "Subtract $116^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 180^\\circ - 116^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Triangle $PQR$ sits between $AB \\parallel CD$ with $\\angle APQ$ of $54^\\circ$ and $\\angle PRQ$ of $62^\\circ$. Find $m = \\angle QPR$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle PQR = 54^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$",
+            "explanation_short": "Use alternate angles between $AB \\parallel CD$ to find $\\angle PQR$."
+          },
+          {
+            "step_latex": "$m + 54^\\circ + 62^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Interior angles of $\\triangle PQR$ add up to $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $m + 116^\\circ = 180^\\circ$, find $m = \\square$",
+        "faded_step_canonical_answer": "64"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_009_parallel_algebraic",
+      "cognitive_level": 3,
+      "title": "Parallel Lines With Algebraic Angle Expressions",
+      "rule_summary_sa_latex": "Write one geometric equation from the parallel-line rule (equal for corresponding or alternate angles; sum to $180^\\circ$ for co-interior angles) with its same-line CAPS reason naming the parallel lines, then solve.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB \\parallel CD$ have co-interior angles $2x + 10^\\circ$ and $x + 20^\\circ$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x + 10^\\circ + x + 20^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s; }AB \\parallel CD)$",
+            "explanation_short": "Co-interior angles between $AB \\parallel CD$ add up to $180^\\circ$."
+          },
+          {
+            "step_latex": "$3x + 30^\\circ = 180^\\circ$",
+            "explanation_short": "Collect like terms on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$3x = 150^\\circ$",
+            "explanation_short": "Subtract $30^\\circ$ from both sides."
+          }
+        ],
+        "faded_step_prompt_latex": "From $3x = 150^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "50"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Lines $PQ \\parallel RS$ have alternate angles $3k - 40^\\circ$ and $2k - 10^\\circ$. Solve for $k$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3k - 40^\\circ = 2k - 10^\\circ \\quad (\\text{alt. }\\angle\\text{s; }PQ \\parallel RS)$",
+            "explanation_short": "Alternate angles between $PQ \\parallel RS$ are equal."
+          },
+          {
+            "step_latex": "$3k - 2k = 40^\\circ - 10^\\circ$",
+            "explanation_short": "Group $k$-terms on the $\\text{LHS}$ and constants on the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $k = 40^\\circ - 10^\\circ$, find $k = \\square$",
+        "faded_step_canonical_answer": "30"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_009_zigzag_and_multistep",
+      "cognitive_level": 4,
+      "title": "Zigzag Crooks and Multi-Step Parallel-Line Riders",
+      "rule_summary_sa_latex": "Draw a named auxiliary line parallel to both given parallel lines through the crook vertex to split the crook into two alternate angles, naming the parallel lines in every reason.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Lines $AB \\parallel CD$ form a crook at $G$ with $\\angle BPG$ of $42^\\circ$ and $\\angle DQG$ of $56^\\circ$. Calculate $x = \\angle PGQ$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle PGN = 42^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel MN)$",
+            "explanation_short": "Construct auxiliary line $MN \\parallel AB \\parallel CD$ through $G$ for upper alternate angles."
+          },
+          {
+            "step_latex": "$\\angle QGN = 56^\\circ \\quad (\\text{alt. }\\angle\\text{s; }MN \\parallel CD)$",
+            "explanation_short": "Use lower alternate angles between $MN \\parallel CD$."
+          },
+          {
+            "step_latex": "$x = 42^\\circ + 56^\\circ$",
+            "explanation_short": "Add both parts at vertex $G$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $x = 42^\\circ + 56^\\circ$, find $x = \\square$",
+        "faded_step_canonical_answer": "98"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Lines $KL \\parallel MN$ form a crook at $H$ with $\\angle LSH$ of $38^\\circ$ and $\\angle NTH$ of $47^\\circ$. Calculate $m = \\angle SHT$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle SHF = 38^\\circ \\quad (\\text{alt. }\\angle\\text{s; }KL \\parallel EF)$",
+            "explanation_short": "Construct auxiliary line $EF \\parallel KL \\parallel MN$ through $H$."
+          },
+          {
+            "step_latex": "$\\angle THF = 47^\\circ \\quad (\\text{alt. }\\angle\\text{s; }EF \\parallel MN)$",
+            "explanation_short": "Use lower alternate angles between $EF \\parallel MN$."
+          },
+          {
+            "step_latex": "$m = 38^\\circ + 47^\\circ$",
+            "explanation_short": "Add both alternate parts at vertex $H$."
+          }
+        ],
+        "faded_step_prompt_latex": "From $m = 38^\\circ + 47^\\circ$, find $m = \\square$",
+        "faded_step_canonical_answer": "85"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "parallel_corr_numeric_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [48, 52, 54, 58, 62, 66, 72, 74, 108, 114, 118, 122, 126, 128]
+            },
+            "x_val": {
+              "derived": "a"
+            },
+            "constraints": [
+              "a != 68"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ are cut by transversal $EF$. Find the corresponding angle $x$ to $[[a]]^\\circ$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | corr. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$x = [[a]]^\\circ \\quad (\\text{corr. }\\angle\\text{s; }AB \\parallel CD)$"
+          ]
+        },
+        {
+          "task_id": "parallel_alt_numeric_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [48, 52, 54, 58, 62, 64, 68, 72, 106, 112, 118, 126, 128, 132]
+            },
+            "x_val": {
+              "derived": "a"
+            },
+            "constraints": [
+              "a != 124"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ are cut by transversal $EF$. Find the alternate angle $x$ to $[[a]]^\\circ$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | alt. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$x = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "parallel_coint_numeric_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [48, 54, 62, 66, 72, 74, 104, 108, 112, 118, 124, 128, 132]
+            },
+            "x_val": {
+              "derived": "180 - a"
+            },
+            "constraints": [
+              "a != 116"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ are cut by transversal $EF$. Find the co-interior angle $x$ with $[[a]]^\\circ$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | co-int. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x = 180^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "parallel_triangle_between_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [42, 46, 52, 56, 62, 68]
+            },
+            "b": {
+              "choices": [44, 48, 54, 58, 64]
+            },
+            "ab_sum": {
+              "derived": "a + b"
+            },
+            "x_val": {
+              "derived": "180 - ab_sum"
+            },
+            "constraints": [
+              "a != b",
+              "42 <= x_val <= 76"
+            ]
+          },
+          "prompt_template": "Triangle $PQR$ sits between $AB \\parallel CD$ with $\\angle APQ$ of $[[a]]^\\circ$ and $\\angle PRQ$ of $[[b]]^\\circ$. Calculate $x = \\angle QPR$ (include the degree symbol).",
+          "target_answer": "[[x_val]]",
+          "solution_steps_template": [
+            "$\\angle PQR = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x + [[a]]^\\circ + [[b]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$x + [[ab_sum]]^\\circ = 180^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "parallel_algebraic_coint_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a1": {
+              "choices": [2, 3, 4]
+            },
+            "a2": {
+              "choices": [1, 2]
+            },
+            "x_val": {
+              "choices": [24, 28, 30, 32, 36, 40, 42]
+            },
+            "b1": {
+              "choices": [-20, -12, -8, 8, 12, 16, 20]
+            },
+            "sum_a": {
+              "derived": "a1 + a2"
+            },
+            "b2": {
+              "derived": "180 - sum_a * x_val - b1"
+            },
+            "sum_b": {
+              "derived": "b1 + b2"
+            },
+            "rhs_val": {
+              "derived": "180 - sum_b"
+            },
+            "constraints": [
+              "a1 != a2",
+              "b2 != 0",
+              "abs(b2) <= 40",
+              "sum_b != 0"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ have algebraic co-interior angles. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | co-int. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$[[sum_a]]x = [[rhs_val]]^\\circ \\quad (\\text{co-int. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "parallel_algebraic_alt_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a2": {
+              "choices": [1, 2]
+            },
+            "diff": {
+              "choices": [1, 2]
+            },
+            "a1": {
+              "derived": "a2 + diff"
+            },
+            "x_val": {
+              "choices": [22, 26, 28, 32, 34, 38, 42]
+            },
+            "b1": {
+              "choices": [-30, -24, -18, -12, -8]
+            },
+            "b2": {
+              "derived": "diff * x_val + b1"
+            },
+            "rhs_val": {
+              "derived": "b2 - b1"
+            },
+            "constraints": [
+              "b2 != 0",
+              "abs(b2) <= 50"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ have algebraic alternate angles. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | alt. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$[[diff]]x = [[rhs_val]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "parallel_algebraic_corr_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a2": {
+              "choices": [1, 2]
+            },
+            "diff": {
+              "choices": [1, 2]
+            },
+            "a1": {
+              "derived": "a2 + diff"
+            },
+            "x_val": {
+              "choices": [22, 26, 28, 32, 34, 38, 42]
+            },
+            "b1": {
+              "choices": [-28, -22, -16, -10, -6]
+            },
+            "b2": {
+              "derived": "diff * x_val + b1"
+            },
+            "rhs_val": {
+              "derived": "b2 - b1"
+            },
+            "constraints": [
+              "b2 != 0",
+              "abs(b2) <= 50"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ have algebraic corresponding angles. Solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | corr. ∠s; AB // CD",
+          "solution_steps_template": [
+            "$[[diff]]x = [[rhs_val]]^\\circ \\quad (\\text{corr. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "parallel_zigzag_crook_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [38, 42, 44, 48, 52, 56, 58, 62]
+            },
+            "b": {
+              "choices": [38, 42, 46, 50, 54, 58, 62, 64]
+            },
+            "x_val": {
+              "derived": "a + b"
+            },
+            "constraints": [
+              "a != b",
+              "not (a == 42 and b == 56)",
+              "not (a == 38 and b == 47)"
+            ]
+          },
+          "prompt_template": "Lines $AB \\parallel CD$ meet a crook at $G$ with $\\angle BPG$ of $[[a]]^\\circ$ and $\\angle DQG$ of $[[b]]^\\circ$. Calculate $x = \\angle PGQ$ (include the degree symbol).",
+          "target_answer": "[[x_val]]",
+          "solution_steps_template": [
+            "Construct auxiliary line $MN \\parallel AB \\parallel CD$ through $G$:",
+            "$\\angle PGN = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel MN)$",
+            "$\\angle QGN = [[b]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }MN \\parallel CD)$",
+            "$x = [[a]]^\\circ + [[b]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        },
+        {
+          "task_id": "parallel_triangle_between_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [42, 46, 52, 56, 62, 68]
+            },
+            "b": {
+              "choices": [44, 48, 54, 58, 64]
+            },
+            "ab_sum": {
+              "derived": "a + b"
+            },
+            "x_val": {
+              "derived": "180 - ab_sum"
+            },
+            "constraints": [
+              "a != b",
+              "42 <= x_val <= 76"
+            ]
+          },
+          "prompt_template": "Triangle $PQR$ sits between $AB \\parallel CD$ with $\\angle APQ$ of $[[a]]^\\circ$ and $\\angle PRQ$ of $[[b]]^\\circ$. Find $x = \\angle QPR$ and select the final SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of ∠s in △",
+          "solution_steps_template": [
+            "$\\angle PQR = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$",
+            "$x + [[a]]^\\circ + [[b]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$x + [[ab_sum]]^\\circ = 180^\\circ$",
+            "$x = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "coint_treated_as_equal",
+      "applies_to_tasks": [
+        "parallel_coint_numeric_sr",
+        "parallel_algebraic_coint_sr"
+      ],
+      "trigger_condition": "(task_id == 'parallel_coint_numeric_sr' and submitted_final == a) or (task_id == 'parallel_algebraic_coint_sr' and submitted_final == (b2 - b1) / (a1 - a2))",
+      "feedback": "Co-interior angles (U-shape) add up to 180° instead of being equal. Sum them to 180° and solve."
+    },
+    {
+      "trap_id": "corr_or_alt_subtracted_180",
+      "applies_to_tasks": [
+        "parallel_corr_numeric_sr",
+        "parallel_alt_numeric_sr"
+      ],
+      "trigger_condition": "submitted_final == 180 - a",
+      "feedback": "Corresponding (F-shape) and alternate (Z-shape) angles between parallel lines are equal — do not subtract from 180°."
+    },
+    {
+      "trap_id": "zigzag_crook_subtracted",
+      "applies_to_tasks": [
+        "parallel_zigzag_crook_calc"
+      ],
+      "trigger_condition": "submitted_final == abs(a - b) or submitted_final == 180 - a - b",
+      "feedback": "Construct a named auxiliary parallel line through the crook vertex. It splits the bend angle into two alternate angles that you add together."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_008"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_008": 0.7
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_008": 0.35
+  },
+  "is_diagnostic_anchor": true
+}

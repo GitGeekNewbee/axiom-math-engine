@@ -119,6 +119,8 @@ class BlueprintNodeRecord:
     lesson_markdown: str | None = None
     prerequisite_weights: dict[str, float] = field(default_factory=dict)
     target_seconds_per_item: float | None = None
+    display_order: int | None = None
+    is_compiled: bool = True
 
 
 NODE_SEED_FILES: tuple[str, ...] = (
@@ -346,6 +348,8 @@ def _classify_blueprint_strand(node_id: str, topic: str) -> MacroStrandEnum:
         return MacroStrandEnum.FINANCE
     if prefix in {"num", "rat", "int", "alg", "exp", "equ"}:
         return MacroStrandEnum.NUMBERS_ALGEBRA
+    if prefix == "ssg" or "geometry" in topic.lower():
+        return MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT
     return classify_macro_strand(node_id, 9, topic, topic)
 
 
@@ -381,13 +385,20 @@ def load_compiled_blueprints(
     blueprint_records: list[BlueprintNodeRecord] = []
     blueprint_edges: list[EdgeRecord] = []
 
-    for node_id, meta in sorted(raw_nodes.items()):
+    for node_id, meta in raw_nodes.items():
         grade = int(meta["grade"])
         topic = str(meta["topic"])
         title = str(meta["title"])
         prereqs = tuple(str(p) for p in meta.get("prerequisite_ids", []))
         weights = {str(k): float(v) for k, v in (meta.get("fire_credit_weights") or {}).items()}
         unlocks = tuple(str(u) for u in meta.get("unlocks", []))
+        raw_display_order = meta.get("display_order")
+        display_order = (
+            int(raw_display_order)
+            if isinstance(raw_display_order, int) and not isinstance(raw_display_order, bool)
+            else None
+        )
+        is_compiled = bool(meta.get("is_compiled", True))
 
         node_edge_weights: dict[str, float] = {}
         raw_pw = meta.get("prerequisite_weights")
@@ -422,7 +433,11 @@ def load_compiled_blueprints(
         )
 
         lesson_path = base_dir / "blueprints" / node_id / "lesson.md"
-        lesson_md = lesson_path.read_text(encoding="utf-8") if lesson_path.exists() else None
+        lesson_md = (
+            lesson_path.read_text(encoding="utf-8")
+            if is_compiled and lesson_path.exists()
+            else None
+        )
 
         node_rec = NodeRecord(
             id=node_id,
@@ -439,7 +454,7 @@ def load_compiled_blueprints(
                 node=node_rec,
                 title=title,
                 term=int(meta.get("term", 1)),
-                generator_module=str(meta["generator_module"]),
+                generator_module=str(meta.get("generator_module") or ""),
                 working_mode=str(meta["working_mode"]),
                 calculator_policy=str(meta["calculator_policy"]),
                 mastery_streak_required=int(meta["mastery_streak_required"]),
@@ -452,6 +467,8 @@ def load_compiled_blueprints(
                 lesson_markdown=lesson_md,
                 prerequisite_weights=resolved_prereq_weights,
                 target_seconds_per_item=target_seconds,
+                display_order=display_order,
+                is_compiled=is_compiled,
             )
         )
         for pid in prereqs:

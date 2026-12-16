@@ -49,6 +49,8 @@ from verify_node import check_geometry_contract_guard, validate_worked_example_f
 
 WAVE5A_NODE_IDS: tuple[str, ...] = (
     "gr9_ssg_008",
+    "gr9_ssg_009",
+    "gr9_ssg_010",
     "gr9_ssg_001",
     "gr9_ssg_002",
     "gr9_ssg_014",
@@ -127,6 +129,11 @@ def test_wave5a_diagrams_highlights_reason_banks_and_zero_streaks(node_id: str) 
             # Valid diagram_spec on bundle, worked_example, and twin_example
             assert bundle.diagram_spec is not None
             assert validate_diagram_spec(bundle.diagram_spec) == []
+            if node_id == "gr9_ssg_010":
+                assert all(
+                    int(seg.get("parallelMarks", 0)) == 0
+                    for seg in bundle.diagram_spec.get("segments", [])
+                ), f"Converse node gr9_ssg_010 must never draw parallel arrows (KP{kp} seed={seed})"
 
             we = bundle.worked_example
             assert we is not None and we.diagram_spec is not None
@@ -183,25 +190,41 @@ def test_wave5a_statement_reason_diagnostic_grading(node_id: str) -> None:
             assert rows is not None and len(rows) == 1
             stmt = rows[0]["statement"]
             correct_reason = rows[0]["reason"]
+            accepted_reasons = list(
+                bundle.accepted_reasons
+                or bundle.statement_reason_spec.accepted_reasons
+                or [correct_reason]
+            )
             wrong_reason = next(
                 r
                 for r in bundle.statement_reason_spec.reason_bank
-                if not reasons_equivalent(r, correct_reason)
+                if not any(reasons_equivalent(r, acc) for acc in accepted_reasons)
             )
-            wrong_val = str(int(stmt) + 17)
+            stmt_num = stmt.rstrip("°").strip()
+            suffix = bundle.statement_reason_spec.rows[0].unit_suffix or ""
+            stmt_with_unit = stmt if (suffix and stmt.endswith(suffix)) else f"{stmt}{suffix}"
+            wrong_val = f"{int(stmt_num) + 17}{suffix}"
 
             # 1. Both right (JSON payload with degree symbol if unit_suffix == '°')
-            suffix = bundle.statement_reason_spec.rows[0].unit_suffix or ""
             both_right = json.dumps(
-                [{"row_id": "r1", "statement": f"{stmt}{suffix}", "reason": correct_reason}]
+                [{"row_id": "r1", "statement": stmt_with_unit, "reason": correct_reason}]
             )
             out_ok = _grade_bundle(bundle, both_right)
             assert out_ok.is_correct is True
             assert out_ok.reason == "MATCH"
 
+            # 1b. Degree-symbol enforcement for Phase 2A straight/parallel/converse angle tasks
+            if suffix == "°" and stmt.endswith("°"):
+                missing_deg = json.dumps(
+                    [{"row_id": "r1", "statement": stmt_num, "reason": correct_reason}]
+                )
+                out_deg = _grade_bundle(bundle, missing_deg)
+                assert out_deg.is_correct is False
+                assert out_deg.reason == "MISSING_DEGREE_SYMBOL"
+
             # 2. Right value + wrong reason -> REASON_MISMATCH
             right_val_wrong_reason = json.dumps(
-                [{"row_id": "r1", "statement": stmt, "reason": wrong_reason}]
+                [{"row_id": "r1", "statement": stmt_with_unit, "reason": wrong_reason}]
             )
             out_r = _grade_bundle(bundle, right_val_wrong_reason)
             assert out_r.is_correct is False
@@ -257,18 +280,6 @@ def test_wave5a_all_trap_diagnostics_fire_accurately() -> None:
     """Verify every declared trap_id across all 4 Wave 5A specs fires exact feedback."""
     # --- gr9_ssg_008 ---
     tested_008: set[str] = set()
-    b_coint = _find_bundle("gr9_ssg_008", "parallel_coint_numeric_sr")
-    p = b_coint.seed_parameters
-    coint_r = parse_statement_reason_rows(b_coint.canonical_expr_strings)[0]["reason"]
-    trap_in = json.dumps([{"row_id": "r1", "statement": str(p["a"]), "reason": coint_r}])
-    assert (
-        evaluate_trap_diagnostics(
-            b_coint.trap_diagnostics_spec, task_id=b_coint.task_id, raw_input=trap_in, seed_parameters=p, strict=True
-        )
-        == _expected_trap_feedback("gr9_ssg_008", "coint_treated_as_equal")
-    )
-    tested_008.add("coint_treated_as_equal")
-
     b_str = _find_bundle("gr9_ssg_008", "straight_line_angles_sr")
     p = b_str.seed_parameters
     trap_in = f"{360 - p['a']} | ∠s on a str. line"
@@ -280,7 +291,60 @@ def test_wave5a_all_trap_diagnostics_fire_accurately() -> None:
     )
     tested_008.add("straight_line_point_sum_swap")
 
-    b_zig = _find_bundle("gr9_ssg_008", "parallel_zigzag_crook_calc")
+    trap_eq = f"{p['a']} | ∠s on a str. line"
+    assert (
+        evaluate_trap_diagnostics(
+            b_str.trap_diagnostics_spec, task_id=b_str.task_id, raw_input=trap_eq, seed_parameters=p, strict=True
+        )
+        == _expected_trap_feedback("gr9_ssg_008", "straight_line_treated_as_equal")
+    )
+    tested_008.add("straight_line_treated_as_equal")
+
+    b_comp = _find_bundle("gr9_ssg_008", "complementary_right_angle_sr")
+    p = b_comp.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_comp.trap_diagnostics_spec,
+            task_id=b_comp.task_id,
+            raw_input=f"{180 - p['a']} | adj. compl. ∠s",
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_008", "complementary_used_180")
+    )
+    tested_008.add("complementary_used_180")
+    assert tested_008 == _all_spec_trap_ids("gr9_ssg_008")
+
+    # --- gr9_ssg_009 ---
+    tested_009: set[str] = set()
+    b_coint = _find_bundle("gr9_ssg_009", "parallel_coint_numeric_sr")
+    p = b_coint.seed_parameters
+    coint_r = parse_statement_reason_rows(b_coint.canonical_expr_strings)[0]["reason"]
+    trap_in = json.dumps([{"row_id": "r1", "statement": f"{p['a']}°", "reason": coint_r}])
+    assert (
+        evaluate_trap_diagnostics(
+            b_coint.trap_diagnostics_spec, task_id=b_coint.task_id, raw_input=trap_in, seed_parameters=p, strict=True
+        )
+        == _expected_trap_feedback("gr9_ssg_009", "coint_treated_as_equal")
+    )
+    tested_009.add("coint_treated_as_equal")
+
+    b_corr = _find_bundle("gr9_ssg_009", "parallel_corr_numeric_sr")
+    p = b_corr.seed_parameters
+    corr_r = parse_statement_reason_rows(b_corr.canonical_expr_strings)[0]["reason"]
+    assert (
+        evaluate_trap_diagnostics(
+            b_corr.trap_diagnostics_spec,
+            task_id=b_corr.task_id,
+            raw_input=json.dumps([{"row_id": "r1", "statement": f"{180 - p['a']}°", "reason": corr_r}]),
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_009", "corr_or_alt_subtracted_180")
+    )
+    tested_009.add("corr_or_alt_subtracted_180")
+
+    b_zig = _find_bundle("gr9_ssg_009", "parallel_zigzag_crook_calc")
     p = b_zig.seed_parameters
     assert (
         evaluate_trap_diagnostics(
@@ -290,10 +354,55 @@ def test_wave5a_all_trap_diagnostics_fire_accurately() -> None:
             seed_parameters=p,
             strict=True,
         )
-        == _expected_trap_feedback("gr9_ssg_008", "zigzag_crook_subtracted")
+        == _expected_trap_feedback("gr9_ssg_009", "zigzag_crook_subtracted")
     )
-    tested_008.add("zigzag_crook_subtracted")
-    assert tested_008 == _all_spec_trap_ids("gr9_ssg_008")
+    tested_009.add("zigzag_crook_subtracted")
+    assert tested_009 == _all_spec_trap_ids("gr9_ssg_009")
+
+    # --- gr9_ssg_010 ---
+    tested_010: set[str] = set()
+    b_c_coint = _find_bundle("gr9_ssg_010", "converse_parallel_required_coint_sr")
+    p = b_c_coint.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_c_coint.trap_diagnostics_spec,
+            task_id=b_c_coint.task_id,
+            raw_input=json.dumps([{"row_id": "r1", "statement": f"{p['a']}°", "reason": "co-int. ∠s supp."}]),
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_010", "converse_coint_set_equal")
+    )
+    tested_010.add("converse_coint_set_equal")
+
+    b_c_str = _find_bundle("gr9_ssg_010", "converse_straight_line_required_sr")
+    p = b_c_str.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_c_str.trap_diagnostics_spec,
+            task_id=b_c_str.task_id,
+            raw_input=json.dumps([{"row_id": "r1", "statement": f"{360 - p['a']}°", "reason": "adj. ∠s supp."}]),
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_010", "converse_straight_line_used_360")
+    )
+    tested_010.add("converse_straight_line_used_360")
+
+    b_c_two = _find_bundle("gr9_ssg_010", "converse_twostep_alt_sr")
+    p = b_c_two.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_c_two.trap_diagnostics_spec,
+            task_id=b_c_two.task_id,
+            raw_input=json.dumps([{"row_id": "r1", "statement": f"{p['c']}°", "reason": "alt. ∠s ="}]),
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_010", "converse_twostep_copied_adjacent")
+    )
+    tested_010.add("converse_twostep_copied_adjacent")
+    assert tested_010 == _all_spec_trap_ids("gr9_ssg_010")
 
     # --- gr9_ssg_001 ---
     tested_001: set[str] = set()
@@ -493,12 +602,18 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
                 parsed_rows = parse_statement_reason_rows(canon)
                 assert parsed_rows is not None and len(parsed_rows) == 1
                 exp_stmt = parsed_rows[0]["statement"]
+                exp_stmt_deg = exp_stmt if exp_stmt.endswith("°") else f"{exp_stmt}°"
                 exp_reason = parsed_rows[0]["reason"]
                 bank = data["statement_reason_spec"]["reason_bank"]
                 assert normalise_caps_reason(exp_reason) in {
                     normalise_caps_reason(r) for r in bank
                 }
-                wrong_reason = next(r for r in bank if not reasons_equivalent(r, exp_reason))
+                accepted_rs = (
+                    data["statement_reason_spec"].get("accepted_reasons") or [exp_reason]
+                )
+                wrong_reason = next(
+                    r for r in bank if not any(reasons_equivalent(r, acc) for acc in accepted_rs)
+                )
 
                 # Submit right value + wrong reason -> INCORRECT with reason feedback
                 resp_wrong = await client.post(
@@ -507,7 +622,7 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
                         "learner_id": str(learner_id),
                         "problem_instance_id": str(pid),
                         "raw_input": json.dumps(
-                            [{"row_id": "r1", "statement": exp_stmt, "reason": wrong_reason}]
+                            [{"row_id": "r1", "statement": exp_stmt_deg, "reason": wrong_reason}]
                         ),
                         "response_time_ms": 4800,
                         "event_id": str(uuid.uuid4()),
@@ -519,15 +634,33 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
                 assert wrong_json["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
                 assert "reason" in wrong_json["feedback_sa_latex"].lower()
 
-                # Submit both right -> CORRECT
+                # Submit both right -> CORRECT (using retry_working_spec steps when configured)
+                retry_spec = sess.canonical_solution_server_only.get("retry_working_spec")
+                if retry_spec and retry_spec.get("steps"):
+                    s1 = retry_spec["steps"][0]
+                    ok_payload_rows = [
+                        {
+                            "row_id": s1.get("row_id", "s1"),
+                            "statement": s1["equation"],
+                            "reason": s1.get("reason") or exp_reason,
+                        },
+                        {
+                            "row_id": retry_spec["steps"][-1].get("row_id", "s2"),
+                            "statement": exp_stmt_deg,
+                            "reason": exp_reason,
+                        },
+                    ]
+                else:
+                    ok_payload_rows = [
+                        {"row_id": "r1", "statement": exp_stmt_deg, "reason": exp_reason}
+                    ]
+
                 resp_ok = await client.post(
                     "/v1/practice/submit",
                     json={
                         "learner_id": str(learner_id),
                         "problem_instance_id": str(pid),
-                        "raw_input": json.dumps(
-                            [{"row_id": "r1", "statement": f"{exp_stmt}°", "reason": exp_reason}]
-                        ),
+                        "raw_input": json.dumps(ok_payload_rows),
                         "response_time_ms": 5100,
                         "event_id": str(uuid.uuid4()),
                         "client_timestamp": datetime.now(UTC).isoformat(),
