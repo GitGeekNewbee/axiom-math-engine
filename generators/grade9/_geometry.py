@@ -22,6 +22,9 @@ from app.generators.spec_engine import round_half_up
 
 if TYPE_CHECKING:
     from generators.grade9._geometry_layout import (
+        auto_place_segment_label_with_meta as auto_place_segment_label_with_meta,
+    )
+    from generators.grade9._geometry_layout import (
         build_validated_diagram as build_validated_diagram,
     )
     from generators.grade9._geometry_layout import (
@@ -651,6 +654,7 @@ def make_segment(
     extend_end: float = 0.0,
     label: str | None = None,
     label_offset: tuple[float, float] | None = None,
+    label_halo: bool | None = None,
     seg_id: str | None = None,
     parallel_mark_t: float | None = None,
     tick_mark_t: float | None = None,
@@ -673,6 +677,8 @@ def make_segment(
         "label": label,
         "labelOffset": offset_dict,
     }
+    if label_halo is not None:
+        entry["labelHalo"] = bool(label_halo)
     if seg_id is not None:
         entry["id"] = str(seg_id)
     if parallel_mark_t is not None:
@@ -700,18 +706,24 @@ def make_angle(
     ray2: str,
     *,
     kind: str = "arc",
-    arc_count: int = 1,
+    arc_count: int = 0,
     radius: float = 24.0,
     label: str | None = None,
     label_radius: float | None = None,
     highlight: bool = False,
     angle_id: str | None = None,
     marker: str | None = None,
+    equal_group: str | None = None,
     sub_label: str | None = None,
     label_anchor: Point2D | None = None,
     leader_to: Point2D | None = None,
 ) -> dict[str, Any]:
-    """Construct a schema-compliant angle entry for ``diagram_spec['angles']``."""
+    """Construct a schema-compliant angle entry for ``diagram_spec['angles']``.
+
+    Option B default: ``arc_count=0`` draws a plain interior angle label with no arc.
+    Reserve ``arc_count in {1, 2, 3}`` (paired with an explicit ``equal_group``) for
+    genuinely given-equal angle groups.
+    """
     entry: dict[str, Any] = {
         "vertex": vertex,
         "ray1": ray1,
@@ -727,6 +739,8 @@ def make_angle(
         entry["id"] = str(angle_id)
     if marker is not None:
         entry["marker"] = str(marker)
+    if equal_group is not None and str(equal_group).strip():
+        entry["equalGroup"] = str(equal_group).strip()
     if sub_label is not None:
         entry["subLabel"] = str(sub_label)
     if label_anchor is not None:
@@ -740,6 +754,162 @@ def make_angle(
             "y": _clean_coord(leader_to[1]),
         }
     return entry
+
+
+def build_quadrilateral_family_tree_spec(
+    *,
+    width: int = 520,
+    height: int = 396,
+) -> dict[str, Any]:
+    """Build a deterministic DiagramSpec v1.0 Quadrilateral Family Tree / Ladder diagram.
+
+    Uses only canonical DiagramSpec v1.0 primitives (compact mini-quads, parallel chevrons,
+    equal-side tick marks, right-angle squares, downward hierarchy arrows, and Title Case
+    node labels) so ``LessonMarkdownRenderer.tsx`` can render it directly inside a fenced
+    ``geometry-diagram`` block in ``gr9_ssg_002/lesson.md``.
+    """
+    points: dict[str, dict[str, Any]] = {
+        # Row 1: Quadrilateral (top centre)
+        "Q1": make_point(232.0, 74.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "Q2": make_point(288.0, 74.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "Q3": make_point(278.0, 46.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "Q4": make_point(240.0, 48.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "Q_LBL": make_point(260.0, 28.0, "Quadrilateral", dx=0.0, dy=0.0, show_dot=False),
+        # Arrows Row 1 -> Row 2
+        "AR1_S": make_point(234.0, 80.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR1_E": make_point(112.0, 118.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR2_S": make_point(260.0, 80.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR2_E": make_point(260.0, 118.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR3_S": make_point(286.0, 80.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR3_E": make_point(406.0, 118.0, "", dx=0.0, dy=0.0, show_dot=False),
+        # Row 2 Left: Trapezium (1 pair parallel sides)
+        "T1": make_point(64.0, 152.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "T2": make_point(120.0, 152.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "T3": make_point(108.0, 124.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "T4": make_point(76.0, 124.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "T_LBL": make_point(92.0, 170.0, "Trapezium", dx=0.0, dy=0.0, show_dot=False),
+        # Row 2 Centre: Parallelogram (2 pairs parallel sides)
+        "P1": make_point(230.0, 152.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "P2": make_point(284.0, 152.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "P3": make_point(296.0, 124.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "P4": make_point(242.0, 124.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "P_LBL": make_point(260.0, 170.0, "Parallelogram", dx=0.0, dy=0.0, show_dot=False),
+        # Row 2 Right: Kite (2 pairs adjacent equal sides)
+        "K1": make_point(428.0, 118.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "K2": make_point(454.0, 136.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "K3": make_point(428.0, 162.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "K4": make_point(402.0, 136.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "K_LBL": make_point(428.0, 180.0, "Kite", dx=0.0, dy=0.0, show_dot=False),
+        # Arrows Row 2 (Parallelogram) -> Row 3 (Rectangle & Rhombus)
+        "AR4_S": make_point(242.0, 188.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR4_E": make_point(186.0, 222.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR5_S": make_point(278.0, 188.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR5_E": make_point(334.0, 222.0, "", dx=0.0, dy=0.0, show_dot=False),
+        # Row 3 Left-Centre: Rectangle (90° corner)
+        "R1": make_point(145.0, 258.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "R2": make_point(205.0, 258.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "R3": make_point(205.0, 228.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "R4": make_point(145.0, 228.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "R_LBL": make_point(175.0, 276.0, "Rectangle", dx=0.0, dy=0.0, show_dot=False),
+        # Row 3 Right-Centre: Rhombus (4 equal sides)
+        "H1": make_point(345.0, 226.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "H2": make_point(375.0, 243.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "H3": make_point(345.0, 260.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "H4": make_point(315.0, 243.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "H_LBL": make_point(345.0, 276.0, "Rhombus", dx=0.0, dy=0.0, show_dot=False),
+        # Arrows Row 3 -> Row 4 (Square)
+        "AR6_S": make_point(186.0, 294.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR6_E": make_point(238.0, 322.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR7_S": make_point(334.0, 294.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "AR7_E": make_point(282.0, 322.0, "", dx=0.0, dy=0.0, show_dot=False),
+        # Row 4 Bottom-Centre: Square (90° corner + 4 equal sides)
+        "S1": make_point(245.0, 348.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "S2": make_point(275.0, 348.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "S3": make_point(275.0, 318.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "S4": make_point(245.0, 318.0, "", dx=0.0, dy=0.0, show_dot=False),
+        "S_LBL": make_point(260.0, 366.0, "Square", dx=0.0, dy=0.0, show_dot=False),
+    }
+
+    segments = align_parallel_segment_directions(
+        points,
+        [
+            # Quadrilateral
+            make_segment("Q1", "Q2", seg_id="quad_b"),
+            make_segment("Q2", "Q3", seg_id="quad_r"),
+            make_segment("Q3", "Q4", seg_id="quad_t"),
+            make_segment("Q4", "Q1", seg_id="quad_l"),
+            # Row 1 -> Row 2 arrows
+            make_segment("AR1_S", "AR1_E", style="dashed", arrows="end", seg_id="arrow_q_trap"),
+            make_segment("AR2_S", "AR2_E", style="dashed", arrows="end", seg_id="arrow_q_para"),
+            make_segment("AR3_S", "AR3_E", style="dashed", arrows="end", seg_id="arrow_q_kite"),
+            # Trapezium
+            make_segment("T1", "T2", parallel_marks=1, seg_id="trap_b"),
+            make_segment("T2", "T3", seg_id="trap_r"),
+            make_segment("T4", "T3", parallel_marks=1, seg_id="trap_t"),
+            make_segment("T4", "T1", seg_id="trap_l"),
+            # Parallelogram
+            make_segment("P1", "P2", parallel_marks=1, seg_id="para_b"),
+            make_segment("P2", "P3", parallel_marks=2, seg_id="para_r"),
+            make_segment("P4", "P3", parallel_marks=1, seg_id="para_t"),
+            make_segment("P1", "P4", parallel_marks=2, seg_id="para_l"),
+            # Kite
+            make_segment("K1", "K2", tick_marks=1, seg_id="kite_tr"),
+            make_segment("K1", "K4", tick_marks=1, seg_id="kite_tl"),
+            make_segment("K2", "K3", tick_marks=2, seg_id="kite_br"),
+            make_segment("K4", "K3", tick_marks=2, seg_id="kite_bl"),
+            # Row 2 -> Row 3 arrows
+            make_segment("AR4_S", "AR4_E", style="dashed", arrows="end", seg_id="arrow_p_rect"),
+            make_segment("AR5_S", "AR5_E", style="dashed", arrows="end", seg_id="arrow_p_rhom"),
+            # Rectangle
+            make_segment("R1", "R2", seg_id="rect_b"),
+            make_segment("R2", "R3", seg_id="rect_r"),
+            make_segment("R3", "R4", seg_id="rect_t"),
+            make_segment("R4", "R1", seg_id="rect_l"),
+            # Rhombus
+            make_segment("H1", "H2", tick_marks=1, seg_id="rhom_tr"),
+            make_segment("H2", "H3", tick_marks=1, seg_id="rhom_br"),
+            make_segment("H3", "H4", tick_marks=1, seg_id="rhom_bl"),
+            make_segment("H4", "H1", tick_marks=1, seg_id="rhom_tl"),
+            # Row 3 -> Row 4 arrows
+            make_segment("AR6_S", "AR6_E", style="dashed", arrows="end", seg_id="arrow_r_sq"),
+            make_segment("AR7_S", "AR7_E", style="dashed", arrows="end", seg_id="arrow_h_sq"),
+            # Square
+            make_segment("S1", "S2", tick_marks=1, seg_id="sq_b"),
+            make_segment("S2", "S3", tick_marks=1, seg_id="sq_r"),
+            make_segment("S3", "S4", tick_marks=1, seg_id="sq_t"),
+            make_segment("S4", "S1", tick_marks=1, seg_id="sq_l"),
+        ],
+    )
+
+    polygons = [
+        make_polygon(["Q1", "Q2", "Q3", "Q4"]),
+        make_polygon(["T1", "T2", "T3", "T4"]),
+        make_polygon(["P1", "P2", "P3", "P4"]),
+        make_polygon(["K1", "K2", "K3", "K4"]),
+        make_polygon(["R1", "R2", "R3", "R4"]),
+        make_polygon(["H1", "H2", "H3", "H4"]),
+        make_polygon(["S1", "S2", "S3", "S4"]),
+    ]
+
+    angles = [
+        make_angle("R1", "R2", "R4", kind="right", radius=9.0, angle_id="ang_rect_90"),
+        make_angle("S1", "S2", "S4", kind="right", radius=8.0, angle_id="ang_sq_90"),
+    ]
+
+    return build_diagram_spec(
+        alt_text=(
+            "Quadrilateral Family Tree showing Quadrilateral branching into Trapezium, "
+            "Parallelogram, and Kite; Parallelogram branching into Rectangle and Rhombus; "
+            "and Rectangle and Rhombus combining into Square."
+        ),
+        points=points,
+        segments=segments,
+        polygons=polygons,
+        angles=angles,
+        width=width,
+        height=height,
+        not_to_scale=False,
+    )
 
 
 def build_diagram_spec(
@@ -1076,7 +1246,7 @@ def transform_diagram_spec(
         LABEL_FONT_SIZE,
         SUBLABEL_FONT_SIZE,
         SUBLABEL_PADDING,
-        auto_place_segment_label_offset,
+        auto_place_segment_label_with_meta,
         auto_place_vertex_label_offset,
         compute_angle_sublabel_position,
         compute_segment_midpoint_label_position,
@@ -1226,19 +1396,25 @@ def transform_diagram_spec(
                     occupied.append(estimate_label_aabb(lbl, lx, ly, font_size=LABEL_FONT_SIZE))
 
         # Step G: Refresh segment labels near clear midpoints, away from arcs and marks.
+        # Internal diagonal labels use the diagonal-distance guard + halo placement so they
+        # are never pushed closer to an outer polygon edge than to their own diagonal.
+        cur_polygons: list[dict[str, Any]] = current.get("polygons", [])
         for seg_idx, seg in enumerate(cur_segments):
             seg_lbl = seg.get("label")
             if isinstance(seg_lbl, str) and seg_lbl.strip():
-                new_off = auto_place_segment_label_offset(
+                new_off, use_halo = auto_place_segment_label_with_meta(
                     cur_points,
                     cur_segments,
                     seg_idx,
+                    polygons=cur_polygons,
                     angles=cur_angles,
                     occupied_boxes=occupied,
                     viewbox=view_box,
                     margin=bounds_margin,
                 )
                 seg["labelOffset"] = new_off
+                if use_halo:
+                    seg["labelHalo"] = True
                 lx, ly = compute_segment_midpoint_label_position(cur_points, seg)
                 occupied.append(estimate_label_aabb(seg_lbl, lx, ly, font_size=LABEL_FONT_SIZE))
 

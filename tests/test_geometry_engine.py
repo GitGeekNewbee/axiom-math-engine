@@ -20,6 +20,8 @@ from app.main import create_app
 from generators.grade9._geometry import (
     align_parallel_segment_directions,
     build_diagram_spec,
+    build_quadrilateral_family_tree_spec,
+    build_validated_diagram,
     compute_angle_degrees,
     convex_polygon_vertices,
     deg_to_rad,
@@ -30,6 +32,7 @@ from generators.grade9._geometry import (
     intersect_lines,
     make_angle,
     make_point,
+    make_polygon,
     make_segment,
     parallel_through,
     point_at_angle,
@@ -41,6 +44,8 @@ from generators.grade9._geometry import (
     solve_triangle_sss,
     transform_diagram_spec,
     validate_diagram_spec,
+    validate_internal_diagonal_label_placement,
+    validate_unequal_angle_markings,
     vec_add,
     vec_cross,
     vec_dot,
@@ -54,8 +59,11 @@ from generators.grade9._geometry_layout import (
     _segments_intersect_or_graze,
     _segments_properly_intersect,
     aabb_intersects,
+    compute_angle_label_position,
+    compute_segment_midpoint_label_position,
     compute_unobstructed_mark_positions,
     estimate_label_aabb,
+    point_to_segment_distance,
     resolve_angle_label_placement,
     safe_arc_radius,
     segment_intersects_aabb,
@@ -1171,3 +1179,149 @@ async def test_dev_geometry_preview_sheet_404_only_for_unknown_concept(
         )
     assert resp_500.status_code == 500
     assert "seed=99" in resp_500.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# 7. Phase 1A Kernel Contracts: Option B arcCount=0, equalGroup & Diagonal Labels
+# ---------------------------------------------------------------------------
+
+
+def test_option_b_plain_angle_default_bisector_and_equal_group_layout() -> None:
+    """Default make_angle uses arcCount=0, places labels cleanly along the bisector, and supports equalGroup."""
+    a_pt, b_pt, c_pt = solve_triangle_aas((70.0, 200.0), 0.0, 200.0, 54.0, 62.0)
+    raw = build_diagram_spec(
+        alt_text="Scalene triangle with default arcCount=0 plain angle labels.",
+        points={
+            "A": make_point(*a_pt, "A"),
+            "B": make_point(*b_pt, "B"),
+            "C": make_point(*c_pt, "C"),
+        },
+        segments=[
+            make_segment("A", "B"),
+            make_segment("B", "C"),
+            make_segment("C", "A"),
+        ],
+        angles=[
+            make_angle("A", "B", "C", label="54°", angle_id="ang_A"),
+            make_angle("B", "A", "C", label="62°", angle_id="ang_B"),
+            make_angle("C", "A", "B", label="k", highlight=True, angle_id="ang_C"),
+        ],
+    )
+    assert all(ang["arcCount"] == 0 for ang in raw["angles"])
+    transformed = transform_diagram_spec(raw, rotation_deg=25.0)
+    assert validate_diagram_spec(transformed, strict_audit=True) == []
+    assert validate_unequal_angle_markings(transformed) == []
+
+    # Verify plain angle labels sit cleanly inside the vertex corner without colliding with vertices or rays
+    pts = transformed["points"]
+    for ang in transformed["angles"]:
+        lx, ly = compute_angle_label_position(pts, ang)
+        vx, vy = float(pts[ang["vertex"]]["x"]), float(pts[ang["vertex"]]["y"])
+        assert vec_len(vec_sub((lx, ly), (vx, vy))) >= 16.0
+
+    # Isosceles triangle with explicit equalGroup passes strict audit across rotations
+    ia, ib, ic = solve_triangle_aas((70.0, 200.0), 0.0, 190.0, 65.0, 65.0)
+    iso_raw = build_diagram_spec(
+        alt_text="Isosceles triangle with equalGroup base arcs and plain apex label.",
+        points={
+            "P": make_point(*ia, "P"),
+            "Q": make_point(*ib, "Q"),
+            "R": make_point(*ic, "R"),
+        },
+        segments=[
+            make_segment("P", "Q"),
+            make_segment("Q", "R", tick_marks=1),
+            make_segment("R", "P", tick_marks=1),
+        ],
+        angles=[
+            make_angle("P", "Q", "R", arc_count=1, equal_group="base_pair", label="65°"),
+            make_angle("Q", "P", "R", arc_count=1, equal_group="base_pair", label="x"),
+            make_angle("R", "P", "Q", label="50°"),
+        ],
+    )
+    iso_spec = transform_diagram_spec(iso_raw, rotation_deg=142.0)
+    assert validate_diagram_spec(iso_spec, strict_audit=True) == []
+
+
+def test_parallelogram_half_diagonal_labels_pass_60_seeds() -> None:
+    """Parallelogram with labelled half-diagonals passes diagonal placement & distance guards across 60 seeds."""
+    for seed in range(1, 61):
+        def _candidate(s: int, attempt: int) -> dict[str, Any]:
+            rng = random.Random(s * 313 + attempt * 53 + 7)
+            base = rng.uniform(180.0, 225.0)
+            slant = rng.uniform(120.0, 148.0)
+            tilt_deg = rng.uniform(58.0, 78.0)
+            rot_deg = (s * 31.0 + attempt * 29.0) % 360.0
+            flip_x = bool((s + attempt) % 2 == 1)
+            flip_y = bool(((s // 2) + attempt) % 2 == 1)
+
+            a_pt = (80.0, 200.0)
+            b_pt = (a_pt[0] + base, a_pt[1])
+            d_pt = point_on_ray(a_pt, -tilt_deg, slant)
+            c_pt = vec_add(b_pt, vec_sub(d_pt, a_pt))
+            o_pt = ((a_pt[0] + c_pt[0]) / 2.0, (a_pt[1] + c_pt[1]) / 2.0)
+
+            lbl_ao = f"{rng.randint(2, 4)}x - {rng.randint(1, 5)} cm" if s % 2 == 0 else "2x - 3"
+            lbl_oc = f"{rng.randint(7, 15)} cm" if s % 2 == 0 else "11"
+
+            raw = build_diagram_spec(
+                alt_text="Parallelogram ABCD with labelled half-diagonals AO and OC.",
+                points={
+                    "A": make_point(*a_pt, "A"),
+                    "B": make_point(*b_pt, "B"),
+                    "C": make_point(*c_pt, "C"),
+                    "D": make_point(*d_pt, "D"),
+                    "O": make_point(*o_pt, "O"),
+                },
+                segments=[
+                    make_segment("A", "B", parallel_marks=1),
+                    make_segment("D", "C", parallel_marks=1),
+                    make_segment("A", "D", parallel_marks=2),
+                    make_segment("B", "C", parallel_marks=2),
+                    make_segment("A", "O", style="internal", label=lbl_ao),
+                    make_segment("O", "C", style="internal", label=lbl_oc),
+                    make_segment("B", "O", style="internal"),
+                    make_segment("O", "D", style="internal"),
+                ],
+                polygons=[make_polygon(["A", "B", "C", "D"])],
+                width=440,
+                height=280,
+            )
+            return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y)
+
+        # 1. Even on the raw first attempt (arbitrary rotation), the diagonal distance guard NEVER drifts closer to an outer edge.
+        raw_spec = _candidate(seed, 0)
+        assert validate_internal_diagonal_label_placement(raw_spec) == []
+
+        # 2. Wrapped in build_validated_diagram(..., strict_audit=True), full validation + diagonal guard pass 60/60.
+        spec = build_validated_diagram(seed, _candidate, strict_audit=True)
+        assert validate_internal_diagonal_label_placement(spec) == []
+        assert validate_diagram_spec(spec, strict_audit=True) == []
+
+        # Explicitly verify distance(label, own diagonal) < distance(label, nearest outer edge)
+        pts = spec["points"]
+        outer_pairs = (("A", "B"), ("B", "C"), ("C", "D"), ("D", "A"))
+        for seg in spec["segments"]:
+            if seg.get("style") == "internal" and (seg.get("label") or "").strip():
+                p1 = (float(pts[seg["from"]]["x"]), float(pts[seg["from"]]["y"]))
+                p2 = (float(pts[seg["to"]]["x"]), float(pts[seg["to"]]["y"]))
+                lpt = compute_segment_midpoint_label_position(pts, seg)
+                d_own = point_to_segment_distance(lpt, p1, p2)
+                d_outer = min(
+                    point_to_segment_distance(
+                        lpt,
+                        (float(pts[u]["x"]), float(pts[u]["y"])),
+                        (float(pts[v]["x"]), float(pts[v]["y"])),
+                    )
+                    for u, v in outer_pairs
+                )
+                assert d_own < d_outer, (
+                    f"seed={seed} seg {seg['from']}-{seg['to']}: d_own={d_own:.1f} >= d_outer={d_outer:.1f}"
+                )
+
+
+def test_quadrilateral_family_tree_helper_passes_strict_validation() -> None:
+    """build_quadrilateral_family_tree_spec produces a deterministic, strictly valid DiagramSpec v1.0."""
+    tree = build_quadrilateral_family_tree_spec()
+    assert validate_diagram_spec(tree, strict_audit=True) == []
+    assert tree == build_quadrilateral_family_tree_spec()

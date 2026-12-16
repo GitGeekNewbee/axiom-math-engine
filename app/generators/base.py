@@ -91,6 +91,8 @@ class StatementReasonRowPrompt(BaseModel):
     statement_options: list[str] | None = None
     require_reason: bool = True
     unit_suffix: str | None = None
+    accepted_reasons: list[str] | None = None
+    accepted_setups: list[dict[str, Any]] | None = None
 
 
 class StatementReasonSpec(BaseModel):
@@ -101,6 +103,10 @@ class StatementReasonSpec(BaseModel):
     )
     reason_bank: list[str]
     rows: list[StatementReasonRowPrompt]
+    accepted_reasons: list[str] | None = None
+    accepted_setups: list[dict[str, Any]] | None = None
+    accepted_paths: list[dict[str, Any]] | None = None
+    retry_working_spec: dict[str, Any] | None = None
 
 
 class WorkedExampleStep(BaseModel):
@@ -181,6 +187,9 @@ class GeneratedProblemBundle(BaseModel):
     expected_reason_code: str | None = None
     correct_option_id: str | None = None
     socratic_steps: list[SocraticStepServerOnly] = Field(default_factory=list)
+    retry_working_spec: dict[str, Any] | None = None
+    accepted_setups: list[dict[str, Any]] | None = None
+    accepted_reasons: list[str] | None = None
 
     # Wave 1+ spec.json metadata (additive, optional with legacy-safe defaults)
     grading_mode: str = "symbolic_exact"

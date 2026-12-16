@@ -30,9 +30,9 @@ TRIANGLE_REASONS: tuple[str, ...] = (
 )
 
 QUADRILATERAL_REASONS: tuple[str, ...] = (
-    "opp. ∠s of ∥m",
-    "opp. sides of ∥m",
-    "diags of ∥m bisect",
+    "opp. ∠s of ∥gram",
+    "opp. sides of ∥gram",
+    "diags of ∥gram bisect",
     "diags of rhombus bisect at 90°",
     "diags of rhombus bisect ∠s",
     "diags of kite ⊥",
@@ -134,11 +134,17 @@ def normalise_caps_reason(raw: str) -> str:
     s = re.sub(r"\s*(?:\\times(?![a-zA-Z])|\*|×)\s*", " × ", s)
     s = re.sub(r"\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree(?![a-zA-Z])", "°", s)
 
-    # Preserve parallelogram shorthand '∥m' (and normalise '//m' or '\parallel m' to '∥m').
-    s = re.sub(r"(?<!\S)(?:\\parallel|∥|//)\s*m\b", "∥m", s)
+    # Normalise all parallelogram variants ('∥m', '//m', '//gram', '\parallel gram',
+    # '\parallel\text{gram}', '\parallel\text{m}', 'parallelogram') to canonical '∥gram'
+    # without touching parallel-line pairs like 'alt. ∠s; l // m'.
+    s = re.sub(r"(?:\\parallel|∥|//)\s*\\text\{\s*(?:gram|m)\s*\}", "∥gram", s, flags=re.IGNORECASE)
+    s = re.sub(r"(?<!\S)(?:\\parallel|∥|//)\s*gram\b", "∥gram", s, flags=re.IGNORECASE)
+    s = re.sub(r"(?<!\S)(?:\\parallel\s*m|∥m|//m)\b", "∥gram", s)
+    s = re.sub(r"(?<=\bof\s)(?:\\parallel|∥|//)\s*m\b", "∥gram", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bparallelogram\b", "∥gram", s, flags=re.IGNORECASE)
 
     # Normalise parallel-line separators ('∥', '\parallel', '//') to canonical ' // '.
-    s = re.sub(r"\s*(?:\\parallel|∥|//)\s*(?!m\b)", " // ", s)
+    s = re.sub(r"\s*(?:\\parallel|∥|//)\s*(?!gram\b)", " // ", s)
 
     # Normalise semicolon spacing and collapse runs of whitespace.
     s = re.sub(r"\s*;\s*", "; ", s)

@@ -57,7 +57,9 @@ from app.generators.geometry_proofs.templates import (
 )
 from app.generators.grading import (
     GradingMode,
+    build_client_safe_retry_working_prompt,
     grade_submission,
+    is_geometry_angle_math_task,
     normalize_scientific_input,
     validate_raw_symbolic_guards,
 )
@@ -692,6 +694,7 @@ class PracticeSubmitResponse(BaseModel):
     node_mastered: bool = False
     trap_diagnostic_triggered: bool = False
     solution_steps_sa_latex: list[str] | None = None
+    retry_working_prompt: dict[str, Any] | None = None
 
 
 class DailyXPPoint(BaseModel):
@@ -875,6 +878,9 @@ def _create_active_session_from_bundle(
             "calculator_policy": bundle.calculator_policy,
             "solution_steps_sa_latex": bundle.solution_steps_sa_latex,
             "trap_diagnostics_spec": bundle.trap_diagnostics_spec,
+            "retry_working_spec": bundle.retry_working_spec,
+            "accepted_setups": bundle.accepted_setups,
+            "accepted_reasons": bundle.accepted_reasons,
         },
         required_ast_form=bundle.required_ast_form.value,
         parent_problem_id=parent_problem_id,
@@ -1509,6 +1515,11 @@ async def submit_practice_attempt(
     use_spec_grader = (
         grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
         or ui_input_type_str != "math_input"
+        or is_geometry_angle_math_task(
+            canonical_strs,
+            task_id=sol_data.get("task_id"),
+            seed_parameters=session_row.seed_parameters,
+        )
     )
 
     target_exprs: tuple[sympy.Expr, ...] = ()
@@ -1537,6 +1548,10 @@ async def submit_practice_attempt(
             task_id=sol_data.get("task_id"),
             seed_parameters=session_row.seed_parameters,
             statement_reason_spec=sol_data.get("statement_reason_spec"),
+            accepted_setups=sol_data.get("accepted_setups"),
+            accepted_reasons=sol_data.get("accepted_reasons"),
+            fsm_state=prior_fsm_state.value,
+            retry_working_spec=sol_data.get("retry_working_spec"),
         )
         if spec_outcome.is_correct:
             eval_status = EvaluationStatusEnum.CORRECT
@@ -1545,6 +1560,13 @@ async def submit_practice_attempt(
             eval_status = EvaluationStatusEnum.FORMAT_INTERCEPT
             feedback_msg = (
                 spec_outcome.detail_message or "Use South African CAPS notation."
+            )
+        elif spec_outcome.reason in {"MISSING_DEGREE_SYMBOL", "WORKING_STEPS_REQUIRED"}:
+            eval_status = EvaluationStatusEnum.INCORRECT
+            has_specific_misconception = True
+            feedback_msg = (
+                spec_outcome.detail_message
+                or "Check your working steps and include the degree symbol (°) on angle answers."
             )
         else:
             eval_status = EvaluationStatusEnum.INCORRECT
@@ -2021,6 +2043,22 @@ async def submit_practice_attempt(
         if isinstance(raw_steps, list) and raw_steps:
             worked_solution_steps = [str(s) for s in raw_steps]
 
+    retry_working_prompt_out: dict[str, Any] | None = None
+    if (
+        eval_status == EvaluationStatusEnum.INCORRECT
+        and fsm_result.next_fsm_state
+        in {FSMStateEnum.S1_SOCRATIC_RETRY, FSMStateEnum.S2_SOCRATIC_GUIDED}
+    ):
+        raw_retry_spec = sol_data.get("retry_working_spec") or (
+            session_row.seed_parameters.get("retry_working_spec")
+            if isinstance(session_row.seed_parameters, dict)
+            else None
+        )
+        retry_working_prompt_out = build_client_safe_retry_working_prompt(
+            raw_retry_spec,
+            sol_data.get("statement_reason_spec"),
+        )
+
     await db.flush()
     return (
         PracticeSubmitResponse(
@@ -2038,6 +2076,7 @@ async def submit_practice_attempt(
             node_mastered=node_mastered,
             trap_diagnostic_triggered=has_specific_misconception,
             solution_steps_sa_latex=worked_solution_steps,
+            retry_working_prompt=retry_working_prompt_out,
         ),
         False,
     )

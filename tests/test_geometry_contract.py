@@ -23,6 +23,8 @@ from app.generators.base import (
 )
 from app.generators.grading import (
     GradingMode,
+    build_client_safe_retry_working_prompt,
+    grade_geometry_statement_reason,
     grade_submission,
 )
 from app.generators.sympy_pool import GradingOutcome
@@ -41,6 +43,7 @@ from generators.grade9._caps_reasons import (
 )
 from generators.grade9._geometry import (
     build_diagram_spec,
+    build_quadrilateral_family_tree_spec,
     make_angle,
     make_point,
     make_polygon,
@@ -145,9 +148,19 @@ def test_caps_reason_normalisation_and_equivalences() -> None:
     assert reasons_equivalent("alt. ∠s; PQ // RS", "alt. ∠s; AB // CD") is False
     assert reasons_equivalent("corr. ∠s; AB // CD", "alt. ∠s; AB // CD") is False
 
-    # Parallelogram shorthand '∥m' and similarity '||| △s' must not be mangled
-    assert normalise_caps_reason("opp. ∠s of ∥m") == "opp. ∠s of ∥m"
-    assert normalise_caps_reason("opp. ∠s of //m") == "opp. ∠s of ∥m"
+    # Parallelogram canonical '∥gram' and synonym normalisation (without mangling 'l // m' or '||| △s')
+    assert normalise_caps_reason("opp. ∠s of ∥gram") == "opp. ∠s of ∥gram"
+    assert normalise_caps_reason("opp. ∠s of ∥m") == "opp. ∠s of ∥gram"
+    assert normalise_caps_reason("opp. ∠s of //m") == "opp. ∠s of ∥gram"
+    assert normalise_caps_reason("opp. ∠s of //gram") == "opp. ∠s of ∥gram"
+    assert normalise_caps_reason("opp. sides of parallelogram") == "opp. sides of ∥gram"
+    assert normalise_caps_reason(r"diags of \parallel\text{gram} bisect") == "diags of ∥gram bisect"
+    assert normalise_caps_reason(r"diags of \parallel m bisect") == "diags of ∥gram bisect"
+    assert normalise_caps_reason("alt. ∠s; l // m") == "alt. ∠s; l // m"
+    assert normalise_caps_reason("alt. ∠s; l ∥ m") == "alt. ∠s; l // m"
+    assert reasons_equivalent("opp. ∠s of ∥m", "opp. ∠s of ∥gram") is True
+    assert reasons_equivalent("opp. sides of parallelogram", "opp. sides of ∥gram") is True
+    assert reasons_equivalent("diags of //m bisect", "diags of ∥gram bisect") is True
     assert normalise_caps_reason("||| △s") == "||| △s"
     assert reasons_equivalent("||| △s", "||| △s") is True
 
@@ -736,11 +749,74 @@ def test_guard2_unequal_angle_markings_option_b() -> None:
     assert validate_unequal_angle_markings(para_equal_pairs) == []
 
     # Negative 1: Unequal angles both drawing arcCount=1
-    bad_same_arc = _make_valid_triangle_diagram()
+    bad_same_arc = build_diagram_spec(
+        alt_text="Triangle with unequal angles both drawing arcCount=1.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[make_segment("A", "B"), make_segment("B", "C"), make_segment("C", "A")],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, label="52°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=1, label="64°", angle_id="ang_B"),
+        ],
+    )
     same_arc_errs = validate_unequal_angle_markings(bad_same_arc)
     assert same_arc_errs
     assert any("Unequal angle markings violation" in e for e in same_arc_errs)
     assert validate_diagram_spec(bad_same_arc, strict_audit=True)
+
+    # Positive 4: Explicit equalGroup allows algebraic/variable + numeric equal angles to share arcCount=1
+    iso_equal_group = build_diagram_spec(
+        alt_text="Isosceles triangle with explicit equalGroup on base angles.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[make_segment("A", "B"), make_segment("B", "C"), make_segment("C", "A")],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, equal_group="iso_base", label="64°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=1, equal_group="iso_base", label="x", angle_id="ang_B"),
+            make_angle("C", "A", "B", label="52°", angle_id="ang_C"),  # default arcCount=0
+        ],
+    )
+    assert iso_equal_group["angles"][2]["arcCount"] == 0
+    assert iso_equal_group["angles"][0]["equalGroup"] == "iso_base"
+    assert validate_unequal_angle_markings(iso_equal_group) == []
+
+    # Negative 3: Standalone angle with arcCount=1 and no equal partner fails Option B
+    lone_arc_spec = build_diagram_spec(
+        alt_text="Triangle with one standalone arcCount=1 angle.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[make_segment("A", "B"), make_segment("B", "C"), make_segment("C", "A")],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, label="52°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=0, label="64°", angle_id="ang_B"),
+        ],
+    )
+    assert validate_unequal_angle_markings(lone_arc_spec)
+
+    # Negative 4: Algebraic + numeric angles with arcCount=1 but NO equalGroup must fail
+    ungrouped_alg_spec = build_diagram_spec(
+        alt_text="Isosceles base angles marked with arcCount=1 without equalGroup.",
+        points={
+            "A": make_point(*p1, "A", dx=-14.0, dy=12.0),
+            "B": make_point(*p2, "B", dx=14.0, dy=12.0),
+            "C": make_point(*p3, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[make_segment("A", "B"), make_segment("B", "C"), make_segment("C", "A")],
+        angles=[
+            make_angle("A", "B", "C", arc_count=1, label="64°", angle_id="ang_A"),
+            make_angle("B", "A", "C", arc_count=1, label="x", angle_id="ang_B"),
+        ],
+    )
+    assert validate_unequal_angle_markings(ungrouped_alg_spec)
 
     # Negative 2 (Option B): Unequal angles with arcCount=1 and arcCount=2 (neither in an equal pair)
     bad_diff_arc = build_diagram_spec(
@@ -861,9 +937,66 @@ def test_guard4_strict_degree_symbol_grading_regression() -> None:
         solution_steps_sa_latex=[r"$3x = 60^\circ$", r"$x = 20^\circ$"],
     )
 
-    # Negative 1: Current production grader accepts degree-less '20' as CORRECT -> Guard 4 MUST fail!
-    current_findings = check_geometry_degree_symbol_grading(angle_bundle, seed=1)
-    assert any(f.guard == "geometry_degree_symbol_required" for f in current_findings)
+    # Positive 0: Production grader now enforces strict '°' on angle_bundle -> Guard 4 PASSES!
+    assert check_geometry_degree_symbol_grading(angle_bundle, seed=1) == []
+
+    # Direct grader assertions for '°' enforcement (including x = 20° and ∠A = 66°)
+    missing_deg_out = grade_submission(
+        json.dumps([{"row_id": "r1", "statement": "20", "reason": "equilateral △"}]),
+        angle_bundle.canonical_expr_strings,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=angle_bundle.statement_reason_spec,
+    )
+    assert missing_deg_out.is_correct is False
+    assert missing_deg_out.reason == "MISSING_DEGREE_SYMBOL"
+    assert "°" in (missing_deg_out.detail_message or "")
+
+    missing_deg_var_out = grade_submission(
+        json.dumps([{"row_id": "r1", "statement": "x = 20", "reason": "equilateral △"}]),
+        angle_bundle.canonical_expr_strings,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=angle_bundle.statement_reason_spec,
+    )
+    assert missing_deg_var_out.is_correct is False
+    assert missing_deg_var_out.reason == "MISSING_DEGREE_SYMBOL"
+
+    ok_deg_var_out = grade_submission(
+        json.dumps([{"row_id": "r1", "statement": "x = 20°", "reason": "equilateral △"}]),
+        angle_bundle.canonical_expr_strings,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=angle_bundle.statement_reason_spec,
+    )
+    assert ok_deg_var_out.is_correct is True
+    assert ok_deg_var_out.reason == "MATCH"
+
+    # Angle variable with ∠A = 66° vs missing '°'
+    ang_a_target = [json.dumps([{"row_id": "r1", "statement": "∠A = 66°", "reason": "sum of ∠s in △"}])]
+    assert (
+        grade_geometry_statement_reason(
+            json.dumps([{"row_id": "r1", "statement": "∠A = 66", "reason": "sum of ∠s in △"}]),
+            ang_a_target,
+        ).reason
+        == "MISSING_DEGREE_SYMBOL"
+    )
+    assert (
+        grade_geometry_statement_reason(
+            json.dumps([{"row_id": "r1", "statement": "∠A = 66°", "reason": "sum of ∠s in △"}]),
+            ang_a_target,
+        ).is_correct
+        is True
+    )
+
+    # Negative 1: Lenient mock grader accepting degree-less '20' as CORRECT -> Guard 4 MUST fail!
+    def _lenient_grader(*_args, **_kwargs) -> GradingOutcome:
+        return GradingOutcome(True, "MATCH")
+
+    lenient_findings = check_geometry_degree_symbol_grading(
+        angle_bundle, seed=1, grader_fn=_lenient_grader
+    )
+    assert any(f.guard == "geometry_degree_symbol_required" for f in lenient_findings)
 
     # Negative 2: Grader rejects degree-less '20' with wrong reason code -> Guard 4 flags diagnostic mismatch
     def _wrong_code_grader(*_args, **_kwargs) -> GradingOutcome:
@@ -947,8 +1080,27 @@ def test_guard4_strict_degree_symbol_grading_regression() -> None:
         canonical_expr_strings=["62"],
         solution_steps_sa_latex=[r"$m + 28^\circ = 90^\circ$", r"$m = 62^\circ$"],
     )
-    m_findings = check_geometry_degree_symbol_grading(var_m_angle_bundle, seed=1)
-    assert any(f.guard == "geometry_degree_symbol_required" for f in m_findings)
+    assert check_geometry_degree_symbol_grading(var_m_angle_bundle, seed=1) == []
+    assert (
+        grade_submission(
+            "62",
+            ["62"],
+            grading_mode=GradingMode.SYMBOLIC_EXACT,
+            ui_input_type="math_input",
+            task_id="kite_diag_perp_triangle_calc",
+        ).reason
+        == "MISSING_DEGREE_SYMBOL"
+    )
+    assert (
+        grade_submission(
+            "62°",
+            ["62"],
+            grading_mode=GradingMode.SYMBOLIC_EXACT,
+            ui_input_type="math_input",
+            task_id="kite_diag_perp_triangle_calc",
+        ).is_correct
+        is True
+    )
 
 
 def test_guard5_canonical_parallelogram_notation() -> None:
@@ -1010,10 +1162,8 @@ def test_guard5_canonical_parallelogram_notation() -> None:
     g5_findings = check_geometry_parallelogram_notation(legacy_bundle, seed=1)
     assert any(f.guard == "geometry_canonical_parallelogram_notation" for f in g5_findings)
 
-    # Node-level _caps_reasons audit detects primary '∥m' in current Phase 0 baseline
-    caps_findings = check_caps_reason_bank_parallelogram_notation("gr9_ssg_002")
-    assert any(f.guard == "geometry_canonical_parallelogram_notation" for f in caps_findings)
-    assert any(f.guard == "geometry_parallelogram_synonym_normalisation" for f in caps_findings)
+    # Node-level _caps_reasons audit passes with 0 hits now that '∥gram' is canonical
+    assert check_caps_reason_bank_parallelogram_notation("gr9_ssg_002") == []
 
 
 def test_guard6_retry_working_and_multipath_contract() -> None:
@@ -1065,3 +1215,196 @@ def test_guard6_retry_working_and_multipath_contract() -> None:
         }
     )
     assert check_geometry_retry_and_multipath_contract(complete_bundle, seed=1) == []
+
+
+def test_attempt1_flexible_vs_retry_strict_working_and_multipath_equilateral() -> None:
+    """Attempt 1 accepts final answer + any valid multi-path reason; Retry requires equation + reason + solving steps."""
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=["equilateral △", "sum of ∠s in △", "ext. ∠ of △", "∠s on a str. line"],
+        rows=[
+            StatementReasonRowPrompt(
+                row_id="r1",
+                statement_prefix_latex=r"$x =$",
+                unit_suffix="°",
+            )
+        ],
+    )
+    accepted_setups = [
+        ("2x + 20° = 60°", ["equilateral △"]),
+        ("3(2x + 20°) = 180°", ["sum of ∠s in △"]),
+    ]
+    retry_working_spec = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "2x + 20° = 60°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "equilateral △",
+            },
+            {
+                "row_id": "s2",
+                "equation": "2x = 40°",
+                "require_reason": False,
+            },
+            {
+                "row_id": "s3",
+                "equation": "x = 20°",
+                "require_reason": False,
+                "unit_suffix": "°",
+            },
+        ]
+    }
+    target = [json.dumps([{"row_id": "r1", "statement": "20°", "reason": "equilateral △"}])]
+
+    # 1. Attempt 1 (S0_ACTIVE): final answer with '°' + either valid multi-path reason -> CORRECT immediately
+    for valid_reason in ("equilateral △", "sum of ∠s in △"):
+        out_a1 = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": "20°", "reason": valid_reason}]),
+            target,
+            grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+            ui_input_type="statement_reason_picker",
+            statement_reason_spec=sr_spec,
+            accepted_setups=accepted_setups,
+            fsm_state="S0_ACTIVE",
+            retry_working_spec=retry_working_spec,
+        )
+        assert out_a1.is_correct is True, f"Attempt 1 failed for valid reason {valid_reason!r}: {out_a1}"
+
+    # Attempt 1 omitting '°' -> MISSING_DEGREE_SYMBOL
+    out_a1_no_deg = grade_submission(
+        json.dumps([{"row_id": "r1", "statement": "20", "reason": "sum of ∠s in △"}]),
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S0_ACTIVE",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_a1_no_deg.is_correct is False
+    assert out_a1_no_deg.reason == "MISSING_DEGREE_SYMBOL"
+
+    # 2. Retry (S1_SOCRATIC_RETRY): bare final answer without working steps -> WORKING_STEPS_REQUIRED
+    out_retry_bare = grade_submission(
+        json.dumps([{"row_id": "r1", "statement": "20°", "reason": "equilateral △"}]),
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_retry_bare.is_correct is False
+    assert out_retry_bare.reason == "WORKING_STEPS_REQUIRED"
+
+    # 3. Retry Path 1: '2x + 20° = 60°' with 'equilateral △' -> '2x = 40°' -> 'x = 20°' => MATCH
+    retry_path1 = json.dumps(
+        [
+            {"row_id": "s1", "statement": "2x + 20° = 60°", "reason": "equilateral △"},
+            {"row_id": "s2", "statement": "2x = 40°", "reason": ""},
+            {"row_id": "s3", "statement": "x = 20°", "reason": ""},
+        ]
+    )
+    out_p1 = grade_submission(
+        retry_path1,
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_p1.is_correct is True, f"Retry Path 1 failed: {out_p1}"
+
+    # 4. Retry Path 2: '3(2x + 20°) = 180°' with 'sum of ∠s in △' -> '6x + 60° = 180°' -> 'x = 20°' => MATCH
+    retry_path2 = json.dumps(
+        [
+            {"row_id": "s1", "statement": "3(2x + 20°) = 180°", "reason": "sum of ∠s in △"},
+            {"row_id": "s2", "statement": "6x + 60° = 180°", "reason": ""},
+            {"row_id": "s3", "statement": "x = 20°", "reason": ""},
+        ]
+    )
+    out_p2 = grade_submission(
+        retry_path2,
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S2_SOCRATIC_GUIDED",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_p2.is_correct is True, f"Retry Path 2 failed: {out_p2}"
+
+    # 5. Retry mismatched equation & reason ('2x + 20° = 60°' paired with 'sum of ∠s in △') -> REASON_MISMATCH
+    retry_mismatch = json.dumps(
+        [
+            {"row_id": "s1", "statement": "2x + 20° = 60°", "reason": "sum of ∠s in △"},
+            {"row_id": "s2", "statement": "x = 20°", "reason": ""},
+        ]
+    )
+    out_mm = grade_submission(
+        retry_mismatch,
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_mm.is_correct is False
+    assert out_mm.reason == "REASON_MISMATCH"
+
+    # 6. Retry final step missing '°' -> MISSING_DEGREE_SYMBOL
+    retry_no_deg = "2x + 20° = 60° | equilateral △\n2x = 40\nx = 20"
+    out_rnd = grade_submission(
+        retry_no_deg,
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_working_spec,
+    )
+    assert out_rnd.is_correct is False
+    assert out_rnd.reason == "MISSING_DEGREE_SYMBOL"
+
+    # 7. Client-safe retry prompt exposes step structure without leaking canonical equations/answers
+    client_prompt = build_client_safe_retry_working_prompt(retry_working_spec, sr_spec)
+    assert client_prompt is not None
+    assert client_prompt["mode"] == "retry_guided_working"
+    assert len(client_prompt["steps"]) == 3
+    assert client_prompt["steps"][0]["require_equation"] is True
+    assert client_prompt["steps"][0]["require_reason"] is True
+    assert "equation" not in client_prompt["steps"][0]
+    assert "reason" not in client_prompt["steps"][0]
+    assert "20°" not in json.dumps(client_prompt)
+
+
+def test_quadrilateral_family_tree_spec_valid_for_lesson_markdown() -> None:
+    """Quadrilateral Family Tree / Ladder helper builds a clean DiagramSpec v1.0 valid under strict audit & linter."""
+    spec = build_quadrilateral_family_tree_spec()
+    assert validate_diagram_spec(spec, strict_audit=True) == []
+    raw_json = json.dumps(spec, ensure_ascii=False)
+    assert (
+        lint_blueprint._validate_inline_geometry_diagram_block(
+            raw_json, section_label="Core Rules", start_line=1
+        )
+        == []
+    )
+    labels = {pt["label"] for pt in spec["points"].values() if pt.get("label")}
+    assert labels == {
+        "Quadrilateral",
+        "Trapezium",
+        "Parallelogram",
+        "Kite",
+        "Rectangle",
+        "Rhombus",
+        "Square",
+    }

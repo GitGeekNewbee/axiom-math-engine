@@ -1,5 +1,7 @@
 """Full-Spectrum QA regression suite verifying all 605 CAPS nodes across diagnostic and lesson modes."""
 
+import json
+
 import pytest
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import NodeRecord
@@ -12,7 +14,11 @@ from app.generators.base import (
     QuestionGenerator,
     StatisticsChartPayload,
 )
-from app.generators.grading import GradingMode, grade_submission
+from app.generators.grading import (
+    GradingMode,
+    grade_submission,
+    parse_statement_reason_rows,
+)
 from app.generators.registry import (
     generate_problem_for_node,
     get_generator_for_node,
@@ -159,8 +165,32 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
             f"Node {node.id} canonical_expr_strings length mismatch with expected_arity"
         )
         if bundle.grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON.value:
+            sr_rows = parse_statement_reason_rows(bundle.canonical_expr_strings) or []
+            spec_rows = (
+                list(bundle.statement_reason_spec.rows)
+                if bundle.statement_reason_spec is not None
+                else []
+            )
+            learner_rows = []
+            for idx, r in enumerate(sr_rows):
+                stmt = r["statement"]
+                suffix = (
+                    (spec_rows[idx].unit_suffix or "")
+                    if idx < len(spec_rows)
+                    else ""
+                )
+                if suffix == "°" and "°" not in stmt and r"\circ" not in stmt:
+                    stmt = f"{stmt}°"
+                learner_rows.append(
+                    {"row_id": r["row_id"], "statement": stmt, "reason": r["reason"]}
+                )
+            learner_payload = (
+                json.dumps(learner_rows, ensure_ascii=False)
+                if learner_rows
+                else bundle.canonical_expr_strings[0]
+            )
             outcome = grade_submission(
-                raw_input=bundle.canonical_expr_strings[0],
+                raw_input=learner_payload,
                 target_answers=bundle.canonical_expr_strings,
                 grading_mode=bundle.grading_mode,
                 ui_input_type=bundle.ui_input_type,

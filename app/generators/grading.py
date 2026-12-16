@@ -255,6 +255,25 @@ _WORD_CONSECUTIVE_LIST_TASKS = frozenset(
         "word_consecutive_even_odd",
     }
 )
+_GEOMETRY_ANGLE_MATH_TASKS = frozenset(
+    {
+        "complementary_right_angle_calc",
+        "parallel_zigzag_crook_calc",
+        "triangle_isosceles_find_base_calc",
+        "kite_diag_perp_triangle_calc",
+        "kite_full_quad_angle_calc",
+    }
+)
+_GEOM_RETRY_FSM_STATES = frozenset({"S1_SOCRATIC_RETRY", "S2_SOCRATIC_GUIDED"})
+_GEOM_LEADING_LHS_EQ_RE = re.compile(
+    r"^\s*(?:"
+    r"(?:\\(?:measured)?angle|∠)\s*[A-Za-z]{1,3}(?:_\{?[0-9]+\}?)?"
+    r"|\\(?:wide)?hat\{[A-Za-z]\}(?:_\{?[0-9]+\}?)?"
+    r"|[A-Z]_[0-9]+"
+    r"|[A-Z]{2}"
+    r"|[a-zA-Z]"
+    r")\s*=\s*(.+)$"
+)
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
     r"\s*(?:\\text\{\s*(?:cm|mm|m|km|years|year|yrs|yr)\s*\}|%|km/h|km|kpa|cm|mm|min|minutes|hours|hrs|hr|h|years|year|yrs|yr|days|day|litres|litre|l|ml|m\\ell|\\ell|rands|rand|usd|eur|gbp)\s*$",
@@ -3022,9 +3041,16 @@ def grade_symbolic_exact(
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
+    statement_reason_spec: Any | None = None,
+    fsm_state: str | None = None,
+    attempt_mode: str | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade symbolic math equivalence (via ``sympy_pool``), multi-line steps, or MCQ choices."""
-    _ = rounding, part_grading_modes, seed_parameters
+    _ = rounding, part_grading_modes
     if not target_answers:
         return GradingOutcome(False, "VALUE_MISMATCH", "No target answer configured.")
 
@@ -3041,6 +3067,28 @@ def grade_symbolic_exact(
             return _grade_quadratic_multipart(raw_input, target_answers, task_id=task_id)
         if task_id in _WORD_PROBLEM_MULTIPART_TASKS:
             return _grade_word_problem_multipart(raw_input, target_answers, task_id=task_id)
+
+    # Retry structured working steps for math_input geometry tasks when retry_working_spec is configured
+    is_retry = (str(attempt_mode or "").strip().lower() == "retry") or (
+        str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    )
+    eff_retry_spec = _resolve_retry_working_spec(
+        retry_working_spec, statement_reason_spec, seed_parameters
+    )
+    if is_retry and eff_retry_spec is not None and ui_input_type == "math_input":
+        expected_rows = [{"row_id": "r1", "statement": str(target_answers[0]), "reason": ""}]
+        return _grade_geometry_retry_working(
+            raw_input=raw_input,
+            expected_rows=expected_rows,
+            retry_spec=eff_retry_spec,
+            statement_reason_spec=statement_reason_spec,
+            seed_parameters=seed_parameters,
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            force_angle_degree=is_geometry_angle_math_task(
+                target_answers, task_id=task_id, seed_parameters=seed_parameters
+            ),
+        )
 
     # Single-select MCQ or conceptual/inequality label check
     if ui_input_type == "single_select_mcq" or (
@@ -3059,16 +3107,33 @@ def grade_symbolic_exact(
         )
 
     user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+    raw_user_for_deg = user_str
+    require_deg = is_geometry_angle_math_task(
+        target_answers, task_id=task_id, seed_parameters=seed_parameters
+    )
     expected_arity = len(target_answers)
-    if expected_arity == 1 and "=" not in target_answers[0]:
+    effective_targets = [str(t) for t in target_answers]
+
+    if expected_arity == 1 and "=" not in effective_targets[0]:
         u_stripped = re.sub(r"^\$+|\$+$", "", user_str.strip()).strip()
-        m_lead = _LEADING_EQ_VAR_RE.match(u_stripped)
-        if m_lead:
-            user_str = m_lead.group(1).strip()
+        m_geom = _GEOM_LEADING_LHS_EQ_RE.match(u_stripped) if require_deg else None
+        if m_geom:
+            user_str = m_geom.group(1).strip()
         else:
-            m_trail = _TRAILING_EQ_VAR_RE.match(u_stripped)
-            if m_trail:
-                user_str = m_trail.group(1).strip()
+            m_lead = _LEADING_EQ_VAR_RE.match(u_stripped)
+            if m_lead:
+                user_str = m_lead.group(1).strip()
+            else:
+                m_trail = _TRAILING_EQ_VAR_RE.match(u_stripped)
+                if m_trail:
+                    user_str = m_trail.group(1).strip()
+
+    if require_deg:
+        user_str = _GEOM_DEGREE_RE.sub("", re.sub(r"^\$+|\$+$", "", user_str.strip())).strip()
+        effective_targets = [
+            _GEOM_DEGREE_RE.sub("", re.sub(r"^\$+|\$+$", "", t.strip())).strip()
+            for t in effective_targets
+        ]
 
     if required_form == RequiredASTForm.SCIENTIFIC_NOTATION or task_id in _SCI_NOTATION_TASKS:
         user_str = normalize_scientific_input(user_str)
@@ -3097,16 +3162,19 @@ def grade_symbolic_exact(
 
     try:
         target_parse = parse_sa_input(
-            "; ".join(target_answers), expected_arity=expected_arity, allow_decimal_point=True
+            "; ".join(effective_targets), expected_arity=expected_arity, allow_decimal_point=True
         )
     except ValueError as exc:
         return GradingOutcome(False, "VALUE_MISMATCH", f"Invalid canonical target: {exc}")
 
-    return verify_symbolic_equivalence(
+    outcome = verify_symbolic_equivalence(
         user_exprs=user_parse.parsed_items or (),
         target_exprs=target_parse.parsed_items or (),
         required_form=required_form,
     )
+    if outcome.is_correct and require_deg and not _has_degree_symbol(raw_user_for_deg):
+        return _missing_degree_outcome(str(target_answers[0]))
+    return outcome
 
 
 def grade_numeric_rounded(
@@ -3469,7 +3537,7 @@ def parse_statement_reason_rows(
                 return rows
             return None
         lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
-        if len(lines) > 1 and all(_GEOM_SINGLE_PIPE_RE.search(ln) for ln in lines):
+        if len(lines) > 1:
             return [
                 _split_statement_reason_pipe_line(ln, idx)
                 for idx, ln in enumerate(lines, start=1)
@@ -3535,6 +3603,74 @@ def _normalise_geometry_statement_text(raw: str) -> str:
     return s
 
 
+def _has_degree_symbol(raw: str) -> bool:
+    """Return True when ``raw`` contains an explicit degree symbol (``°``, ``^\\circ``, ``\\degree``)."""
+    return bool(_GEOM_DEGREE_RE.search(raw or ""))
+
+
+def _degree_example_hint(expected_stmt: str) -> str:
+    """Extract a concise degree-formatted example (e.g. ``'20°'``) from an expected statement."""
+    cleaned = _clean_geometry_statement_math(expected_stmt)
+    if "=" in cleaned:
+        cleaned = cleaned.split("=")[-1].strip()
+    if cleaned and re.fullmatch(r"-?\d+(?:[.,]\d+)?", cleaned):
+        return f"{cleaned}°"
+    return "20°"
+
+
+def _missing_degree_outcome(expected_stmt: str, *, prefix: str = "") -> GradingOutcome:
+    """Return the canonical SA CAPS ``MISSING_DEGREE_SYMBOL`` grading outcome."""
+    hint = _degree_example_hint(expected_stmt)
+    return GradingOutcome(
+        False,
+        "MISSING_DEGREE_SYMBOL",
+        f"{prefix}Almost there — include the degree symbol (°) on angle answers, e.g. {hint}.",
+    )
+
+
+def is_geometry_angle_math_task(
+    target_answers: Sequence[str],
+    *,
+    task_id: str | None = None,
+    seed_parameters: dict[str, Any] | None = None,
+) -> bool:
+    """Return True when a ``math_input`` geometry task expects an angle answer in degrees."""
+    if isinstance(seed_parameters, dict):
+        if seed_parameters.get("require_degree_symbol") is True:
+            return True
+        if seed_parameters.get("require_degree_symbol") is False:
+            return False
+        raw_unit = str(seed_parameters.get("answer_unit") or "").strip().lower()
+        if raw_unit in {"°", "deg", "degree", "degrees"}:
+            return True
+        if raw_unit in {"cm", "mm", "m", "km", "sides"}:
+            return False
+    if any(_GEOM_TRAILING_LENGTH_UNIT_RE.search(str(t)) for t in target_answers):
+        return False
+    if any(_GEOM_DEGREE_RE.search(str(t)) for t in target_answers):
+        return True
+    return bool(task_id and task_id in _GEOMETRY_ANGLE_MATH_TASKS)
+
+
+def _normalise_geom_lhs_symbol(raw_lhs: str) -> str:
+    s = raw_lhs.strip()
+    s = re.sub(r"\\(?:measured)?angle\s*", "∠", s)
+    s = re.sub(r"\\(?:wide)?hat\{([A-Za-z])\}", r"∠\1", s)
+    s = re.sub(r"\s+", "", s)
+    return s.lower()
+
+
+def _is_simple_geom_assignment(stmt: str) -> bool:
+    """Return True when ``stmt`` is a single target assignment like ``x = 20°`` or ``∠A = 66°``."""
+    return bool(_GEOM_LEADING_LHS_EQ_RE.match(stmt.strip()))
+
+
+def _is_geometric_setup_equation(stmt: str) -> bool:
+    """Return True when ``stmt`` is an algebraic/geometric equation (not a bare ``x = 20°`` value)."""
+    cleaned = _clean_geometry_statement_math(stmt)
+    return ("=" in cleaned) and not _is_simple_geom_assignment(cleaned)
+
+
 def _grade_geometry_statement(
     submitted: str,
     expected: str,
@@ -3552,6 +3688,15 @@ def _grade_geometry_statement(
         return True, None
 
     if "=" in u_clean and "=" in t_clean:
+        # Handle angle/segment assignment pairs like '\hat{A} = 66°' vs '∠A = 66°'
+        u_m_assign = _GEOM_LEADING_LHS_EQ_RE.match(u_clean)
+        t_m_assign = _GEOM_LEADING_LHS_EQ_RE.match(t_clean)
+        if u_m_assign and t_m_assign:
+            u_lhs_norm = _normalise_geom_lhs_symbol(u_clean.split("=", 1)[0])
+            t_lhs_norm = _normalise_geom_lhs_symbol(t_clean.split("=", 1)[0])
+            if u_lhs_norm == t_lhs_norm:
+                return _grade_geometry_statement(u_m_assign.group(1), t_m_assign.group(1))
+
         u_sides = [part.strip() for part in u_clean.split("=")]
         t_sides = [part.strip() for part in t_clean.split("=")]
         if len(u_sides) == 2 and len(t_sides) == 2 and all(u_sides) and all(t_sides):
@@ -3601,17 +3746,25 @@ def _grade_geometry_statement(
     u_expr_str = u_clean
     t_expr_str = t_clean
     if "=" in u_expr_str and "=" not in t_expr_str:
-        m_lead = _LEADING_EQ_VAR_RE.match(u_expr_str)
-        if m_lead:
-            u_expr_str = m_lead.group(1).strip()
+        m_geom = _GEOM_LEADING_LHS_EQ_RE.match(u_expr_str)
+        if m_geom:
+            u_expr_str = m_geom.group(1).strip()
         else:
-            m_trail = _TRAILING_EQ_VAR_RE.match(u_expr_str)
-            if m_trail:
-                u_expr_str = m_trail.group(1).strip()
+            m_lead = _LEADING_EQ_VAR_RE.match(u_expr_str)
+            if m_lead:
+                u_expr_str = m_lead.group(1).strip()
+            else:
+                m_trail = _TRAILING_EQ_VAR_RE.match(u_expr_str)
+                if m_trail:
+                    u_expr_str = m_trail.group(1).strip()
     elif "=" in t_expr_str and "=" not in u_expr_str:
-        m_lead = _LEADING_EQ_VAR_RE.match(t_expr_str)
-        if m_lead:
-            t_expr_str = m_lead.group(1).strip()
+        m_geom = _GEOM_LEADING_LHS_EQ_RE.match(t_expr_str)
+        if m_geom:
+            t_expr_str = m_geom.group(1).strip()
+        else:
+            m_lead = _LEADING_EQ_VAR_RE.match(t_expr_str)
+            if m_lead:
+                t_expr_str = m_lead.group(1).strip()
 
     try:
         u_parse = parse_sa_input(u_expr_str, expected_arity=1, allow_decimal_point=True)
@@ -3638,33 +3791,510 @@ def _grade_geometry_statement(
     return False, None
 
 
+def _get_row_spec(
+    row_id: str,
+    row_idx: int,
+    statement_reason_spec: Any | None,
+) -> Any | None:
+    if statement_reason_spec is None:
+        return None
+    raw_rows = (
+        statement_reason_spec.get("rows")
+        if isinstance(statement_reason_spec, dict)
+        else getattr(statement_reason_spec, "rows", None)
+    )
+    if not raw_rows:
+        return None
+    for row_spec in raw_rows:
+        rid = (
+            row_spec.get("row_id")
+            if isinstance(row_spec, dict)
+            else getattr(row_spec, "row_id", None)
+        )
+        if rid == row_id:
+            return row_spec
+    if 0 <= row_idx < len(raw_rows):
+        return raw_rows[row_idx]
+    return None
+
+
 def _row_requires_reason(
     row_id: str,
     expected_reason: str,
     statement_reason_spec: Any | None,
+    row_idx: int = 0,
 ) -> bool:
     """Resolve whether a row requires a SA CAPS reason from spec metadata or canonical data."""
-    if statement_reason_spec is not None:
-        raw_rows = (
-            statement_reason_spec.get("rows")
-            if isinstance(statement_reason_spec, dict)
-            else getattr(statement_reason_spec, "rows", None)
+    row_spec = _get_row_spec(row_id, row_idx, statement_reason_spec)
+    if row_spec is not None:
+        req = (
+            row_spec.get("require_reason", True)
+            if isinstance(row_spec, dict)
+            else getattr(row_spec, "require_reason", True)
         )
-        if raw_rows:
-            for row_spec in raw_rows:
-                rid = (
-                    row_spec.get("row_id")
-                    if isinstance(row_spec, dict)
-                    else getattr(row_spec, "row_id", None)
-                )
-                if rid == row_id:
-                    req = (
-                        row_spec.get("require_reason", True)
-                        if isinstance(row_spec, dict)
-                        else getattr(row_spec, "require_reason", True)
-                    )
-                    return bool(req)
+        return bool(req)
     return bool(expected_reason.strip())
+
+
+def _row_requires_degree_symbol(
+    row_id: str,
+    row_idx: int,
+    expected_stmt: str,
+    statement_reason_spec: Any | None,
+    seed_parameters: dict[str, Any] | None,
+) -> bool:
+    """Return True when a Statement & Reason row represents an angle requiring ``°``."""
+    row_spec = _get_row_spec(row_id, row_idx, statement_reason_spec)
+    if row_spec is not None:
+        unit_suffix = (
+            row_spec.get("unit_suffix")
+            if isinstance(row_spec, dict)
+            else getattr(row_spec, "unit_suffix", None)
+        )
+        if isinstance(unit_suffix, str) and unit_suffix.strip():
+            u = unit_suffix.strip().lower()
+            if u in {"°", "deg", "degree", "degrees"}:
+                return True
+            if u in {"cm", "mm", "m", "km", "sides"}:
+                return False
+        prefix = (
+            row_spec.get("statement_prefix_latex")
+            if isinstance(row_spec, dict)
+            else getattr(row_spec, "statement_prefix_latex", "")
+        ) or ""
+        if re.search(r"^\s*\$?\s*n\s*=\s*\$?\s*$", str(prefix)):
+            return False
+
+    if _GEOM_TRAILING_LENGTH_UNIT_RE.search(expected_stmt or ""):
+        return False
+    if _GEOM_DEGREE_RE.search(expected_stmt or ""):
+        return True
+
+    if isinstance(seed_parameters, dict):
+        if seed_parameters.get("require_degree_symbol") is True:
+            return True
+        if seed_parameters.get("require_degree_symbol") is False:
+            return False
+        raw_unit = str(seed_parameters.get("answer_unit") or "").strip().lower()
+        if raw_unit in {"°", "deg", "degree", "degrees"}:
+            return True
+        if raw_unit in {"cm", "mm", "m", "km", "sides"}:
+            return False
+    return False
+
+
+def _normalise_reason_list(raw: Any) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        return [raw.strip()] if raw.strip() else []
+    if isinstance(raw, Sequence):
+        return [str(r).strip() for r in raw if isinstance(r, str) and r.strip()]
+    return []
+
+
+def _normalise_accepted_paths(raw_paths: Any) -> list[tuple[str, list[str]]]:
+    """Normalise multi-path ``accepted_setups`` / ``accepted_paths`` into ``[(equation, [reasons])]``."""
+    if not raw_paths or not isinstance(raw_paths, Sequence) or isinstance(raw_paths, (str, bytes)):
+        return []
+    out: list[tuple[str, list[str]]] = []
+    for item in raw_paths:
+        if isinstance(item, (tuple, list)) and len(item) == 2:
+            eq_str = str(item[0] or "").strip()
+            reasons = _normalise_reason_list(item[1])
+            if eq_str or reasons:
+                out.append((eq_str, reasons))
+        elif isinstance(item, dict):
+            eq_str = str(
+                item.get("equation")
+                or item.get("setup")
+                or item.get("statement")
+                or item.get("expr")
+                or ""
+            ).strip()
+            reasons = _normalise_reason_list(
+                item.get("reasons") or item.get("valid_reasons") or item.get("reason")
+            )
+            if eq_str or reasons:
+                out.append((eq_str, reasons))
+    return out
+
+
+def _collect_multipath_context(
+    *,
+    row_id: str,
+    row_idx: int,
+    statement_reason_spec: Any | None,
+    seed_parameters: dict[str, Any] | None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """Collect all valid ``(equation_or_expr, valid_reasons)`` paths and extra accepted reasons."""
+    paths: list[tuple[str, list[str]]] = []
+    extra_reasons: list[str] = []
+
+    paths.extend(_normalise_accepted_paths(accepted_setups))
+    extra_reasons.extend(_normalise_reason_list(accepted_reasons))
+
+    def _pull_from_obj(obj: Any) -> None:
+        if obj is None:
+            return
+        is_dict = isinstance(obj, dict)
+        for key in ("accepted_setups", "accepted_paths"):
+            val = obj.get(key) if is_dict else getattr(obj, key, None)
+            paths.extend(_normalise_accepted_paths(val))
+        for key in ("accepted_reasons", "alternative_reasons"):
+            val = obj.get(key) if is_dict else getattr(obj, key, None)
+            extra_reasons.extend(_normalise_reason_list(val))
+
+    _pull_from_obj(statement_reason_spec)
+    _pull_from_obj(_get_row_spec(row_id, row_idx, statement_reason_spec))
+    _pull_from_obj(seed_parameters)
+
+    return paths, extra_reasons
+
+
+def _resolve_retry_working_spec(
+    retry_working_spec: dict[str, Any] | None,
+    statement_reason_spec: Any | None,
+    seed_parameters: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Resolve and normalise a Retry step-working spec (``{'steps': [...]}``) if configured."""
+    candidates: list[Any] = [retry_working_spec]
+    if statement_reason_spec is not None:
+        if isinstance(statement_reason_spec, dict):
+            candidates.append(statement_reason_spec.get("retry_working_spec"))
+            candidates.append(statement_reason_spec.get("retry_steps"))
+        else:
+            candidates.append(getattr(statement_reason_spec, "retry_working_spec", None))
+            candidates.append(getattr(statement_reason_spec, "retry_steps", None))
+    if isinstance(seed_parameters, dict):
+        candidates.append(seed_parameters.get("retry_working_spec"))
+
+    for cand in candidates:
+        if isinstance(cand, dict):
+            steps = cand.get("steps") or cand.get("rows")
+            if isinstance(steps, list) and len(steps) >= 2:
+                return {"steps": steps}
+        elif isinstance(cand, list) and len(cand) >= 2:
+            return {"steps": cand}
+    return None
+
+
+def build_client_safe_retry_working_prompt(
+    retry_working_spec: dict[str, Any] | None,
+    statement_reason_spec: Any | None = None,
+) -> dict[str, Any] | None:
+    """Build a client-safe Retry guided-working prompt without leaking canonical equations/answers."""
+    resolved = _resolve_retry_working_spec(retry_working_spec, statement_reason_spec, None)
+    if resolved is None:
+        return None
+    raw_steps = resolved["steps"]
+    prompt_steps: list[dict[str, Any]] = []
+    total = len(raw_steps)
+    for idx, step in enumerate(raw_steps, start=1):
+        if not isinstance(step, dict):
+            continue
+        is_first = idx == 1
+        is_last = idx == total
+        prompt_steps.append(
+            {
+                "row_id": str(step.get("row_id") or f"s{idx}"),
+                "step_index": idx,
+                "label": str(
+                    step.get("label")
+                    or (
+                        "Geometric Equation & Reason"
+                        if is_first
+                        else ("Final Answer" if is_last else f"Solving Step {idx}")
+                    )
+                ),
+                "statement_prefix_latex": str(step.get("statement_prefix_latex") or ""),
+                "statement_placeholder": str(
+                    step.get("statement_placeholder")
+                    or (
+                        "Write geometric equation"
+                        if is_first
+                        else ("Write final answer" if is_last else "Write next solving step")
+                    )
+                ),
+                "require_equation": bool(step.get("require_equation", is_first)),
+                "require_reason": bool(step.get("require_reason", is_first)),
+                "unit_suffix": step.get("unit_suffix"),
+            }
+        )
+    if len(prompt_steps) < 2:
+        return None
+
+    reason_bank = None
+    if statement_reason_spec is not None:
+        raw_bank = (
+            statement_reason_spec.get("reason_bank")
+            if isinstance(statement_reason_spec, dict)
+            else getattr(statement_reason_spec, "reason_bank", None)
+        )
+        if isinstance(raw_bank, list) and raw_bank:
+            reason_bank = [str(r) for r in raw_bank]
+
+    return {
+        "mode": "retry_guided_working",
+        "steps": prompt_steps,
+        "reason_bank": reason_bank,
+    }
+
+
+def _extract_canonical_solution_value(stmt: str) -> sympy.Expr | None:
+    """Parse the numeric/symbolic value from a final answer statement like ``x = 20°`` or ``20°``."""
+    cleaned = _clean_geometry_statement_math(stmt)
+    if "=" in cleaned:
+        m_geom = _GEOM_LEADING_LHS_EQ_RE.match(cleaned)
+        if m_geom:
+            cleaned = m_geom.group(1).strip()
+        else:
+            cleaned = cleaned.split("=")[-1].strip()
+    try:
+        parsed = parse_sa_input(cleaned, expected_arity=1, allow_decimal_point=True)
+        if parsed.parsed_items:
+            return parsed.parsed_items[0]
+    except ValueError:
+        pass
+    return None
+
+
+def _is_valid_intermediate_algebra_equation(
+    submitted_stmt: str,
+    *,
+    canonical_val: sympy.Expr | None,
+    step1_stmt: str,
+    expected_intermediate_eqs: Sequence[str],
+) -> bool:
+    """Return True if an intermediate Retry solving step is a valid equation consistent with the solution."""
+    for exp_eq in expected_intermediate_eqs:
+        ok, _ = _grade_geometry_statement(submitted_stmt, exp_eq)
+        if ok:
+            return True
+
+    cleaned = _clean_geometry_statement_math(submitted_stmt)
+    if "=" not in cleaned:
+        return False
+    sides = [part.strip() for part in cleaned.split("=")]
+    if len(sides) != 2 or not all(sides):
+        return False
+    try:
+        lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
+        rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
+    except ValueError:
+        return False
+    if not (lhs_p.parsed_items and rhs_p.parsed_items):
+        return False
+
+    diff = lhs_p.parsed_items[0] - rhs_p.parsed_items[0]
+    # Reject tautologies like '0 = 0' or '60 = 60'
+    if sympy.simplify(diff) == 0:
+        return False
+
+    if canonical_val is not None:
+        free_syms = diff.free_symbols
+        if len(free_syms) == 1:
+            var_sym = next(iter(free_syms))
+            try:
+                if sympy.simplify(diff.subs(var_sym, canonical_val)) == 0:
+                    return True
+            except Exception:
+                pass
+    # Fallback: directly equivalent to Step 1 equation
+    ok_step1, _ = _grade_geometry_statement(submitted_stmt, step1_stmt)
+    return ok_step1
+
+
+def _grade_geometry_retry_working(
+    *,
+    raw_input: str | Sequence[Any],
+    expected_rows: list[dict[str, str]],
+    retry_spec: dict[str, Any],
+    statement_reason_spec: Any | None = None,
+    seed_parameters: dict[str, Any] | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    force_angle_degree: bool | None = None,
+) -> GradingOutcome:
+    """Grade structured Retry working steps (Step 1 equation + SA CAPS reason; Step 2+ solving/final)."""
+    from generators.grade9._caps_reasons import reasons_equivalent
+
+    submitted_rows = parse_statement_reason_rows(raw_input)
+    if submitted_rows is None:
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            "Could not read your working steps. Enter Step 1 (equation + SA CAPS reason) followed by your solving step(s) and final answer.",
+        )
+    if len(submitted_rows) < 2:
+        return GradingOutcome(
+            False,
+            "WORKING_STEPS_REQUIRED",
+            "On your retry, show your working step by step: Step 1 must give the geometric equation with its SA CAPS reason, followed by your solving step(s) and final answer.",
+        )
+
+    retry_steps: list[dict[str, Any]] = [
+        s for s in retry_spec.get("steps", []) if isinstance(s, dict)
+    ]
+    if len(retry_steps) < 2:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid retry working specification.")
+
+    step1_cfg = retry_steps[0]
+    final_cfg = retry_steps[-1]
+
+    # Collect all valid Step 1 (equation, [reasons]) paths from retry_spec and multi-path metadata.
+    multipath_setups, extra_reasons = _collect_multipath_context(
+        row_id=expected_rows[0]["row_id"] if expected_rows else "r1",
+        row_idx=0,
+        statement_reason_spec=statement_reason_spec,
+        seed_parameters=seed_parameters,
+        accepted_setups=accepted_setups,
+        accepted_reasons=accepted_reasons,
+    )
+    step1_paths: list[tuple[str, list[str]]] = []
+    primary_eq = str(step1_cfg.get("equation") or step1_cfg.get("setup") or "").strip()
+    primary_reasons = _normalise_reason_list(
+        step1_cfg.get("reasons") or step1_cfg.get("reason")
+    )
+    if not primary_reasons and expected_rows and expected_rows[0].get("reason"):
+        primary_reasons = [expected_rows[0]["reason"]]
+    if primary_eq:
+        step1_paths.append((primary_eq, primary_reasons))
+
+    for path_eq, path_reasons in multipath_setups:
+        if path_eq:
+            step1_paths.append((path_eq, path_reasons or primary_reasons))
+
+    # --- Grade Step 1: Geometric Equation + Same-Line SA CAPS Reason ---
+    sub_step1 = submitted_rows[0]
+    sub_s1_stmt = sub_step1["statement"].strip()
+    sub_s1_reason = sub_step1["reason"].strip()
+
+    if "=" not in sub_s1_stmt:
+        return GradingOutcome(
+            False,
+            "WORKING_STEPS_REQUIRED",
+            "Step 1: Write the geometric equation (with '=') and select its SA CAPS reason on the same line.",
+        )
+
+    matched_step1 = False
+    any_eq_ok = False
+    any_reason_ok = False
+    for path_eq, path_reasons in step1_paths:
+        eq_ok, fmt_err = _grade_geometry_statement(sub_s1_stmt, path_eq)
+        if fmt_err is not None:
+            return GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                f"Step 1: {fmt_err.detail_message or 'Use South African CAPS notation.'}",
+            )
+        reason_ok = bool(sub_s1_reason) and any(
+            reasons_equivalent(sub_s1_reason, r) for r in path_reasons
+        )
+        if eq_ok and reason_ok:
+            matched_step1 = True
+            break
+        if eq_ok:
+            any_eq_ok = True
+        if reason_ok:
+            any_reason_ok = True
+
+    if not matched_step1:
+        if not any_reason_ok and sub_s1_reason:
+            any_reason_ok = any(
+                reasons_equivalent(sub_s1_reason, r) for r in extra_reasons
+            )
+        if any_eq_ok and not sub_s1_reason:
+            return GradingOutcome(
+                False,
+                "REASON_MISMATCH",
+                "Step 1: Your geometric equation is correct, but you must also select the matching SA CAPS reason on the same line.",
+            )
+        if any_eq_ok:
+            return GradingOutcome(
+                False,
+                "REASON_MISMATCH",
+                "Step 1: Your geometric equation is valid, but your SA CAPS reason does not justify that setup. Match the reason to the equation you wrote.",
+            )
+        if any_reason_ok:
+            return GradingOutcome(
+                False,
+                "STATEMENT_MISMATCH",
+                "Step 1: Your SA CAPS reason is valid, but your geometric equation does not match the diagram values.",
+            )
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Step 1: Check both your geometric equation and your SA CAPS reason against the diagram markings.",
+        )
+
+    # --- Grade Intermediate Solving Step(s) (if present between Step 1 and Final Step) ---
+    expected_final_stmt = str(
+        final_cfg.get("equation")
+        or final_cfg.get("statement")
+        or (expected_rows[-1]["statement"] if expected_rows else "")
+    ).strip()
+    canonical_val = _extract_canonical_solution_value(expected_final_stmt)
+    expected_mid_eqs = [
+        str(s.get("equation") or s.get("statement") or "").strip()
+        for s in retry_steps[1:-1]
+        if str(s.get("equation") or s.get("statement") or "").strip()
+    ]
+
+    for mid_idx, mid_row in enumerate(submitted_rows[1:-1], start=2):
+        if not _is_valid_intermediate_algebra_equation(
+            mid_row["statement"],
+            canonical_val=canonical_val,
+            step1_stmt=sub_s1_stmt,
+            expected_intermediate_eqs=expected_mid_eqs,
+        ):
+            return GradingOutcome(
+                False,
+                "STATEMENT_MISMATCH",
+                f"Step {mid_idx}: Check your algebraic solving step — it is not equivalent to Step 1.",
+            )
+
+    # --- Grade Final Step (Final Value + Strict Degree Symbol Check) ---
+    final_row = submitted_rows[-1]
+    final_step_num = len(submitted_rows)
+    final_ok, final_fmt_err = _grade_geometry_statement(
+        final_row["statement"], expected_final_stmt
+    )
+    if final_fmt_err is not None:
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            f"Step {final_step_num}: {final_fmt_err.detail_message or 'Use South African CAPS notation.'}",
+        )
+    if not final_ok:
+        return GradingOutcome(
+            False,
+            "STATEMENT_MISMATCH",
+            f"Step {final_step_num}: Your Step 1 setup is right, but check your final answer calculation.",
+        )
+
+    final_unit = str(final_cfg.get("unit_suffix") or "").strip().lower()
+    if final_unit in {"°", "deg", "degree", "degrees"}:
+        need_degree = True
+    elif final_unit in {"cm", "mm", "m", "km", "sides"}:
+        need_degree = False
+    elif force_angle_degree is not None:
+        need_degree = force_angle_degree
+    else:
+        need_degree = _row_requires_degree_symbol(
+            expected_rows[-1]["row_id"] if expected_rows else "r1",
+            max(0, len(expected_rows) - 1),
+            expected_final_stmt,
+            statement_reason_spec,
+            seed_parameters,
+        )
+
+    if need_degree and not _has_degree_symbol(final_row["statement"]):
+        return _missing_degree_outcome(expected_final_stmt, prefix=f"Step {final_step_num}: ")
+
+    return GradingOutcome(True, "MATCH")
 
 
 def grade_geometry_statement_reason(
@@ -3679,16 +4309,47 @@ def grade_geometry_statement_reason(
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
     statement_reason_spec: Any | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    fsm_state: str | None = None,
+    attempt_mode: str | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
     **_extra: Any,
 ) -> GradingOutcome:
-    """Grade one or more Wave 5+ SA CAPS Euclidean Geometry statement-and-reason rows."""
+    """Grade Wave 5+ SA CAPS Euclidean Geometry statement-and-reason submissions.
+
+    Enforces:
+    - Strict degree symbol (``°``) on angle answers (returning ``MISSING_DEGREE_SYMBOL``
+      when omitted while excluding side lengths ``cm``/``m``/``mm``, ratios, and polygon ``n``).
+    - Attempt 1 flexible final-answer + valid SA CAPS reason grading (including multi-path
+      ``accepted_setups`` / ``accepted_reasons``).
+    - Retry strict guided-working steps grading when in ``S1_SOCRATIC_RETRY`` /
+      ``S2_SOCRATIC_GUIDED`` (or ``attempt_mode="retry"``) and ``retry_working_spec`` is set.
+    """
     from generators.grade9._caps_reasons import reasons_equivalent
 
-    _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes, task_id, seed_parameters
+    _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes, task_id
 
     expected_rows = parse_statement_reason_rows(target_answers)
     if not expected_rows:
         return GradingOutcome(False, "VALUE_MISMATCH", "No target statement-and-reason rows configured.")
+
+    is_retry = (str(attempt_mode or "").strip().lower() == "retry") or (
+        str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    )
+    eff_retry_spec = _resolve_retry_working_spec(
+        retry_working_spec, statement_reason_spec, seed_parameters
+    )
+    if is_retry and eff_retry_spec is not None:
+        return _grade_geometry_retry_working(
+            raw_input=raw_input,
+            expected_rows=expected_rows,
+            retry_spec=eff_retry_spec,
+            statement_reason_spec=statement_reason_spec,
+            seed_parameters=seed_parameters,
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+        )
 
     submitted_rows = parse_statement_reason_rows(raw_input)
     if submitted_rows is None:
@@ -3721,6 +4382,88 @@ def grade_geometry_statement_reason(
     multi_row = len(paired) > 1
     for idx, (sub_row, exp_row) in enumerate(paired, start=1):
         prefix = f"Row {idx}: " if multi_row else ""
+        setup_paths, extra_reasons = _collect_multipath_context(
+            row_id=exp_row["row_id"],
+            row_idx=idx - 1,
+            statement_reason_spec=statement_reason_spec,
+            seed_parameters=seed_parameters,
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+        )
+        need_reason = _row_requires_reason(
+            exp_row["row_id"], exp_row["reason"], statement_reason_spec, row_idx=idx - 1
+        )
+        need_degree = _row_requires_degree_symbol(
+            exp_row["row_id"],
+            idx - 1,
+            exp_row["statement"],
+            statement_reason_spec,
+            seed_parameters,
+        )
+
+        # Paired multi-path setup-equation row (e.g. '2x + 20° = 60° | equilateral △'
+        # vs '3(2x + 20°) = 180° | sum of ∠s in △').
+        if _is_geometric_setup_equation(exp_row["statement"]) and setup_paths:
+            candidate_paths: list[tuple[str, list[str]]] = [
+                (exp_row["statement"], [exp_row["reason"], *extra_reasons])
+            ]
+            for eq_str, reasons in setup_paths:
+                if eq_str:
+                    candidate_paths.append((eq_str, reasons or [exp_row["reason"]]))
+
+            matched_pair = False
+            any_stmt_ok = False
+            any_reason_ok = False
+            sub_reason_clean = sub_row["reason"].strip()
+            reason_missing = need_reason and not sub_reason_clean
+            for cand_stmt, cand_reasons in candidate_paths:
+                s_ok, fmt_err = _grade_geometry_statement(sub_row["statement"], cand_stmt)
+                if fmt_err is not None:
+                    return GradingOutcome(
+                        False,
+                        "FORMAT_INTERCEPT",
+                        f"{prefix}{fmt_err.detail_message or 'Use South African CAPS notation.'}",
+                    )
+                if need_reason:
+                    r_ok = (not reason_missing) and any(
+                        reasons_equivalent(sub_reason_clean, r) for r in cand_reasons if r
+                    )
+                else:
+                    r_ok = True
+                if s_ok and r_ok:
+                    matched_pair = True
+                    break
+                if s_ok:
+                    any_stmt_ok = True
+                if r_ok:
+                    any_reason_ok = True
+
+            if matched_pair:
+                continue
+            if any_stmt_ok and not any_reason_ok:
+                if reason_missing:
+                    return GradingOutcome(
+                        False,
+                        "REASON_MISMATCH",
+                        f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
+                    )
+                return GradingOutcome(
+                    False,
+                    "REASON_MISMATCH",
+                    f"{prefix}Your statement is correct, but your geometric reason does not match that setup. Check the diagram markings and choose the matching SA CAPS reason.",
+                )
+            if not any_stmt_ok and any_reason_ok:
+                return GradingOutcome(
+                    False,
+                    "STATEMENT_MISMATCH",
+                    f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
+                )
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
+            )
+
         stmt_ok, format_err = _grade_geometry_statement(
             sub_row["statement"], exp_row["statement"]
         )
@@ -3731,19 +4474,34 @@ def grade_geometry_statement_reason(
                 f"{prefix}{format_err.detail_message or 'Use South African CAPS notation.'}",
             )
 
-        need_reason = _row_requires_reason(
-            exp_row["row_id"], exp_row["reason"], statement_reason_spec
-        )
+        valid_reasons: list[str] = []
+        if exp_row["reason"].strip():
+            valid_reasons.append(exp_row["reason"].strip())
+        valid_reasons.extend(extra_reasons)
+        for _eq_str, path_reasons in setup_paths:
+            valid_reasons.extend(path_reasons)
+
         if need_reason:
             reason_missing = not sub_row["reason"].strip()
             reason_ok = (
                 False
                 if reason_missing
-                else reasons_equivalent(sub_row["reason"], exp_row["reason"])
+                else any(reasons_equivalent(sub_row["reason"], vr) for vr in valid_reasons)
             )
         else:
             reason_missing = False
             reason_ok = True
+
+        # Strict degree symbol enforcement on angle answers:
+        # If numeric value is right (and reason is valid or missing/not required) except '°' is omitted,
+        # grade as INCORRECT with diagnostic code MISSING_DEGREE_SYMBOL.
+        if (
+            stmt_ok
+            and need_degree
+            and not _has_degree_symbol(sub_row["statement"])
+            and (reason_ok or reason_missing)
+        ):
+            return _missing_degree_outcome(exp_row["statement"], prefix=prefix)
 
         if stmt_ok and reason_ok:
             continue
@@ -3802,6 +4560,11 @@ def grade_per_task(
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
     statement_reason_spec: Any | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    fsm_state: str | None = None,
+    attempt_mode: str | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
     if ui_input_type == "statement_reason_picker":
@@ -3816,6 +4579,11 @@ def grade_per_task(
             task_id=task_id,
             seed_parameters=seed_parameters,
             statement_reason_spec=statement_reason_spec,
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            fsm_state=fsm_state,
+            attempt_mode=attempt_mode,
+            retry_working_spec=retry_working_spec,
         )
 
     if ui_input_type == "multi_line_steps":
@@ -3905,6 +4673,11 @@ def grade_submission(
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
     statement_reason_spec: Any | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    fsm_state: str | None = None,
+    attempt_mode: str | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
 ) -> GradingOutcome:
     """Dispatch grading to the registered handler for ``grading_mode``."""
     mode = grading_mode if isinstance(grading_mode, GradingMode) else GradingMode(grading_mode)
@@ -3918,6 +4691,15 @@ def grade_submission(
         "task_id": task_id,
         "seed_parameters": seed_parameters,
     }
-    if mode in (GradingMode.GEOMETRY_STATEMENT_REASON, GradingMode.PER_TASK):
+    if mode in (
+        GradingMode.GEOMETRY_STATEMENT_REASON,
+        GradingMode.PER_TASK,
+        GradingMode.SYMBOLIC_EXACT,
+    ):
         kwargs["statement_reason_spec"] = statement_reason_spec
+        kwargs["accepted_setups"] = accepted_setups
+        kwargs["accepted_reasons"] = accepted_reasons
+        kwargs["fsm_state"] = fsm_state
+        kwargs["attempt_mode"] = attempt_mode
+        kwargs["retry_working_spec"] = retry_working_spec
     return grader(raw_input, target_answers, **kwargs)
