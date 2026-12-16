@@ -158,6 +158,15 @@ def test_caps_reason_normalisation_and_equivalences() -> None:
     assert normalise_caps_reason(r"diags of \parallel m bisect") == "diags of ∥gram bisect"
     assert normalise_caps_reason("alt. ∠s; l // m") == "alt. ∠s; l // m"
     assert normalise_caps_reason("alt. ∠s; l ∥ m") == "alt. ∠s; l // m"
+
+    # Pythagoras & converse canonical reasons and synonyms (Phase 2B)
+    assert is_valid_caps_reason("Pythagoras") is True
+    assert is_valid_caps_reason("converse of Pythagoras") is True
+    assert normalise_caps_reason("pythag") == "Pythagoras"
+    assert normalise_caps_reason("Theorem of Pythagoras") == "Pythagoras"
+    assert normalise_caps_reason("converse pythagoras") == "converse of Pythagoras"
+    assert normalise_caps_reason("∠s opp. = sides") == "∠s opp. equal sides"
+    assert normalise_caps_reason("sides opp. = ∠s") == "sides opp. equal ∠s"
     assert reasons_equivalent("opp. ∠s of ∥m", "opp. ∠s of ∥gram") is True
     assert reasons_equivalent("opp. sides of parallelogram", "opp. sides of ∥gram") is True
     assert reasons_equivalent("diags of //m bisect", "diags of ∥gram bisect") is True

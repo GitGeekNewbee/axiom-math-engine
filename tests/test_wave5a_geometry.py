@@ -52,6 +52,7 @@ WAVE5A_NODE_IDS: tuple[str, ...] = (
     "gr9_ssg_009",
     "gr9_ssg_010",
     "gr9_ssg_001",
+    "gr9_ssg_005",
     "gr9_ssg_002",
     "gr9_ssg_014",
 )
@@ -202,8 +203,20 @@ def test_wave5a_statement_reason_diagnostic_grading(node_id: str) -> None:
             )
             stmt_num = stmt.rstrip("°").strip()
             suffix = bundle.statement_reason_spec.rows[0].unit_suffix or ""
-            stmt_with_unit = stmt if (suffix and stmt.endswith(suffix)) else f"{stmt}{suffix}"
-            wrong_val = f"{int(stmt_num) + 17}{suffix}"
+            stmt_with_unit = (
+                stmt
+                if (not suffix or suffix != "°" or stmt.endswith("°"))
+                else f"{stmt}{suffix}"
+            )
+            digits_only = stmt_num.replace(" ", "")
+            if digits_only.lstrip("-").isdigit():
+                wrong_val = (
+                    f"{int(digits_only) + 17}°"
+                    if suffix == "°"
+                    else f"{int(digits_only) + 17}"
+                )
+            else:
+                wrong_val = "sqrt(997)"
 
             # 1. Both right (JSON payload with degree symbol if unit_suffix == '°')
             both_right = json.dumps(
@@ -449,6 +462,49 @@ def test_wave5a_all_trap_diagnostics_fire_accurately() -> None:
     tested_001.add("triangle_sum_used_360")
     assert tested_001 == _all_spec_trap_ids("gr9_ssg_001")
 
+    # --- gr9_ssg_005 ---
+    tested_005: set[str] = set()
+    b_p_leg = _find_bundle("gr9_ssg_005", "pythagoras_shorter_side_triple_sr")
+    p = b_p_leg.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_p_leg.trap_diagnostics_spec,
+            task_id=b_p_leg.task_id,
+            raw_input=f"{p['c'] * p['c'] + p['b'] * p['b']} | Pythagoras",
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_005", "pythagoras_added_instead_of_subtracted")
+    )
+    tested_005.add("pythagoras_added_instead_of_subtracted")
+
+    b_p_hyp = _find_bundle("gr9_ssg_005", "pythagoras_hypotenuse_triple_sr")
+    p = b_p_hyp.seed_parameters
+    assert (
+        evaluate_trap_diagnostics(
+            b_p_hyp.trap_diagnostics_spec,
+            task_id=b_p_hyp.task_id,
+            raw_input=f"{p['a'] * p['a'] + p['b'] * p['b']} | Pythagoras",
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_005", "pythagoras_forgot_square_root")
+    )
+    tested_005.add("pythagoras_forgot_square_root")
+
+    assert (
+        evaluate_trap_diagnostics(
+            b_p_hyp.trap_diagnostics_spec,
+            task_id=b_p_hyp.task_id,
+            raw_input=f"{p['a'] + p['b']} | Pythagoras",
+            seed_parameters=p,
+            strict=True,
+        )
+        == _expected_trap_feedback("gr9_ssg_005", "pythagoras_added_sides_without_squaring")
+    )
+    tested_005.add("pythagoras_added_sides_without_squaring")
+    assert tested_005 == _all_spec_trap_ids("gr9_ssg_005")
+
     # --- gr9_ssg_002 ---
     tested_002: set[str] = set()
     b_pg = _find_bundle("gr9_ssg_002", "parallelogram_opp_angles_sr")
@@ -458,7 +514,7 @@ def test_wave5a_all_trap_diagnostics_fire_accurately() -> None:
         evaluate_trap_diagnostics(
             b_pg.trap_diagnostics_spec,
             task_id=b_pg.task_id,
-            raw_input=f"{trap_val} | opp. ∠s of ∥m",
+            raw_input=f"{trap_val}° | opp. ∠s of ∥gram",
             seed_parameters=p,
             strict=True,
         )
@@ -602,7 +658,12 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
                 parsed_rows = parse_statement_reason_rows(canon)
                 assert parsed_rows is not None and len(parsed_rows) == 1
                 exp_stmt = parsed_rows[0]["statement"]
-                exp_stmt_deg = exp_stmt if exp_stmt.endswith("°") else f"{exp_stmt}°"
+                row_suffix = (data["statement_reason_spec"]["rows"][0].get("unit_suffix") or "")
+                exp_stmt_deg = (
+                    exp_stmt
+                    if (row_suffix != "°" or exp_stmt.endswith("°"))
+                    else f"{exp_stmt}°"
+                )
                 exp_reason = parsed_rows[0]["reason"]
                 bank = data["statement_reason_spec"]["reason_bank"]
                 assert normalise_caps_reason(exp_reason) in {
@@ -671,3 +732,96 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
                 assert ok_json["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
 
     await engine.dispose()
+
+
+def test_phase2b_gr9_ssg_005_pythagoras_and_converse_contract() -> None:
+    """Verify gr9_ssg_005 Pythagoras right-angle markers, converse zero-90°-spoiler, and length grading."""
+    # Right-angled Pythagoras tasks must draw a kind='right' marker and pass without '°'
+    for task_id in (
+        "pythagoras_hypotenuse_triple_sr",
+        "pythagoras_shorter_side_triple_sr",
+        "pythagoras_hypotenuse_decimal_calc",
+        "pythagoras_shorter_side_decimal_calc",
+        "pythagoras_surd_exact_sr",
+    ):
+        b = _find_bundle("gr9_ssg_005", task_id)
+        assert b.diagram_spec is not None
+        assert any(
+            str(ang.get("kind", "")).lower() == "right"
+            for ang in b.diagram_spec.get("angles", [])
+        ), f"Expected right-angle marker on {task_id}"
+        assert b.seed_parameters.get("require_degree_symbol") is False
+        assert b.retry_working_spec is not None
+        assert b.accepted_setups is not None and len(b.accepted_setups) >= 2
+
+    # Converse tasks must NEVER draw a 90° right-angle marker before proving it
+    for conv_task in ("pythagoras_converse_test_mcq", "pythagoras_converse_required_sr"):
+        b_conv = _find_bundle("gr9_ssg_005", conv_task, kps=(4,))
+        assert b_conv.diagram_spec is not None
+        assert all(
+            str(ang.get("kind", "")).lower() != "right"
+            for ang in b_conv.diagram_spec.get("angles", [])
+        ), f"Converse task {conv_task} must not draw a 90° square marker"
+
+    # Decimal-comma rounding (ROUND_HALF_UP) grades cleanly without degree symbol
+    b_dec = _find_bundle("gr9_ssg_005", "pythagoras_hypotenuse_decimal_calc", kps=(2,))
+    out_dec = _grade_bundle(b_dec, b_dec.canonical_expr_strings[0])
+    assert out_dec.is_correct is True
+
+
+def test_phase2b_gr9_ssg_002_trapezium_diagonal_halo_and_para_gram() -> None:
+    """Verify gr9_ssg_002 Trapezium task, diagonal labelHalo, and zero legacy ∥m notation."""
+    from generators.grade9._geometry_layout import validate_internal_diagonal_label_placement
+
+    # 1. Trapezium task has exactly one pair of parallel arrows and co-int. ∠s reason
+    b_trap = _find_bundle("gr9_ssg_002", "trapezium_coint_angles_sr", kps=(1,))
+    assert b_trap.diagram_spec is not None
+    parallel_segs = [
+        s for s in b_trap.diagram_spec["segments"] if int(s.get("parallelMarks", 0)) > 0
+    ]
+    assert len(parallel_segs) == 2
+    assert b_trap.statement_reason_spec is not None
+    assert "co-int. ∠s;" in b_trap.canonical_expr_strings[0]
+
+    # 2. Internal diagonal half-segments use labelHalo=True and pass Guard 3
+    b_diag = _find_bundle("gr9_ssg_002", "parallelogram_diags_bisect_sr", kps=(1,))
+    assert b_diag.diagram_spec is not None
+    labeled_internals = [
+        s
+        for s in b_diag.diagram_spec["segments"]
+        if s.get("style") == "internal" and s.get("label")
+    ]
+    assert len(labeled_internals) == 2
+    assert all(s.get("labelHalo") is True for s in labeled_internals)
+    assert validate_internal_diagonal_label_placement(b_diag.diagram_spec) == []
+
+    # 3. Zero primary displayed '∥m' or '\\parallel\\text{m}' across gr9_ssg_002 bundles
+    node = SimpleNamespace(id="gr9_ssg_002")
+    for kp in (1, 2, 3, 4):
+        for seed in range(1, 10):
+            b = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            joined = " ".join(
+                [
+                    b.prompt_sa_latex,
+                    *b.canonical_expr_strings,
+                    *b.solution_steps_sa_latex,
+                    *(b.statement_reason_spec.reason_bank if b.statement_reason_spec else []),
+                ]
+            )
+            assert "∥m" not in joined
+            assert r"\parallel\text{m}" not in joined
+
+
+def test_phase2b_gr9_ssg_001_classification_and_equilateral_multipath() -> None:
+    """Verify gr9_ssg_001 side/angle classification MCQ and equilateral multi-path accepted_setups."""
+    b_cls = _find_bundle("gr9_ssg_001", "triangle_classify_mcq", kps=(1,))
+    assert b_cls.ui_input_type == "single_select_mcq"
+    assert b_cls.mc_options is not None and len(b_cls.mc_options) == 4
+
+    b_eq = _find_bundle("gr9_ssg_001", "triangle_equilateral_algebra_sr", kps=(1,))
+    assert b_eq.accepted_setups is not None
+    eq_reasons = {r for setup in b_eq.accepted_setups for r in setup.get("reasons", [])}
+    assert "equilateral △" in eq_reasons
+    assert "sum of ∠s in △" in eq_reasons
+    assert any("= 60" in str(setup.get("equation", "")) for setup in b_eq.accepted_setups)
+    assert any("= 180" in str(setup.get("equation", "")) for setup in b_eq.accepted_setups)

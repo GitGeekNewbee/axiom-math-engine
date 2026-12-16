@@ -4,6 +4,7 @@
   "grade": 9,
   "term": 2,
   "topic": "Space and Shape (Geometry)",
+  "display_order": 6,
   "generator_module": "generators.grade9.gr9_ssg_002",
   "working_mode": "guided_steps",
   "mastery_streak_required": 5,
@@ -16,13 +17,13 @@
     {
       "kp_id": "kp_ssg_002_parallelogram",
       "cognitive_level": 1,
-      "title": "Parallelogram Sides, Angles and Bisecting Diagonals",
-      "rule_summary_sa_latex": "In a parallelogram ($\\parallel\\text{m}$), opposite sides are equal, opposite angles are equal, consecutive angles add up to $180^\\circ$, and diagonals bisect each other.",
+      "title": "Parallelograms and Trapeziums: Sides, Angles and Bisecting Diagonals",
+      "rule_summary_sa_latex": "In a parallelogram ($\\parallel\\text{gram}$), opposite sides are equal, opposite angles are equal, consecutive angles add up to $180^\\circ$, and diagonals bisect each other. A trapezium has one pair of opposite sides parallel, so co-interior angles between the parallel sides add up to $180^\\circ$.",
       "worked_example": {
         "example_prompt_sa_latex": "In parallelogram $PQRS$, diagonals meet at $T$. Segment $PT$ is $(2x - 3)\\text{ cm}$ and $TR$ is $11\\text{ cm}$. Solve for $x$ with reason.",
         "modelled_steps": [
           {
-            "step_latex": "$2x - 3 = 11 \\quad (\\text{diags of }\\parallel\\text{m bisect})$",
+            "step_latex": "$2x - 3 = 11 \\quad (\\text{diags of }\\parallel\\text{gram bisect})$",
             "explanation_short": "Diagonals of a parallelogram bisect each other, so $PT$ equals $TR$."
           },
           {
@@ -37,7 +38,7 @@
         "example_prompt_sa_latex": "In parallelogram $ABCD$, $\\angle A$ is $68^\\circ$ and opposite angle $\\angle C$ is $2x + 12^\\circ$. Solve for $x$ with reason.",
         "modelled_steps": [
           {
-            "step_latex": "$2x + 12^\\circ = 68^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{m})$",
+            "step_latex": "$2x + 12^\\circ = 68^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{gram})$",
             "explanation_short": "Opposite interior angles of a parallelogram are equal."
           },
           {
@@ -45,7 +46,7 @@
             "explanation_short": "Subtract $12^\\circ$ from both sides."
           }
         ],
-        "faded_step_prompt_latex": "From $2x = 56^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $2x = 56^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "28"
       }
     },
@@ -81,7 +82,7 @@
             "explanation_short": "Subtract $15^\\circ$ from both sides."
           }
         ],
-        "faded_step_prompt_latex": "From $3x = 75^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $3x = 75^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "25"
       }
     },
@@ -102,7 +103,7 @@
             "explanation_short": "Add the two equal halves to get $\\angle NKL$."
           }
         ],
-        "faded_step_prompt_latex": "From $x = 32^\\circ + 32^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $x = 32^\\circ + 32^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "64"
       },
       "twin_example": {
@@ -117,7 +118,7 @@
             "explanation_short": "Add $10^\\circ$ to both sides."
           }
         ],
-        "faded_step_prompt_latex": "From $4x = 100^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $4x = 100^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "25"
       }
     },
@@ -142,7 +143,7 @@
             "explanation_short": "Subtract $128^\\circ$ from $360^\\circ$."
           }
         ],
-        "faded_step_prompt_latex": "From $2x = 232^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $2x = 232^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "116"
       },
       "twin_example": {
@@ -161,7 +162,7 @@
             "explanation_short": "Add $90^\\circ$ and $34^\\circ$ on the $\\text{LHS}$."
           }
         ],
-        "faded_step_prompt_latex": "From $k + 124^\\circ = 180^\\circ$, find $k = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $k + 124^\\circ = 180^\\circ$, find $k = \\square$",
         "faded_step_canonical_answer": "56"
       }
     }
@@ -200,9 +201,9 @@
             ]
           },
           "prompt_template": "In parallelogram $ABCD$, $\\angle A$ is $[[a]]^\\circ$ and opposite angle $\\angle C$ is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
-          "target_answer": "[[x_val]] | opp. ∠s of ∥m",
+          "target_answer": "[[x_val]]° | opp. ∠s of ∥gram",
           "solution_steps_template": [
-            "$[[m]]x [[c_disp]] = [[a]]^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{m})$",
+            "$[[m]]x [[c_disp]] = [[a]]^\\circ \\quad (\\text{opp. }\\angle\\text{s of }\\parallel\\text{gram})$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
             "$x = [[x_val]]^\\circ$"
           ]
@@ -237,9 +238,9 @@
             ]
           },
           "prompt_template": "In parallelogram $PQRS$, diagonals meet at $T$ with $PT$ of $[[m]]x [[c_disp]]\\text{ cm}$ and $TR$ of $[[seg_len]]\\text{ cm}$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | diags of ∥m bisect",
+          "target_answer": "[[x_val]] | diags of ∥gram bisect",
           "solution_steps_template": [
-            "$[[m]]x [[c_disp]] = [[seg_len]] \\quad (\\text{diags of }\\parallel\\text{m bisect})$",
+            "$[[m]]x [[c_disp]] = [[seg_len]] \\quad (\\text{diags of }\\parallel\\text{gram bisect})$",
             "$[[m]]x = [[rhs_val]]$",
             "$x = [[x_val]]$"
           ]
@@ -273,11 +274,35 @@
             ]
           },
           "prompt_template": "In parallelogram $ABCD$, side $AB$ is $[[m]]x [[c_disp]]\\text{ cm}$ and opposite side $DC$ is $[[side_len]]\\text{ cm}$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | opp. sides of ∥m",
+          "target_answer": "[[x_val]] | opp. sides of ∥gram",
           "solution_steps_template": [
-            "$[[m]]x [[c_disp]] = [[side_len]] \\quad (\\text{opp. sides of }\\parallel\\text{m})$",
+            "$[[m]]x [[c_disp]] = [[side_len]] \\quad (\\text{opp. sides of }\\parallel\\text{gram})$",
             "$[[m]]x = [[rhs_val]]$",
             "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "trapezium_coint_angles_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [58, 62, 66, 70, 74, 78, 104, 108, 114, 118, 124]
+            },
+            "x_val": {
+              "derived": "180 - a"
+            },
+            "constraints": [
+              "a != 90"
+            ]
+          },
+          "prompt_template": "In trapezium $ABCD$, $AB \\parallel DC$ and $\\angle A$ is $[[a]]^\\circ$. Calculate co-interior angle $x = \\angle D$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | co-int. ∠s; AB // DC",
+          "solution_steps_template": [
+            "$x + [[a]]^\\circ = 180^\\circ \\quad (\\text{co-int. }\\angle\\text{s; }AB \\parallel DC)$",
+            "$x = 180^\\circ - [[a]]^\\circ$",
+            "$x = [[x_val]]^\\circ$"
           ]
         },
         {
@@ -297,7 +322,7 @@
             ]
           },
           "prompt_template": "In rectangle $ABCD$, diagonal $AC$ splits $\\angle BAD$ into $\\angle BAC$ of $[[a]]^\\circ$ and $\\angle CAD$ of $x$. Find $x$ with reason.",
-          "target_answer": "[[x_val]] | ∠s of rectangle = 90°",
+          "target_answer": "[[x_val]]° | ∠s of rectangle = 90°",
           "solution_steps_template": [
             "$x + [[a]]^\\circ = 90^\\circ \\quad (\\angle\\text{s of rectangle are }90^\\circ)$",
             "$x = 90^\\circ - [[a]]^\\circ$",
@@ -373,7 +398,7 @@
             ]
           },
           "prompt_template": "In square $PQRS$, diagonals meet at $T$ with $\\angle PTQ$ of $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
-          "target_answer": "[[x_val]] | diags of square = and ⊥",
+          "target_answer": "[[x_val]]° | diags of square = and ⊥",
           "solution_steps_template": [
             "$[[m]]x [[c_disp]] = 90^\\circ \\quad (\\text{diags of square equal and }\\perp)$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
@@ -408,7 +433,7 @@
             ]
           },
           "prompt_template": "In rhombus $PQRS$ (four equal sides), diagonals meet at $O$ with $\\angle POQ$ of $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | diags of rhombus bisect at 90°",
+          "target_answer": "[[x_val]]° | diags of rhombus bisect at 90°",
           "solution_steps_template": [
             "$[[m]]x [[c_disp]] = 90^\\circ \\ (\\text{diags of rhombus bisect at }90^\\circ)$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
@@ -446,7 +471,7 @@
             ]
           },
           "prompt_template": "In rhombus $KLMN$ (four equal sides), diagonal $KM$ gives $\\angle NKM$ of $[[half_ang]]^\\circ$ and $\\angle LKM$ of $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | diags of rhombus bisect ∠s",
+          "target_answer": "[[x_val]]° | diags of rhombus bisect ∠s",
           "solution_steps_template": [
             "$[[m]]x [[c_disp]] = [[half_ang]]^\\circ \\ (\\text{diags of rhombus bisect }\\angle\\text{s})$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
@@ -487,7 +512,7 @@
             ]
           },
           "prompt_template": "In kite $ABCD$ ($AB$ equals $AD$, $CB$ equals $CD$), $\\angle D$ is $[[b_ang]]^\\circ$ and $\\angle B$ is $[[m]]x [[c_disp]]$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | one pair opp. ∠s of kite =",
+          "target_answer": "[[x_val]]° | one pair opp. ∠s of kite =",
           "solution_steps_template": [
             "$[[m]]x [[c_disp]] = [[b_ang]]^\\circ \\ (\\text{one pair opp. }\\angle\\text{s of kite equal})$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
@@ -592,16 +617,16 @@
     }
   ],
   "prerequisite_ids": [
-    "gr9_ssg_008",
-    "gr9_ssg_001"
+    "gr9_ssg_001",
+    "gr9_ssg_005"
   ],
   "prerequisite_weights": {
-    "gr9_ssg_008": 0.5,
-    "gr9_ssg_001": 0.5
+    "gr9_ssg_001": 0.6,
+    "gr9_ssg_005": 0.4
   },
   "fire_credit_weights": {
-    "gr9_ssg_008": 0.3,
-    "gr9_ssg_001": 0.35
+    "gr9_ssg_001": 0.35,
+    "gr9_ssg_005": 0.25
   },
   "is_diagnostic_anchor": true
 }

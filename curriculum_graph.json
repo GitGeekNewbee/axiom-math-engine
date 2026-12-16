@@ -2130,7 +2130,7 @@
       "grade": 9,
       "term": 2,
       "topic": "Space and Shape (Geometry)",
-      "generator_module": null,
+      "generator_module": "generators.grade9.gr9_ssg_005",
       "working_mode": "guided_steps",
       "calculator_policy": "allowed",
       "mastery_streak_required": 5,
@@ -2139,7 +2139,7 @@
       "is_diagnostic_anchor": true,
       "target_seconds_per_item": 65,
       "display_order": 5,
-      "is_compiled": false,
+      "is_compiled": true,
       "prerequisite_ids": [
         "gr9_ssg_001"
       ],

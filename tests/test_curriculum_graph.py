@@ -142,12 +142,8 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
     assert [bp.display_order for bp in geo_bps] == [1, 2, 3, 4, 5, 6, 7]
     for bp in geo_bps:
         assert bp.node.macro_strand == MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT
-        if bp.node.id == "gr9_ssg_005":
-            assert bp.is_compiled is False
-            assert bp.generator_module == ""
-        else:
-            assert bp.is_compiled is True
-            assert bp.generator_module.startswith("generators.grade9.")
+        assert bp.is_compiled is True
+        assert bp.generator_module.startswith("generators.grade9.")
 
     # 2. Exact prerequisite DAG edges
     expected_prereqs = {
@@ -179,7 +175,7 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
         assert [item["node_id"] for item in api_geo_nodes] == expected_order
         assert [item["display_order"] for item in api_geo_nodes] == [1, 2, 3, 4, 5, 6, 7]
         assert api_geo_nodes[4]["node_id"] == "gr9_ssg_005"
-        assert api_geo_nodes[4]["is_compiled"] is False
-        assert api_geo_nodes[4]["has_lesson_markdown"] is False
+        assert api_geo_nodes[4]["is_compiled"] is True
+        assert api_geo_nodes[4]["has_lesson_markdown"] is True
 
 

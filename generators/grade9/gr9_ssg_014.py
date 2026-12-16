@@ -138,6 +138,54 @@ def _fmt_sum_latex(total: int) -> str:
     return str(total)
 
 
+def _fmt_sum_plain(total: int) -> str:
+    if total >= 1000:
+        return f"{total // 1000} {total % 1000:03d}"
+    return str(total)
+
+
+def _make_retry_spec(
+    *,
+    step1_label: str,
+    step1_eq: str,
+    step1_reason: str,
+    step2_label: str,
+    step2_eq: str,
+    final_var: str,
+    final_val_str: str,
+    unit_suffix: str | None,
+) -> dict[str, Any]:
+    step3: dict[str, Any] = {
+        "row_id": "s3",
+        "label": "Final Answer",
+        "equation": f"{final_var} = {final_val_str}",
+        "require_equation": False,
+        "require_reason": False,
+    }
+    if unit_suffix is not None:
+        step3["unit_suffix"] = unit_suffix
+    return {
+        "steps": [
+            {
+                "row_id": "s1",
+                "label": step1_label,
+                "equation": step1_eq,
+                "require_equation": True,
+                "require_reason": True,
+                "reason": step1_reason,
+            },
+            {
+                "row_id": "s2",
+                "label": step2_label,
+                "equation": step2_eq,
+                "require_equation": True,
+                "require_reason": False,
+            },
+            step3,
+        ]
+    }
+
+
 def _fmt_const_deg(val: int) -> str:
     return f"+ {val}^\\circ" if val > 0 else f"- {-val}^\\circ"
 
@@ -578,6 +626,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                     letters[ann_idx],
                     letters[prev_idx],
                     letters[next_idx],
+                    arc_count=0,
                     radius=22.0,
                     label=ang_lbl,
                     highlight=True,
@@ -615,6 +664,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                     letters[i],
                     letters[(i - 1) % 4],
                     letters[(i + 1) % 4],
+                    arc_count=0,
                     radius=20.0,
                     label=labels_deg[i],
                     highlight=(i == 3),
@@ -660,6 +710,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                     letters[i],
                     letters[(i - 1) % 5],
                     letters[(i + 1) % 5],
+                    arc_count=0,
                     radius=18.0,
                     label=labels_deg[i],
                     highlight=(i == 4),
@@ -699,6 +750,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                 letters[i],
                 letters[(i - 1) % 4],
                 letters[(i + 1) % 4],
+                arc_count=0,
                 radius=20.0,
                 label=lbls[i],
                 highlight=(i in (0, 1)),
@@ -715,7 +767,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
         )
         return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
 
-    return build_validated_diagram(seed, _candidate)
+    return build_validated_diagram(seed, _candidate, strict_audit=True)
 
 
 def _render_problem(
@@ -730,6 +782,7 @@ def _render_problem(
     if task_id == "polygon_interior_sum_sr":
         n, tri_count, total_s = int(params["n"]), int(params["tri_count"]), int(params["S"])
         sum_disp, poly_name = params["sum_disp"], params["poly_name"]
+        sum_plain = _fmt_sum_plain(total_s)
         reason = "sum of int. ∠s of n-gon = (n - 2) × 180°"
         prompt = (
             f"Split a {poly_name} ($n = {n}$) into triangles from one vertex. "
@@ -748,7 +801,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=r"$S =$",
-                    statement_placeholder="Total in degrees",
+                    statement_placeholder="Total in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -766,8 +819,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{wrong_n180} | {reason}": "Remember to subtract $2$ before multiplying by $180^\\circ$: use $(n - 2) \\times 180^\\circ$.",
-            f"{(n - 1) * 180} | {reason}": f"An $n$-gon splits into $(n - 2) = {tri_count}$ triangles, not $(n - 1)$ triangles.",
+            f"{_fmt_sum_plain(wrong_n180)}° | {reason}": "Remember to subtract $2$ before multiplying by $180^\\circ$: use $(n - 2) \\times 180^\\circ$.",
+            f"{_fmt_sum_plain((n - 1) * 180)}° | {reason}": f"An $n$-gon splits into $(n - 2) = {tri_count}$ triangles, not $(n - 1)$ triangles.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -778,12 +831,31 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Multiply ${tri_count} \\times 180^\\circ$ and select the $n$-gon interior angle sum reason.",
-                expected_sub_answer_exprs=[f"{total_s} | {reason}"],
+                expected_sub_answer_exprs=[f"{sum_plain}° | {reason}"],
             ),
         ]
+        alt_reasons = [reason]
+        if n == 4:
+            alt_reasons.append("sum of int. ∠s of quad = 360°")
+        elif n == 5:
+            alt_reasons.append("sum of int. ∠s of pentagon = 540°")
+        accepted_setups = [
+            {"equation": f"S = ({n} - 2) * 180", "reasons": alt_reasons},
+            {"equation": f"S = {tri_count} * 180", "reasons": alt_reasons},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Interior Angle Sum Formula & Reason",
+            step1_eq=f"S = ({n} - 2) * 180",
+            step1_reason=reason,
+            step2_label="Triangle Count Product",
+            step2_eq=f"S = {tri_count} * 180",
+            final_var="S",
+            final_val_str=f"{sum_plain}°",
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{total_s} | {reason}"],
+            "target_list": [f"{sum_plain}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -791,10 +863,19 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": alt_reasons,
         }
 
     if task_id == "polygon_find_n_from_sum_sr":
-        n, tri_count, sum_disp = int(params["n"]), int(params["tri_count"]), params["sum_disp"]
+        n, tri_count, total_s, sum_disp = (
+            int(params["n"]),
+            int(params["tri_count"]),
+            int(params["S"]),
+            params["sum_disp"],
+        )
         reason = "sum of int. ∠s of n-gon = (n - 2) × 180°"
         if params.get("sub_variant") == "convex":
             prompt = (
@@ -846,6 +927,21 @@ def _render_problem(
                 expected_sub_answer_exprs=[f"{n} | {reason}"],
             ),
         ]
+        accepted_setups = [
+            {"equation": f"(n - 2) * 180 = {total_s}", "reasons": [reason]},
+            {"equation": f"180 * (n - 2) = {total_s}", "reasons": [reason]},
+            {"equation": f"n - 2 = {total_s} / 180", "reasons": [reason]},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Interior Angle Sum Equation & Reason",
+            step1_eq=f"(n - 2) * 180 = {total_s}",
+            step1_reason=reason,
+            step2_label="Divide by 180°",
+            step2_eq=f"n - 2 = {tri_count}",
+            final_var="n",
+            final_val_str=str(n),
+            unit_suffix=None,
+        )
         return {
             "prompt": prompt,
             "target_list": [f"{n} | {reason}"],
@@ -856,6 +952,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": False, "answer_unit": "sides"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason],
         }
 
     if task_id == "regular_polygon_interior_sr":
@@ -880,7 +980,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -892,8 +992,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{total_s} | {reason}": f"You found the total interior sum ${sum_disp}^\\circ$. Divide by $n = {n}$ for one interior angle.",
-            f"{180 - angle_val} | {reason}": "Use $(n - 2) \\times 180^\\circ \\div n$ to calculate one interior angle.",
+            f"{_fmt_sum_plain(total_s)}° | {reason}": f"You found the total interior sum ${sum_disp}^\\circ$. Divide by $n = {n}$ for one interior angle.",
+            f"{180 - angle_val}° | {reason}": "Use $(n - 2) \\times 180^\\circ \\div n$ to calculate one interior angle.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -904,12 +1004,28 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Divide ${sum_disp}^\\circ$ by ${n}$ and choose $\\text{{regular polygon: equal int. }}\\angle\\text{{s}}$.",
-                expected_sub_answer_exprs=[f"{angle_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{angle_val}° | {reason}"],
             ),
         ]
+        alt_reasons = [reason, "sum of int. ∠s of n-gon = (n - 2) × 180°"]
+        accepted_setups = [
+            {"equation": f"{var} = ({n} - 2) * 180 / {n}", "reasons": alt_reasons},
+            {"equation": f"{var} = {total_s} / {n}", "reasons": alt_reasons},
+            {"equation": f"{n} * {var} = {total_s}", "reasons": alt_reasons},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Regular Polygon Interior Angle & Reason",
+            step1_eq=f"{var} = ({n} - 2) * 180 / {n}",
+            step1_reason=reason,
+            step2_label="Divide Interior Sum by n",
+            step2_eq=f"{var} = {total_s} / {n}",
+            final_var=var,
+            final_val_str=f"{angle_val}°",
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{angle_val} | {reason}"],
+            "target_list": [f"{angle_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -917,6 +1033,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": alt_reasons,
         }
 
     if task_id == "regular_polygon_algebraic_sr":
@@ -931,6 +1051,7 @@ def _render_problem(
         poly_name, var = params["poly_name"], params["unknown_var"]
         reason = "regular polygon: equal int. ∠s"
         c_disp = _fmt_const_deg(c)
+        c_num = f"+ {c}" if c > 0 else f"- {-c}"
         prompt = (
             f"One interior angle of a {poly_name} ($n = {n}$) is ${m}{var} {c_disp}$. "
             f"Solve for ${var}$ and select the SA CAPS reason."
@@ -949,7 +1070,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -964,8 +1085,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{sign_trap} | {reason}": "Check your balancing sign when moving the constant term across the equals sign.",
-            f"{rhs_val} | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{sign_trap}° | {reason}": "Check your balancing sign when moving the constant term across the equals sign.",
+            f"{rhs_val}° | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -976,12 +1097,28 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{regular polygon: equal int. }}\\angle\\text{{s}}$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        total_s = (n - 2) * 180
+        alt_reasons = [reason, "sum of int. ∠s of n-gon = (n - 2) × 180°"]
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_num} = {int_ang}", "reasons": [reason]},
+            {"equation": f"{n} * ({m}{var} {c_num}) = {total_s}", "reasons": alt_reasons},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Regular Interior Angle Equation & Reason",
+            step1_eq=f"{m}{var} {c_num} = {int_ang}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val_str=f"{x_val}°",
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -989,6 +1126,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": alt_reasons,
         }
 
     if task_id == "irregular_quad_missing_sr":
@@ -1019,7 +1160,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1031,8 +1172,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{540 - known_sum} | {reason}": "A quadrilateral has $4$ sides, so its interior angles add up to $360^\\circ$, not $540^\\circ$.",
-            f"{known_sum} | {reason}": f"Subtract the sum ${known_sum}^\\circ$ from $360^\\circ$ to find ${var}$.",
+            f"{540 - known_sum}° | {reason}": "A quadrilateral has $4$ sides, so its interior angles add up to $360^\\circ$, not $540^\\circ$.",
+            f"{known_sum}° | {reason}": f"Subtract the sum ${known_sum}^\\circ$ from $360^\\circ$ to find ${var}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1043,12 +1184,28 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Subtract ${known_sum}^\\circ$ from $360^\\circ$ and select the quadrilateral interior sum reason.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        alt_reasons = [reason, "sum of int. ∠s of n-gon = (n - 2) × 180°"]
+        accepted_setups = [
+            {"equation": f"{var} + {a} + {b} + {c} = 360", "reasons": alt_reasons},
+            {"equation": f"{var} + {known_sum} = 360", "reasons": alt_reasons},
+            {"equation": f"{var} = 360 - {known_sum}", "reasons": alt_reasons},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Quadrilateral Sum Equation & Reason",
+            step1_eq=f"{var} + {a} + {b} + {c} = 360",
+            step1_reason=reason,
+            step2_label="Subtract Known Angles",
+            step2_eq=f"{var} = 360 - {known_sum}",
+            final_var=var,
+            final_val_str=f"{x_val}°",
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1056,6 +1213,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": alt_reasons,
         }
 
     if task_id == "irregular_pentagon_missing_sr":
@@ -1087,7 +1248,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1100,8 +1261,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{trap_720} | {reason}": "A pentagon has $5$ sides, so its interior angles sum to $(5 - 2) \\times 180^\\circ = 540^\\circ$, not $720^\\circ$.",
-            f"{known_sum} | {reason}": f"Subtract the four-angle total ${known_sum}^\\circ$ from $540^\\circ$ to find ${var}$.",
+            f"{trap_720}° | {reason}": "A pentagon has $5$ sides, so its interior angles sum to $(5 - 2) \\times 180^\\circ = 540^\\circ$, not $720^\\circ$.",
+            f"{known_sum}° | {reason}": f"Subtract the four-angle total ${known_sum}^\\circ$ from $540^\\circ$ to find ${var}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1112,12 +1273,28 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Subtract ${known_sum}^\\circ$ from $540^\\circ$ and select the pentagon interior sum reason.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        alt_reasons = [reason, "sum of int. ∠s of n-gon = (n - 2) × 180°"]
+        accepted_setups = [
+            {"equation": f"{var} + {a} + {b} + {c} + {d} = 540", "reasons": alt_reasons},
+            {"equation": f"{var} + {known_sum} = 540", "reasons": alt_reasons},
+            {"equation": f"{var} = 540 - {known_sum}", "reasons": alt_reasons},
+        ]
+        retry_spec = _make_retry_spec(
+            step1_label="Pentagon Sum Equation & Reason",
+            step1_eq=f"{var} + {a} + {b} + {c} + {d} = 540",
+            step1_reason=reason,
+            step2_label="Subtract Known Angles",
+            step2_eq=f"{var} = 540 - {known_sum}",
+            final_var=var,
+            final_val_str=f"{x_val}°",
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1125,6 +1302,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": alt_reasons,
         }
 
     # irregular_quad_algebraic_sr
@@ -1158,7 +1339,7 @@ def _render_problem(
             StatementReasonRowPrompt(
                 row_id="r1",
                 statement_prefix_latex=f"${var} =$",
-                statement_placeholder="Value in degrees",
+                statement_placeholder="Value in degrees (include °)",
                 unit_suffix="°",
             )
         ],
@@ -1170,8 +1351,8 @@ def _render_problem(
         wrap_math=True,
     )
     misconceptions = {
-        f"{rhs_val} | {reason}": f"Remember to divide both sides of $3{var} = {rhs_val}^\\circ$ by $3$.",
-        f"{int(params['ang1'])} | {reason}": f"Solve for ${var}$ itself rather than $2{var} + {c1}^\\circ$.",
+        f"{rhs_val}° | {reason}": f"Remember to divide both sides of $3{var} = {rhs_val}^\\circ$ by $3$.",
+        f"{int(params['ang1'])}° | {reason}": f"Solve for ${var}$ itself rather than $2{var} + {c1}^\\circ$.",
     }
     socratic = [
         SocraticStepServerOnly(
@@ -1182,12 +1363,28 @@ def _render_problem(
         SocraticStepServerOnly(
             step_index=1,
             hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by $3$ and choose the quadrilateral interior sum reason.",
-            expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+            expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
         ),
     ]
+    alt_reasons = [reason, "sum of int. ∠s of n-gon = (n - 2) × 180°"]
+    accepted_setups = [
+        {"equation": f"2{var} + {c1} + {var} + {c2} + {a} + {b} = 360", "reasons": alt_reasons},
+        {"equation": f"3{var} + {const_sum} = 360", "reasons": alt_reasons},
+        {"equation": f"3{var} = {rhs_val}", "reasons": alt_reasons},
+    ]
+    retry_spec = _make_retry_spec(
+        step1_label="Quadrilateral Sum Equation & Reason",
+        step1_eq=f"3{var} + {const_sum} = 360",
+        step1_reason=reason,
+        step2_label="Isolate 3x",
+        step2_eq=f"3{var} = {rhs_val}",
+        final_var=var,
+        final_val_str=f"{x_val}°",
+        unit_suffix="°",
+    )
     return {
         "prompt": prompt,
-        "target_list": [f"{x_val} | {reason}"],
+        "target_list": [f"{x_val}° | {reason}"],
         "steps": steps,
         "diagram": diagram,
         "sr_spec": sr_spec,
@@ -1195,6 +1392,10 @@ def _render_problem(
         "correct_opt": correct_opt,
         "misconceptions": misconceptions,
         "socratic": socratic,
+        "extra_params": {"require_degree_symbol": True, "answer_unit": "°"},
+        "retry_spec": retry_spec,
+        "accepted_setups": accepted_setups,
+        "accepted_reasons": alt_reasons,
     }
 
 
@@ -1433,6 +1634,14 @@ class InteriorAnglesOfPolygonsGenerator(QuestionGenerator):
 
         params = _sample_task_params(task_id, rng, seed=eff_seed, sub_variant=sub_variant, occ=occ)
         rendered = _render_problem(task_id, params, rng, seed=eff_seed)
+        if rendered.get("extra_params"):
+            params = {**params, **rendered["extra_params"]}
+        if rendered.get("retry_spec") is not None:
+            params["retry_working_spec"] = rendered["retry_spec"]
+        if rendered.get("accepted_setups") is not None:
+            params["accepted_setups"] = rendered["accepted_setups"]
+        if rendered.get("accepted_reasons") is not None:
+            params["accepted_reasons"] = rendered["accepted_reasons"]
 
         we_params = params
         for retry in range(1, 25):
@@ -1487,4 +1696,7 @@ class InteriorAnglesOfPolygonsGenerator(QuestionGenerator):
             expect_integer=False,
             diagram_spec=rendered["diagram"],
             statement_reason_spec=rendered["sr_spec"],
+            retry_working_spec=rendered.get("retry_spec"),
+            accepted_setups=rendered.get("accepted_setups"),
+            accepted_reasons=rendered.get("accepted_reasons"),
         )

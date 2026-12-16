@@ -15,9 +15,8 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
-# Phase 2A pedagogical ordering & planned/overridden DAG metadata for Grade 9 Geometry.
-# Applied only when compiling the full curriculum (gr9_ssg_008 present) until Phase 2B
-# rewrites gr9_ssg_001, gr9_ssg_002, gr9_ssg_005, and gr9_ssg_014 blueprints.
+# Pedagogical display ordering for Grade 9 Space & Shape (Geometry).
+# Preserves exact sequence: 008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014.
 _GR9_GEOMETRY_DISPLAY_ORDER: dict[str, int] = {
     "gr9_ssg_008": 1,
     "gr9_ssg_009": 2,
@@ -28,71 +27,9 @@ _GR9_GEOMETRY_DISPLAY_ORDER: dict[str, int] = {
     "gr9_ssg_014": 7,
 }
 
-_PHASE2A_GEOMETRY_PREREQ_OVERRIDES: dict[str, dict[str, Any]] = {
-    "gr9_ssg_001": {
-        "prerequisite_ids": ["gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010"],
-        "prerequisite_edges": [
-            {"prerequisite_id": "gr9_ssg_008", "weight": 0.4},
-            {"prerequisite_id": "gr9_ssg_009", "weight": 0.35},
-            {"prerequisite_id": "gr9_ssg_010", "weight": 0.25},
-        ],
-        "fire_credit_weights": {
-            "gr9_ssg_008": 0.25,
-            "gr9_ssg_009": 0.2,
-            "gr9_ssg_010": 0.15,
-        },
-    },
-    "gr9_ssg_002": {
-        "prerequisite_ids": ["gr9_ssg_001", "gr9_ssg_005"],
-        "prerequisite_edges": [
-            {"prerequisite_id": "gr9_ssg_001", "weight": 0.6},
-            {"prerequisite_id": "gr9_ssg_005", "weight": 0.4},
-        ],
-        "fire_credit_weights": {
-            "gr9_ssg_001": 0.35,
-            "gr9_ssg_005": 0.25,
-        },
-    },
-    "gr9_ssg_014": {
-        "prerequisite_ids": ["gr9_ssg_001", "gr9_ssg_002"],
-        "prerequisite_edges": [
-            {"prerequisite_id": "gr9_ssg_001", "weight": 0.55},
-            {"prerequisite_id": "gr9_ssg_002", "weight": 0.45},
-        ],
-        "fire_credit_weights": {
-            "gr9_ssg_001": 0.35,
-            "gr9_ssg_002": 0.25,
-        },
-    },
-}
+_PHASE2A_GEOMETRY_PREREQ_OVERRIDES: dict[str, dict[str, Any]] = {}
 
-_PLANNED_GEOMETRY_NODES: dict[str, dict[str, Any]] = {
-    "gr9_ssg_005": {
-        "node_id": "gr9_ssg_005",
-        "title": "Theorem of Pythagoras and Its Converse",
-        "grade": 9,
-        "term": 2,
-        "topic": "Space and Shape (Geometry)",
-        "generator_module": None,
-        "working_mode": "guided_steps",
-        "calculator_policy": "allowed",
-        "mastery_streak_required": 5,
-        "streak_reset_policy": "hard_reset",
-        "review_reps_required": 2,
-        "is_diagnostic_anchor": True,
-        "target_seconds_per_item": 65,
-        "display_order": 5,
-        "is_compiled": False,
-        "prerequisite_ids": ["gr9_ssg_001"],
-        "prerequisite_edges": [
-            {"prerequisite_id": "gr9_ssg_001", "weight": 0.65},
-        ],
-        "fire_credit_weights": {
-            "gr9_ssg_001": 0.35,
-        },
-        "unlocks": [],
-    }
-}
+_PLANNED_GEOMETRY_NODES: dict[str, dict[str, Any]] = {}
 
 
 def _validate_edge_weight(value: Any, *, context: str) -> float:

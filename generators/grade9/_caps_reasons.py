@@ -69,6 +69,11 @@ CONVERSE_LINE_REASONS: tuple[str, ...] = (
     "co-int. ∠s supp.",
 )
 
+PYTHAGORAS_REASONS: tuple[str, ...] = (
+    "Pythagoras",
+    "converse of Pythagoras",
+)
+
 ALL_CANONICAL_CAPS_REASONS: tuple[str, ...] = (
     *STRAIGHT_AND_PARALLEL_REASONS,
     *TRIANGLE_REASONS,
@@ -107,10 +112,11 @@ _PARALLEL_REASON_RE = re.compile(
     r"^(corr\. ∠s|alt\. ∠s|co-int\. ∠s);\s*([A-Z]{2}|[a-z][0-9]?)\s*//\s*([A-Z]{2}|[a-z][0-9]?)$"
 )
 _STATIC_CANONICAL_SET: frozenset[str] = frozenset(
-    (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS)
+    (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS, *PYTHAGORAS_REASONS)
 )
 _STATIC_CANONICAL_LOWER_MAP: dict[str, str] = {
-    reason.lower(): reason for reason in (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS)
+    reason.lower(): reason
+    for reason in (*ALL_CANONICAL_CAPS_REASONS, *CONVERSE_LINE_REASONS, *PYTHAGORAS_REASONS)
 }
 
 _CONVERSE_SYNONYM_MAP: dict[str, str] = {
@@ -155,6 +161,31 @@ _CONVERSE_SYNONYM_MAP: dict[str, str] = {
     "co-interior ∠s supplementary": "co-int. ∠s supp.",
     "co-interior angles supplementary": "co-int. ∠s supp.",
     "converse co-int. ∠s": "co-int. ∠s supp.",
+    # Pythagoras and converse synonyms
+    "pythagoras": "Pythagoras",
+    "pythag": "Pythagoras",
+    "pythag.": "Pythagoras",
+    "theorem of pythagoras": "Pythagoras",
+    "pythagoras theorem": "Pythagoras",
+    "pythagoras' theorem": "Pythagoras",
+    "pythagorean theorem": "Pythagoras",
+    "converse of pythagoras": "converse of Pythagoras",
+    "converse pythagoras": "converse of Pythagoras",
+    "converse pythag": "converse of Pythagoras",
+    "converse pythag.": "converse of Pythagoras",
+    "converse of pythag": "converse of Pythagoras",
+    "converse of pythag.": "converse of Pythagoras",
+    "converse: pythagoras": "converse of Pythagoras",
+    "converse of theorem of pythagoras": "converse of Pythagoras",
+    "converse of pythagoras theorem": "converse of Pythagoras",
+    # Isosceles triangle '=' shorthand synonyms
+    "∠s opp. = sides": "∠s opp. equal sides",
+    "∠s opp = sides": "∠s opp. equal sides",
+    "angles opp. = sides": "∠s opp. equal sides",
+    "angles opp. equal sides": "∠s opp. equal sides",
+    "sides opp. = ∠s": "sides opp. equal ∠s",
+    "sides opp = ∠s": "sides opp. equal ∠s",
+    "sides opposite equal ∠s": "sides opp. equal ∠s",
 }
 
 

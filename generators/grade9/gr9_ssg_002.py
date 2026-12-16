@@ -58,7 +58,7 @@ NODE_ID = "gr9_ssg_002"
 
 _RULE_SUMMARY = (
     "**Quadrilaterals and Their Diagonals (SA CAPS):**\n"
-    "1. **Parallelogram ($\\parallel\\text{m}$):** Opposite sides are equal ($\\text{opp. sides of }\\parallel\\text{m}$), opposite angles are equal ($\\text{opp. }\\angle\\text{s of }\\parallel\\text{m}$), and diagonals bisect each other ($\\text{diags of }\\parallel\\text{m bisect}$).\n"
+    "1. **Parallelogram ($\\parallel\\text{gram}$) & Trapezium:** In a $\\parallel\\text{gram}$, opposite sides are equal ($\\text{opp. sides of }\\parallel\\text{gram}$), opposite angles are equal ($\\text{opp. }\\angle\\text{s of }\\parallel\\text{gram}$), and diagonals bisect each other ($\\text{diags of }\\parallel\\text{gram bisect}$). A trapezium has one pair of parallel sides, so co-interior angles sum to $180^\\circ$.\n"
     "2. **Rectangle & Square:** Rectangles have $90^\\circ$ corners ($\\angle\\text{s of rectangle} = 90^\\circ$) and equal diagonals ($\\text{diags of rectangle} =$). Squares have equal, perpendicular diagonals ($\\text{diags of square} = \\text{and }\\perp$).\n"
     "3. **Rhombus & Kite:** Rhombus diagonals bisect each other at $90^\\circ$ and bisect vertex angles. Kite diagonals are perpendicular ($\\text{diags of kite }\\perp$), and one pair of opposite angles is equal ($\\text{one pair opp. }\\angle\\text{s of kite} =$)."
 )
@@ -68,6 +68,7 @@ _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
         ("parallelogram_opp_angles_sr", None),
         ("parallelogram_diags_bisect_sr", None),
         ("parallelogram_opp_sides_sr", None),
+        ("trapezium_coint_angles_sr", None),
     ],
     2: [
         ("rectangle_corner_angle_sr", None),
@@ -94,9 +95,9 @@ _QUAD_LETTERS: tuple[tuple[str, str, str, str, str], ...] = (
 )
 
 _QUAD_REASON_POOL: tuple[str, ...] = (
-    "opp. ∠s of ∥m",
-    "opp. sides of ∥m",
-    "diags of ∥m bisect",
+    "opp. ∠s of ∥gram",
+    "opp. sides of ∥gram",
+    "diags of ∥gram bisect",
     "∠s of rectangle = 90°",
     "diags of rectangle =",
     "diags of square = and ⊥",
@@ -117,6 +118,49 @@ def _fmt_const_plain_deg(val: int) -> str:
 
 def _fmt_const_num(val: int) -> str:
     return f"+ {val}" if val > 0 else f"- {-val}"
+
+
+def _make_retry_spec(
+    *,
+    step1_label: str,
+    step1_eq: str,
+    step1_reason: str,
+    step2_label: str,
+    step2_eq: str,
+    final_var: str,
+    final_val: int,
+    unit_suffix: str | None,
+) -> dict[str, Any]:
+    final_str = f"{final_val}{unit_suffix}" if unit_suffix == "°" else str(final_val)
+    step3: dict[str, Any] = {
+        "row_id": "s3",
+        "label": "Final Answer",
+        "equation": f"{final_var} = {final_str}",
+        "require_equation": False,
+        "require_reason": False,
+    }
+    if unit_suffix is not None:
+        step3["unit_suffix"] = unit_suffix
+    return {
+        "steps": [
+            {
+                "row_id": "s1",
+                "label": step1_label,
+                "equation": step1_eq,
+                "require_equation": True,
+                "require_reason": True,
+                "reason": step1_reason,
+            },
+            {
+                "row_id": "s2",
+                "label": step2_label,
+                "equation": step2_eq,
+                "require_equation": True,
+                "require_reason": False,
+            },
+            step3,
+        ]
+    }
 
 
 def _build_reason_bank(
@@ -236,6 +280,22 @@ def _sample_task_params(
             "c": c,
             "side_len": side_len,
             "rhs_val": side_len - c,
+            "v0": v0,
+            "v1": v1,
+            "v2": v2,
+            "v3": v3,
+            "unknown_var": var,
+        }
+
+    if task_id == "trapezium_coint_angles_sr":
+        pool = (58, 62, 66, 70, 74, 78, 104, 108, 114, 118, 124)
+        a = int(pick_from_pool(pool, NODE_ID, seed, rng, salt=18, occ=occ))
+        x_val = 180 - a
+        v0, v1, v2, v3, _ = _pick_quad_letters(seed, occ, salt=9)
+        var = _pick_safe_variable(rng, (v0, v1, v2, v3))
+        return {
+            "a": a,
+            "x_val": x_val,
             "v0": v0,
             "v1": v1,
             "v2": v2,
@@ -477,8 +537,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                     make_segment(v1, v2, parallel_marks=2, seg_id="seg_right"),
                 ]
                 angles = [
-                    make_angle(v0, v1, v3, radius=24.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
-                    make_angle(v2, v1, v3, radius=24.0, label=expr_c, highlight=True, angle_id="ang_unknown"),
+                    make_angle(v0, v1, v3, arc_count=0, radius=24.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
+                    make_angle(v2, v1, v3, arc_count=0, radius=24.0, label=expr_c, highlight=True, angle_id="ang_unknown"),
                 ]
                 alt_text = f"Parallelogram {v0}{v1}{v2}{v3} with opposite angles {a}° at {v0} and {expr_c} at {v2}."
 
@@ -505,7 +565,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                         o_l,
                         style="internal",
                         label=expr_seg,
-                        label_offset=_outward_seg_offset(p0, o_pt, p1, 16.0),
+                        label_halo=True,
                         seg_id="diag_a1",
                     ),
                     make_segment(
@@ -513,7 +573,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                         v2,
                         style="internal",
                         label=format_sa_length_label(seg_len, decimal_places=0),
-                        label_offset=_outward_seg_offset(o_pt, p2, p3, 16.0),
+                        label_halo=True,
                         seg_id="diag_a2",
                     ),
                     make_segment(v1, o_l, style="internal", seg_id="diag_b1"),
@@ -560,6 +620,46 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             )
             return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
 
+        if task_id == "trapezium_coint_angles_sr":
+            a = int(params["a"])
+            h = 102.0
+            dx_left = h / math.tan(deg_to_rad(float(a)))
+            if a < 90:
+                p0 = (88.0, 196.0)
+                p1 = (88.0 + 186.0, 196.0)
+                p3 = (p0[0] + dx_left, p0[1] - h)
+                p2 = (p3[0] + 106.0, p0[1] - h)
+            else:
+                p0 = (146.0, 196.0)
+                p1 = (146.0 + 162.0, 196.0)
+                p3 = (p0[0] + dx_left, p0[1] - h)
+                p2 = (p3[0] + 112.0, p0[1] - h)
+            points = {
+                v0: make_point(*p0, v0, show_dot=True),
+                v1: make_point(*p1, v1, show_dot=True),
+                v2: make_point(*p2, v2, show_dot=True),
+                v3: make_point(*p3, v3, show_dot=True),
+            }
+            segments = [
+                make_segment(v0, v1, parallel_marks=1, seg_id="seg_bot"),
+                make_segment(v3, v2, parallel_marks=1, seg_id="seg_top"),
+                make_segment(v0, v3, seg_id="seg_left"),
+                make_segment(v1, v2, seg_id="seg_right"),
+            ]
+            polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
+            angles = [
+                make_angle(v0, v1, v3, arc_count=0, radius=24.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
+                make_angle(v3, v0, v2, arc_count=0, radius=24.0, label=var, highlight=True, angle_id="ang_unknown"),
+            ]
+            raw = build_diagram_spec(
+                alt_text=f"Trapezium {v0}{v1}{v2}{v3} with {v0}{v1} parallel to {v3}{v2}, angle {a}° at {v0}, and co-interior angle {var} at {v3}.",
+                points=points,
+                segments=segments,
+                polygons=polygons,
+                angles=angles,
+            )
+            return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
+
         if task_id == "rectangle_corner_angle_sr":
             a = int(params["a"])
             w = 166.0 if a < 45 else 112.0
@@ -584,8 +684,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
             angles = [
                 make_angle(v1, v0, v2, kind="right", radius=14.0, angle_id="ang_right"),
-                make_angle(v0, v1, v2, radius=24.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
-                make_angle(v0, v2, v3, arc_count=2, radius=24.0, label=var, highlight=True, angle_id="ang_unknown"),
+                make_angle(v0, v1, v2, arc_count=0, radius=24.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
+                make_angle(v0, v2, v3, arc_count=0, radius=24.0, label=var, highlight=True, angle_id="ang_unknown"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Rectangle {v0}{v1}{v2}{v3} with internal diagonal {v0}{v2} splitting corner {v0} into {a}° and {var}.",
@@ -662,7 +762,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             # Corner right angle identifies square; central angle marked with SA CAPS subLabel '1' (no 90° spoiler).
             angles = [
                 make_angle(v3, v0, v2, kind="right", radius=13.0, angle_id="ang_corner_right"),
-                make_angle(o_l, v0, v1, radius=24.0, sub_label="1", highlight=True, angle_id="ang_center"),
+                make_angle(o_l, v0, v1, arc_count=0, radius=24.0, sub_label="1", highlight=True, angle_id="ang_center"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Square {v0}{v1}{v2}{v3} with four equal sides and internal diagonals meeting at {o_l}, with angle {v0}{o_l}{v1} marked as {o_l}1.",
@@ -703,7 +803,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
             angles = [
-                make_angle(o_l, v0, v1, radius=24.0, sub_label="1", highlight=True, angle_id="ang_center"),
+                make_angle(o_l, v0, v1, arc_count=0, radius=24.0, sub_label="1", highlight=True, angle_id="ang_center"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Rhombus {v0}{v1}{v2}{v3} with four equal sides and internal diagonals meeting at {o_l}, with angle {v0}{o_l}{v1} marked as {o_l}1.",
@@ -740,8 +840,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
             angles = [
-                make_angle(v0, v3, v2, radius=24.0, label=format_sa_angle_label(half_ang, 0), angle_id="ang_given"),
-                make_angle(v0, v1, v2, arc_count=2, radius=24.0, label=expr_ang, highlight=True, angle_id="ang_unknown"),
+                make_angle(v0, v3, v2, arc_count=0, radius=24.0, label=format_sa_angle_label(half_ang, 0), angle_id="ang_given"),
+                make_angle(v0, v1, v2, arc_count=0, radius=24.0, label=expr_ang, highlight=True, angle_id="ang_unknown"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Rhombus {v0}{v1}{v2}{v3} with four equal sides and internal diagonal {v0}{v2} bisecting angle {v0} into {half_ang}° and {expr_ang}.",
@@ -773,8 +873,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
             angles = [
-                make_angle(v3, v0, v2, radius=22.0, label=format_sa_angle_label(b_ang, 0), angle_id="ang_given"),
-                make_angle(v1, v0, v2, radius=22.0, label=expr_b, highlight=True, angle_id="ang_unknown"),
+                make_angle(v3, v0, v2, arc_count=0, radius=22.0, label=format_sa_angle_label(b_ang, 0), angle_id="ang_given"),
+                make_angle(v1, v0, v2, arc_count=0, radius=22.0, label=expr_b, highlight=True, angle_id="ang_unknown"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Kite {v0}{v1}{v2}{v3} with equal adjacent pairs and opposite angles {b_ang}° at {v3} and {expr_b} at {v1}.",
@@ -810,8 +910,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
             # Stage 0.6: Half-angle arcs strictly between one outer side and the symmetry diagonal!
             angles = [
-                make_angle(v0, v1, o_l, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_half_given"),
-                make_angle(v1, v0, o_l, arc_count=2, radius=22.0, label=var, highlight=True, angle_id="ang_unknown"),
+                make_angle(v0, v1, o_l, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_half_given"),
+                make_angle(v1, v0, o_l, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_unknown"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Kite {v0}{v1}{v2}{v3} with internal diagonals meeting at {o_l}, half-angle {a}° at {v0}, and unknown {var} at {v1}.",
@@ -839,9 +939,9 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
         ]
         polygons = [make_polygon([v0, v1, v2, v3], fill="rgba(99, 102, 241, 0.07)")]
         angles = [
-            make_angle(v0, v1, v3, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_a"),
-            make_angle(v2, v1, v3, arc_count=2, radius=22.0, label=format_sa_angle_label(c, 0), angle_id="ang_c"),
-            make_angle(v1, v0, v2, radius=22.0, label=var, highlight=True, angle_id="ang_b"),
+            make_angle(v0, v1, v3, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_a"),
+            make_angle(v2, v1, v3, arc_count=0, radius=22.0, label=format_sa_angle_label(c, 0), angle_id="ang_c"),
+            make_angle(v1, v0, v2, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_b"),
         ]
         raw = build_diagram_spec(
             alt_text=f"Kite {v0}{v1}{v2}{v3} with angles {a}° at {v0}, {c}° at {v2}, and unknown {var} at {v1}.",
@@ -852,7 +952,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
         )
         return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
 
-    return build_validated_diagram(seed, _candidate)
+    return build_validated_diagram(seed, _candidate, strict_audit=True)
 
 
 def _render_problem(
@@ -875,20 +975,20 @@ def _render_problem(
             int(params["rhs_val"]),
             int(params["x_val"]),
         )
-        reason = "opp. ∠s of ∥m"
+        reason = "opp. ∠s of ∥gram"
         c_disp = _fmt_const_deg(c)
         prompt = (
             f"In parallelogram ${quad_name}$, $\\angle {v0}$ is ${a}^\\circ$ and opposite angle "
             f"$\\angle {v2}$ is ${m}{var} {c_disp}$. Solve for ${var}$ and select the SA CAPS reason."
         )
         steps = [
-            f"${m}{var} {c_disp} = {a}^\\circ \\quad (\\text{{opp. }}\\angle\\text{{s of }}\\parallel\\text{{m}})$",
+            f"${m}{var} {c_disp} = {a}^\\circ \\quad (\\text{{opp. }}\\angle\\text{{s of }}\\parallel\\text{{gram}})$",
             f"${m}{var} = {rhs_val}^\\circ$",
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(
             reason,
-            ("opp. sides of ∥m", "diags of ∥m bisect", "∠s of rectangle = 90°", "one pair opp. ∠s of kite ="),
+            ("opp. sides of ∥gram", "diags of ∥gram bisect", "∠s of rectangle = 90°", "one pair opp. ∠s of kite ="),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -898,7 +998,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -913,8 +1013,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{supp_trap} | {reason}": "Opposite angles of a parallelogram are equal, not supplementary.",
-            f"{rhs_val} | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{supp_trap}° | {reason}": "Opposite angles of a parallelogram are equal, not supplementary.",
+            f"{rhs_val}° | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -924,13 +1024,32 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{opp. }}\\angle\\text{{s of }}\\parallel\\text{{m}}$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{opp. }}\\angle\\text{{s of }}\\parallel\\text{{gram}}$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {_fmt_const_num(c)} = {a}", "reasons": [reason]},
+            {"equation": f"{a} = {m}{var} {_fmt_const_num(c)}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Opposite Angles Equation & Reason",
+            step1_eq=f"{m}{var} {_fmt_const_num(c)} = {a}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -938,6 +1057,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "parallelogram_diags_bisect_sr":
@@ -949,7 +1072,7 @@ def _render_problem(
             int(params["rhs_val"]),
             int(params["x_val"]),
         )
-        reason = "diags of ∥m bisect"
+        reason = "diags of ∥gram bisect"
         c_disp = _fmt_const_num(c)
         prompt = (
             f"In parallelogram ${quad_name}$, diagonals meet at ${o_l}$ with ${v0}{o_l}$ of "
@@ -957,13 +1080,13 @@ def _render_problem(
             f"Solve for ${var}$ with reason."
         )
         steps = [
-            f"${m}{var} {c_disp} = {seg_len} \\quad (\\text{{diags of }}\\parallel\\text{{m bisect}})$",
+            f"${m}{var} {c_disp} = {seg_len} \\quad (\\text{{diags of }}\\parallel\\text{{gram bisect}})$",
             f"${m}{var} = {rhs_val}$",
             f"${var} = {x_val}$",
         ]
         bank = _build_reason_bank(
             reason,
-            ("opp. sides of ∥m", "opp. ∠s of ∥m", "diags of rectangle =", "diags of rhombus bisect at 90°"),
+            ("opp. sides of ∥gram", "opp. ∠s of ∥gram", "diags of rectangle =", "diags of rhombus bisect at 90°"),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -999,10 +1122,29 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{diags of }}\\parallel\\text{{m bisect}}$.",
+                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{diags of }}\\parallel\\text{{gram bisect}}$.",
                 expected_sub_answer_exprs=[f"{x_val} | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": False,
+            "answer_unit": "cm",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_disp} = {seg_len}", "reasons": [reason]},
+            {"equation": f"{seg_len} = {m}{var} {c_disp}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Bisected Diagonals Equation & Reason",
+            step1_eq=f"{m}{var} {c_disp} = {seg_len}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix=None,
+        )
         return {
             "prompt": prompt,
             "target_list": [f"{x_val} | {reason}"],
@@ -1013,6 +1155,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "parallelogram_opp_sides_sr":
@@ -1023,20 +1169,20 @@ def _render_problem(
             int(params["rhs_val"]),
             int(params["x_val"]),
         )
-        reason = "opp. sides of ∥m"
+        reason = "opp. sides of ∥gram"
         c_disp = _fmt_const_num(c)
         prompt = (
             f"In parallelogram ${quad_name}$, side ${v0}{v1}$ is ${m}{var} {c_disp}\\text{{ cm}}$ "
             f"and opposite side ${v3}{v2}$ is ${side_len}\\text{{ cm}}$. Solve for ${var}$ with reason."
         )
         steps = [
-            f"${m}{var} {c_disp} = {side_len} \\quad (\\text{{opp. sides of }}\\parallel\\text{{m}})$",
+            f"${m}{var} {c_disp} = {side_len} \\quad (\\text{{opp. sides of }}\\parallel\\text{{gram}})$",
             f"${m}{var} = {rhs_val}$",
             f"${var} = {x_val}$",
         ]
         bank = _build_reason_bank(
             reason,
-            ("opp. ∠s of ∥m", "diags of ∥m bisect", "diags of rectangle =", "one pair opp. ∠s of kite ="),
+            ("opp. ∠s of ∥gram", "diags of ∥gram bisect", "diags of rectangle =", "one pair opp. ∠s of kite ="),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -1072,10 +1218,29 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{opp. sides of }}\\parallel\\text{{m}}$.",
+                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{opp. sides of }}\\parallel\\text{{gram}}$.",
                 expected_sub_answer_exprs=[f"{x_val} | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": False,
+            "answer_unit": "cm",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_disp} = {side_len}", "reasons": [reason]},
+            {"equation": f"{side_len} = {m}{var} {c_disp}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Opposite Sides Equation & Reason",
+            step1_eq=f"{m}{var} {c_disp} = {side_len}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix=None,
+        )
         return {
             "prompt": prompt,
             "target_list": [f"{x_val} | {reason}"],
@@ -1086,6 +1251,103 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
+        }
+
+    if task_id == "trapezium_coint_angles_sr":
+        a, x_val = int(params["a"]), int(params["x_val"])
+        reason = f"co-int. ∠s; {v0}{v1} // {v3}{v2}"
+        alt_reason = f"co-int. ∠s; {v3}{v2} // {v0}{v1}"
+        prompt = (
+            f"In trapezium ${quad_name}$, ${v0}{v1} \\parallel {v3}{v2}$ and $\\angle {v0}$ is ${a}^\\circ$. "
+            f"Calculate co-interior angle ${var} = \\angle {v3}$ and select the SA CAPS reason."
+        )
+        steps = [
+            f"${var} + {a}^\\circ = 180^\\circ \\quad (\\text{{co-int. }}\\angle\\text{{s; }}{v0}{v1} \\parallel {v3}{v2})$",
+            f"${var} = 180^\\circ - {a}^\\circ$",
+            f"${var} = {x_val}^\\circ$",
+        ]
+        bank = _build_reason_bank(
+            reason,
+            (
+                f"corr. ∠s; {v0}{v1} // {v3}{v2}",
+                f"alt. ∠s; {v0}{v1} // {v3}{v2}",
+                "opp. ∠s of ∥gram",
+                "sum of int. ∠s of quad = 360°",
+            ),
+            rng,
+        )
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder="Angle in degrees (include °)",
+                    unit_suffix="°",
+                )
+            ],
+        )
+        mc_options, correct_opt = build_mc_options(
+            f"{x_val}^\\circ",
+            [f"{a}^\\circ", f"{abs(90 - a)}^\\circ", f"{x_val + 10}^\\circ", f"{max(20, x_val - 12)}^\\circ"],
+            rng,
+            wrap_math=True,
+        )
+        misconceptions = {
+            f"{a}° | {reason}": "Co-interior angles between parallel sides of a trapezium are supplementary (sum to $180^\\circ$), not equal.",
+            f"{abs(90 - a)}° | {reason}": "Co-interior angles add up to $180^\\circ$, not $90^\\circ$.",
+        }
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=f"Step 1: Since ${v0}{v1} \\parallel {v3}{v2}$, co-interior angles add up to $180^\\circ$: ${var} + {a} = 180$.",
+                expected_sub_answer_exprs=[f"{var} + {a} = 180"],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=f"Step 2: Subtract ${a}^\\circ$ from $180^\\circ$ and select $\\text{{co-int. }}\\angle\\text{{s; }}{v0}{v1} \\parallel {v3}{v2}$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
+            ),
+        ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{var} + {a} = 180", "reasons": [reason, alt_reason]},
+            {"equation": f"{a} + {var} = 180", "reasons": [reason, alt_reason]},
+            {"equation": f"{var} = 180 - {a}", "reasons": [reason, alt_reason]},
+        ]
+        accepted_reasons = [reason, alt_reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Co-Interior Angles Equation & Reason",
+            step1_eq=f"{var} + {a} = 180",
+            step1_reason=reason,
+            step2_label="Subtract From 180°",
+            step2_eq=f"{var} = 180 - {a}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
+        return {
+            "prompt": prompt,
+            "target_list": [f"{x_val}° | {reason}"],
+            "steps": steps,
+            "diagram": diagram,
+            "sr_spec": sr_spec,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "rectangle_corner_angle_sr":
@@ -1103,7 +1365,7 @@ def _render_problem(
         ]
         bank = _build_reason_bank(
             reason,
-            ("diags of rectangle =", "diags of square = and ⊥", "diags of rhombus bisect ∠s", "opp. ∠s of ∥m"),
+            ("diags of rectangle =", "diags of square = and ⊥", "diags of rhombus bisect ∠s", "opp. ∠s of ∥gram"),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -1113,7 +1375,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1125,8 +1387,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{180 - a} | {reason}": "Each corner of a rectangle measures $90^\\circ$, not $180^\\circ$.",
-            f"{a} | {reason}": "Diagonals of a rectangle do not bisect the corner angle unless it is a square; subtract from $90^\\circ$.",
+            f"{180 - a}° | {reason}": "Each corner of a rectangle measures $90^\\circ$, not $180^\\circ$.",
+            f"{a}° | {reason}": "Diagonals of a rectangle do not bisect the corner angle unless it is a square; subtract from $90^\\circ$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1137,12 +1399,32 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Subtract ${a}^\\circ$ from $90^\\circ$ and select $\\angle\\text{{s of rectangle}} = 90^\\circ$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{var} + {a} = 90", "reasons": [reason, "adj. compl. ∠s"]},
+            {"equation": f"{a} + {var} = 90", "reasons": [reason, "adj. compl. ∠s"]},
+            {"equation": f"{var} = 90 - {a}", "reasons": [reason, "adj. compl. ∠s"]},
+        ]
+        accepted_reasons = [reason, "adj. compl. ∠s"]
+        retry_spec = _make_retry_spec(
+            step1_label="Rectangle Corner Equation & Reason",
+            step1_eq=f"{var} + {a} = 90",
+            step1_reason=reason,
+            step2_label="Subtract From 90°",
+            step2_eq=f"{var} = 90 - {a}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1150,6 +1432,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "rectangle_diags_equal_sr":
@@ -1173,7 +1459,7 @@ def _render_problem(
         ]
         bank = _build_reason_bank(
             reason,
-            ("∠s of rectangle = 90°", "diags of ∥m bisect", "diags of square = and ⊥", "opp. sides of ∥m"),
+            ("∠s of rectangle = 90°", "diags of ∥gram bisect", "diags of square = and ⊥", "opp. sides of ∥gram"),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -1213,6 +1499,25 @@ def _render_problem(
                 expected_sub_answer_exprs=[f"{x_val} | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": False,
+            "answer_unit": "cm",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_disp} = {diag_len}", "reasons": [reason]},
+            {"equation": f"{diag_len} = {m}{var} {c_disp}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Equal Diagonals Equation & Reason",
+            step1_eq=f"{m}{var} {c_disp} = {diag_len}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix=None,
+        )
         return {
             "prompt": prompt,
             "target_list": [f"{x_val} | {reason}"],
@@ -1223,6 +1528,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id in ("square_diags_perp_sr", "rhombus_diags_perp_sr"):
@@ -1238,7 +1547,7 @@ def _render_problem(
             reason = "diags of rhombus bisect at 90°"
             shape_desc = f"rhombus ${quad_name}$ (four equal sides)"
             r_tex = r"\text{diags of rhombus bisect at }90^\circ"
-            distractors = ("diags of rhombus bisect ∠s", "diags of ∥m bisect", "diags of square = and ⊥", "diags of kite ⊥")
+            distractors = ("diags of rhombus bisect ∠s", "diags of ∥gram bisect", "diags of square = and ⊥", "diags of kite ⊥")
 
         prompt = (
             f"In {shape_desc}, diagonals meet at ${o_l}$ with $\\angle {v0}{o_l}{v1}$ ($\\hat{{{o_l}}}_1$) of "
@@ -1257,7 +1566,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1272,8 +1581,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{trap_180} | {reason}": "The diagonals intersect perpendicularly at $90^\\circ$, not $180^\\circ$.",
-            f"{rhs_val} | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{trap_180}° | {reason}": "The diagonals intersect perpendicularly at $90^\\circ$, not $180^\\circ$.",
+            f"{rhs_val}° | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1284,12 +1593,31 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose the matching diagonal-perpendicularity CAPS reason.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {_fmt_const_num(c)} = 90", "reasons": [reason]},
+            {"equation": f"90 = {m}{var} {_fmt_const_num(c)}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Perpendicular Diagonals Equation & Reason",
+            step1_eq=f"{m}{var} {_fmt_const_num(c)} = 90",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1297,6 +1625,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "rhombus_diags_bisect_angles_sr":
@@ -1321,7 +1653,7 @@ def _render_problem(
         ]
         bank = _build_reason_bank(
             reason,
-            ("diags of rhombus bisect at 90°", "opp. ∠s of ∥m", "diags of ∥m bisect", "∠s of rectangle = 90°"),
+            ("diags of rhombus bisect at 90°", "opp. ∠s of ∥gram", "diags of ∥gram bisect", "∠s of rectangle = 90°"),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -1331,7 +1663,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1346,8 +1678,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{sign_trap} | {reason}": "Check your sign when balancing the constant term across the equals sign.",
-            f"{rhs_val} | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{sign_trap}° | {reason}": "Check your sign when balancing the constant term across the equals sign.",
+            f"{rhs_val}° | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1358,12 +1690,31 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{diags of rhombus bisect }}\\angle\\text{{s}}$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {_fmt_const_num(c)} = {half_ang}", "reasons": [reason]},
+            {"equation": f"{half_ang} = {m}{var} {_fmt_const_num(c)}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Bisected Vertex Angles Equation & Reason",
+            step1_eq=f"{m}{var} {_fmt_const_num(c)} = {half_ang}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1371,6 +1722,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "kite_opp_angles_equal_sr":
@@ -1395,7 +1750,7 @@ def _render_problem(
         ]
         bank = _build_reason_bank(
             reason,
-            ("diags of kite ⊥", "opp. ∠s of ∥m", "diags of rhombus bisect ∠s", "sum of int. ∠s of quad = 360°"),
+            ("diags of kite ⊥", "opp. ∠s of ∥gram", "diags of rhombus bisect ∠s", "sum of int. ∠s of quad = 360°"),
             rng,
         )
         sr_spec = StatementReasonSpec(
@@ -1405,7 +1760,7 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value in degrees (include °)",
                     unit_suffix="°",
                 )
             ],
@@ -1420,8 +1775,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{sign_trap} | {reason}": "Check the sign when balancing the constant term across the equals sign.",
-            f"{rhs_val} | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{sign_trap}° | {reason}": "Check the sign when balancing the constant term across the equals sign.",
+            f"{rhs_val}° | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1432,12 +1787,31 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\text{{one pair opp. }}\\angle\\text{{s of kite}} =$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {_fmt_const_num(c)} = {b_ang}", "reasons": [reason]},
+            {"equation": f"{b_ang} = {m}{var} {_fmt_const_num(c)}", "reasons": [reason]},
+        ]
+        accepted_reasons = [reason]
+        retry_spec = _make_retry_spec(
+            step1_label="Equal Opposite Kite Angles & Reason",
+            step1_eq=f"{m}{var} {_fmt_const_num(c)} = {b_ang}",
+            step1_reason=reason,
+            step2_label="Isolate Variable Term",
+            step2_eq=f"{m}{var} = {rhs_val}",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
@@ -1445,6 +1819,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     if task_id == "kite_diag_perp_triangle_calc":
@@ -1453,7 +1831,7 @@ def _render_problem(
         prompt = (
             f"In kite ${quad_name}$ (${v0}{v1}$ equals ${v0}{v3}$, ${v2}{v1}$ equals ${v2}{v3}$), "
             f"diagonals meet at ${o_l}$ with $\\angle {v1}{v0}{o_l}$ of ${a}^\\circ$. "
-            f"Calculate ${var} = \\angle {v0}{v1}{o_l}$ (in degrees)."
+            f"Calculate ${var} = \\angle {v0}{v1}{o_l}$ (include $^\\circ$)."
         )
         steps = [
             f"$\\angle {v0}{o_l}{v1} = 90^\\circ \\quad (\\text{{diags of kite }}\\perp)$",
@@ -1483,6 +1861,26 @@ def _render_problem(
                 expected_sub_answer_exprs=[str(x_val)],
             ),
         ]
+        extra_params = {
+            "require_degree_symbol": True,
+            "answer_unit": "°",
+        }
+        accepted_setups = [
+            {"equation": f"{var} + 90 + {a} = 180", "reasons": ["diags of kite ⊥", "sum of ∠s in △"]},
+            {"equation": f"{var} + {a} = 90", "reasons": ["diags of kite ⊥", "sum of ∠s in △"]},
+            {"equation": f"{var} = 90 - {a}", "reasons": ["diags of kite ⊥", "sum of ∠s in △"]},
+        ]
+        accepted_reasons = ["diags of kite ⊥", "sum of ∠s in △"]
+        retry_spec = _make_retry_spec(
+            step1_label="Right-Angled Triangle Sum & Reason",
+            step1_eq=f"{var} + 90 + {a} = 180",
+            step1_reason="sum of ∠s in △",
+            step2_label="Combine Known Angles",
+            step2_eq=f"{var} + {sum_known} = 180",
+            final_var=var,
+            final_val=x_val,
+            unit_suffix="°",
+        )
         return {
             "prompt": prompt,
             "target_list": [str(x_val)],
@@ -1493,6 +1891,10 @@ def _render_problem(
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
             "socratic": socratic,
+            "extra_params": extra_params,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
         }
 
     # kite_full_quad_angle_calc
@@ -1506,7 +1908,7 @@ def _render_problem(
     prompt = (
         f"In kite ${quad_name}$ (${v0}{v1}$ equals ${v0}{v3}$, ${v2}{v1}$ equals ${v2}{v3}$), "
         f"$\\angle {v0}$ is ${a}^\\circ$ and $\\angle {v2}$ is ${c}^\\circ$. "
-        f"Calculate equal opposite angle ${var} = \\angle {v1}$ (in degrees)."
+        f"Calculate equal opposite angle ${var} = \\angle {v1}$ (include $^\\circ$)."
     )
     steps = [
         f"$\\angle {v3} = {var} \\quad (\\text{{one pair opp. }}\\angle\\text{{s of kite}} =)$",
@@ -1536,6 +1938,26 @@ def _render_problem(
             expected_sub_answer_exprs=[str(x_val)],
         ),
     ]
+    extra_params = {
+        "require_degree_symbol": True,
+        "answer_unit": "°",
+    }
+    accepted_setups = [
+        {"equation": f"2{var} + {a} + {c} = 360", "reasons": ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]},
+        {"equation": f"{var} + {var} + {a} + {c} = 360", "reasons": ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]},
+        {"equation": f"2{var} = {rem}", "reasons": ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]},
+    ]
+    accepted_reasons = ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]
+    retry_spec = _make_retry_spec(
+        step1_label="Quadrilateral Angle Sum & Reason",
+        step1_eq=f"2{var} + {a} + {c} = 360",
+        step1_reason="sum of int. ∠s of quad = 360°",
+        step2_label="Isolate 2x",
+        step2_eq=f"2{var} = {rem}",
+        final_var=var,
+        final_val=x_val,
+        unit_suffix="°",
+    )
     return {
         "prompt": prompt,
         "target_list": [str(x_val)],
@@ -1546,6 +1968,10 @@ def _render_problem(
         "correct_opt": correct_opt,
         "misconceptions": misconceptions,
         "socratic": socratic,
+        "extra_params": extra_params,
+        "retry_spec": retry_spec,
+        "accepted_setups": accepted_setups,
+        "accepted_reasons": accepted_reasons,
     }
 
 
@@ -1575,7 +2001,7 @@ def _build_worked_example(
                 f"$\\angle {v2}$ is ${m}{var} {_fmt_const_deg(c)}$. Solve for ${var}$ and select the SA CAPS reason."
             ),
             solution_steps=[
-                f"${m}{var} {_fmt_const_deg(c)} = {a}^\\circ$ (opp. $\\angle$s of $\\parallel$m)",
+                f"${m}{var} {_fmt_const_deg(c)} = {a}^\\circ$ (opp. $\\angle$s of $\\parallel$gram)",
                 f"${m}{var} = {rhs_val}$",
             ],
             step_labels=["Opposite angles of a parallelogram are equal", "Isolate the variable term"],
@@ -1603,7 +2029,7 @@ def _build_worked_example(
                 f"Solve for ${var}$ with reason."
             ),
             solution_steps=[
-                f"${m}{var} {_fmt_const_num(c)} = {seg_len}$ (diags of $\\parallel$m bisect)",
+                f"${m}{var} {_fmt_const_num(c)} = {seg_len}$ (diags of $\\parallel$gram bisect)",
                 f"${m}{var} = {rhs_val}$",
             ],
             step_labels=["Equate the bisected diagonal halves", "Isolate the variable term"],
@@ -1629,11 +2055,31 @@ def _build_worked_example(
                 f"and opposite side ${v3}{v2}$ is ${side_len}\\text{{ cm}}$. Solve for ${var}$ with reason."
             ),
             solution_steps=[
-                f"${m}{var} {_fmt_const_num(c)} = {side_len}$ (opp. sides of $\\parallel$m)",
+                f"${m}{var} {_fmt_const_num(c)} = {side_len}$ (opp. sides of $\\parallel$gram)",
                 f"${m}{var} = {rhs_val}$",
             ],
             step_labels=["Equate opposite sides of the parallelogram", "Isolate the variable term"],
             step_highlight_ids=[["seg_ab", "seg_dc"], ["seg_ab"]],
+            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_canonical_answer=str(x_val),
+            notebook_title=spec_title,
+            diagram_spec=diagram,
+        )
+
+    if task_id == "trapezium_coint_angles_sr":
+        a, x_val = int(we_params["a"]), int(we_params["x_val"])
+        return build_geometry_worked_example(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=(
+                f"In trapezium ${quad_name}$, ${v0}{v1} \\parallel {v3}{v2}$ and $\\angle {v0}$ is ${a}^\\circ$. "
+                f"Calculate co-interior angle ${var} = \\angle {v3}$ and select the SA CAPS reason."
+            ),
+            solution_steps=[
+                f"${var} + {a}^\\circ = 180^\\circ$ (co-int. $\\angle$s; ${v0}{v1} \\parallel {v3}{v2}$)",
+                f"${var} = 180 - {a}$",
+            ],
+            step_labels=["Co-interior angles between parallel sides sum to 180°", "Subtract the given angle from 180°"],
+            step_highlight_ids=[["seg_bot", "seg_top", "ang_given", "ang_unknown"], ["ang_unknown", v3]],
             faded_step_prompt_latex=f"${var} = \\square$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
@@ -1850,6 +2296,14 @@ class QuadrilateralsAndDiagonalsGenerator(QuestionGenerator):
 
         params = _sample_task_params(task_id, rng, seed=eff_seed, sub_variant=sub_variant, occ=occ)
         rendered = _render_problem(task_id, params, rng, seed=eff_seed)
+        if rendered.get("extra_params"):
+            params = {**params, **rendered["extra_params"]}
+        if rendered.get("retry_spec") is not None:
+            params["retry_working_spec"] = rendered["retry_spec"]
+        if rendered.get("accepted_setups") is not None:
+            params["accepted_setups"] = rendered["accepted_setups"]
+        if rendered.get("accepted_reasons") is not None:
+            params["accepted_reasons"] = rendered["accepted_reasons"]
 
         we_params = params
         for retry in range(1, 25):
@@ -1904,4 +2358,7 @@ class QuadrilateralsAndDiagonalsGenerator(QuestionGenerator):
             expect_integer=False,
             diagram_spec=rendered["diagram"],
             statement_reason_spec=rendered["sr_spec"],
+            retry_working_spec=rendered.get("retry_spec"),
+            accepted_setups=rendered.get("accepted_setups"),
+            accepted_reasons=rendered.get("accepted_reasons"),
         )

@@ -59,16 +59,25 @@ NODE_ID = "gr9_ssg_001"
 
 _RULE_SUMMARY = (
     "**Triangles and Exterior Angle of a Triangle (SA CAPS):**\n"
-    "1. **Interior Angle Sum:** The three interior angles of any triangle add up to $180^\\circ$ ($\\text{sum of }\\angle\\text{s in }\\triangle$). In an equilateral triangle, every interior angle is $60^\\circ$ ($\\text{equilateral }\\triangle$).\n"
-    "2. **Isosceles Triangles and Converse:** Angles opposite equal sides are equal ($\\angle\\text{s opp. equal sides}$). Conversely, sides opposite equal angles are equal ($\\text{sides opp. equal }\\angle\\text{s}$).\n"
-    "3. **Exterior Angle Theorem:** Extending one side of a triangle forms an exterior angle equal to the sum of the two opposite interior angles ($\\text{ext. }\\angle\\text{ of }\\triangle$)."
+    "1. **Triangle Classification:** By sides: equilateral ($3$ equal sides), isosceles ($2$ equal sides), scalene ($0$ equal sides). By angles: acute-angled (all $< 90^\\circ$), right-angled (one $90^\\circ$), obtuse-angled (one $> 90^\\circ$).\n"
+    "2. **Interior Sum & Equilateral:** Interior angles sum to $180^\\circ$ ($\\text{sum of }\\angle\\text{s in }\\triangle$); every angle of an equilateral triangle is $60^\\circ$ ($\\text{equilateral }\\triangle$).\n"
+    "3. **Isosceles & Exterior Angle:** Angles opposite equal sides are equal ($\\angle\\text{s opp. equal sides}$), converse sides opposite equal angles are equal ($\\text{sides opp. equal }\\angle\\text{s}$), and an exterior angle equals the sum of the two opposite interior angles ($\\text{ext. }\\angle\\text{ of }\\triangle$)."
 )
 
 _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     1: [
         ("triangle_interior_sum_sr", None),
+        ("triangle_classify_mcq", "equilateral"),
         ("triangle_right_angle_sr", None),
+        ("triangle_classify_mcq", "isosceles_acute"),
         ("triangle_equilateral_algebra_sr", None),
+        ("triangle_classify_mcq", "scalene_obtuse"),
+        ("triangle_interior_sum_sr", None),
+        ("triangle_classify_mcq", "scalene_right"),
+        ("triangle_right_angle_sr", None),
+        ("triangle_classify_mcq", "isosceles_obtuse"),
+        ("triangle_equilateral_algebra_sr", None),
+        ("triangle_classify_mcq", "scalene_acute"),
     ],
     2: [
         ("isosceles_base_algebra_sr", None),
@@ -101,6 +110,15 @@ _TRIANGLE_REASON_DISTRACTORS: tuple[str, ...] = (
     "equilateral △",
     "∠s on a str. line",
 )
+
+_CLASSIFY_LABELS: dict[str, str] = {
+    "equilateral": "Equilateral and acute-angled triangle",
+    "isosceles_acute": "Isosceles and acute-angled triangle",
+    "isosceles_obtuse": "Isosceles and obtuse-angled triangle",
+    "scalene_right": "Scalene and right-angled triangle",
+    "scalene_obtuse": "Scalene and obtuse-angled triangle",
+    "scalene_acute": "Scalene and acute-angled triangle",
+}
 
 
 def _fmt_const_deg(val: int) -> str:
@@ -156,7 +174,46 @@ def _sample_task_params(
     sub_variant: str | None = None,
     occ: int = 0,
 ) -> dict[str, Any]:
-    _ = sub_variant
+    if task_id == "triangle_classify_mcq":
+        variants = tuple(_CLASSIFY_LABELS.keys())
+        variant = (
+            sub_variant
+            if sub_variant in _CLASSIFY_LABELS
+            else variants[(occ + (seed or 1)) % len(variants)]
+        )
+        p_l, q_l, r_l, _ = _pick_tri_letters(seed, occ, salt=2)
+        if variant == "equilateral":
+            a, b, c = 60, 60, 60
+        elif variant == "isosceles_acute":
+            apex = int(pick_from_pool((44, 48, 52, 56, 72), NODE_ID, seed, rng, salt=5, occ=occ))
+            base = (180 - apex) // 2
+            a, b, c = apex, base, base
+        elif variant == "isosceles_obtuse":
+            apex = int(pick_from_pool((108, 112, 116, 120, 124), NODE_ID, seed, rng, salt=7, occ=occ))
+            base = (180 - apex) // 2
+            a, b, c = apex, base, base
+        elif variant == "scalene_right":
+            ang1 = int(pick_from_pool((36, 38, 40, 42, 52, 54), NODE_ID, seed, rng, salt=9, occ=occ))
+            a, b, c = 90, ang1, 90 - ang1
+        elif variant == "scalene_obtuse":
+            pairs = ((110, 32), (114, 28), (118, 26), (120, 28), (124, 24))
+            obt, ac = pick_from_pool(pairs, NODE_ID, seed, rng, salt=11, occ=occ)
+            a, b, c = obt, ac, 180 - obt - ac
+        else:  # scalene_acute
+            pairs = ((52, 60), (54, 62), (48, 64), (50, 66), (46, 62))
+            ang1, ang2 = pick_from_pool(pairs, NODE_ID, seed, rng, salt=13, occ=occ)
+            a, b, c = ang1, ang2, 180 - ang1 - ang2
+        return {
+            "variant": variant,
+            "sub_variant": variant,
+            "a": a,
+            "b": b,
+            "c": c,
+            "p_l": p_l,
+            "q_l": q_l,
+            "r_l": r_l,
+            "x_val": c,
+        }
 
     if task_id == "triangle_interior_sum_sr":
         clean_set = set(range(38, 77)) | set(range(104, 133))
@@ -181,6 +238,8 @@ def _sample_task_params(
             "q_l": q_l,
             "r_l": r_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "triangle_right_angle_sr":
@@ -197,6 +256,8 @@ def _sample_task_params(
             "e_l": e_l,
             "f_l": f_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "triangle_equilateral_algebra_sr":
@@ -204,7 +265,7 @@ def _sample_task_params(
         for m in (2, 3, 4):
             for x_val in (12, 14, 16, 18, 20, 22, 24):
                 c = 60 - m * x_val
-                if c != 0 and abs(c) <= 36:
+                if c != 0 and abs(c) <= 36 and abs(c) != x_val:
                     valid_eq.append((m, x_val, c))
         m, x_val, c = pick_from_pool(valid_eq, NODE_ID, seed, rng, salt=17, occ=occ)
         p_l, q_l, r_l, _ = _pick_tri_letters(seed, occ, salt=7)
@@ -218,6 +279,8 @@ def _sample_task_params(
             "q_l": q_l,
             "r_l": r_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "isosceles_base_algebra_sr":
@@ -226,7 +289,7 @@ def _sample_task_params(
             for m in (2, 3):
                 for x_val in (16, 18, 20, 22, 24, 26, 28, 30):
                     c = base_ang - m * x_val
-                    if c != 0 and abs(c) <= 24:
+                    if c != 0 and abs(c) <= 24 and abs(c) != x_val:
                         valid_iso.append((base_ang, m, x_val, c))
         base_ang, m, x_val, c = pick_from_pool(valid_iso, NODE_ID, seed, rng, salt=19, occ=occ)
         a_l, b_l, c_l, _ = _pick_tri_letters(seed, occ, salt=11)
@@ -242,6 +305,8 @@ def _sample_task_params(
             "b_l": b_l,
             "c_l": c_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "isosceles_converse_side_sr":
@@ -251,7 +316,7 @@ def _sample_task_params(
                 for x_val in (4, 5, 6, 7, 8, 9):
                     for c in (-5, -3, -2, 2, 3, 4):
                         side_len = m * x_val + c
-                        if 8 <= side_len <= 28:
+                        if 8 <= side_len <= 28 and abs(c) != x_val:
                             valid_conv.append((base_ang, m, x_val, c, side_len))
         base_ang, m, x_val, c, side_len = pick_from_pool(
             valid_conv, NODE_ID, seed, rng, salt=23, occ=occ
@@ -270,6 +335,8 @@ def _sample_task_params(
             "l_l": l_l,
             "m_l": m_l,
             "unknown_var": var,
+            "require_degree_symbol": False,
+            "answer_unit": "cm",
         }
 
     if task_id == "exterior_angle_find_ext_sr":
@@ -298,6 +365,8 @@ def _sample_task_params(
             "f_l": f_l,
             "g_l": g_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "exterior_angle_find_int_sr":
@@ -326,6 +395,8 @@ def _sample_task_params(
             "r_l": r_l,
             "s_l": s_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "triangle_ext_algebraic_sr":
@@ -341,6 +412,9 @@ def _sample_task_params(
                     ext_ang = 3 * x_val + c
                     adj_int = 180 - ext_ang
                     if c == 0 or abs(c) > 34:
+                        continue
+                    # Anti-spoiler: prevent x_val from colliding with p, q, |c|, or (p + q)
+                    if x_val in (p, q, abs(c), p + q):
                         continue
                     if not (42 <= ang_a <= 76 and 42 <= ang_b <= 76 and 48 <= adj_int <= 76):
                         continue
@@ -365,10 +439,11 @@ def _sample_task_params(
             "c_l": c_l,
             "d_l": d_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "triangle_isosceles_find_base_calc":
-        # Strictly even apex angles in [40, 72] U {104} -> integer base angles in [38, 70]
         pool = (40, 44, 48, 56, 64, 68, 72, 104)
         apex = int(pick_from_pool(pool, NODE_ID, seed, rng, salt=41, occ=occ))
         rem = 180 - apex
@@ -383,6 +458,8 @@ def _sample_task_params(
             "q_l": q_l,
             "r_l": r_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     if task_id == "triangle_sum_algebraic_sr":
@@ -395,6 +472,8 @@ def _sample_task_params(
                 if not (42 <= ang1 <= 76 and 42 <= a <= 76):
                     continue
                 if len({ang1, a, x_val}) < 3 or const_sum <= 0:
+                    continue
+                if x_val in (abs(c1), const_sum):
                     continue
                 if x_val == 40 and c1 == -6 and a == 66:
                     continue
@@ -413,19 +492,81 @@ def _sample_task_params(
             "q_l": q_l,
             "r_l": r_l,
             "unknown_var": var,
+            "require_degree_symbol": True,
+            "answer_unit": "°",
         }
 
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
 def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str, Any]:
-    """Construct a validated, analytically exact triangle diagram_spec."""
+    """Construct a validated, Option-B-compliant analytically exact triangle diagram_spec."""
 
     def _candidate(s: int, attempt: int) -> dict[str, Any]:
         rng = random.Random(s * 1009 + attempt * 97 + 19)
         rot_deg = _stratified_rot(s, attempt, rng)
         flip_x = bool((s + attempt) % 2 == 1)
         flip_y = bool(((s // 2) + attempt) % 2 == 1)
+
+        if task_id == "triangle_classify_mcq":
+            variant = str(params["variant"])
+            p_l, q_l, r_l = params["p_l"], params["q_l"], params["r_l"]
+            a, b, c = int(params["a"]), int(params["b"]), int(params["c"])
+            if variant == "equilateral":
+                p_pt, q_pt, r_pt = solve_triangle_sas((115.0, 195.0), 0.0, 155.0, 60.0, 155.0)
+                ticks = (1, 1, 1)
+                angles = [
+                    make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label="60°", angle_id="ang_p"),
+                    make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label="60°", angle_id="ang_q"),
+                    make_angle(r_l, p_l, q_l, arc_count=0, radius=22.0, label="60°", angle_id="ang_r"),
+                ]
+                alt_text = f"Equilateral triangle {p_l}{q_l}{r_l} with three equal sides and three 60° angles."
+            elif variant in ("isosceles_acute", "isosceles_obtuse"):
+                leg = 148.0 if variant == "isosceles_acute" else 136.0
+                p_pt, q_pt, r_pt = solve_triangle_sas(
+                    (210.0, 58.0), 90.0 + a / 2.0, leg, float(a), leg
+                )
+                ticks = (1, 0, 1)
+                angles = [
+                    make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_p"),
+                    make_angle(q_l, p_l, r_l, arc_count=1, equal_group="iso_base", radius=22.0, label=format_sa_angle_label(b, 0), angle_id="ang_q"),
+                    make_angle(r_l, p_l, q_l, arc_count=1, equal_group="iso_base", radius=22.0, label=format_sa_angle_label(c, 0), angle_id="ang_r"),
+                ]
+                alt_text = f"Isosceles triangle {p_l}{q_l}{r_l} with equal sides {p_l}{q_l} and {p_l}{r_l}, angles {a}°, {b}°, and {c}°."
+            elif variant == "scalene_right":
+                p_pt, q_pt, r_pt = solve_triangle_aas((100.0, 195.0), 0.0, 152.0, 90.0, float(b))
+                ticks = (0, 0, 0)
+                angles = [
+                    make_angle(p_l, q_l, r_l, kind="right", radius=14.0, angle_id="ang_p"),
+                    make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(b, 0), angle_id="ang_q"),
+                    make_angle(r_l, p_l, q_l, arc_count=0, radius=22.0, label=format_sa_angle_label(c, 0), angle_id="ang_r"),
+                ]
+                alt_text = f"Right-angled scalene triangle {p_l}{q_l}{r_l} with 90° at {p_l}, {b}° at {q_l}, and {c}° at {r_l}."
+            else:  # scalene_obtuse or scalene_acute
+                p_pt, q_pt, r_pt = solve_triangle_aas((90.0, 195.0), 0.0, 155.0, float(a), float(b))
+                ticks = (0, 0, 0)
+                angles = [
+                    make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_p"),
+                    make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(b, 0), angle_id="ang_q"),
+                    make_angle(r_l, p_l, q_l, arc_count=0, radius=22.0, label=format_sa_angle_label(c, 0), angle_id="ang_r"),
+                ]
+                alt_text = f"Scalene triangle {p_l}{q_l}{r_l} with interior angles {a}°, {b}°, and {c}°."
+            points = {
+                p_l: make_point(*p_pt, p_l, show_dot=True),
+                q_l: make_point(*q_pt, q_l, show_dot=True),
+                r_l: make_point(*r_pt, r_l, show_dot=True),
+            }
+            segments = [
+                make_segment(p_l, q_l, tick_marks=ticks[0], seg_id="seg_pq"),
+                make_segment(q_l, r_l, tick_marks=ticks[1], seg_id="seg_qr"),
+                make_segment(r_l, p_l, tick_marks=ticks[2], seg_id="seg_rp"),
+            ]
+            polygons = [make_polygon([p_l, q_l, r_l], fill="rgba(59, 130, 246, 0.08)")]
+            raw = build_diagram_spec(
+                alt_text=alt_text, points=points, segments=segments, polygons=polygons, angles=angles
+            )
+            return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
+
         var = params["unknown_var"]
 
         if task_id == "triangle_interior_sum_sr":
@@ -444,9 +585,9 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([p_l, q_l, r_l], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
-                make_angle(p_l, q_l, r_l, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_p"),
-                make_angle(q_l, p_l, r_l, arc_count=2, radius=22.0, label=format_sa_angle_label(b, 0), angle_id="ang_q"),
-                make_angle(r_l, p_l, q_l, radius=22.0, label=var, highlight=True, angle_id="ang_r"),
+                make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_p"),
+                make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(b, 0), angle_id="ang_q"),
+                make_angle(r_l, p_l, q_l, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_r"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Triangle {p_l}{q_l}{r_l} with interior angles {a}° at {p_l}, {b}° at {q_l}, and {var} at {r_l}.",
@@ -474,8 +615,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             polygons = [make_polygon([d_l, e_l, f_l], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
                 make_angle(e_l, d_l, f_l, kind="right", radius=14.0, angle_id="ang_right"),
-                make_angle(d_l, e_l, f_l, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
-                make_angle(f_l, d_l, e_l, arc_count=2, radius=22.0, label=var, highlight=True, angle_id="ang_unknown"),
+                make_angle(d_l, e_l, f_l, arc_count=0, radius=22.0, label=format_sa_angle_label(a, 0), angle_id="ang_given"),
+                make_angle(f_l, d_l, e_l, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_unknown"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Right-angled triangle {d_l}{e_l}{f_l} with right angle at {e_l}, angle {a}° at {d_l}, and unknown {var} at {f_l}.",
@@ -503,7 +644,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([p_l, q_l, r_l], fill="rgba(16, 185, 129, 0.08)")]
             angles = [
-                make_angle(p_l, q_l, r_l, radius=22.0, label=expr_lbl, highlight=True, angle_id="ang_p"),
+                make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=expr_lbl, highlight=True, angle_id="ang_p"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Equilateral triangle {p_l}{q_l}{r_l} with three equal sides and angle {expr_lbl} at {p_l}.",
@@ -535,8 +676,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([a_l, b_l, c_l], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
-                make_angle(c_l, a_l, b_l, radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_c"),
-                make_angle(b_l, a_l, c_l, radius=22.0, label=expr_lbl, highlight=True, angle_id="ang_b"),
+                make_angle(c_l, a_l, b_l, arc_count=0, radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_c"),
+                make_angle(b_l, a_l, c_l, arc_count=0, radius=22.0, label=expr_lbl, highlight=True, angle_id="ang_b"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Isosceles triangle {a_l}{b_l}{c_l} with equal sides {a_l}{b_l} and {a_l}{c_l}, base angles {base_ang}° and {expr_lbl}.",
@@ -565,7 +706,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                 l_l: make_point(*l_pt, l_l, show_dot=True),
                 m_l: make_point(*m_pt, m_l, show_dot=True),
             }
-            # NO tick marks: learner deduces KL = KM from equal base angles!
+            # NO tick marks: learner deduces KL = KM from equal base angles marked with matching arcCount=1 + equalGroup!
             segments = [
                 make_segment(
                     k_l, l_l, label=expr_side, label_offset=_outward_seg_offset(k_pt, l_pt, cent, 20.0), seg_id="seg_kl"
@@ -581,8 +722,12 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([k_l, l_l, m_l], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
-                make_angle(l_l, k_l, m_l, radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_l"),
-                make_angle(m_l, k_l, l_l, radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_m"),
+                make_angle(
+                    l_l, k_l, m_l, arc_count=1, equal_group="base_eq", radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_l"
+                ),
+                make_angle(
+                    m_l, k_l, l_l, arc_count=1, equal_group="base_eq", radius=22.0, label=format_sa_angle_label(base_ang, 0), angle_id="ang_m"
+                ),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Triangle {k_l}{l_l}{m_l} with equal angles {base_ang}° at {l_l} and {m_l}, side {k_l}{l_l} = {expr_side}, and {k_l}{m_l} = {side_len} cm.",
@@ -632,12 +777,12 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([v_top, v_left, v_right], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
-                make_angle(v_top, v_left, v_right, radius=22.0, label=lbl_top, angle_id="ang_int_1"),
+                make_angle(v_top, v_left, v_right, arc_count=0, radius=22.0, label=lbl_top, angle_id="ang_int_1"),
                 make_angle(
                     v_left,
                     v_top,
                     v_right,
-                    arc_count=2,
+                    arc_count=0,
                     radius=22.0,
                     label=lbl_left,
                     highlight=(task_id == "exterior_angle_find_int_sr"),
@@ -647,6 +792,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
                     v_right,
                     v_top,
                     v_ext,
+                    arc_count=0,
                     radius=24.0,
                     label=lbl_ext,
                     highlight=(task_id != "exterior_angle_find_int_sr"),
@@ -681,8 +827,8 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
             ]
             polygons = [make_polygon([p_l, q_l, r_l], fill="rgba(59, 130, 246, 0.08)")]
             angles = [
-                make_angle(p_l, q_l, r_l, radius=22.0, label=format_sa_angle_label(apex, 0), angle_id="ang_apex"),
-                make_angle(q_l, p_l, r_l, arc_count=2, radius=22.0, label=var, highlight=True, angle_id="ang_base"),
+                make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=format_sa_angle_label(apex, 0), angle_id="ang_apex"),
+                make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_base"),
             ]
             raw = build_diagram_spec(
                 alt_text=f"Isosceles triangle {p_l}{q_l}{r_l} with equal sides {p_l}{q_l} and {p_l}{r_l}, apex angle {apex}°, and base angle {var}.",
@@ -711,9 +857,9 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
         ]
         polygons = [make_polygon([p_l, q_l, r_l], fill="rgba(59, 130, 246, 0.08)")]
         angles = [
-            make_angle(p_l, q_l, r_l, radius=22.0, label=expr1, highlight=True, angle_id="ang_1"),
-            make_angle(q_l, p_l, r_l, arc_count=2, radius=22.0, label=var, highlight=True, angle_id="ang_2"),
-            make_angle(r_l, p_l, q_l, radius=22.0, label=format_sa_angle_label(ang3, 0), angle_id="ang_3"),
+            make_angle(p_l, q_l, r_l, arc_count=0, radius=22.0, label=expr1, highlight=True, angle_id="ang_1"),
+            make_angle(q_l, p_l, r_l, arc_count=0, radius=22.0, label=var, highlight=True, angle_id="ang_2"),
+            make_angle(r_l, p_l, q_l, arc_count=0, radius=22.0, label=format_sa_angle_label(ang3, 0), angle_id="ang_3"),
         ]
         raw = build_diagram_spec(
             alt_text=f"Triangle {p_l}{q_l}{r_l} with interior angles {expr1}, {var}, and {ang3}°.",
@@ -724,7 +870,7 @@ def _build_diagram(task_id: str, params: dict[str, Any], seed: int) -> dict[str,
         )
         return transform_diagram_spec(raw, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0)
 
-    return build_validated_diagram(seed, _candidate)
+    return build_validated_diagram(seed, _candidate, strict_audit=True)
 
 
 def _render_problem(
@@ -735,6 +881,83 @@ def _render_problem(
     seed: int,
 ) -> dict[str, Any]:
     diagram = _build_diagram(task_id, params, seed)
+
+    if task_id == "triangle_classify_mcq":
+        variant = str(params["variant"])
+        p_l, q_l, r_l = params["p_l"], params["q_l"], params["r_l"]
+        a, b, c = int(params["a"]), int(params["b"]), int(params["c"])
+        correct_label = _CLASSIFY_LABELS[variant]
+        distractors = [lbl for key, lbl in _CLASSIFY_LABELS.items() if key != variant]
+        rng.shuffle(distractors)
+        if variant == "equilateral":
+            side_desc = "all three sides are marked equal"
+            side_word = "equilateral"
+            ang_word = "acute-angled"
+            prompt = (
+                f"In $\\triangle {p_l}{q_l}{r_l}$, all three sides are marked equal and every interior angle is $60^\\circ$. "
+                f"Classify $\\triangle {p_l}{q_l}{r_l}$ by both its sides and its angles."
+            )
+        elif variant in ("isosceles_acute", "isosceles_obtuse"):
+            side_desc = f"two sides (${p_l}{q_l}$ and ${p_l}{r_l}$) are marked equal"
+            side_word = "isosceles"
+            ang_word = "acute-angled" if variant == "isosceles_acute" else "obtuse-angled"
+            prompt = (
+                f"In $\\triangle {p_l}{q_l}{r_l}$, ${p_l}{q_l} = {p_l}{r_l}$ and the interior angles measure "
+                f"${a}^\\circ$, ${b}^\\circ$, and ${c}^\\circ$. Classify $\\triangle {p_l}{q_l}{r_l}$ by its sides and angles."
+            )
+        elif variant == "scalene_right":
+            side_desc = "all three sides have different lengths"
+            side_word = "scalene"
+            ang_word = "right-angled"
+            prompt = (
+                f"In $\\triangle {p_l}{q_l}{r_l}$, no sides are equal, $\\angle {p_l} = 90^\\circ$, $\\angle {q_l} = {b}^\\circ$, "
+                f"and $\\angle {r_l} = {c}^\\circ$. Classify $\\triangle {p_l}{q_l}{r_l}$ by both its sides and its angles."
+            )
+        else:
+            side_desc = "all three sides have different lengths"
+            side_word = "scalene"
+            ang_word = "obtuse-angled" if variant == "scalene_obtuse" else "acute-angled"
+            prompt = (
+                f"In $\\triangle {p_l}{q_l}{r_l}$, no sides are equal and the interior angles measure "
+                f"${a}^\\circ$, ${b}^\\circ$, and ${c}^\\circ$. Classify $\\triangle {p_l}{q_l}{r_l}$ by its sides and angles."
+            )
+        steps = [
+            f"By sides: {side_desc}, so $\\triangle {p_l}{q_l}{r_l}$ is **{side_word}**.",
+            f"By angles: the largest interior angle is ${max(a, b, c)}^\\circ$, so $\\triangle {p_l}{q_l}{r_l}$ is **{ang_word}**.",
+            f"Classification: {correct_label}.",
+        ]
+        mc_options, correct_opt = build_mc_options(correct_label, distractors[:4], rng, wrap_math=False)
+        misconceptions = {
+            distractors[0]: "Check both criteria separately: count equal sides (equilateral, isosceles, scalene) and check the largest interior angle ($< 90^\\circ$ acute, $= 90^\\circ$ right, $> 90^\\circ$ obtuse).",
+            distractors[1]: f"Inspect the tick marks and largest angle (${max(a, b, c)}^\\circ$) on $\\triangle {p_l}{q_l}{r_l}$ carefully.",
+        }
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex="Step 1: Count how many equal sides are marked (3 = equilateral, 2 = isosceles, 0 = scalene).",
+                expected_sub_answer_exprs=[side_word],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=f"Step 2: Compare the largest angle (${max(a, b, c)}^\\circ$) to $90^\\circ$ and select the combined classification.",
+                expected_sub_answer_exprs=[correct_label],
+            ),
+        ]
+        return {
+            "prompt": prompt,
+            "target_list": [correct_label],
+            "steps": steps,
+            "diagram": diagram,
+            "sr_spec": None,
+            "retry_spec": None,
+            "accepted_setups": None,
+            "accepted_reasons": None,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+        }
+
     var = params["unknown_var"]
 
     if task_id == "triangle_interior_sum_sr":
@@ -751,6 +974,38 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{var} + {a}° + {b}° = 180°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Combine Known Angles",
+                    "equation": f"{var} + {ab_sum}° = 180°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{var} + {a}° + {b}° = 180°", "reasons": [reason]},
+            {"equation": f"{a}° + {b}° + {var} = 180°", "reasons": [reason]},
+            {"equation": f"{var} = 180° - {a}° - {b}°", "reasons": [reason]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -758,10 +1013,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
@@ -770,27 +1027,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{360 - ab_sum} | {reason}": "The interior angles of a triangle add up to $180^\\circ$, not $360^\\circ$.",
-            f"{ab_sum} | {reason}": f"Subtract the sum ${ab_sum}^\\circ$ from $180^\\circ$ to find ${var}$.",
+            f"{360 - ab_sum}° | {reason}": "The interior angles of a triangle add up to $180^\\circ$, not $360^\\circ$.",
+            f"{ab_sum}° | {reason}": f"Subtract the sum ${ab_sum}^\\circ$ from $180^\\circ$ to find ${var}$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Add the two given interior angles: ${a}^\\circ + {b}^\\circ$.",
-                expected_sub_answer_exprs=[str(ab_sum)],
+                hint_sa_latex=f"Step 1: Add the two given interior angles and sum all three to $180^\\circ$: ${var} + {a}^\\circ + {b}^\\circ = 180^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} + {a}° + {b}° = 180° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Subtract ${ab_sum}^\\circ$ from $180^\\circ$ using $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Subtract ${ab_sum}^\\circ$ from $180^\\circ$ (include $^\\circ$) with reason $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -811,6 +1071,38 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{var} + 90° + {a}° = 180°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Combine Known Angles",
+                    "equation": f"{var} + {sum_known}° = 180°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{var} + 90° + {a}° = 180°", "reasons": [reason]},
+            {"equation": f"{var} + {a}° = 90°", "reasons": [reason]},
+            {"equation": f"{var} = 90° - {a}°", "reasons": [reason]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -818,10 +1110,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
@@ -830,27 +1124,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{270 - a} | {reason}": "The interior angles of a triangle add up to $180^\\circ$, not $360^\\circ$.",
-            f"{180 - a} | {reason}": "Remember to include the $90^\\circ$ right angle in the triangle's interior sum.",
+            f"{270 - a}° | {reason}": "The interior angles of a triangle add up to $180^\\circ$, not $360^\\circ$.",
+            f"{180 - a}° | {reason}": "Remember to include the $90^\\circ$ right angle in the triangle's interior sum.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Add the right angle $90^\\circ$ and the given angle ${a}^\\circ$.",
-                expected_sub_answer_exprs=[str(sum_known)],
+                hint_sa_latex=f"Step 1: Include the $90^\\circ$ right angle: ${var} + 90^\\circ + {a}^\\circ = 180^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} + 90° + {a}° = 180° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Subtract ${sum_known}^\\circ$ from $180^\\circ$ with reason $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Subtract ${sum_known}^\\circ$ from $180^\\circ$ (include $^\\circ$) with reason $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -862,6 +1159,8 @@ def _render_problem(
         m, c, rhs_val, x_val = int(params["m"]), int(params["c"]), int(params["rhs_val"]), int(params["x_val"])
         reason = "equilateral △"
         c_disp = _fmt_const_deg(c)
+        c_plain = _fmt_const_plain_deg(c)
+        expr_plain = f"{m}{var} {c_plain}"
         prompt = (
             f"In equilateral $\\triangle {p_l}{q_l}{r_l}$, interior angle $\\angle {p_l}$ is "
             f"${m}{var} {c_disp}$. Solve for ${var}$ and select the SA CAPS reason."
@@ -872,6 +1171,41 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{expr_plain} = 60°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Isolate Variable Term",
+                    "equation": f"{m}{var} = {rhs_val}°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        # Multi-path acceptance: both '2x + 20° = 60° | equilateral △' AND '3(2x + 20°) = 180° | sum of ∠s in △ / equilateral △'
+        accepted_setups = [
+            {"equation": f"{expr_plain} = 60°", "reasons": ["equilateral △"]},
+            {"equation": f"60° = {expr_plain}", "reasons": ["equilateral △"]},
+            {"equation": f"3({expr_plain}) = 180°", "reasons": ["sum of ∠s in △", "equilateral △"]},
+            {"equation": f"{expr_plain} + {expr_plain} + {expr_plain} = 180°", "reasons": ["sum of ∠s in △", "equilateral △"]},
+        ]
+        accepted_reasons = ["equilateral △", "sum of ∠s in △"]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -879,10 +1213,13 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            retry_working_spec=retry_spec,
         )
         trap_180 = (180 - c) // m if (180 - c) % m == 0 else x_val + 15
         if trap_180 == x_val:
@@ -894,27 +1231,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{trap_180} | {reason}": "Each angle of an equilateral triangle is $60^\\circ$ (one-third of $180^\\circ$), not $180^\\circ$.",
-            f"{rhs_val} | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
+            f"{trap_180}° | {reason}": "Each angle of an equilateral triangle is $60^\\circ$ (one-third of $180^\\circ$), not $180^\\circ$.",
+            f"{rhs_val}° | {reason}": f"Remember to divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Every interior angle of an equilateral triangle is $60^\\circ$. Solve ${m}{var} {c_disp} = 60^\\circ$ to get ${m}{var} = {rhs_val}$.",
-                expected_sub_answer_exprs=[f"{m}{var} = {rhs_val}"],
+                hint_sa_latex=f"Step 1: Every interior angle of an equilateral triangle is $60^\\circ$: ${m}{var} {c_disp} = 60^\\circ$ ($\\text{{equilateral }}\\triangle$).",
+                expected_sub_answer_exprs=[f"{expr_plain} = 60° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose the reason $\\text{{equilateral }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Divide ${rhs_val}^\\circ$ by ${m}$ (include $^\\circ$) and choose $\\text{{equilateral }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -932,6 +1272,7 @@ def _render_problem(
         )
         reason = "∠s opp. equal sides"
         c_disp = _fmt_const_deg(c)
+        c_plain = _fmt_const_plain_deg(c)
         prompt = (
             f"In $\\triangle {a_l}{b_l}{c_l}$, side ${a_l}{b_l}$ equals side ${a_l}{c_l}$, "
             f"$\\angle {c_l}$ is ${base_ang}^\\circ$, and $\\angle {b_l}$ is ${m}{var} {c_disp}$. "
@@ -943,6 +1284,37 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{m}{var} {c_plain} = {base_ang}°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Isolate Variable Term",
+                    "equation": f"{m}{var} = {rhs_val}°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_plain} = {base_ang}°", "reasons": [reason, "base ∠s of isos. △"]},
+            {"equation": f"{base_ang}° = {m}{var} {c_plain}", "reasons": [reason, "base ∠s of isos. △"]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -950,10 +1322,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         sign_trap = abs(base_ang + c) // m if abs(base_ang + c) % m == 0 else x_val + 6
         if sign_trap == x_val:
@@ -965,27 +1339,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{sign_trap} | {reason}": "Use the inverse operation when moving the constant term across the equals sign.",
-            f"{rhs_val} | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$ to isolate ${var}$.",
+            f"{sign_trap}° | {reason}": "Use the inverse operation when moving the constant term across the equals sign.",
+            f"{rhs_val}° | {reason}": f"Divide both sides of ${m}{var} = {rhs_val}^\\circ$ by ${m}$ to isolate ${var}$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=f"Step 1: Since ${a_l}{b_l} = {a_l}{c_l}$, the opposite base angles are equal: ${m}{var} {c_disp} = {base_ang}^\\circ$.",
-                expected_sub_answer_exprs=[f"{m}{var} = {rhs_val}"],
+                expected_sub_answer_exprs=[f"{m}{var} {c_plain} = {base_ang}° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by ${m}$ and choose $\\angle\\text{{s opp. equal sides}}$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Divide ${rhs_val}^\\circ$ by ${m}$ (include $^\\circ$) and choose $\\angle\\text{{s opp. equal sides}}$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason, "base ∠s of isos. △"],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1015,6 +1392,37 @@ def _render_problem(
             f"${var} = {x_val}$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{m}{var} {c_disp} = {side_len}",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Isolate Variable Term",
+                    "equation": f"{m}{var} = {rhs_val}",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "cm",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{m}{var} {c_disp} = {side_len}", "reasons": [reason]},
+            {"equation": f"{side_len} = {m}{var} {c_disp}", "reasons": [reason]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -1026,6 +1434,8 @@ def _render_problem(
                     unit_suffix=None,
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         sign_trap = abs(side_len + c) // m if abs(side_len + c) % m == 0 else x_val + 3
         if sign_trap == x_val:
@@ -1044,7 +1454,7 @@ def _render_problem(
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=f"Step 1: Equal angles mean the opposite sides are equal: ${m}{var} {c_disp} = {side_len}$.",
-                expected_sub_answer_exprs=[f"{m}{var} = {rhs_val}"],
+                expected_sub_answer_exprs=[f"{m}{var} {c_disp} = {side_len} | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
@@ -1058,6 +1468,9 @@ def _render_problem(
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1078,6 +1491,31 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{var} = {a}° + {b}°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{var} = {a}° + {b}°", "reasons": [reason]},
+            {"equation": f"{a}° + {b}° = {var}", "reasons": [reason]},
+            {"equation": f"{var} + {third_int}° = 180°", "reasons": ["∠s on a str. line"]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -1085,10 +1523,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
@@ -1097,27 +1537,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{third_int} | {reason}": "Subtracting from $180^\\circ$ finds the interior angle at the vertex; the exterior angle equals the sum of the two opposite interior angles.",
-            f"{abs(a - b)} | {reason}": "Add the two opposite interior angles rather than subtracting them.",
+            f"{third_int}° | {reason}": "Subtracting from $180^\\circ$ finds the interior angle at the vertex; the exterior angle equals the sum of the two opposite interior angles.",
+            f"{abs(a - b)}° | {reason}": "Add the two opposite interior angles rather than subtracting them.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: The exterior angle $\\angle {d_l}{f_l}{g_l}$ equals the sum of the two opposite interior angles $\\angle {d_l}$ and $\\angle {e_l}$.",
-                expected_sub_answer_exprs=[f"{a} + {b}"],
+                hint_sa_latex=f"Step 1: The exterior angle $\\angle {d_l}{f_l}{g_l}$ equals the sum of the two opposite interior angles: ${var} = {a}^\\circ + {b}^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} = {a}° + {b}° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Calculate ${a}^\\circ + {b}^\\circ$ and select $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Calculate ${a}^\\circ + {b}^\\circ$ (include $^\\circ$) and select $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason, "∠s on a str. line"],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1138,6 +1581,32 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{var} + {a}° = {e}°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{var} + {a}° = {e}°", "reasons": [reason]},
+            {"equation": f"{a}° + {var} = {e}°", "reasons": [reason]},
+            {"equation": f"{var} = {e}° - {a}°", "reasons": [reason]},
+            {"equation": f"{var} + {a}° + {adj_int}° = 180°", "reasons": ["sum of ∠s in △"]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -1145,10 +1614,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Angle in degrees",
+                    statement_placeholder="Angle with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
@@ -1157,27 +1628,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{adj_int} | {reason}": "Subtracting the exterior angle from $180^\\circ$ gives the adjacent interior angle, not the opposite interior angle.",
-            f"{e + a} | {reason}": f"Since ${var} + {a}^\\circ = {e}^\\circ$, subtract ${a}^\\circ$ from ${e}^\\circ$.",
+            f"{adj_int}° | {reason}": "Subtracting the exterior angle from $180^\\circ$ gives the adjacent interior angle, not the opposite interior angle.",
+            f"{e + a}° | {reason}": f"Since ${var} + {a}^\\circ = {e}^\\circ$, subtract ${a}^\\circ$ from ${e}^\\circ$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Set the sum of the opposite interior angles equal to the exterior angle: ${var} + {a} = {e}$.",
-                expected_sub_answer_exprs=[f"{var} + {a} = {e}"],
+                hint_sa_latex=f"Step 1: Set the sum of the opposite interior angles equal to the exterior angle: ${var} + {a}^\\circ = {e}^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} + {a}° = {e}° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Subtract ${a}^\\circ$ from ${e}^\\circ$ and select $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Subtract ${a}^\\circ$ from ${e}^\\circ$ (include $^\\circ$) and select $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason, "sum of ∠s in △"],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1195,6 +1669,7 @@ def _render_problem(
         )
         reason = "ext. ∠ of △"
         c_disp = _fmt_const_deg(c)
+        c_plain = _fmt_const_plain_deg(c)
         prompt = (
             f"In $\\triangle {a_l}{b_l}{c_l}$, exterior angle $\\angle {a_l}{c_l}{d_l}$ is $3{var} {c_disp}$, "
             f"while $\\angle {a_l}$ is ${var} + {p}^\\circ$ and $\\angle {b_l}$ is ${var} + {q}^\\circ$. "
@@ -1206,6 +1681,38 @@ def _render_problem(
             f"${var} = {x_val}^\\circ$",
         ]
         bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"3{var} {c_plain} = ({var} + {p}°) + ({var} + {q}°)",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Collect Like Terms",
+                    "equation": f"3{var} {c_plain} = 2{var} + {pq_sum}°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"3{var} {c_plain} = {var} + {p}° + {var} + {q}°", "reasons": [reason]},
+            {"equation": f"{var} + {p}° + {var} + {q}° = 3{var} {c_plain}", "reasons": [reason]},
+            {"equation": f"3{var} {c_plain} = 2{var} + {pq_sum}°", "reasons": [reason]},
+        ]
         sr_spec = StatementReasonSpec(
             mode="single_step_reason",
             reason_bank=bank,
@@ -1213,10 +1720,12 @@ def _render_problem(
                 StatementReasonRowPrompt(
                     row_id="r1",
                     statement_prefix_latex=f"${var} =$",
-                    statement_placeholder="Value in degrees",
+                    statement_placeholder="Value with °",
                     unit_suffix="°",
                 )
             ],
+            accepted_setups=accepted_setups,
+            retry_working_spec=retry_spec,
         )
         sign_trap = abs(pq_sum + c)
         if sign_trap == x_val:
@@ -1228,27 +1737,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            f"{sign_trap} | {reason}": "Check the sign when balancing the constant term across the equals sign.",
-            f"{pq_sum} | {reason}": f"Move the constant ${c_disp}$ across the equals sign to solve $3{var} {c_disp} = 2{var} + {pq_sum}^\\circ$.",
+            f"{sign_trap}° | {reason}": "Check the sign when balancing the constant term across the equals sign.",
+            f"{pq_sum}° | {reason}": f"Move the constant ${c_disp}$ across the equals sign to solve $3{var} {c_disp} = 2{var} + {pq_sum}^\\circ$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Equate the exterior angle to the sum of the two opposite interior angles and simplify the RHS to $2{var} + {pq_sum}$.",
-                expected_sub_answer_exprs=[f"3{var} {_fmt_const_num(c)} = 2{var} + {pq_sum}"],
+                hint_sa_latex=f"Step 1: Equate the exterior angle to the sum of both opposite interior angles and simplify the RHS to $2{var} + {pq_sum}^\\circ$.",
+                expected_sub_answer_exprs=[f"3{var} {c_plain} = 2{var} + {pq_sum}° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Balance to isolate ${var}$ and choose the reason $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
-                expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+                hint_sa_latex=f"Step 2: Balance to isolate ${var}$ (include $^\\circ$) and choose the reason $\\text{{ext. }}\\angle\\text{{ of }}\\triangle$.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [f"{x_val} | {reason}"],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
             "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1258,16 +1770,48 @@ def _render_problem(
     if task_id == "triangle_isosceles_find_base_calc":
         p_l, q_l, r_l = params["p_l"], params["q_l"], params["r_l"]
         apex, rem, x_val = int(params["apex"]), int(params["rem"]), int(params["x_val"])
+        reason = "sum of ∠s in △"
         prompt = (
             f"In isosceles $\\triangle {p_l}{q_l}{r_l}$, side ${p_l}{q_l}$ equals side ${p_l}{r_l}$ "
             f"and apex angle $\\angle {p_l}$ is ${apex}^\\circ$. Calculate base angle "
-            f"${var} = \\angle {q_l}$ (in degrees)."
+            f"${var} = \\angle {q_l}$ (include the degree symbol)."
         )
         steps = [
             f"$\\angle {r_l} = {var} \\quad (\\angle\\text{{s opp. equal sides}})$",
             f"${var} + {var} + {apex}^\\circ = 180^\\circ \\quad (\\text{{sum of }}\\angle\\text{{s in }}\\triangle)$",
             f"$2{var} = {rem}^\\circ$",
             f"${var} = {x_val}^\\circ$",
+        ]
+        retry_spec = {
+            "steps": [
+                {
+                    "row_id": "s1",
+                    "label": "Geometric Equation & Reason",
+                    "equation": f"{var} + {var} + {apex}° = 180°",
+                    "require_equation": True,
+                    "require_reason": True,
+                    "reason": reason,
+                },
+                {
+                    "row_id": "s2",
+                    "label": "Combine Base Angles",
+                    "equation": f"2{var} = {rem}°",
+                    "require_equation": True,
+                    "require_reason": False,
+                },
+                {
+                    "row_id": "s3",
+                    "label": "Final Answer",
+                    "equation": f"{var} = {x_val}°",
+                    "require_equation": False,
+                    "require_reason": False,
+                    "unit_suffix": "°",
+                },
+            ]
+        }
+        accepted_setups = [
+            {"equation": f"{var} + {var} + {apex}° = 180°", "reasons": [reason, "∠s opp. equal sides", "base ∠s of isos. △"]},
+            {"equation": f"2{var} + {apex}° = 180°", "reasons": [reason, "∠s opp. equal sides", "base ∠s of isos. △"]},
         ]
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
@@ -1282,13 +1826,13 @@ def _render_problem(
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=f"Step 1: Both base angles equal ${var}$, so $2{var} + {apex}^\\circ = 180^\\circ$. Subtract ${apex}^\\circ$ to write $2{var} = {rem}$.",
-                expected_sub_answer_exprs=[f"2{var} = {rem}"],
+                hint_sa_latex=f"Step 1: Both base angles equal ${var}$, so $2{var} + {apex}^\\circ = 180^\\circ$ ($\\text{{sum of }}\\angle\\text{{s in }}\\triangle$).",
+                expected_sub_answer_exprs=[f"2{var} + {apex}° = 180° | {reason}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ to find one base angle ${var}$.",
-                expected_sub_answer_exprs=[str(x_val)],
+                hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ to find one base angle ${var}$ (include $^\\circ$).",
+                expected_sub_answer_exprs=[f"{x_val}°"],
             ),
         ]
         return {
@@ -1297,6 +1841,9 @@ def _render_problem(
             "steps": steps,
             "diagram": diagram,
             "sr_spec": None,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": [reason, "∠s opp. equal sides"],
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1314,6 +1861,7 @@ def _render_problem(
     )
     reason = "sum of ∠s in △"
     c1_disp = _fmt_const_deg(c1)
+    c1_plain = _fmt_const_plain_deg(c1)
     prompt = (
         f"In $\\triangle {p_l}{q_l}{r_l}$, the three interior angles are $2{var} {c1_disp}$, "
         f"${var}$, and ${a}^\\circ$. Solve for ${var}$ and select the SA CAPS reason."
@@ -1325,6 +1873,37 @@ def _render_problem(
         f"${var} = {x_val}^\\circ$",
     ]
     bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
+    retry_spec = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "label": "Geometric Equation & Reason",
+                "equation": f"2{var} {c1_plain} + {var} + {a}° = 180°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": reason,
+            },
+            {
+                "row_id": "s2",
+                "label": "Collect Like Terms",
+                "equation": f"3{var} + {const_sum}° = 180°",
+                "require_equation": True,
+                "require_reason": False,
+            },
+            {
+                "row_id": "s3",
+                "label": "Final Answer",
+                "equation": f"{var} = {x_val}°",
+                "require_equation": False,
+                "require_reason": False,
+                "unit_suffix": "°",
+            },
+        ]
+    }
+    accepted_setups = [
+        {"equation": f"2{var} {c1_plain} + {var} + {a}° = 180°", "reasons": [reason]},
+        {"equation": f"3{var} + {const_sum}° = 180°", "reasons": [reason]},
+    ]
     sr_spec = StatementReasonSpec(
         mode="single_step_reason",
         reason_bank=bank,
@@ -1332,10 +1911,12 @@ def _render_problem(
             StatementReasonRowPrompt(
                 row_id="r1",
                 statement_prefix_latex=f"${var} =$",
-                statement_placeholder="Value in degrees",
+                statement_placeholder="Value with °",
                 unit_suffix="°",
             )
         ],
+        accepted_setups=accepted_setups,
+        retry_working_spec=retry_spec,
     )
     mc_options, correct_opt = build_mc_options(
         f"{x_val}^\\circ",
@@ -1344,27 +1925,30 @@ def _render_problem(
         wrap_math=True,
     )
     misconceptions = {
-        f"{rhs_val} | {reason}": f"Remember to divide both sides of $3{var} = {rhs_val}^\\circ$ by $3$.",
-        f"{int(params['ang1'])} | {reason}": f"Solve for ${var}$ itself rather than $2{var} {c1_disp}$.",
+        f"{rhs_val}° | {reason}": f"Remember to divide both sides of $3{var} = {rhs_val}^\\circ$ by $3$.",
+        f"{int(params['ang1'])}° | {reason}": f"Solve for ${var}$ itself rather than $2{var} {c1_disp}$.",
     }
     socratic = [
         SocraticStepServerOnly(
             step_index=0,
-            hint_sa_latex=f"Step 1: Sum all three angles to $180^\\circ$ and collect like terms to get $3{var} = {rhs_val}$.",
-            expected_sub_answer_exprs=[f"3{var} = {rhs_val}"],
+            hint_sa_latex=f"Step 1: Sum all three angles to $180^\\circ$ and collect like terms: $3{var} + {const_sum}^\\circ = 180^\\circ$.",
+            expected_sub_answer_exprs=[f"3{var} + {const_sum}° = 180° | {reason}"],
         ),
         SocraticStepServerOnly(
             step_index=1,
-            hint_sa_latex=f"Step 2: Divide ${rhs_val}$ by $3$ and select $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
-            expected_sub_answer_exprs=[f"{x_val} | {reason}"],
+            hint_sa_latex=f"Step 2: Divide ${rhs_val}^\\circ$ by $3$ (include $^\\circ$) and select $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$.",
+            expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
         ),
     ]
     return {
         "prompt": prompt,
-        "target_list": [f"{x_val} | {reason}"],
+        "target_list": [f"{x_val}° | {reason}"],
         "steps": steps,
         "diagram": diagram,
         "sr_spec": sr_spec,
+        "retry_spec": retry_spec,
+        "accepted_setups": accepted_setups,
+        "accepted_reasons": [reason],
         "mc_options": mc_options,
         "correct_opt": correct_opt,
         "misconceptions": misconceptions,
@@ -1379,6 +1963,33 @@ def _build_worked_example(
     spec_title: str,
 ) -> Any:
     diagram = _build_diagram(task_id, we_params, seed)
+
+    if task_id == "triangle_classify_mcq":
+        p_l, q_l, r_l = we_params["p_l"], we_params["q_l"], we_params["r_l"]
+        a, b, c = int(we_params["a"]), int(we_params["b"]), int(we_params["c"])
+        ab_sum = a + b
+        safe_var = _pick_safe_variable(random.Random(seed + 41), (p_l, q_l, r_l))
+        return build_geometry_worked_example(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=(
+                f"In $\\triangle {p_l}{q_l}{r_l}$, $\\angle {p_l} = {a}^\\circ$ and $\\angle {q_l} = {b}^\\circ$. "
+                f"Find the third angle ${safe_var} = \\angle {r_l}$ before classifying $\\triangle {p_l}{q_l}{r_l}$ by sides and angles."
+            ),
+            solution_steps=[
+                f"${safe_var} + {a}^\\circ + {b}^\\circ = 180^\\circ$ (sum of $\\angle$s in $\\triangle$)",
+                f"${safe_var} = 180 - {ab_sum}$",
+            ],
+            step_labels=[
+                "Use interior angle sum to check all three angles",
+                "Subtract the two known angles from 180°",
+            ],
+            step_highlight_ids=[["ang_p", "ang_q", "ang_r"], ["ang_r", r_l]],
+            faded_step_prompt_latex=f"${safe_var} = \\square$",
+            faded_step_canonical_answer=str(c),
+            notebook_title=spec_title,
+            diagram_spec=diagram,
+        )
+
     var = we_params["unknown_var"]
 
     if task_id == "triangle_interior_sum_sr":
@@ -1614,7 +2225,7 @@ def _build_worked_example(
             example_prompt_sa_latex=(
                 f"In isosceles $\\triangle {p_l}{q_l}{r_l}$, side ${p_l}{q_l}$ equals side ${p_l}{r_l}$ "
                 f"and apex angle $\\angle {p_l}$ is ${apex}^\\circ$. Calculate base angle "
-                f"${var} = \\angle {q_l}$ (in degrees)."
+                f"${var} = \\angle {q_l}$ (include the degree symbol)."
             ),
             solution_steps=[
                 f"$\\angle {r_l} = {var}$ ($\\angle$s opp. equal sides)",
@@ -1689,20 +2300,32 @@ class TrianglesAndExteriorAngleGenerator(QuestionGenerator):
 
         params = _sample_task_params(task_id, rng, seed=eff_seed, sub_variant=sub_variant, occ=occ)
         rendered = _render_problem(task_id, params, rng, seed=eff_seed)
+        if rendered["retry_spec"] is not None:
+            params["retry_working_spec"] = rendered["retry_spec"]
+        if rendered["accepted_setups"] is not None:
+            params["accepted_setups"] = rendered["accepted_setups"]
+        if rendered["accepted_reasons"] is not None:
+            params["accepted_reasons"] = rendered["accepted_reasons"]
 
         we_params = params
-        for retry in range(1, 25):
+        for retry in range(1, 30):
             cand_rng = make_rng(NODE_ID, cognitive_level, eff_seed, salt=719 + retry * 17)
+            cand_sub = None if task_id == "triangle_classify_mcq" else sub_variant
             cand = _sample_task_params(
                 task_id,
                 cand_rng,
                 seed=eff_seed + 13 + retry,
-                sub_variant=sub_variant,
+                sub_variant=cand_sub,
                 occ=occ + 3 + retry,
             )
-            if cand != params and cand.get("x_val") != params.get("x_val"):
-                we_params = cand
-                break
+            if cand == params:
+                continue
+            if cand.get("x_val") == params.get("x_val"):
+                continue
+            if task_id == "triangle_classify_mcq" and cand.get("variant") == params.get("variant"):
+                continue
+            we_params = cand
+            break
 
         reason_suffix = (
             rendered["target_list"][0].split("|", 1)[1].strip()
@@ -1743,4 +2366,7 @@ class TrianglesAndExteriorAngleGenerator(QuestionGenerator):
             expect_integer=False,
             diagram_spec=rendered["diagram"],
             statement_reason_spec=rendered["sr_spec"],
+            retry_working_spec=rendered["retry_spec"],
+            accepted_setups=rendered["accepted_setups"],
+            accepted_reasons=rendered["accepted_reasons"],
         )

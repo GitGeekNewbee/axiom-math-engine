@@ -1,0 +1,456 @@
+{
+  "node_id": "gr9_ssg_005",
+  "title": "Theorem of Pythagoras and Its Converse",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 5,
+  "generator_module": "generators.grade9.gr9_ssg_005",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_005_hypotenuse_triples",
+      "cognitive_level": 1,
+      "title": "Identifying the Hypotenuse and Calculating It With Pythagorean Triples",
+      "rule_summary_sa_latex": "In any right-angled triangle, the longest side opposite the $90^\\circ$ right angle is the hypotenuse ($c$). By the Theorem of Pythagoras, $c^2 = a^2 + b^2 \\ (\\text{Pythagoras})$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle ABC$, $\\angle B = 90^\\circ$, $AB = 6\\text{ cm}$, and $BC = 8\\text{ cm}$. Calculate hypotenuse $x = AC$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 = 6^2 + 8^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "The hypotenuse sits opposite the $90^\\circ$ right angle at $B$."
+          },
+          {
+            "step_latex": "$x^2 = 36 + 64$",
+            "explanation_short": "Square both shorter sides."
+          },
+          {
+            "step_latex": "$x^2 = 100$",
+            "explanation_short": "Add the squares on the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "Take the positive square root of $100$: $x = \\square$",
+        "faded_step_canonical_answer": "10"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle PQR$, $\\angle Q = 90^\\circ$, $PQ = 5\\text{ m}$, and $QR = 12\\text{ m}$. Calculate hypotenuse $k = PR$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k^2 = 5^2 + 12^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Write the Theorem of Pythagoras with hypotenuse $PR$ on the $\\text{LHS}$."
+          },
+          {
+            "step_latex": "$k^2 = 25 + 144$",
+            "explanation_short": "Square both legs."
+          },
+          {
+            "step_latex": "$k^2 = 169$",
+            "explanation_short": "Add the squares."
+          }
+        ],
+        "faded_step_prompt_latex": "Take the positive square root of $169$: $k = \\square$",
+        "faded_step_canonical_answer": "13"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_005_shorter_side_and_decimal_hyp",
+      "cognitive_level": 2,
+      "title": "Finding a Shorter Side (Subtraction) and Non-Integer Hypotenuses",
+      "rule_summary_sa_latex": "To find a shorter side (leg) of a right-angled triangle, subtract the square of the known leg from the square of the hypotenuse: $a^2 = c^2 - b^2 \\ (\\text{Pythagoras})$. Round non-integer lengths to $2$ decimal places using a decimal comma.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle DEF$, $\\angle E = 90^\\circ$, hypotenuse $DF = 17\\text{ cm}$, and leg $DE = 8\\text{ cm}$. Calculate shorter side $x = EF$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 + 8^2 = 17^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Identify hypotenuse $DF = 17\\text{ cm}$ opposite the $90^\\circ$ corner."
+          },
+          {
+            "step_latex": "$x^2 = 289 - 64$",
+            "explanation_short": "Subtract $8^2$ from $17^2$ to isolate the shorter side squared."
+          },
+          {
+            "step_latex": "$x^2 = 225$",
+            "explanation_short": "Simplify the subtraction on the $\\text{RHS}$."
+          }
+        ],
+        "faded_step_prompt_latex": "Take the positive square root of $225$: $x = \\square$",
+        "faded_step_canonical_answer": "15"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle KLM$, $\\angle L = 90^\\circ$, $KL = 5\\text{ cm}$, and $LM = 7\\text{ cm}$. Calculate hypotenuse $x = KM$ correct to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 = 5^2 + 7^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Sum the squares of both shorter sides."
+          },
+          {
+            "step_latex": "$x^2 = 25 + 49 = 74$",
+            "explanation_short": "Evaluate and add each square."
+          },
+          {
+            "step_latex": "$x = \\sqrt{74}$",
+            "explanation_short": "Take the positive square root."
+          }
+        ],
+        "faded_step_prompt_latex": "Round $\\sqrt{74}$ to $2$ decimal places (using a decimal comma): $x = \\square$",
+        "faded_step_canonical_answer": "8,60"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_005_decimal_leg_and_exact_surd",
+      "cognitive_level": 3,
+      "title": "Non-Integer Shorter Sides and Exact Surd Lengths",
+      "rule_summary_sa_latex": "When $c^2 - b^2$ or $a^2 + b^2$ is not a perfect square, leave the exact length in surd form ($\\sqrt{n}$) or round to $2$ decimal places using South African decimal-comma notation.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle ABC$, $\\angle B = 90^\\circ$, hypotenuse $AC = 10\\text{ cm}$, and $AB = 7\\text{ cm}$. Calculate shorter side $x = BC$ correct to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 = 10^2 - 7^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Subtract the known leg squared from the hypotenuse squared."
+          },
+          {
+            "step_latex": "$x^2 = 100 - 49 = 51$",
+            "explanation_short": "Square both given lengths and subtract."
+          },
+          {
+            "step_latex": "$x = \\sqrt{51}$",
+            "explanation_short": "Take the positive square root."
+          }
+        ],
+        "faded_step_prompt_latex": "Round $\\sqrt{51}$ to $2$ decimal places (using a decimal comma): $x = \\square$",
+        "faded_step_canonical_answer": "7,14"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In right-angled $\\triangle PQR$, $\\angle Q = 90^\\circ$, $PQ = 4\\text{ cm}$, and $QR = 5\\text{ cm}$. Write hypotenuse $x = PR$ in exact surd form.",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 = 4^2 + 5^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply the Theorem of Pythagoras."
+          },
+          {
+            "step_latex": "$x^2 = 16 + 25 = 41$",
+            "explanation_short": "Square both legs and add."
+          }
+        ],
+        "faded_step_prompt_latex": "Write the exact surd length: $x = \\square$",
+        "faded_step_canonical_answer": "sqrt(41)"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_005_converse_of_pythagoras",
+      "cognitive_level": 4,
+      "title": "Converse of the Theorem of Pythagoras",
+      "rule_summary_sa_latex": "To test whether a triangle with sides $a$, $b$, and longest side $c$ is right-angled, calculate $\\text{LHS} = c^2$ and $\\text{RHS} = a^2 + b^2$ separately. If $\\text{LHS} = \\text{RHS}$, the triangle is right-angled opposite side $c$ ($\\text{converse of Pythagoras}$); otherwise it is not right-angled.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Triangle $ABC$ has sides $AB = 9\\text{ cm}$, $BC = 12\\text{ cm}$, and longest side $AC = 15\\text{ cm}$. Compute $\\text{RHS} = AB^2 + BC^2$ to compare with $\\text{LHS} = AC^2 = 225$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{LHS} = 15^2 = 225$",
+            "explanation_short": "Square the longest side first."
+          },
+          {
+            "step_latex": "$\\text{RHS} = 9^2 + 12^2$",
+            "explanation_short": "Sum the squares of the two shorter sides."
+          },
+          {
+            "step_latex": "$\\text{RHS} = 81 + 144$",
+            "explanation_short": "Evaluate each square."
+          }
+        ],
+        "faded_step_prompt_latex": "Find $\\text{RHS} = \\square$",
+        "faded_step_canonical_answer": "225"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Triangle $DEF$ has shorter sides $DE = 8\\text{ cm}$ and $EF = 15\\text{ cm}$. Find longest side $x = DF$ needed so that $\\angle E = 90^\\circ$ ($\\text{converse of Pythagoras}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$x^2 = 8^2 + 15^2 \\quad (\\text{converse of Pythagoras})$",
+            "explanation_short": "For $\\angle E = 90^\\circ$, the longest side squared must equal $DE^2 + EF^2$."
+          },
+          {
+            "step_latex": "$x^2 = 64 + 225$",
+            "explanation_short": "Square both shorter sides."
+          },
+          {
+            "step_latex": "$x^2 = 289$",
+            "explanation_short": "Add both squares."
+          }
+        ],
+        "faded_step_prompt_latex": "Take the positive square root of $289$: $x = \\square$",
+        "faded_step_canonical_answer": "17"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pythagoras_hypotenuse_triple_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [3, 5, 6, 7, 8, 9, 10, 12, 15]
+            },
+            "b": {
+              "choices": [4, 8, 12, 15, 16, 20, 24]
+            },
+            "c": {
+              "derived": "int((a * a + b * b) ** 0.5)"
+            },
+            "constraints": [
+              "c * c == a * a + b * b",
+              "not (a == 6 and b == 8)"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle ABC$, $\\angle B = 90^\\circ$, $AB = [[a]]\\text{ cm}$, and $BC = [[b]]\\text{ cm}$. Calculate hypotenuse $x = AC$ and select the SA CAPS reason.",
+          "target_answer": "[[c]] | Pythagoras",
+          "solution_steps_template": [
+            "$x^2 = [[a]]^2 + [[b]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[a * a + b * b]]$",
+            "$x = [[c]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "pythagoras_identify_hypotenuse_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "right_pos": {
+              "choices": [0, 1, 2]
+            }
+          },
+          "prompt_template": "In right-angled $\\triangle ABC$, the $90^\\circ$ right angle sits at vertex $B$ (position $[[right_pos]]$). Which side is the hypotenuse?",
+          "target_answer": "Side AC",
+          "solution_steps_template": [
+            "The hypotenuse is always the longest side, sitting directly opposite the $90^\\circ$ right angle."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pythagoras_shorter_side_triple_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [3, 5, 6, 7, 8, 9, 12, 15]
+            },
+            "b": {
+              "choices": [4, 8, 12, 15, 16, 20, 24]
+            },
+            "c": {
+              "derived": "int((a * a + b * b) ** 0.5)"
+            },
+            "constraints": [
+              "c * c == a * a + b * b",
+              "not (a == 8 and b == 15)"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle DEF$, $\\angle E = 90^\\circ$, hypotenuse $DF = [[c]]\\text{ cm}$, and $DE = [[b]]\\text{ cm}$. Calculate shorter side $x = EF$ and select the SA CAPS reason.",
+          "target_answer": "[[a]] | Pythagoras",
+          "solution_steps_template": [
+            "$x^2 + [[b]]^2 = [[c]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[c * c - b * b]]$",
+            "$x = [[a]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "pythagoras_hypotenuse_decimal_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": {
+              "choices": [4, 5, 6, 7, 8, 9]
+            },
+            "b": {
+              "choices": [7, 8, 9, 10, 11, 13]
+            },
+            "sum_sq": {
+              "derived": "a * a + b * b"
+            },
+            "constraints": [
+              "a < b",
+              "int(sum_sq ** 0.5) ** 2 != sum_sq"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle PQR$, $\\angle Q = 90^\\circ$, $PQ = [[a]]\\text{ cm}$, and $QR = [[b]]\\text{ cm}$. Calculate hypotenuse $x = PR$ correct to $2$ decimal places (using a decimal comma).",
+          "target_answer": "[[sum_sq]]",
+          "solution_steps_template": [
+            "$x^2 = [[a]]^2 + [[b]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[sum_sq]]$",
+            "$x = \\sqrt{[[sum_sq]]}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "pythagoras_shorter_side_decimal_calc",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "c": {
+              "choices": [9, 10, 11, 12, 13, 14, 15, 16]
+            },
+            "b": {
+              "choices": [5, 6, 7, 8, 9]
+            },
+            "diff_sq": {
+              "derived": "c * c - b * b"
+            },
+            "constraints": [
+              "c > b + 2",
+              "int(diff_sq ** 0.5) ** 2 != diff_sq"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle ABC$, $\\angle B = 90^\\circ$, hypotenuse $AC = [[c]]\\text{ cm}$, and leg $AB = [[b]]\\text{ cm}$. Calculate shorter side $x = BC$ correct to $2$ decimal places (using a decimal comma).",
+          "target_answer": "[[diff_sq]]",
+          "solution_steps_template": [
+            "$x^2 = [[c]]^2 - [[b]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[diff_sq]]$",
+            "$x = \\sqrt{[[diff_sq]]}$"
+          ]
+        },
+        {
+          "task_id": "pythagoras_surd_exact_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [2, 3, 4, 5]
+            },
+            "b": {
+              "choices": [3, 5, 6, 7, 8]
+            },
+            "sum_sq": {
+              "derived": "a * a + b * b"
+            },
+            "constraints": [
+              "a < b",
+              "int(sum_sq ** 0.5) ** 2 != sum_sq"
+            ]
+          },
+          "prompt_template": "In right-angled $\\triangle KLM$, $\\angle L = 90^\\circ$, $KL = [[a]]\\text{ cm}$, and $LM = [[b]]\\text{ cm}$. Write hypotenuse $x = KM$ in exact surd form (e.g. sqrt(29)) and select the SA CAPS reason.",
+          "target_answer": "sqrt([[sum_sq]]) | Pythagoras",
+          "solution_steps_template": [
+            "$x^2 = [[a]]^2 + [[b]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[sum_sq]]$",
+            "$x = \\sqrt{[[sum_sq]]}\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "pythagoras_converse_test_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "is_right": {
+              "choices": [0, 1]
+            }
+          },
+          "prompt_template": "Triangle $ABC$ has three given side lengths (right flag $[[is_right]]$). Use the converse of Pythagoras ($\\text{LHS} = c^2$ vs $\\text{RHS} = a^2 + b^2$) to decide whether $\\triangle ABC$ is right-angled.",
+          "target_answer": "Yes, right-angled at ∠B (converse of Pythagoras)",
+          "solution_steps_template": [
+            "Evaluate $\\text{LHS} = c^2$ separately.",
+            "Evaluate $\\text{RHS} = a^2 + b^2$ separately and compare."
+          ]
+        },
+        {
+          "task_id": "pythagoras_converse_required_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "a": {
+              "choices": [3, 5, 6, 7, 8, 9, 12, 15]
+            },
+            "b": {
+              "choices": [4, 8, 12, 15, 16, 20, 24]
+            },
+            "c": {
+              "derived": "int((a * a + b * b) ** 0.5)"
+            },
+            "constraints": [
+              "c * c == a * a + b * b"
+            ]
+          },
+          "prompt_template": "In $\\triangle PQR$, $PQ = [[a]]\\text{ cm}$ and $QR = [[b]]\\text{ cm}$. What length must longest side $x = PR$ be so that $\\angle Q = 90^\\circ$? Select the converse SA CAPS reason.",
+          "target_answer": "[[c]] | converse of Pythagoras",
+          "solution_steps_template": [
+            "$x^2 = [[a]]^2 + [[b]]^2 \\quad (\\text{converse of Pythagoras})$",
+            "$x^2 = [[a * a + b * b]]$",
+            "$x = [[c]]\\text{ cm}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "pythagoras_added_instead_of_subtracted",
+      "applies_to_tasks": [
+        "pythagoras_shorter_side_triple_sr",
+        "pythagoras_shorter_side_decimal_calc"
+      ],
+      "trigger_condition": "(task_id == 'pythagoras_shorter_side_triple_sr' and (submitted_final == c + b or submitted_final == c * c + b * b)) or (task_id == 'pythagoras_shorter_side_decimal_calc' and abs(submitted_final - ((c * c + b * b) ** 0.5)) < 0.05)",
+      "feedback": "You are finding a shorter side (not the hypotenuse). Subtract the square of the known leg from the square of the hypotenuse: a² = c² - b²."
+    },
+    {
+      "trap_id": "pythagoras_forgot_square_root",
+      "applies_to_tasks": [
+        "pythagoras_hypotenuse_triple_sr",
+        "pythagoras_shorter_side_triple_sr",
+        "pythagoras_converse_required_sr",
+        "pythagoras_hypotenuse_decimal_calc",
+        "pythagoras_shorter_side_decimal_calc"
+      ],
+      "trigger_condition": "(task_id in ('pythagoras_hypotenuse_triple_sr', 'pythagoras_converse_required_sr', 'pythagoras_hypotenuse_decimal_calc') and submitted_final == a * a + b * b) or (task_id in ('pythagoras_shorter_side_triple_sr', 'pythagoras_shorter_side_decimal_calc') and submitted_final == c * c - b * b)",
+      "feedback": "You found the squared length (x²). Remember the final step: take the positive square root to find x."
+    },
+    {
+      "trap_id": "pythagoras_added_sides_without_squaring",
+      "applies_to_tasks": [
+        "pythagoras_hypotenuse_triple_sr",
+        "pythagoras_converse_required_sr"
+      ],
+      "trigger_condition": "submitted_final == a + b",
+      "feedback": "Do not add the side lengths directly. Square each shorter side first, add the squares, and then take the square root."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_001": 0.65
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_001": 0.35
+  },
+  "is_diagnostic_anchor": true
+}

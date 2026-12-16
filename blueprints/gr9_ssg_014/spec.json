@@ -4,6 +4,7 @@
   "grade": 9,
   "term": 2,
   "topic": "Space and Shape (Geometry)",
+  "display_order": 7,
   "generator_module": "generators.grade9.gr9_ssg_014",
   "working_mode": "guided_steps",
   "mastery_streak_required": 5,
@@ -30,7 +31,7 @@
             "explanation_short": "A hexagon splits into $4$ triangles from one vertex."
           }
         ],
-        "faded_step_prompt_latex": "From $S = 4 \\times 180^\\circ$, find $S = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $S = 4 \\times 180^\\circ$, find $S = \\square$",
         "faded_step_canonical_answer": "720"
       },
       "twin_example": {
@@ -45,7 +46,7 @@
             "explanation_short": "An octagon splits into $6$ triangles from one vertex."
           }
         ],
-        "faded_step_prompt_latex": "From $S = 6 \\times 180^\\circ$, find $S = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $S = 6 \\times 180^\\circ$, find $S = \\square$",
         "faded_step_canonical_answer": "1080"
       }
     },
@@ -62,7 +63,7 @@
             "explanation_short": "Set the interior angle sum formula equal to $900^\\circ$."
           },
           {
-            "step_latex": "$n - 2 = \\frac{900^\\circ}{180^\\circ}$",
+            "step_latex": "$n - 2 = \\dfrac{900^\\circ}{180^\\circ}$",
             "explanation_short": "Divide both sides by $180^\\circ$."
           },
           {
@@ -81,7 +82,7 @@
             "explanation_short": "Set the interior angle sum formula equal to $1\\,080^\\circ$."
           },
           {
-            "step_latex": "$n - 2 = \\frac{1\\,080^\\circ}{180^\\circ}$",
+            "step_latex": "$n - 2 = \\dfrac{1\\,080^\\circ}{180^\\circ}$",
             "explanation_short": "Divide both sides by $180^\\circ$."
           },
           {
@@ -110,11 +111,11 @@
             "explanation_short": "A pentagon splits into $3$ triangles totalling $540^\\circ$."
           },
           {
-            "step_latex": "$x = \\frac{540^\\circ}{5} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "step_latex": "$x = \\dfrac{540^\\circ}{5} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
             "explanation_short": "Divide the total sum equally among the $5$ interior angles."
           }
         ],
-        "faded_step_prompt_latex": "From $x = \\frac{540^\\circ}{5}$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $x = \\dfrac{540^\\circ}{5}$, find $x = \\square$",
         "faded_step_canonical_answer": "108"
       },
       "twin_example": {
@@ -129,11 +130,11 @@
             "explanation_short": "An octagon splits into $6$ triangles totalling $1\\,080^\\circ$."
           },
           {
-            "step_latex": "$x = \\frac{1\\,080^\\circ}{8} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "step_latex": "$x = \\dfrac{1\\,080^\\circ}{8} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
             "explanation_short": "Divide equally among all $8$ interior angles."
           }
         ],
-        "faded_step_prompt_latex": "From $x = \\frac{1\\,080^\\circ}{8}$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $x = \\dfrac{1\\,080^\\circ}{8}$, find $x = \\square$",
         "faded_step_canonical_answer": "135"
       }
     },
@@ -158,7 +159,7 @@
             "explanation_short": "Subtract $428^\\circ$ from both sides."
           }
         ],
-        "faded_step_prompt_latex": "From $x = 540^\\circ - 428^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $x = 540^\\circ - 428^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "112"
       },
       "twin_example": {
@@ -177,7 +178,7 @@
             "explanation_short": "Subtract $216^\\circ$ from both sides."
           }
         ],
-        "faded_step_prompt_latex": "From $3x = 144^\\circ$, find $x = \\square^\\circ$",
+        "faded_step_prompt_latex": "From $3x = 144^\\circ$, find $x = \\square$",
         "faded_step_canonical_answer": "48"
       }
     }
@@ -212,7 +213,7 @@
             ]
           },
           "prompt_template": "Split a [[poly_name]] ($n = [[n]]$) into triangles from one vertex. Calculate its interior angle sum $S$ and select the SA CAPS reason.",
-          "target_answer": "[[S]] | sum of int. ∠s of n-gon = (n - 2) × 180°",
+          "target_answer": "[[S]]° | sum of int. ∠s of n-gon = (n - 2) × 180°",
           "solution_steps_template": [
             "$S = ([[n]] - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
             "$S = [[tri_count]] \\times 180^\\circ$",
@@ -284,11 +285,11 @@
             ]
           },
           "prompt_template": "Calculate the size of one interior angle $x$ of a [[poly_name]] ($n = [[n]]$) and select the SA CAPS reason.",
-          "target_answer": "[[angle_val]] | regular polygon: equal int. ∠s",
+          "target_answer": "[[angle_val]]° | regular polygon: equal int. ∠s",
           "solution_steps_template": [
             "$S = ([[n]] - 2) \\times 180^\\circ \\quad (\\text{int. }\\angle\\text{s of }n\\text{-gon})$",
             "$S = [[sum_disp]]^\\circ$",
-            "$x = \\frac{[[sum_disp]]^\\circ}{[[n]]} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
+            "$x = \\dfrac{[[sum_disp]]^\\circ}{[[n]]} \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
             "$x = [[angle_val]]^\\circ$"
           ]
         },
@@ -328,7 +329,7 @@
             ]
           },
           "prompt_template": "One interior angle of a [[poly_name]] ($n = [[n]]$) is $[[m]]x [[c_disp]]$. Solve for $x$ and select the SA CAPS reason.",
-          "target_answer": "[[x_val]] | regular polygon: equal int. ∠s",
+          "target_answer": "[[x_val]]° | regular polygon: equal int. ∠s",
           "solution_steps_template": [
             "$[[m]]x [[c_disp]] = [[int_ang]]^\\circ \\ (\\text{regular polygon: equal int. }\\angle\\text{s})$",
             "$[[m]]x = [[rhs_val]]^\\circ$",
@@ -364,7 +365,7 @@
             ]
           },
           "prompt_template": "Irregular quadrilateral $ABCD$ has interior angles $[[a]]^\\circ$, $[[b]]^\\circ$, $[[c]]^\\circ$, and $x$. Find $x$ and select the SA CAPS reason.",
-          "target_answer": "[[x_val]] | sum of int. ∠s of quad = 360°",
+          "target_answer": "[[x_val]]° | sum of int. ∠s of quad = 360°",
           "solution_steps_template": [
             "$[[a]]^\\circ + [[b]]^\\circ + [[c]]^\\circ = [[known_sum]]^\\circ$",
             "$x + [[known_sum]]^\\circ = 360^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of quad})$",
@@ -405,7 +406,7 @@
             ]
           },
           "prompt_template": "Irregular pentagon $PQRST$ has four angles of $[[a]]^\\circ$, $[[b]]^\\circ$, $[[c]]^\\circ$, and $[[d]]^\\circ$. Find the fifth angle $x$ with reason.",
-          "target_answer": "[[x_val]] | sum of int. ∠s of pentagon = 540°",
+          "target_answer": "[[x_val]]° | sum of int. ∠s of pentagon = 540°",
           "solution_steps_template": [
             "$[[a]]^\\circ + [[b]]^\\circ + [[c]]^\\circ + [[d]]^\\circ = [[known_sum]]^\\circ$",
             "$x + [[known_sum]]^\\circ = 540^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of pentagon})$",
@@ -454,7 +455,7 @@
             ]
           },
           "prompt_template": "Irregular quadrilateral $ABCD$ has interior angles $2x + [[c1]]^\\circ$, $x + [[c2]]^\\circ$, $[[a]]^\\circ$, and $[[b]]^\\circ$. Solve for $x$ with reason.",
-          "target_answer": "[[x_val]] | sum of int. ∠s of quad = 360°",
+          "target_answer": "[[x_val]]° | sum of int. ∠s of quad = 360°",
           "solution_steps_template": [
             "$[[a]]^\\circ + [[b]]^\\circ + [[c1]]^\\circ + [[c2]]^\\circ = [[const_sum]]^\\circ$",
             "$3x + [[const_sum]]^\\circ = 360^\\circ \\quad (\\text{sum of int. }\\angle\\text{s of quad})$",
@@ -494,15 +495,15 @@
   ],
   "prerequisite_ids": [
     "gr9_ssg_001",
-    "gr9_equ_001"
+    "gr9_ssg_002"
   ],
   "prerequisite_weights": {
-    "gr9_ssg_001": 0.65,
-    "gr9_equ_001": 0.35
+    "gr9_ssg_001": 0.55,
+    "gr9_ssg_002": 0.45
   },
   "fire_credit_weights": {
-    "gr9_ssg_001": 0.4,
-    "gr9_equ_001": 0.2
+    "gr9_ssg_001": 0.35,
+    "gr9_ssg_002": 0.25
   },
   "is_diagnostic_anchor": false
 }
