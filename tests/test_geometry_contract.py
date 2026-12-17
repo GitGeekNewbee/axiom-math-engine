@@ -60,6 +60,7 @@ from scripts.verify_node import (
     check_geometry_contract_guard,
     check_geometry_degree_symbol_grading,
     check_geometry_diagonal_label_placement,
+    check_geometry_mandatory_reason_contract,
     check_geometry_parallelogram_notation,
     check_geometry_retry_and_multipath_contract,
     check_geometry_unequal_angle_arcs,
@@ -1417,3 +1418,881 @@ def test_quadrilateral_family_tree_spec_valid_for_lesson_markdown() -> None:
         "Rhombus",
         "Square",
     }
+
+
+# ---------------------------------------------------------------------------
+# 6. Hardened Retry Working Grading (S1_SOCRATIC_RETRY / S2_SOCRATIC_GUIDED)
+# ---------------------------------------------------------------------------
+
+
+def test_retry_working_messy_but_valid_grade9_workbook_forms() -> None:
+    """Realistic Grade 9 workbook working passes cleanly on S1/S2 Retry without false negatives."""
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=["equilateral △", "sum of ∠s in △", "ext. ∠ of △"],
+        rows=[
+            StatementReasonRowPrompt(
+                row_id="r1",
+                statement_prefix_latex=r"$x =$",
+                unit_suffix="°",
+            )
+        ],
+    )
+    accepted_setups = [
+        ("2x + 20° = 60°", ["equilateral △"]),
+        ("3(2x + 20°) = 180°", ["sum of ∠s in △"]),
+    ]
+    retry_spec = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "2x + 20° = 60°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "equilateral △",
+            },
+            {"row_id": "s2", "equation": "2x = 40°", "require_reason": False},
+            {
+                "row_id": "s3",
+                "equation": "x = 20°",
+                "require_reason": False,
+                "unit_suffix": "°",
+            },
+        ]
+    }
+    target = [json.dumps([{"row_id": "r1", "statement": "20°", "reason": "equilateral △"}])]
+
+    valid_cases: list[tuple[str, str, str]] = [
+        (
+            "omit_degree_on_intermediate_lines",
+            "S1_SOCRATIC_RETRY",
+            "2x + 20 = 60 | equilateral △\n2x = 40\nx = 20°",
+        ),
+        (
+            "combine_algebraic_steps_two_lines",
+            "S1_SOCRATIC_RETRY",
+            "2x + 20 = 60 | equilateral △\nx = 20°",
+        ),
+        (
+            "combine_steps_json_with_blank_middle_slot",
+            "S1_SOCRATIC_RETRY",
+            json.dumps(
+                [
+                    {"row_id": "s1", "statement": "2x + 20 = 60", "reason": "equilateral △"},
+                    {"row_id": "s2", "statement": "", "reason": ""},
+                    {"row_id": "s3", "statement": "x = 20°", "reason": ""},
+                ]
+            ),
+        ),
+        (
+            "combine_steps_json_with_blank_trailing_slot",
+            "S2_SOCRATIC_GUIDED",
+            json.dumps(
+                [
+                    {"row_id": "s1", "statement": "2x + 20 = 60", "reason": "equilateral △"},
+                    {"row_id": "s2", "statement": "x = 20°", "reason": ""},
+                    {"row_id": "s3", "statement": "", "reason": ""},
+                ]
+            ),
+        ),
+        (
+            "extra_valid_simplification_and_unicode_div",
+            "S1_SOCRATIC_RETRY",
+            "2x + 20 = 60 | equilateral △\n2x = 60 − 20\n2x = 40\nx = 40 ÷ 2\nx = 20°",
+        ),
+        (
+            "swapped_lhs_rhs_every_step",
+            "S2_SOCRATIC_GUIDED",
+            "60 = 2x + 20 | equilateral △\n60° - 20° = 2x\n40 = 2x\n20° = x",
+        ),
+        (
+            "commuted_terms_step1",
+            "S1_SOCRATIC_RETRY",
+            "20 + 2x = 60 | equilateral △\n2x = 40\n20°",
+        ),
+    ]
+
+    for label, fsm, payload in valid_cases:
+        out = grade_submission(
+            payload,
+            target,
+            grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+            ui_input_type="statement_reason_picker",
+            statement_reason_spec=sr_spec,
+            accepted_setups=accepted_setups,
+            fsm_state=fsm,
+            retry_working_spec=retry_spec,
+        )
+        assert out.is_correct is True, f"{label} failed: {out}"
+        assert out.reason == "MATCH"
+
+    # Swapped LHS/RHS with variable 'm' must NOT strip 'm' as metres ('10 = 2m' stays '10 = 2m')
+    side_m_retry = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "2m + 2 = 12",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "sides opp. equal ∠s",
+            },
+            {"row_id": "s2", "equation": "2m = 10", "require_reason": False},
+            {"row_id": "s3", "equation": "m = 5", "require_reason": False, "unit_suffix": "cm"},
+        ]
+    }
+    out_m = grade_submission(
+        "12 = 2 + 2m | sides opp. equal ∠s\n10 = 2m\n5 = m",
+        ["5 | sides opp. equal ∠s"],
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=side_m_retry,
+    )
+    assert out_m.is_correct is True, f"Swapped variable 'm' retry failed: {out_m}"
+
+    # Swapped angle symbol assignment ('66° = ∠A') and angle intermediate step ('180° - 114° = ∠A')
+    angle_lhs_retry = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "∠A = 180° - 44° - 70°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "sum of ∠s in △",
+            },
+            {"row_id": "s2", "equation": "∠A = 180° - 114°", "require_reason": False},
+            {"row_id": "s3", "equation": "∠A = 66°", "require_reason": False, "unit_suffix": "°"},
+        ]
+    }
+    out_ang = grade_submission(
+        "180 - 44 - 70 = ∠A | sum of ∠s in △\n180 - 114 = ∠A\n66° = ∠A",
+        ["∠A = 66° | sum of ∠s in △"],
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        fsm_state="S2_SOCRATIC_GUIDED",
+        retry_working_spec=angle_lhs_retry,
+    )
+    assert out_ang.is_correct is True, f"Swapped ∠A retry failed: {out_ang}"
+
+
+def test_retry_working_pythagoras_unicode_and_numeric_rounded_enforcement() -> None:
+    """Retry enforces structured working on numeric_rounded Pythagoras tasks and accepts Unicode ²/√."""
+    pyth_retry = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "x^2 = 7^2 + 10^2",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "Pythagoras",
+            },
+            {"row_id": "s2", "equation": "x^2 = 149", "require_reason": False},
+            {"row_id": "s3", "equation": "x = 12,21", "require_reason": False, "unit_suffix": "cm"},
+        ]
+    }
+    accepted = [
+        {"equation": "x^2 = 7^2 + 10^2", "reasons": ["Pythagoras"]},
+        {"equation": "7^2 + 10^2 = x^2", "reasons": ["Pythagoras"]},
+    ]
+    rounding = {"decimal_places": 2, "tolerance": 0.01}
+
+    # Bare final answer on Retry -> WORKING_STEPS_REQUIRED
+    out_bare = grade_submission(
+        "12,21",
+        ["12,21"],
+        grading_mode=GradingMode.NUMERIC_ROUNDED,
+        ui_input_type="math_input",
+        rounding=rounding,
+        seed_parameters={"require_degree_symbol": False},
+        accepted_setups=accepted,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=pyth_retry,
+    )
+    assert out_bare.is_correct is False
+    assert out_bare.reason == "WORKING_STEPS_REQUIRED"
+
+    # Messy-but-valid Unicode ² + commuted squares + intermediate x = √149 -> MATCH
+    out_ok = grade_submission(
+        "10² + 7² = x² | Pythagoras\nx² = 49 + 100\nx = √149\nx = 12,21 cm",
+        ["12,21"],
+        grading_mode=GradingMode.NUMERIC_ROUNDED,
+        ui_input_type="math_input",
+        rounding=rounding,
+        seed_parameters={"require_degree_symbol": False},
+        accepted_setups=accepted,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=pyth_retry,
+    )
+    assert out_ok.is_correct is True, f"Pythagoras numeric_rounded retry failed: {out_ok}"
+
+
+def test_retry_working_rejects_bare_answers_step1_shortcuts_and_missing_degrees() -> None:
+    """Retry strictly rejects bare final answers, Step 1 numeric shortcuts, bad algebra, and missing °."""
+    tri_sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=["sum of ∠s in △", "ext. ∠ of △", "∠s on a str. line"],
+        rows=[StatementReasonRowPrompt(row_id="r1", statement_prefix_latex=r"$y =$", unit_suffix="°")],
+    )
+    tri_retry = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "equation": "y + 44° + 70° = 180°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "sum of ∠s in △",
+            },
+            {"row_id": "s2", "equation": "y + 114° = 180°", "require_reason": False},
+            {"row_id": "s3", "equation": "y = 66°", "require_reason": False, "unit_suffix": "°"},
+        ]
+    }
+    tri_target = ["66° | sum of ∠s in △"]
+
+    # 1. Bare final answer on S1 and S2 -> WORKING_STEPS_REQUIRED
+    for fsm in ("S1_SOCRATIC_RETRY", "S2_SOCRATIC_GUIDED"):
+        out_bare = grade_submission(
+            "66° | sum of ∠s in △",
+            tri_target,
+            grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+            ui_input_type="statement_reason_picker",
+            statement_reason_spec=tri_sr_spec,
+            fsm_state=fsm,
+            retry_working_spec=tri_retry,
+        )
+        assert out_bare.is_correct is False
+        assert out_bare.reason == "WORKING_STEPS_REQUIRED"
+
+    # 2. Blank s1/s2 with only final answer in s3 -> WORKING_STEPS_REQUIRED
+    out_only_s3 = grade_submission(
+        json.dumps(
+            [
+                {"row_id": "s1", "statement": "", "reason": ""},
+                {"row_id": "s2", "statement": "", "reason": ""},
+                {"row_id": "s3", "statement": "y = 66°", "reason": ""},
+            ]
+        ),
+        tri_target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=tri_sr_spec,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=tri_retry,
+    )
+    assert out_only_s3.is_correct is False
+    assert out_only_s3.reason == "WORKING_STEPS_REQUIRED"
+
+    # 3. Bare numeric shortcut 'y = 66°' as Step 1 when a setup equation is required -> WORKING_STEPS_REQUIRED
+    out_shortcut = grade_submission(
+        "y = 66° | sum of ∠s in △\ny = 66°",
+        tri_target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=tri_sr_spec,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=tri_retry,
+    )
+    assert out_shortcut.is_correct is False
+    assert out_shortcut.reason == "WORKING_STEPS_REQUIRED"
+
+    # 4. Valid setup + valid intermediate without °, but missing ° on final line -> MISSING_DEGREE_SYMBOL
+    out_no_deg = grade_submission(
+        "44 + 70 + y = 180 | sum of ∠s in △\ny = 180 - 114\ny = 66",
+        tri_target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=tri_sr_spec,
+        fsm_state="S2_SOCRATIC_GUIDED",
+        retry_working_spec=tri_retry,
+    )
+    assert out_no_deg.is_correct is False
+    assert out_no_deg.reason == "MISSING_DEGREE_SYMBOL"
+
+    # 5. Wrong intermediate arithmetic -> STATEMENT_MISMATCH
+    out_bad_mid = grade_submission(
+        "y + 44 + 70 = 180 | sum of ∠s in △\ny + 124 = 180\ny = 66°",
+        tri_target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=tri_sr_spec,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=tri_retry,
+    )
+    assert out_bad_mid.is_correct is False
+    assert out_bad_mid.reason == "STATEMENT_MISMATCH"
+
+
+def test_math_input_angle_degree_parsing_without_seed_parameters() -> None:
+    """math_input angle grading accepts '68°' / '68^\\circ' and rejects bare '68' with MISSING_DEGREE_SYMBOL even when seed_parameters is omitted."""
+    # 1. Canonical target includes '°': works cleanly with neither seed_parameters nor task_id
+    for valid_input in ("68°", r"68^\circ", r"68^{\circ}", r"$68^\circ$", "x = 68°", "68° = ∠FEG"):
+        out_ok = grade_submission(
+            valid_input,
+            ["68°"],
+            grading_mode=GradingMode.SYMBOLIC_EXACT,
+            ui_input_type="math_input",
+        )
+        assert out_ok.is_correct is True, f"Failed for {valid_input!r}: {out_ok}"
+        assert out_ok.reason == "MATCH"
+
+    out_bare = grade_submission(
+        "68",
+        ["68°"],
+        grading_mode=GradingMode.SYMBOLIC_EXACT,
+        ui_input_type="math_input",
+    )
+    assert out_bare.is_correct is False
+    assert out_bare.reason == "MISSING_DEGREE_SYMBOL"
+
+    # 2. All Wave 5 math_input angle task_ids parse '°' and enforce MISSING_DEGREE_SYMBOL without seed_parameters
+    for tid in (
+        "complementary_right_angle_algebraic_calc",
+        "parallel_triangle_between_calc",
+        "parallel_zigzag_crook_calc",
+        "triangle_isosceles_find_base_calc",
+        "kite_diag_perp_triangle_calc",
+        "kite_full_quad_angle_calc",
+    ):
+        assert (
+            grade_submission(
+                "68°",
+                ["68°"],
+                grading_mode=GradingMode.SYMBOLIC_EXACT,
+                ui_input_type="math_input",
+                task_id=tid,
+            ).is_correct
+            is True
+        )
+        assert (
+            grade_submission(
+                r"68^\circ",
+                ["68"],
+                grading_mode=GradingMode.SYMBOLIC_EXACT,
+                ui_input_type="math_input",
+                task_id=tid,
+            ).is_correct
+            is True
+        )
+        out_missing = grade_submission(
+            "68",
+            ["68°"],
+            grading_mode=GradingMode.SYMBOLIC_EXACT,
+            ui_input_type="math_input",
+            task_id=tid,
+        )
+        assert out_missing.is_correct is False
+        assert out_missing.reason == "MISSING_DEGREE_SYMBOL"
+
+
+# ---------------------------------------------------------------------------
+# 6. Phase 4 Guard 7: Mandatory SA CAPS Reason on All Geometry Calculations
+# ---------------------------------------------------------------------------
+
+
+def test_guard7_mandatory_geometry_reason_contract_positive_and_negative() -> None:
+    """Guard 7 enforces statement_reason_picker + statement_reason_spec + retry_working_spec on all geometry calculation tasks."""
+    # 1. No-op on non-geometry nodes
+    non_geom = GeneratedProblemBundle(
+        node_id="gr9_alg_001",
+        cognitive_level=1,
+        prompt_sa_latex="Simplify $2x + 3x$.",
+        ui_input_type="math_input",
+        grading_mode=GradingMode.SYMBOLIC_EXACT.value,
+        canonical_expr_strings=["5x"],
+    )
+    assert check_geometry_mandatory_reason_contract(non_geom, seed=1) == []
+
+    # 2. Exempts single_select_mcq non-calculation geometry tasks
+    diagram = _make_option_b_clean_triangle_diagram()
+    mcq_geom = GeneratedProblemBundle(
+        node_id="gr9_ssg_001",
+        cognitive_level=1,
+        prompt_sa_latex=r"Classify $\triangle ABC$.",
+        diagram_spec=diagram,
+        ui_input_type="single_select_mcq",
+        grading_mode=GradingMode.SYMBOLIC_EXACT.value,
+        canonical_expr_strings=["Isosceles and acute-angled triangle"],
+    )
+    assert check_geometry_mandatory_reason_contract(mcq_geom, seed=1) == []
+
+    # 3. Passes on fully compliant Wave 5A / 5B statement_reason_picker bundle
+    retry_spec = {
+        "steps": [
+            {
+                "row_id": "s1",
+                "label": "Geometric Equation & Reason",
+                "equation": "k + 52° + 64° = 180°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "sum of ∠s in △",
+            },
+            {
+                "row_id": "s2",
+                "label": "Final Answer",
+                "equation": "k = 64°",
+                "require_equation": False,
+                "require_reason": False,
+                "unit_suffix": "°",
+            },
+        ]
+    }
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=["sum of ∠s in △", "ext. ∠ of △", "∠s on a str. line"],
+        rows=[StatementReasonRowPrompt(row_id="r1", statement_prefix_latex=r"$k =$", unit_suffix="°")],
+        retry_working_spec=retry_spec,
+    )
+    valid_bundle = GeneratedProblemBundle(
+        node_id="gr9_ssg_003",
+        task_id="congruency_deduce_angle_sr",
+        cognitive_level=2,
+        prompt_sa_latex=r"Find $k$ and select the SA CAPS reason.",
+        diagram_spec=diagram,
+        statement_reason_spec=sr_spec,
+        retry_working_spec=retry_spec,
+        ui_input_type="statement_reason_picker",
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON.value,
+        canonical_expr_strings=["64° | sum of ∠s in △"],
+    )
+    assert check_geometry_mandatory_reason_contract(valid_bundle, seed=1) == []
+
+    # 4. Flags math_input / numeric_rounded geometry calculation tasks (including Wave 5B gr9_ssg_003/004)
+    for bad_node, bad_mode in (
+        ("gr9_ssg_003", GradingMode.SYMBOLIC_EXACT.value),
+        ("gr9_ssg_004", GradingMode.NUMERIC_ROUNDED.value),
+    ):
+        bad_calc = GeneratedProblemBundle(
+            node_id=bad_node,
+            task_id="missing_reason_calc",
+            cognitive_level=3,
+            prompt_sa_latex=r"Calculate $k$.",
+            diagram_spec=diagram,
+            ui_input_type="math_input",
+            grading_mode=bad_mode,
+            canonical_expr_strings=["64°"],
+        )
+        findings = check_geometry_mandatory_reason_contract(bad_calc, seed=2)
+        guards = {f.guard for f in findings}
+        assert "geometry_mandatory_reason_ui_type" in guards
+        assert "geometry_mandatory_reason_spec" in guards
+        assert "geometry_mandatory_retry_working_spec" in guards
+
+
+def test_phase4_converted_geometry_calc_tasks_attempt1_and_retry() -> None:
+    """All 8 converted Wave 5A calculation tasks use statement_reason_picker and grade cleanly on Attempt 1 & Retry."""
+    from app.generators.grading import parse_statement_reason_rows
+    from app.generators.registry import generate_problem_for_node
+
+    converted_targets: list[tuple[str, str, tuple[int, ...], bool]] = [
+        ("gr9_ssg_008", "complementary_right_angle_algebraic_calc", (4,), True),
+        ("gr9_ssg_009", "parallel_triangle_between_calc", (2,), True),
+        ("gr9_ssg_009", "parallel_zigzag_crook_calc", (4,), True),
+        ("gr9_ssg_001", "triangle_isosceles_find_base_calc", (4,), True),
+        ("gr9_ssg_005", "pythagoras_hypotenuse_decimal_calc", (2,), False),
+        ("gr9_ssg_005", "pythagoras_shorter_side_decimal_calc", (3,), False),
+        ("gr9_ssg_002", "kite_diag_perp_triangle_calc", (4,), True),
+        ("gr9_ssg_002", "kite_full_quad_angle_calc", (4,), True),
+    ]
+
+    for node_id, task_id, kps, is_angle in converted_targets:
+        node = SimpleNamespace(id=node_id)
+        found = None
+        for kp in kps:
+            for seed in range(1, 30):
+                cand = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+                if cand.task_id == task_id:
+                    found = cand
+                    break
+            if found is not None:
+                break
+        assert found is not None, f"Could not generate {node_id}/{task_id}"
+        assert found.ui_input_type == "statement_reason_picker"
+        assert found.grading_mode == GradingMode.GEOMETRY_STATEMENT_REASON.value
+        assert found.statement_reason_spec is not None
+        assert found.retry_working_spec is not None
+        assert check_geometry_mandatory_reason_contract(found, seed=1) == []
+
+        canon_rows = parse_statement_reason_rows(found.canonical_expr_strings)
+        assert canon_rows is not None and len(canon_rows) == 1
+        exp_stmt = canon_rows[0]["statement"]
+        exp_reason = canon_rows[0]["reason"]
+
+        # Attempt 1: Canonical statement + reason passes
+        out_a1 = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": exp_stmt, "reason": exp_reason}]),
+            found.canonical_expr_strings,
+            grading_mode=found.grading_mode,
+            rounding=found.rounding,
+            ui_input_type=found.ui_input_type,
+            task_id=found.task_id,
+            seed_parameters=found.seed_parameters,
+            statement_reason_spec=found.statement_reason_spec,
+            accepted_setups=found.accepted_setups,
+            accepted_reasons=found.accepted_reasons,
+            fsm_state="S0_ACTIVE",
+        )
+        assert out_a1.is_correct is True, f"{node_id}/{task_id} Attempt 1 failed: {out_a1}"
+
+        # Attempt 1: Every declared accepted_reason is accepted for multi-step chains
+        for alt_reason in (found.accepted_reasons or []):
+            out_alt = grade_submission(
+                json.dumps([{"row_id": "r1", "statement": exp_stmt, "reason": alt_reason}]),
+                found.canonical_expr_strings,
+                grading_mode=found.grading_mode,
+                rounding=found.rounding,
+                ui_input_type=found.ui_input_type,
+                task_id=found.task_id,
+                seed_parameters=found.seed_parameters,
+                statement_reason_spec=found.statement_reason_spec,
+                accepted_setups=found.accepted_setups,
+                accepted_reasons=found.accepted_reasons,
+                fsm_state="S0_ACTIVE",
+            )
+            assert out_alt.is_correct is True, f"{node_id}/{task_id} accepted_reason={alt_reason!r} failed: {out_alt}"
+
+        # Attempt 1: Wrong reason fails with REASON_MISMATCH
+        bank = found.statement_reason_spec.reason_bank
+        accepted_set = list(found.accepted_reasons or [exp_reason])
+        wrong_reason = next(
+            r for r in bank if not any(reasons_equivalent(r, acc) for acc in accepted_set)
+        )
+        out_wr = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": exp_stmt, "reason": wrong_reason}]),
+            found.canonical_expr_strings,
+            grading_mode=found.grading_mode,
+            rounding=found.rounding,
+            ui_input_type=found.ui_input_type,
+            task_id=found.task_id,
+            seed_parameters=found.seed_parameters,
+            statement_reason_spec=found.statement_reason_spec,
+            accepted_setups=found.accepted_setups,
+            accepted_reasons=found.accepted_reasons,
+            fsm_state="S0_ACTIVE",
+        )
+        assert out_wr.is_correct is False
+        assert out_wr.reason == "REASON_MISMATCH"
+
+        # Attempt 1: Missing '°' on angle tasks returns MISSING_DEGREE_SYMBOL
+        if is_angle:
+            out_no_deg = grade_submission(
+                json.dumps([{"row_id": "r1", "statement": exp_stmt.replace("°", ""), "reason": exp_reason}]),
+                found.canonical_expr_strings,
+                grading_mode=found.grading_mode,
+                rounding=found.rounding,
+                ui_input_type=found.ui_input_type,
+                task_id=found.task_id,
+                seed_parameters=found.seed_parameters,
+                statement_reason_spec=found.statement_reason_spec,
+                accepted_setups=found.accepted_setups,
+                accepted_reasons=found.accepted_reasons,
+                fsm_state="S0_ACTIVE",
+            )
+            assert out_no_deg.is_correct is False
+            assert out_no_deg.reason == "MISSING_DEGREE_SYMBOL"
+
+        # Retry: Bare answer returns WORKING_STEPS_REQUIRED
+        out_retry_bare = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": exp_stmt, "reason": exp_reason}]),
+            found.canonical_expr_strings,
+            grading_mode=found.grading_mode,
+            rounding=found.rounding,
+            ui_input_type=found.ui_input_type,
+            task_id=found.task_id,
+            seed_parameters=found.seed_parameters,
+            statement_reason_spec=found.statement_reason_spec,
+            accepted_setups=found.accepted_setups,
+            accepted_reasons=found.accepted_reasons,
+            fsm_state="S1_SOCRATIC_RETRY",
+            retry_working_spec=found.retry_working_spec,
+        )
+        assert out_retry_bare.is_correct is False
+        assert out_retry_bare.reason == "WORKING_STEPS_REQUIRED"
+
+        # Retry: Full guided working passes
+        steps_cfg = found.retry_working_spec["steps"]
+        retry_rows = [
+            {
+                "row_id": st["row_id"],
+                "statement": st["equation"],
+                "reason": st.get("reason", "") if idx == 0 else "",
+            }
+            for idx, st in enumerate(steps_cfg)
+        ]
+        out_retry_ok = grade_submission(
+            json.dumps(retry_rows),
+            found.canonical_expr_strings,
+            grading_mode=found.grading_mode,
+            rounding=found.rounding,
+            ui_input_type=found.ui_input_type,
+            task_id=found.task_id,
+            seed_parameters=found.seed_parameters,
+            statement_reason_spec=found.statement_reason_spec,
+            accepted_setups=found.accepted_setups,
+            accepted_reasons=found.accepted_reasons,
+            fsm_state="S1_SOCRATIC_RETRY",
+            retry_working_spec=found.retry_working_spec,
+        )
+        assert out_retry_ok.is_correct is True, f"{node_id}/{task_id} Retry failed: {out_retry_ok}"
+
+
+def test_phase4_pythagoras_decimal_rounding_inside_statement_reason() -> None:
+    """Decimal Pythagoras tasks preserve ROUND_HALF_UP tolerance inside statement_reason on Attempt 1 and Retry."""
+    from app.generators.registry import generate_problem_for_node
+
+    node = SimpleNamespace(id="gr9_ssg_005")
+    for task_id, kp in (
+        ("pythagoras_hypotenuse_decimal_calc", 2),
+        ("pythagoras_shorter_side_decimal_calc", 3),
+    ):
+        bundle = None
+        for seed in range(1, 20):
+            cand = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            if cand.task_id == task_id:
+                bundle = cand
+                break
+        assert bundle is not None
+        assert bundle.rounding == {"decimals": 2, "tolerance": 0.01}
+        ans_float = float(bundle.seed_parameters["ans_float"])
+        ans_sa = str(bundle.seed_parameters["ans_sa"])
+        ans_dot = ans_sa.replace(",", ".")
+        within_tol = f"{ans_float + 0.01:.2f}".replace(".", ",")
+        outside_tol = f"{ans_float + 0.05:.2f}".replace(".", ",")
+        radicand = int(bundle.seed_parameters.get("sum_sq") or bundle.seed_parameters.get("diff_sq"))
+
+        for valid_stmt in (ans_sa, ans_dot, f"{ans_sa} {bundle.seed_parameters['unit']}", within_tol):
+            out = grade_submission(
+                json.dumps([{"row_id": "r1", "statement": valid_stmt, "reason": "Pythagoras"}]),
+                bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                rounding=bundle.rounding,
+                ui_input_type=bundle.ui_input_type,
+                task_id=bundle.task_id,
+                seed_parameters=bundle.seed_parameters,
+                statement_reason_spec=bundle.statement_reason_spec,
+                fsm_state="S0_ACTIVE",
+            )
+            assert out.is_correct is True, f"{task_id} failed for {valid_stmt!r}: {out}"
+
+        # Outside tolerance rejected
+        out_far = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": outside_tol, "reason": "Pythagoras"}]),
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
+            fsm_state="S0_ACTIVE",
+        )
+        assert out_far.is_correct is False
+        assert out_far.reason == "STATEMENT_MISMATCH"
+
+        # Unevaluated surd rejected when 2 d.p. decimal is requested
+        out_surd = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": f"sqrt({radicand})", "reason": "Pythagoras"}]),
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
+            fsm_state="S0_ACTIVE",
+        )
+        assert out_surd.is_correct is False
+        assert out_surd.reason == "STATEMENT_MISMATCH"
+
+        # Retry accepts rounded value within tolerance on Final Step
+        steps_cfg = bundle.retry_working_spec["steps"]
+        retry_tol_rows = [
+            {"row_id": steps_cfg[0]["row_id"], "statement": steps_cfg[0]["equation"], "reason": "Pythagoras"},
+            {"row_id": steps_cfg[1]["row_id"], "statement": steps_cfg[1]["equation"], "reason": ""},
+            {"row_id": steps_cfg[2]["row_id"], "statement": within_tol, "reason": ""},
+        ]
+        out_retry_tol = grade_submission(
+            json.dumps(retry_tol_rows),
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
+            fsm_state="S1_SOCRATIC_RETRY",
+            retry_working_spec=bundle.retry_working_spec,
+        )
+        assert out_retry_tol.is_correct is True
+
+
+def test_phase4_no_phantom_numbered_angle_subscripts_in_gr9_ssg_008() -> None:
+    """gr9_ssg_008 intersecting-lines prompts never reference phantom numbered subscripts like \\hat{M}_1 / \\hat{M}_2."""
+    from app.generators.registry import generate_problem_for_node
+
+    node = SimpleNamespace(id="gr9_ssg_008")
+    checked_vert = 0
+    for kp in (1, 2, 3, 4):
+        for seed in range(1, 25):
+            bundle = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            assert r"\hat{" not in bundle.prompt_sa_latex
+            assert "numbered angle" not in bundle.prompt_sa_latex.lower()
+            if bundle.task_id == "vert_opp_numbered_sr":
+                checked_vert += 1
+                assert bundle.diagram_spec is not None
+                for ang in bundle.diagram_spec.get("angles", []):
+                    assert not ang.get("subLabel")
+    assert checked_vert >= 5
+
+
+def test_phase4_single_step_direct_equality_retry_and_spoiler_free_hints() -> None:
+    """True 1-step direct equality Retry passes with 1 valid equation+reason row, rejects bare numbers and missing °."""
+    from app.generators.registry import generate_problem_for_node
+
+    from verify_node import validate_worked_example_faded_step
+
+    retry_spec = {
+        "min_rows": 1,
+        "steps": [
+            {
+                "row_id": "s1",
+                "label": "Geometric Equation & Reason",
+                "equation": "m = 108°",
+                "require_equation": True,
+                "require_reason": True,
+                "reason": "vert. opp. ∠s",
+                "unit_suffix": "°",
+            },
+        ],
+    }
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=["vert. opp. ∠s", "∠s on a str. line", "adj. compl. ∠s", "∠s around a pt"],
+        rows=[StatementReasonRowPrompt(row_id="r1", statement_prefix_latex="$m =$", unit_suffix="°")],
+        retry_working_spec=retry_spec,
+    )
+    accepted_setups = [
+        {"equation": "m = 108°", "reasons": ["vert. opp. ∠s"]},
+        {"equation": "108° = m", "reasons": ["vert. opp. ∠s"]},
+    ]
+    target = ["108° | vert. opp. ∠s"]
+
+    # 1. Single valid equation + reason row passes on S1 and S2 (JSON and pipe, normal and swapped LHS/RHS)
+    for fsm in ("S1_SOCRATIC_RETRY", "S2_SOCRATIC_GUIDED"):
+        for payload in (
+            json.dumps([{"row_id": "s1", "statement": "m = 108°", "reason": "vert. opp. ∠s"}]),
+            "m = 108° | vert. opp. ∠s",
+            "108° = m | vert. opp. ∠s",
+        ):
+            out_ok = grade_submission(
+                payload,
+                target,
+                grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+                ui_input_type="statement_reason_picker",
+                statement_reason_spec=sr_spec,
+                accepted_setups=accepted_setups,
+                fsm_state=fsm,
+                retry_working_spec=retry_spec,
+            )
+            assert out_ok.is_correct is True, f"1-step Retry failed for {fsm}/{payload!r}: {out_ok}"
+            assert out_ok.reason == "MATCH"
+
+    # 2. Bare number without equation ('108°' or '108° | vert. opp. ∠s') -> WORKING_STEPS_REQUIRED
+    for bare_payload in (
+        "108°",
+        "108° | vert. opp. ∠s",
+        json.dumps([{"row_id": "s1", "statement": "108°", "reason": "vert. opp. ∠s"}]),
+    ):
+        out_bare = grade_submission(
+            bare_payload,
+            target,
+            grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+            ui_input_type="statement_reason_picker",
+            statement_reason_spec=sr_spec,
+            accepted_setups=accepted_setups,
+            fsm_state="S1_SOCRATIC_RETRY",
+            retry_working_spec=retry_spec,
+        )
+        assert out_bare.is_correct is False
+        assert out_bare.reason == "WORKING_STEPS_REQUIRED"
+
+    # 3. Valid equation without reason -> REASON_MISMATCH
+    out_no_reason = grade_submission(
+        json.dumps([{"row_id": "s1", "statement": "m = 108°", "reason": ""}]),
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_spec,
+    )
+    assert out_no_reason.is_correct is False
+    assert out_no_reason.reason == "REASON_MISMATCH"
+
+    # 4. Equation + valid reason missing '°' ('m = 108') -> MISSING_DEGREE_SYMBOL
+    out_no_deg = grade_submission(
+        json.dumps([{"row_id": "s1", "statement": "m = 108", "reason": "vert. opp. ∠s"}]),
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=sr_spec,
+        accepted_setups=accepted_setups,
+        fsm_state="S1_SOCRATIC_RETRY",
+        retry_working_spec=retry_spec,
+    )
+    assert out_no_deg.is_correct is False
+    assert out_no_deg.reason == "MISSING_DEGREE_SYMBOL"
+
+    # 5. Client-safe retry prompt exposes 1 step with min_rows=1 and does not leak canonical values
+    client_prompt = build_client_safe_retry_working_prompt(retry_spec, sr_spec)
+    assert client_prompt is not None
+    assert client_prompt["min_rows"] == 1
+    assert len(client_prompt["steps"]) == 1
+    assert client_prompt["steps"][0]["unit_suffix"] == "°"
+    assert "108" not in json.dumps(client_prompt)
+
+    # 6. Live sweep across all 4 true 1-step direct equality tasks verifies 1-step Retry, Hint 1 anti-spoiler, & WE °
+    direct_tasks = [
+        ("gr9_ssg_008", "vert_opp_angles_sr", 1),
+        ("gr9_ssg_008", "vert_opp_numbered_sr", 2),
+        ("gr9_ssg_009", "parallel_corr_numeric_sr", 1),
+        ("gr9_ssg_009", "parallel_alt_numeric_sr", 1),
+    ]
+    for nid, tid, kp in direct_tasks:
+        node = SimpleNamespace(id=nid)
+        bundle = None
+        for seed in range(1, 30):
+            cand = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            if cand.task_id == tid:
+                bundle = cand
+                break
+        assert bundle is not None, f"Could not generate {nid}/{tid}"
+        assert bundle.retry_working_spec is not None
+        assert bundle.retry_working_spec.get("min_rows") == 1
+        assert len(bundle.retry_working_spec["steps"]) == 1
+        assert check_geometry_retry_and_multipath_contract(bundle, seed=1) == []
+        assert check_geometry_mandatory_reason_contract(bundle, seed=1) == []
+
+        s1 = bundle.retry_working_spec["steps"][0]
+        out_live = grade_submission(
+            json.dumps([{"row_id": "s1", "statement": s1["equation"], "reason": s1["reason"]}]),
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            ui_input_type=bundle.ui_input_type,
+            statement_reason_spec=bundle.statement_reason_spec,
+            accepted_setups=bundle.accepted_setups,
+            accepted_reasons=bundle.accepted_reasons,
+            fsm_state="S1_SOCRATIC_RETRY",
+            retry_working_spec=bundle.retry_working_spec,
+        )
+        assert out_live.is_correct is True, f"Live 1-step Retry failed for {nid}/{tid}: {out_live}"
+
+        # Hint 1 must not state the final numerical answer equation (e.g. 'm = 108^\circ')
+        hint0 = bundle.socratic_steps[0].hint_sa_latex
+        var = bundle.seed_parameters["unknown_var"]
+        ans_val = bundle.seed_parameters["x_val"]
+        assert f"{var} = {ans_val}" not in hint0, f"Spoiler in Hint 1 of {nid}/{tid}: {hint0!r}"
+
+        # Worked example faded step renders '= \square^\circ$' and passes validate_worked_example_faded_step
+        assert bundle.worked_example is not None
+        assert bundle.worked_example.faded_step_prompt_latex.endswith(r"= \square^\circ$")
+        assert validate_worked_example_faded_step(bundle.worked_example, label=f"{nid}:{tid}") == []

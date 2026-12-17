@@ -493,8 +493,8 @@
         },
         {
           "task_id": "triangle_isosceles_find_base_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "apex": {
@@ -511,8 +511,8 @@
               "apex != 60"
             ]
           },
-          "prompt_template": "In isosceles $\\triangle PQR$, side $PQ$ equals side $PR$ and apex angle $\\angle P$ is $[[apex]]^\\circ$. Calculate base angle $x = \\angle Q$ (include the degree symbol).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "In isosceles $\\triangle PQR$, side $PQ$ equals side $PR$ and apex angle $\\angle P$ is $[[apex]]^\\circ$. Calculate base angle $x = \\angle Q$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of ∠s in △",
           "solution_steps_template": [
             "$\\angle R = x \\quad (\\angle\\text{s opp. equal sides})$",
             "$x + x + [[apex]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",

@@ -36,7 +36,7 @@ $$c^2 = a^2 + b^2 \quad (\text{Pythagoras})$$
 ### 3. Exact Surd Form vs Rounded Decimal Form
 When $c^2$ or $a^2$ is not a perfect square:
 - **Exact surd form**: Leave the answer under the root sign, for example $x = \sqrt{74}\text{ cm}$ (typed as `sqrt(74)`).
-- **Rounded decimal form**: Use your calculator and round to $2$ decimal places using the South African **decimal comma**, for example $\sqrt{74} \approx 8,60\text{ cm}$.
+- **Rounded decimal form**: Use your calculator and round to $2$ decimal places using the South African **decimal comma**, for example $\sqrt{74} \approx 8{,}60\text{ cm}$.
 
 ### 4. Converse of the Theorem of Pythagoras
 Suppose a triangle has three given side lengths, with $c$ as the **longest side** and $a$, $b$ as the two shorter sides. Do **not** assume a right angle or draw a $90^\circ$ square before proving it! Instead, test $\text{LHS}$ and $\text{RHS}$ separately:
@@ -51,7 +51,7 @@ Suppose a triangle has three given side lengths, with $c$ as the **longest side*
 | :--- | :--- | :--- |
 | Finding the hypotenuse | $c^2 = a^2 + b^2$ | `(Pythagoras)` |
 | Finding a shorter side | $a^2 = c^2 - b^2$ | `(Pythagoras)` |
-| Proving a right angle from $3$ sides | $\text{LHS} = c^2 = a^2 + b^2 = \text{RHS} \implies 90^\circ$ | `(converse of Pythagoras)` |
+| Proving a right angle from $3$ sides | Compute $\text{LHS} = c^2$ and $\text{RHS} = a^2 + b^2$; if $\text{LHS} = \text{RHS}$, the angle is $90^\circ$ | `(converse of Pythagoras)` |
 
 ---
 
@@ -460,7 +460,7 @@ In right-angled $\triangle PQR$, $\angle Q = 90^\circ$, $PQ = 5\text{ cm}$, and 
 4. Exact surd form:
    $$x = \sqrt{74}\text{ cm}$$
 5. Rounded to $2$ decimal places (South African decimal comma):
-   $$x \approx 8,60\text{ cm}$$
+   $$x \approx 8{,}60\text{ cm}$$
 
 ---
 
@@ -715,8 +715,12 @@ Learners often see two numbers in a Pythagoras question and automatically add th
 }
 ```
 
-- **Wrong**: $x^2 = 13^2 + 5^2 = 169 + 25 = 194 \implies x \approx 13,93\text{ cm}$ (impossible—a shorter side can never be longer than the hypotenuse $13\text{ cm}$!).
-- **Correct**: Always locate the hypotenuse opposite the $90^\circ$ corner first. Since $AC = 13\text{ cm}$ is the hypotenuse, subtract: $x^2 = 13^2 - 5^2 = 169 - 25 = 144 \implies x = 12\text{ cm}$ `(Pythagoras)`.
+- **Wrong**: Adding the squares gives $x^2 = 13^2 + 5^2$, then $x^2 = 194$, and $x \approx 13{,}93\text{ cm}$ (impossible—a shorter side can never be longer than the hypotenuse $13\text{ cm}$!).
+- **Correct**: Always locate the hypotenuse opposite the $90^\circ$ corner first. Since $AC = 13\text{ cm}$ is the hypotenuse, subtract:
+  $$x^2 = 13^2 - 5^2 \quad (\text{Pythagoras})$$
+  $$x^2 = 169 - 25$$
+  $$x^2 = 144$$
+  $$x = 12\text{ cm}$$
 
 ### Trap 2: Forgetting to Take the Square Root (or Adding Sides Without Squaring)
 Stopping at $x^2$—or adding $3 + 4 = 7$ without squaring—are the two fastest ways to lose marks.
@@ -840,8 +844,13 @@ Stopping at $x^2$—or adding $3 + 4 = 7$ without squaring—are the two fastest
 }
 ```
 
-- **Wrong**: Writing $x = 3^2 + 4^2 = 25\text{ cm}$ (that is $x^2$, not $x$!) or writing $x = 3 + 4 = 7\text{ cm}$.
-- **Correct**: Keep the square on $x^2$ until the final step, then take the positive square root: $x^2 = 3^2 + 4^2 = 25 \implies x = \sqrt{25} = 5\text{ cm}$ `(Pythagoras)`.
+- **Wrong**: Writing $x = 25\text{ cm}$ (that is $x^2$, not $x$!) or adding without squaring to get $x = 7\text{ cm}$.
+- **Correct**: Keep the square on $x^2$ until the final step, then take the positive square root:
+  $$x^2 = 3^2 + 4^2 \quad (\text{Pythagoras})$$
+  $$x^2 = 9 + 16$$
+  $$x^2 = 25$$
+  $$x = \sqrt{25}$$
+  $$x = 5\text{ cm}$$
 
 ### Trap 3: Assuming a Triangle Is Right-Angled Before Proving the Converse
 In a converse question, never set $c^2 = a^2 + b^2$ as a single equation at the start, and never assume the $90^\circ$ square is already there.
@@ -953,7 +962,13 @@ In a converse question, never set $c^2 = a^2 + b^2$ as a single equation at the 
 ```
 
 - **Wrong**: Writing $12^2 = 6^2 + 9^2$ as if it were already true.
-- **Correct**: Compute $\text{LHS} = 12^2 = 144$ and $\text{RHS} = 6^2 + 9^2 = 36 + 81 = 117$ separately. Since $\text{LHS} \neq \text{RHS}$, $\triangle RST$ is **not right-angled** `(converse of Pythagoras)`.
+- **Correct**: Compute $\text{LHS}$ and $\text{RHS}$ separately:
+  $$\text{LHS} = 12^2$$
+  $$\text{LHS} = 144$$
+  $$\text{RHS} = 6^2 + 9^2$$
+  $$\text{RHS} = 36 + 81$$
+  $$\text{RHS} = 117$$
+  Since $\text{LHS} \neq \text{RHS}$, $\triangle RST$ is **not right-angled** `(converse of Pythagoras)`.
 
 ---
 
@@ -961,5 +976,5 @@ In a converse question, never set $c^2 = a^2 + b^2$ as a single equation at the 
 - Opposite the $90^\circ$ square marker $\longrightarrow$ **hypotenuse** ($c$).
 - Finding the hypotenuse $\longrightarrow$ **add** squares: $c^2 = a^2 + b^2$ `(Pythagoras)`.
 - Finding a shorter side $\longrightarrow$ **subtract** squares: $a^2 = c^2 - b^2$ `(Pythagoras)`.
-- Always take the positive square root at the end, and use the SA decimal comma when rounding (e.g. $8,60\text{ cm}$).
+- Always take the positive square root at the end, and use the SA decimal comma when rounding (e.g. $8{,}60\text{ cm}$).
 - Proving a right angle from $3$ sides $\longrightarrow$ compare $\text{LHS} = c^2$ with $\text{RHS} = a^2 + b^2$ separately `(converse of Pythagoras)`.

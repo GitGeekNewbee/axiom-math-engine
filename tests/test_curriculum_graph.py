@@ -3,13 +3,25 @@
 from collections import Counter
 from pathlib import Path
 
+import networkx as nx
 import pytest
 from app.curriculum.graph import ImmutableCAPSGraph
-from app.curriculum.loader import load_and_validate_seed_files
-from app.db.models import AssessmentModalityEnum, MacroStrandEnum, PhaseEnum
+from app.curriculum.loader import load_and_validate_seed_files, seed_curriculum_to_db
+from app.db.models import (
+    AssessmentModalityEnum,
+    Base,
+    CurriculumEdge,
+    CurriculumNode,
+    EdgeTypeEnum,
+    MacroStrandEnum,
+    PhaseEnum,
+)
 from app.generators.registry import generate_problem_for_node
 from app.main import create_app
 from httpx import ASGITransport, AsyncClient
+from scripts.seed_curriculum import export_curriculum_to_sql
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -177,5 +189,123 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
         assert api_geo_nodes[4]["node_id"] == "gr9_ssg_005"
         assert api_geo_nodes[4]["is_compiled"] is True
         assert api_geo_nodes[4]["has_lesson_markdown"] is True
+
+
+@pytest.mark.asyncio
+async def test_seed_curriculum_preserves_uncompiled_nodes_and_prunes_geometry_cycle(
+    tmp_path: Path,
+) -> None:
+    """Verify safe merge/upsert preserves all uncompiled CAPS nodes/edges and keeps DB edges acyclic."""
+    nodes, edges = load_and_validate_seed_files(_ROOT_DIR)
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", future=True)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    session_maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+
+    async with session_maker() as session:
+        # Pre-seed an extra uncompiled node/edge plus the legacy reversed Geometry edge
+        session.add(
+            CurriculumNode(
+                id="gr7_ssg_custom_uncompiled",
+                grade=7,
+                phase=PhaseEnum.SENIOR.value,
+                topic="Geometry of 2D shapes",
+                macro_strand=MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT.value,
+                exam_paper=2,
+                micro_concept="Uncompiled pre-existing CAPS node",
+                assessment_modality=AssessmentModalityEnum.CONCEPTUAL_MC.value,
+            )
+        )
+        session.add(
+            CurriculumNode(
+                id="gr9_ssg_002",
+                grade=9,
+                phase=PhaseEnum.SENIOR.value,
+                topic="Geometry of 2D shapes",
+                macro_strand=MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT.value,
+                exam_paper=2,
+                micro_concept="Legacy 002",
+                assessment_modality=AssessmentModalityEnum.SYMPY_NUMERIC.value,
+            )
+        )
+        session.add(
+            CurriculumNode(
+                id="gr9_ssg_005",
+                grade=9,
+                phase=PhaseEnum.SENIOR.value,
+                topic="Geometry of 2D shapes",
+                macro_strand=MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT.value,
+                exam_paper=2,
+                micro_concept="Legacy 005",
+                assessment_modality=AssessmentModalityEnum.SYMPY_NUMERIC.value,
+            )
+        )
+        await session.flush()
+        session.add(
+            CurriculumEdge(
+                prerequisite_id="gr7_ssg_custom_uncompiled",
+                target_id="gr9_ssg_002",
+                edge_type=EdgeTypeEnum.INTRA_PHASE.value,
+                implicit_weight=1.0,
+            )
+        )
+        session.add(
+            CurriculumEdge(
+                prerequisite_id="gr9_ssg_002",
+                target_id="gr9_ssg_005",
+                edge_type=EdgeTypeEnum.INTRA_PHASE.value,
+                implicit_weight=1.0,
+            )
+        )
+        await session.commit()
+
+        await seed_curriculum_to_db(session, nodes, edges, data_dir=_ROOT_DIR)
+        await session.commit()
+
+        db_nodes = {
+            row.id: row
+            for row in (await session.execute(select(CurriculumNode))).scalars().all()
+        }
+        db_edges = {
+            (row.prerequisite_id, row.target_id): row
+            for row in (await session.execute(select(CurriculumEdge))).scalars().all()
+        }
+
+        # 648 canonical + compiled nodes plus the pre-existing uncompiled node (649 total)
+        assert len(db_nodes) == 649
+        assert "gr7_ssg_custom_uncompiled" in db_nodes
+        assert ("gr7_ssg_custom_uncompiled", "gr9_ssg_002") in db_edges
+
+        # Uncompiled CAPS taxonomy nodes (e.g. Grade 4, Grade 12) remain intact
+        assert "gr4_ssg_001" in db_nodes
+        assert "gr12_fnc_001" in db_nodes
+        assert "gr9_ssg_003" in db_nodes
+
+        # New/updated Geometry nodes and prerequisite edges are upserted cleanly
+        for geo_id in ("gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010", "gr9_ssg_001", "gr9_ssg_005", "gr9_ssg_002", "gr9_ssg_014"):
+            assert geo_id in db_nodes
+        assert ("gr9_ssg_005", "gr9_ssg_002") in db_edges
+        assert db_edges[("gr9_ssg_005", "gr9_ssg_002")].implicit_weight == pytest.approx(0.4)
+        assert ("gr9_ssg_001", "gr9_ssg_005") in db_edges
+        assert db_edges[("gr9_ssg_001", "gr9_ssg_005")].implicit_weight == pytest.approx(0.65)
+
+        # Superseded reversed edge gr9_ssg_002 -> gr9_ssg_005 was pruned so DB edges form a strict DAG
+        assert ("gr9_ssg_002", "gr9_ssg_005") not in db_edges
+        dg = nx.DiGraph()
+        dg.add_nodes_from(db_nodes.keys())
+        dg.add_edges_from(db_edges.keys())
+        assert nx.is_directed_acyclic_graph(dg)
+
+    await engine.dispose()
+
+    # Verify SQL export never emits a blanket table wipe
+    sql_path = tmp_path / "safe_seed.sql"
+    export_curriculum_to_sql(nodes[:2], edges[:1], sql_path, stale_edges=[("gr9_ssg_002", "gr9_ssg_005")])
+    sql_text = sql_path.read_text(encoding="utf-8")
+    assert "DELETE FROM public.curriculum_edges;" not in sql_text
+    assert "DELETE FROM public.curriculum_edges WHERE prerequisite_id = 'gr9_ssg_002' AND target_id = 'gr9_ssg_005';" in sql_text
+
 
 

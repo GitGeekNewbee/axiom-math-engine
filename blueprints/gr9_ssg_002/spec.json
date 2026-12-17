@@ -521,8 +521,8 @@
         },
         {
           "task_id": "kite_diag_perp_triangle_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "a": {
@@ -539,8 +539,8 @@
               "a != 45"
             ]
           },
-          "prompt_template": "In kite $PQRS$ ($PQ$ equals $PS$, $RQ$ equals $RS$), diagonals meet at $T$ with $\\angle QPT$ of $[[a]]^\\circ$. Calculate $x = \\angle PQT$ (in degrees).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "In kite $PQRS$ ($PQ$ equals $PS$, $RQ$ equals $RS$), diagonals meet at $T$ with $\\angle QPT$ of $[[a]]^\\circ$. Calculate $x = \\angle PQT$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of ∠s in △",
           "solution_steps_template": [
             "$\\angle PTQ = 90^\\circ \\quad (\\text{diags of kite }\\perp)$",
             "$x + 90^\\circ + [[a]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
@@ -550,8 +550,8 @@
         },
         {
           "task_id": "kite_full_quad_angle_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "a": {
@@ -576,8 +576,8 @@
               "not (a == 72 and c == 56)"
             ]
           },
-          "prompt_template": "In kite $ABCD$ ($AB$ equals $AD$, $CB$ equals $CD$), $\\angle A$ is $[[a]]^\\circ$ and $\\angle C$ is $[[c]]^\\circ$. Calculate equal opposite angle $x = \\angle B$ (in degrees).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "In kite $ABCD$ ($AB$ equals $AD$, $CB$ equals $CD$), $\\angle A$ is $[[a]]^\\circ$ and $\\angle C$ is $[[c]]^\\circ$. Calculate equal opposite angle $x = \\angle B$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of int. ∠s of quad = 360°",
           "solution_steps_template": [
             "$\\angle D = x \\quad (\\text{one pair opp. }\\angle\\text{s of kite equal})$",
             "$x + x + [[a]]^\\circ + [[c]]^\\circ = 360^\\circ \\ (\\text{sum of int. }\\angle\\text{s of quad})$",

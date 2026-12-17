@@ -1774,7 +1774,7 @@ def _render_problem(
         prompt = (
             f"In isosceles $\\triangle {p_l}{q_l}{r_l}$, side ${p_l}{q_l}$ equals side ${p_l}{r_l}$ "
             f"and apex angle $\\angle {p_l}$ is ${apex}^\\circ$. Calculate base angle "
-            f"${var} = \\angle {q_l}$ (include the degree symbol)."
+            f"${var} = \\angle {q_l}$ (include $^\\circ$) and select the SA CAPS reason."
         )
         steps = [
             f"$\\angle {r_l} = {var} \\quad (\\angle\\text{{s opp. equal sides}})$",
@@ -1782,6 +1782,7 @@ def _render_problem(
             f"$2{var} = {rem}^\\circ$",
             f"${var} = {x_val}^\\circ$",
         ]
+        bank = _build_reason_bank(reason, _TRIANGLE_REASON_DISTRACTORS, rng)
         retry_spec = {
             "steps": [
                 {
@@ -1813,6 +1814,23 @@ def _render_problem(
             {"equation": f"{var} + {var} + {apex}° = 180°", "reasons": [reason, "∠s opp. equal sides", "base ∠s of isos. △"]},
             {"equation": f"2{var} + {apex}° = 180°", "reasons": [reason, "∠s opp. equal sides", "base ∠s of isos. △"]},
         ]
+        accepted_reasons = [reason, "∠s opp. equal sides", "base ∠s of isos. △"]
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder="Angle with °",
+                    unit_suffix="°",
+                )
+            ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            accepted_paths=accepted_setups,
+            retry_working_spec=retry_spec,
+        )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
             [f"{rem}^\\circ", f"{apex}^\\circ", f"{180 - 2 * apex}^\\circ", f"{x_val + 8}^\\circ"],
@@ -1820,8 +1838,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            str(rem): "Subtracting the apex angle from $180^\\circ$ gives both base angles combined — divide by $2$.",
-            str(apex): "The equal base angles are opposite the equal sides, not equal to the apex angle.",
+            f"{rem}° | {reason}": "Subtracting the apex angle from $180^\\circ$ gives both base angles combined — divide by $2$.",
+            f"{apex}° | {reason}": "The equal base angles are opposite the equal sides, not equal to the apex angle.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1831,19 +1849,19 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ to find one base angle ${var}$ (include $^\\circ$).",
-                expected_sub_answer_exprs=[f"{x_val}°"],
+                hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ to find one base angle ${var}$ (include $^\\circ$) and select the SA CAPS reason.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [str(x_val)],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
-            "sr_spec": None,
+            "sr_spec": sr_spec,
             "retry_spec": retry_spec,
             "accepted_setups": accepted_setups,
-            "accepted_reasons": [reason, "∠s opp. equal sides"],
+            "accepted_reasons": accepted_reasons,
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1984,7 +2002,7 @@ def _build_worked_example(
                 "Subtract the two known angles from 180°",
             ],
             step_highlight_ids=[["ang_p", "ang_q", "ang_r"], ["ang_r", r_l]],
-            faded_step_prompt_latex=f"${safe_var} = \\square$",
+            faded_step_prompt_latex=f"${safe_var} = \\square^\\circ$",
             faded_step_canonical_answer=str(c),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2015,7 +2033,7 @@ def _build_worked_example(
                 "Subtract the combined known angles from 180°",
             ],
             step_highlight_ids=[["ang_p", "ang_q", "ang_r"], ["ang_r", r_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2039,7 +2057,7 @@ def _build_worked_example(
                 "Subtract the known sum from 180°",
             ],
             step_highlight_ids=[["ang_right", "ang_given", "ang_unknown"], ["ang_unknown", f_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2068,7 +2086,7 @@ def _build_worked_example(
                 "Balance the constant term to the RHS",
             ],
             step_highlight_ids=[["seg_pq", "seg_qr", "seg_rp", "ang_p"], ["ang_p", p_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2099,7 +2117,7 @@ def _build_worked_example(
                 "Isolate the variable term",
             ],
             step_highlight_ids=[["seg_equal_1", "seg_equal_2", "ang_b", "ang_c"], ["ang_b", b_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2156,7 +2174,7 @@ def _build_worked_example(
                 "Add the two opposite interior angles",
             ],
             step_highlight_ids=[["ang_int_1", "ang_int_2", "ang_ext"], ["ang_ext", "seg_ext_ray"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2180,7 +2198,7 @@ def _build_worked_example(
                 "Subtract the known opposite interior angle",
             ],
             step_highlight_ids=[["ang_int_1", "ang_int_2", "ang_ext"], ["ang_int_2", q_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2211,7 +2229,7 @@ def _build_worked_example(
                 "Collect like terms on the RHS",
             ],
             step_highlight_ids=[["ang_int_1", "ang_int_2", "ang_ext"], ["ang_ext", "seg_ext_ray"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2242,7 +2260,7 @@ def _build_worked_example(
                 ["ang_apex", "ang_base"],
                 ["ang_base", q_l],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2274,7 +2292,7 @@ def _build_worked_example(
             "Subtract the constant sum from 180°",
         ],
         step_highlight_ids=[["ang_1", "ang_2", "ang_3"], ["ang_1", "ang_2"], ["ang_2", q_l]],
-        faded_step_prompt_latex=f"${var} = \\square$",
+        faded_step_prompt_latex=f"${var} = \\square^\\circ$",
         faded_step_canonical_answer=str(x_val),
         notebook_title=spec_title,
         diagram_spec=diagram,

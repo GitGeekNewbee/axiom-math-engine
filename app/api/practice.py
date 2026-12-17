@@ -1512,9 +1512,15 @@ async def submit_practice_attempt(
     verified_proof: VerifiedEuclideanProofLine | None = None
     has_specific_misconception = False
 
+    raw_retry_spec = sol_data.get("retry_working_spec") or (
+        session_row.seed_parameters.get("retry_working_spec")
+        if isinstance(session_row.seed_parameters, dict)
+        else None
+    )
     use_spec_grader = (
         grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
         or ui_input_type_str != "math_input"
+        or bool(raw_retry_spec)
         or is_geometry_angle_math_task(
             canonical_strs,
             task_id=sol_data.get("task_id"),
@@ -1551,7 +1557,7 @@ async def submit_practice_attempt(
             accepted_setups=sol_data.get("accepted_setups"),
             accepted_reasons=sol_data.get("accepted_reasons"),
             fsm_state=prior_fsm_state.value,
-            retry_working_spec=sol_data.get("retry_working_spec"),
+            retry_working_spec=raw_retry_spec,
         )
         if spec_outcome.is_correct:
             eval_status = EvaluationStatusEnum.CORRECT
@@ -2045,15 +2051,10 @@ async def submit_practice_attempt(
 
     retry_working_prompt_out: dict[str, Any] | None = None
     if (
-        eval_status == EvaluationStatusEnum.INCORRECT
+        eval_status in {EvaluationStatusEnum.INCORRECT, EvaluationStatusEnum.FORMAT_INTERCEPT}
         and fsm_result.next_fsm_state
         in {FSMStateEnum.S1_SOCRATIC_RETRY, FSMStateEnum.S2_SOCRATIC_GUIDED}
     ):
-        raw_retry_spec = sol_data.get("retry_working_spec") or (
-            session_row.seed_parameters.get("retry_working_spec")
-            if isinstance(session_row.seed_parameters, dict)
-            else None
-        )
         retry_working_prompt_out = build_client_safe_retry_working_prompt(
             raw_retry_spec,
             sol_data.get("statement_reason_spec"),

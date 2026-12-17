@@ -310,9 +310,13 @@ def build_worked_example_from_steps(
                 )
 
     faded_prompt = to_display_latex(faded_step_prompt_latex.strip())
-    if not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
+    if not (
+        faded_prompt.endswith(r"= \square$")
+        or faded_prompt.endswith(r"= \square^\circ$")
+        or faded_prompt.endswith(r":\ \square$")
+    ):
         raise ValueError(
-            f"faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt}"
+            f"faded_step_prompt_latex must end with '= \\square$', '= \\square^\\circ$', or ':\\ \\square$': {faded_prompt}"
         )
 
     return InteractiveWorkedExample(
@@ -340,9 +344,13 @@ def build_geometry_worked_example(
 ) -> InteractiveWorkedExample:
     """Build an explicit, spoiler-free geometry InteractiveWorkedExample preserving all modelled steps."""
     faded_prompt = to_display_latex(faded_step_prompt_latex.strip())
-    if not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
+    if not (
+        faded_prompt.endswith(r"= \square$")
+        or faded_prompt.endswith(r"= \square^\circ$")
+        or faded_prompt.endswith(r":\ \square$")
+    ):
         raise ValueError(
-            f"faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt}"
+            f"faded_step_prompt_latex must end with '= \\square$', '= \\square^\\circ$', or ':\\ \\square$': {faded_prompt}"
         )
     modelled = [
         WorkedExampleStep(

@@ -697,20 +697,30 @@ def _render_problem(
                 f"Yes, $\\angle {v2} = 90^\\circ$ (converse of Pythagoras)",
             ]
             steps = [
-                f"$\\text{{LHS}} = {v0}{v2}^2 = {c}^2 = {lhs}$",
-                f"$\\text{{RHS}} = {v0}{v1}^2 + {v1}{v2}^2 = {a}^2 + {b}^2 = {a * a} + {b * b} = {rhs}$",
+                f"$\\text{{LHS}} = {v0}{v2}^2$",
+                f"$\\text{{LHS}} = {c}^2$",
+                f"$\\text{{LHS}} = {lhs}$",
+                f"$\\text{{RHS}} = {v0}{v1}^2 + {v1}{v2}^2$",
+                f"$\\text{{RHS}} = {a}^2 + {b}^2$",
+                f"$\\text{{RHS}} = {a * a} + {b * b}$",
+                f"$\\text{{RHS}} = {rhs}$",
                 f"Since $\\text{{LHS}} = \\text{{RHS}}$, $\\angle {v1} = 90^\\circ$ ($\\text{{converse of Pythagoras}}$).",
             ]
         else:
-            correct_text = f"No, $\\triangle {tri_name}$ is not right-angled ($\\text{{LHS}} = {lhs} \\neq \\text{{RHS}} = {rhs}$)"
+            correct_text = f"No, $\\triangle {tri_name}$ is not right-angled ($\\text{{LHS}} = {lhs}$, $\\text{{RHS}} = {rhs}$)"
             distractors = [
                 f"Yes, $\\angle {v1} = 90^\\circ$ (converse of Pythagoras)",
                 f"Yes, $\\angle {v0} = 90^\\circ$ (converse of Pythagoras)",
                 "Cannot be determined without a protractor",
             ]
             steps = [
-                f"$\\text{{LHS}} = {v0}{v2}^2 = {c}^2 = {lhs}$",
-                f"$\\text{{RHS}} = {v0}{v1}^2 + {v1}{v2}^2 = {a}^2 + {b}^2 = {a * a} + {b * b} = {rhs}$",
+                f"$\\text{{LHS}} = {v0}{v2}^2$",
+                f"$\\text{{LHS}} = {c}^2$",
+                f"$\\text{{LHS}} = {lhs}$",
+                f"$\\text{{RHS}} = {v0}{v1}^2 + {v1}{v2}^2$",
+                f"$\\text{{RHS}} = {a}^2 + {b}^2$",
+                f"$\\text{{RHS}} = {a * a} + {b * b}$",
+                f"$\\text{{RHS}} = {rhs}$",
                 f"Since $\\text{{LHS}} \\neq \\text{{RHS}}$, $\\triangle {tri_name}$ is not right-angled.",
             ]
         prompt = (
@@ -721,7 +731,7 @@ def _render_problem(
         )
         mc_options, correct_opt = build_mc_options(correct_text, distractors, rng, wrap_math=False)
         misconceptions = {
-            distractors[0]: f"Compare $\\text{{LHS}} = {c}^2 = {lhs}$ with $\\text{{RHS}} = {a}^2 + {b}^2 = {rhs}$ carefully.",
+            distractors[0]: f"Compare $\\text{{LHS}} = {lhs}$ (from ${c}^2$) with $\\text{{RHS}} = {rhs}$ (from ${a}^2 + {b}^2$) carefully.",
             distractors[1]: f"If $\\text{{LHS}} = \\text{{RHS}}$, the $90^\\circ$ angle lies directly opposite the longest side ${v0}{v2}$, which is $\\angle {v1}$.",
         }
         socratic = [
@@ -958,7 +968,8 @@ def _render_problem(
         prompt = (
             f"In right-angled $\\triangle {v0}{v1}{v2}$, $\\angle {v1} = 90^\\circ$, "
             f"${v0}{v1} = {a}\\text{{ {unit}}}$, and ${v1}{v2} = {b}\\text{{ {unit}}}$. "
-            f"Calculate hypotenuse ${var} = {v0}{v2}$ (in ${unit}$) correct to $2$ decimal places using a decimal comma."
+            f"Calculate hypotenuse ${var} = {v0}{v2}$ (in ${unit}$) correct to $2$ decimal places "
+            f"using a decimal comma, and select the SA CAPS reason."
         )
         steps = [
             f"${var}^2 = {a}^2 + {b}^2 \\quad (\\text{{Pythagoras}})$",
@@ -967,6 +978,7 @@ def _render_problem(
             f"${var} = \\sqrt{{{sum_sq}}}$",
             f"${var} \\approx {ans_latex}\\text{{ {unit}}}$",
         ]
+        bank = _build_reason_bank(reason, _PYTHAGORAS_REASON_DISTRACTORS, rng)
         retry_spec = {
             "steps": [
                 {
@@ -999,6 +1011,22 @@ def _render_problem(
             {"equation": f"{a}^2 + {b}^2 = {var}^2", "reasons": [reason]},
             {"equation": f"{var}^2 = {b}^2 + {a}^2", "reasons": [reason]},
         ]
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder=f"Length in {unit} (2 d.p.)",
+                    unit_suffix=unit,
+                )
+            ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=[reason],
+            accepted_paths=accepted_setups,
+            retry_working_spec=retry_spec,
+        )
         _, diff_sa, diff_latex = _sqrt_rounded_2dp(abs(b * b - a * a))
         _, plus_sa, plus_latex = _sqrt_rounded_2dp(sum_sq + 10)
         mc_options, correct_opt = build_mc_options(
@@ -1008,9 +1036,9 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            str(sum_sq): f"You found ${var}^2 = {sum_sq}$. Take the square root and round to $2$ decimal places.",
-            str(a + b): f"Square ${a}$ and ${b}$ first, add the squares, and then take the square root.",
-            diff_sa: "To find the hypotenuse, add the squares of the two shorter sides rather than subtracting.",
+            f"{sum_sq} | {reason}": f"You found ${var}^2 = {sum_sq}$. Take the square root and round to $2$ decimal places.",
+            f"{a + b} | {reason}": f"Square ${a}$ and ${b}$ first, add the squares, and then take the square root.",
+            f"{diff_sa} | {reason}": "To find the hypotenuse, add the squares of the two shorter sides rather than subtracting.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1020,16 +1048,16 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Take $\\sqrt{{{sum_sq}}}$ and round to $2$ decimal places using a decimal comma.",
-                expected_sub_answer_exprs=[ans_sa],
+                hint_sa_latex=f"Step 2: Take $\\sqrt{{{sum_sq}}}$ rounded to $2$ decimal places using a decimal comma and select $\\text{{Pythagoras}}$.",
+                expected_sub_answer_exprs=[f"{ans_sa} | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [ans_sa],
+            "target_list": [f"{ans_sa} | {reason}"],
             "steps": steps,
             "diagram": diagram,
-            "sr_spec": None,
+            "sr_spec": sr_spec,
             "retry_spec": retry_spec,
             "accepted_setups": accepted_setups,
             "accepted_reasons": [reason],
@@ -1046,7 +1074,8 @@ def _render_problem(
         prompt = (
             f"In right-angled $\\triangle {v0}{v1}{v2}$, $\\angle {v1} = 90^\\circ$, hypotenuse "
             f"${v0}{v2} = {c}\\text{{ {unit}}}$, and leg ${v1}{v2} = {b}\\text{{ {unit}}}$. "
-            f"Calculate shorter side ${var} = {v0}{v1}$ (in ${unit}$) correct to $2$ decimal places using a decimal comma."
+            f"Calculate shorter side ${var} = {v0}{v1}$ (in ${unit}$) correct to $2$ decimal places "
+            f"using a decimal comma, and select the SA CAPS reason."
         )
         steps = [
             f"${var}^2 + {b}^2 = {c}^2 \\quad (\\text{{Pythagoras}})$",
@@ -1055,6 +1084,7 @@ def _render_problem(
             f"${var} = \\sqrt{{{diff_sq}}}$",
             f"${var} \\approx {ans_latex}\\text{{ {unit}}}$",
         ]
+        bank = _build_reason_bank(reason, _PYTHAGORAS_REASON_DISTRACTORS, rng)
         retry_spec = {
             "steps": [
                 {
@@ -1087,6 +1117,22 @@ def _render_problem(
             {"equation": f"{var}^2 + {b}^2 = {c}^2", "reasons": [reason]},
             {"equation": f"{c}^2 = {var}^2 + {b}^2", "reasons": [reason]},
         ]
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder=f"Length in {unit} (2 d.p.)",
+                    unit_suffix=unit,
+                )
+            ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=[reason],
+            accepted_paths=accepted_setups,
+            retry_working_spec=retry_spec,
+        )
         _, added_sa, added_latex = _sqrt_rounded_2dp(c * c + b * b)
         mc_options, correct_opt = build_mc_options(
             f"{ans_latex}\\text{{ {unit}}}",
@@ -1095,8 +1141,8 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            added_sa: "You added the squares instead of subtracting. For a shorter side, use $a^2 = c^2 - b^2$.",
-            str(diff_sq): f"You found ${var}^2 = {diff_sq}$. Take the positive square root and round to $2$ decimal places.",
+            f"{added_sa} | {reason}": "You added the squares instead of subtracting. For a shorter side, use $a^2 = c^2 - b^2$.",
+            f"{diff_sq} | {reason}": f"You found ${var}^2 = {diff_sq}$. Take the positive square root and round to $2$ decimal places.",
         }
         socratic = [
             SocraticStepServerOnly(
@@ -1106,16 +1152,16 @@ def _render_problem(
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Calculate $\\sqrt{{{diff_sq}}}$ correct to $2$ decimal places using a decimal comma.",
-                expected_sub_answer_exprs=[ans_sa],
+                hint_sa_latex=f"Step 2: Calculate $\\sqrt{{{diff_sq}}}$ correct to $2$ decimal places using a decimal comma and select $\\text{{Pythagoras}}$.",
+                expected_sub_answer_exprs=[f"{ans_sa} | {reason}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [ans_sa],
+            "target_list": [f"{ans_sa} | {reason}"],
             "steps": steps,
             "diagram": diagram,
-            "sr_spec": None,
+            "sr_spec": sr_spec,
             "retry_spec": retry_spec,
             "accepted_setups": accepted_setups,
             "accepted_reasons": [reason],
@@ -1225,14 +1271,14 @@ def _render_problem(
 
     # pythagoras_converse_required_sr
     a, b, c, sum_sq = int(params["a"]), int(params["b"]), int(params["c"]), int(params["sum_sq"])
-    reason = "converse of Pythagoras"
+    reason = "Pythagoras"
     prompt = (
         f"In $\\triangle {v0}{v1}{v2}$, side ${v0}{v1} = {a}\\text{{ {unit}}}$ and side ${v1}{v2} = {b}\\text{{ {unit}}}$. "
-        f"Find the required length of longest side ${var} = {v0}{v2}$ (in ${unit}$) so that $\\angle {v1} = 90^\\circ$, "
-        f"and select the converse SA CAPS reason."
+        f"For $\\triangle {v0}{v1}{v2}$ to be right-angled at $\\angle {v1} = 90^\\circ$, "
+        f"calculate the required length of longest side ${var} = {v0}{v2}$ (in ${unit}$) and select the SA CAPS reason."
     )
     steps = [
-        f"${var}^2 = {a}^2 + {b}^2 \\quad (\\text{{converse of Pythagoras}})$",
+        f"${var}^2 = {a}^2 + {b}^2 \\quad (\\text{{Pythagoras}})$",
         f"${var}^2 = {a * a} + {b * b}$",
         f"${var}^2 = {sum_sq}$",
         f"${var} = {c}\\text{{ {unit}}}$",
@@ -1242,7 +1288,7 @@ def _render_problem(
         "steps": [
             {
                 "row_id": "s1",
-                "label": "Converse Equation & Reason",
+                "label": "Pythagoras Equation & Reason",
                 "equation": f"{var}^2 = {a}^2 + {b}^2",
                 "require_equation": True,
                 "require_reason": True,
@@ -1292,17 +1338,17 @@ def _render_problem(
     )
     misconceptions = {
         f"{sum_sq} | {reason}": f"You computed ${var}^2 = {sum_sq}$. Take the positive square root to find ${var}$.",
-        f"{a + b} | {reason}": "Use the converse of Pythagoras ($c^2 = a^2 + b^2$) rather than adding $a + b$ directly.",
+        f"{a + b} | {reason}": "Use the Theorem of Pythagoras ($c^2 = a^2 + b^2$) rather than adding $a + b$ directly.",
     }
     socratic = [
         SocraticStepServerOnly(
             step_index=0,
-            hint_sa_latex=f"Step 1: For $\\angle {v1} = 90^\\circ$, set $\\text{{LHS}} = \\text{{RHS}}$: ${var}^2 = {a}^2 + {b}^2$.",
+            hint_sa_latex=f"Step 1: With $\\angle {v1} = 90^\\circ$, apply the Theorem of Pythagoras: ${var}^2 = {a}^2 + {b}^2$.",
             expected_sub_answer_exprs=[f"{var}^2 = {a}^2 + {b}^2 | {reason}"],
         ),
         SocraticStepServerOnly(
             step_index=1,
-            hint_sa_latex=f"Step 2: Take the positive square root of ${sum_sq}$ and select $\\text{{converse of Pythagoras}}$.",
+            hint_sa_latex=f"Step 2: Take the positive square root of ${sum_sq}$ and select $\\text{{Pythagoras}}$.",
             expected_sub_answer_exprs=[f"{c} | {reason}"],
         ),
     ]
@@ -1369,17 +1415,19 @@ def _build_worked_example(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=(
                 f"Triangle ${v0}{v1}{v2}$ has sides ${a}\\text{{ {unit}}}$, ${b}\\text{{ {unit}}}$, and longest side "
-                f"${c}\\text{{ {unit}}}$. Compute ${safe_var} = {a}^2 + {b}^2$ ($\\text{{RHS}}$) to compare with $\\text{{LHS}} = {c}^2 = {lhs}$."
+                f"${c}\\text{{ {unit}}}$. Compute ${safe_var} = {a}^2 + {b}^2$ ($\\text{{RHS}}$) to compare with $\\text{{LHS}} = {lhs}$ (from ${c}^2$)."
             ),
             solution_steps=[
-                f"$\\text{{LHS}} = {c}^2 = {lhs}$ (square the longest side)",
+                f"$\\text{{LHS}} = {c}^2$",
+                f"$\\text{{LHS}} = {lhs}$",
                 f"${safe_var} = {a * a} + {b * b}$",
             ],
             step_labels=[
-                "Square the longest side first for the LHS",
+                "Write LHS as the longest side squared",
+                "Evaluate the square of the longest side",
                 "Sum the squares of the two shorter sides for the RHS",
             ],
-            step_highlight_ids=[["seg_longest"], ["seg_leg1", "seg_leg2"]],
+            step_highlight_ids=[["seg_longest"], ["seg_longest"], ["seg_leg1", "seg_leg2"]],
             faded_step_prompt_latex=f"${safe_var} = \\square$",
             faded_step_canonical_answer=str(rhs),
             notebook_title=spec_title,
@@ -1520,14 +1568,14 @@ def _build_worked_example(
         rule_summary_sa_latex=_RULE_SUMMARY,
         example_prompt_sa_latex=(
             f"In $\\triangle {v0}{v1}{v2}$, ${v0}{v1} = {a}\\text{{ {unit}}}$ and ${v1}{v2} = {b}\\text{{ {unit}}}$. "
-            f"Find longest side ${var} = {v0}{v2}$ needed so that $\\angle {v1} = 90^\\circ$."
+            f"For $\\triangle {v0}{v1}{v2}$ to be right-angled at $\\angle {v1} = 90^\\circ$, find longest side ${var} = {v0}{v2}$."
         ),
         solution_steps=[
-            f"${var}^2 = {a}^2 + {b}^2$ (converse of Pythagoras)",
+            f"${var}^2 = {a}^2 + {b}^2$ (Pythagoras)",
             f"${var}^2 = {sum_sq}$",
         ],
         step_labels=[
-            "Set the longest side squared equal to the sum of the other two squares",
+            "Apply Pythagoras so the longest side squared equals the sum of the other two squares",
             "Sum both squares before taking the positive square root",
         ],
         step_highlight_ids=[["seg_leg1", "seg_leg2", "seg_longest"], ["seg_longest"]],

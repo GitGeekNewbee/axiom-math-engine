@@ -58,6 +58,7 @@ from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (  # noqa: E402
     GradingMode,
     grade_submission,
+    is_geometry_angle_math_task,
     normalize_scientific_input,
     validate_raw_symbolic_guards,
 )
@@ -257,9 +258,20 @@ def _grade_bundle_input_unlocked(
     canonical_strs = list(bundle.canonical_expr_strings)
     required_form = bundle.required_ast_form
 
+    raw_retry_spec = bundle.retry_working_spec or (
+        bundle.seed_parameters.get("retry_working_spec")
+        if isinstance(bundle.seed_parameters, dict)
+        else None
+    )
     use_spec_grader = (
         grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
         or ui_input_type_str != "math_input"
+        or bool(raw_retry_spec)
+        or is_geometry_angle_math_task(
+            canonical_strs,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+        )
     )
 
     if use_spec_grader:
@@ -275,6 +287,9 @@ def _grade_bundle_input_unlocked(
             task_id=bundle.task_id,
             seed_parameters=bundle.seed_parameters,
             statement_reason_spec=bundle.statement_reason_spec,
+            accepted_setups=bundle.accepted_setups,
+            accepted_reasons=bundle.accepted_reasons,
+            retry_working_spec=raw_retry_spec,
         )
 
     # Mirror symbolic_exact + math_input branch in app/api/practice.py
@@ -3010,12 +3025,17 @@ def _build_stripped_item_payload(sb: SampledBundle) -> dict[str, Any]:
             payload["answer_format_instruction"] = (
                 f"Return EXACTLY {len(sr.rows)} lines separated by '\\n', one per step, "
                 "each in the exact format '<numeric/algebraic value> | <exact chosen reason from reason_bank>'. "
+                "Always include the degree symbol '°' on angle answers in degrees (e.g. '68° | sum of ∠s in △'), "
+                "while omitting '°' on side lengths (cm/m/mm) and polygon side counts n. "
                 "Copy the chosen reason verbatim from reason_bank (no extra prose)."
             )
         else:
             payload["answer_format_instruction"] = (
                 "Return ONLY '<numeric/algebraic value> | <exact chosen reason from reason_bank>' "
-                "(e.g. '68 | sum of ∠s in △'). Copy the chosen reason verbatim from reason_bank (no extra prose)."
+                "(e.g. '68° | sum of ∠s in △' for an angle in degrees, '12 | Pythagoras' for a side length, "
+                "or '7 | sum of int. ∠s of n-gon = (n - 2) × 180°' for a polygon side count n). "
+                "Always include the degree symbol '°' when the question asks for an angle in degrees, "
+                "and omit '°' for side lengths or counts. Copy the chosen reason verbatim from reason_bank (no extra prose)."
             )
     elif ui == "multi_select_chips" or mode == "set_classification":
         payload["allowed_chips"] = ["N", "N0", "Z", "Q", "Q'", "R", "Non-Real", "Undefined"]
@@ -3085,9 +3105,19 @@ def _build_stripped_item_payload(sb: SampledBundle) -> dict[str, Any]:
             payload["answer_format_instruction"] = (
                 "Return ONLY the prime factorisation in exponential form using '*' and '^' (e.g. '2^3 * 3^2')."
             )
+        elif is_geometry_angle_math_task(
+            b.canonical_expr_strings,
+            task_id=b.task_id,
+            seed_parameters=b.seed_parameters,
+        ):
+            payload["answer_format_instruction"] = (
+                "Return ONLY the angle answer in degrees INCLUDING the degree symbol '°' "
+                "(e.g. '68°', no prose)."
+            )
         else:
             payload["answer_format_instruction"] = (
-                "Return ONLY the final simplified mathematical expression or value (no prose, no units)."
+                "Return ONLY the final simplified mathematical expression or value (no prose, no units; "
+                "include '°' ONLY if the question asks for an angle in degrees)."
             )
 
     return payload
@@ -3110,6 +3140,9 @@ async def run_agent3_blind_solver(
         f"You are an expert South African CAPS Mathematics solver auditing a Grade {grade} "
         f"({phase['phase_name']}) node. Solve each problem independently from the prompt alone "
         "with 100% mathematical precision. Follow each problem's `answer_format_instruction` strictly. "
+        "For geometry problems asking for an angle or unknown angle measure in degrees, ALWAYS include "
+        "the degree symbol '°' (e.g. '68°' or '68° | sum of ∠s in △'); omit '°' on side lengths "
+        "(cm/m/mm) and polygon side counts n. "
         "Return a JSON object matching the BlindSolverReport schema containing one BlindSolveItem "
         "for EVERY problem in the input list (exact matching `seed` and `task_id`)."
     )

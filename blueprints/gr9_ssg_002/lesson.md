@@ -2034,7 +2034,12 @@ In kite $ABCD$, $AB = AD$ and $CB = CD$. If $\angle A$ is $72^\circ$ and $\angle
 1. Identify the equal pair of opposite angles where unequal sides meet ($\angle B$ and $\angle D$):
    $$\angle D = x \quad (\text{one pair opp. }\angle\text{s of kite} =)$$
 2. Sum all four interior angles of quadrilateral $ABCD$ to $360^\circ$:
-   $$x + x + 72^\circ + 56^\circ = 360^\circ \quad (\text{sum of int. }\angle\text{s of quad} = 360^\circ)$$
+   $$
+   \begin{aligned}
+   x + x + 72^\circ + 56^\circ &= 360^\circ \\
+   &\quad (\text{sum of int. }\angle\text{s of quad} = 360^\circ)
+   \end{aligned}
+   $$
 3. Collect like terms and subtract $128^\circ$ from $360^\circ$:
    $$2x = 232^\circ$$
 4. Divide by $2$:

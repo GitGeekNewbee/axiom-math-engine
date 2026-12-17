@@ -1828,10 +1828,11 @@ def _render_problem(
     if task_id == "kite_diag_perp_triangle_calc":
         o_l = params["o_l"]
         a, sum_known, x_val = int(params["a"]), int(params["sum_known"]), int(params["x_val"])
+        reason = "sum of ∠s in △"
         prompt = (
             f"In kite ${quad_name}$ (${v0}{v1}$ equals ${v0}{v3}$, ${v2}{v1}$ equals ${v2}{v3}$), "
             f"diagonals meet at ${o_l}$ with $\\angle {v1}{v0}{o_l}$ of ${a}^\\circ$. "
-            f"Calculate ${var} = \\angle {v0}{v1}{o_l}$ (include $^\\circ$)."
+            f"Calculate ${var} = \\angle {v0}{v1}{o_l}$ (include $^\\circ$) and select the SA CAPS reason."
         )
         steps = [
             f"$\\angle {v0}{o_l}{v1} = 90^\\circ \\quad (\\text{{diags of kite }}\\perp)$",
@@ -1839,28 +1840,11 @@ def _render_problem(
             f"${var} + {sum_known}^\\circ = 180^\\circ$",
             f"${var} = {x_val}^\\circ$",
         ]
-        mc_options, correct_opt = build_mc_options(
-            f"{x_val}^\\circ",
-            [f"{180 - a}^\\circ", f"{a}^\\circ", f"{sum_known}^\\circ", f"{x_val + 8}^\\circ"],
+        bank = _build_reason_bank(
+            reason,
+            ("diags of kite ⊥", "one pair opp. ∠s of kite =", "opp. ∠s of ∥gram", "diags of rhombus bisect at 90°"),
             rng,
-            wrap_math=True,
         )
-        misconceptions = {
-            str(180 - a): "Include the $90^\\circ$ angle where the kite's diagonals meet perpendicularly before subtracting from $180^\\circ$.",
-            str(a): f"In right-angled $\\triangle {v0}{o_l}{v1}$, the two acute angles add up to $90^\\circ$; subtract ${a}^\\circ$ from $90^\\circ$.",
-        }
-        socratic = [
-            SocraticStepServerOnly(
-                step_index=0,
-                hint_sa_latex=f"Step 1: Kite diagonals meet at $90^\\circ$ at ${o_l}$. Add $90^\\circ + {a}^\\circ$.",
-                expected_sub_answer_exprs=[str(sum_known)],
-            ),
-            SocraticStepServerOnly(
-                step_index=1,
-                hint_sa_latex=f"Step 2: Subtract ${sum_known}^\\circ$ from $180^\\circ$ ($\\text{{sum of }}\\angle\\text{{s in }}\\triangle$).",
-                expected_sub_answer_exprs=[str(x_val)],
-            ),
-        ]
         extra_params = {
             "require_degree_symbol": True,
             "answer_unit": "°",
@@ -1870,23 +1854,61 @@ def _render_problem(
             {"equation": f"{var} + {a} = 90", "reasons": ["diags of kite ⊥", "sum of ∠s in △"]},
             {"equation": f"{var} = 90 - {a}", "reasons": ["diags of kite ⊥", "sum of ∠s in △"]},
         ]
-        accepted_reasons = ["diags of kite ⊥", "sum of ∠s in △"]
+        accepted_reasons = ["sum of ∠s in △", "diags of kite ⊥"]
         retry_spec = _make_retry_spec(
             step1_label="Right-Angled Triangle Sum & Reason",
             step1_eq=f"{var} + 90 + {a} = 180",
-            step1_reason="sum of ∠s in △",
+            step1_reason=reason,
             step2_label="Combine Known Angles",
             step2_eq=f"{var} + {sum_known} = 180",
             final_var=var,
             final_val=x_val,
             unit_suffix="°",
         )
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder="Value in degrees (include °)",
+                    unit_suffix="°",
+                )
+            ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            accepted_paths=accepted_setups,
+            retry_working_spec=retry_spec,
+        )
+        mc_options, correct_opt = build_mc_options(
+            f"{x_val}^\\circ",
+            [f"{180 - a}^\\circ", f"{a}^\\circ", f"{sum_known}^\\circ", f"{x_val + 8}^\\circ"],
+            rng,
+            wrap_math=True,
+        )
+        misconceptions = {
+            f"{180 - a}° | {reason}": "Include the $90^\\circ$ angle where the kite's diagonals meet perpendicularly before subtracting from $180^\\circ$.",
+            f"{a}° | {reason}": f"In right-angled $\\triangle {v0}{o_l}{v1}$, the two acute angles add up to $90^\\circ$; subtract ${a}^\\circ$ from $90^\\circ$.",
+        }
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=f"Step 1: Kite diagonals meet at $90^\\circ$ at ${o_l}$, so ${var} + 90^\\circ + {a}^\\circ = 180^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} + 90 + {a} = 180 | {reason}"],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=f"Step 2: Subtract ${sum_known}^\\circ$ from $180^\\circ$ (include $^\\circ$) and select the SA CAPS reason.",
+                expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
+            ),
+        ]
         return {
             "prompt": prompt,
-            "target_list": [str(x_val)],
+            "target_list": [f"{x_val}° | {reason}"],
             "steps": steps,
             "diagram": diagram,
-            "sr_spec": None,
+            "sr_spec": sr_spec,
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1905,10 +1927,11 @@ def _render_problem(
         int(params["rem"]),
         int(params["x_val"]),
     )
+    reason = "sum of int. ∠s of quad = 360°"
     prompt = (
         f"In kite ${quad_name}$ (${v0}{v1}$ equals ${v0}{v3}$, ${v2}{v1}$ equals ${v2}{v3}$), "
         f"$\\angle {v0}$ is ${a}^\\circ$ and $\\angle {v2}$ is ${c}^\\circ$. "
-        f"Calculate equal opposite angle ${var} = \\angle {v1}$ (include $^\\circ$)."
+        f"Calculate equal opposite angle ${var} = \\angle {v1}$ (include $^\\circ$) and select the SA CAPS reason."
     )
     steps = [
         f"$\\angle {v3} = {var} \\quad (\\text{{one pair opp. }}\\angle\\text{{s of kite}} =)$",
@@ -1916,28 +1939,11 @@ def _render_problem(
         f"$2{var} = {rem}^\\circ$",
         f"${var} = {x_val}^\\circ$",
     ]
-    mc_options, correct_opt = build_mc_options(
-        f"{x_val}^\\circ",
-        [f"{rem}^\\circ", f"{ac_sum}^\\circ", f"{180 - ac_sum}^\\circ", f"{x_val + 8}^\\circ"],
+    bank = _build_reason_bank(
+        reason,
+        ("one pair opp. ∠s of kite =", "diags of kite ⊥", "opp. ∠s of ∥gram", "sum of ∠s in △"),
         rng,
-        wrap_math=True,
     )
-    misconceptions = {
-        str(rem): "Subtracting the two given angles from $360^\\circ$ gives both equal opposite angles combined — divide by $2$.",
-        str(ac_sum): f"Subtract ${ac_sum}^\\circ$ from $360^\\circ$ and then divide by $2$ to find ${var}$.",
-    }
-    socratic = [
-        SocraticStepServerOnly(
-            step_index=0,
-            hint_sa_latex=f"Step 1: Subtract ${a}^\\circ + {c}^\\circ = {ac_sum}^\\circ$ from $360^\\circ$ to write $2{var} = {rem}$.",
-            expected_sub_answer_exprs=[f"2{var} = {rem}"],
-        ),
-        SocraticStepServerOnly(
-            step_index=1,
-            hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ since $\\angle {v1} = \\angle {v3}$.",
-            expected_sub_answer_exprs=[str(x_val)],
-        ),
-    ]
     extra_params = {
         "require_degree_symbol": True,
         "answer_unit": "°",
@@ -1947,23 +1953,61 @@ def _render_problem(
         {"equation": f"{var} + {var} + {a} + {c} = 360", "reasons": ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]},
         {"equation": f"2{var} = {rem}", "reasons": ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]},
     ]
-    accepted_reasons = ["one pair opp. ∠s of kite =", "sum of int. ∠s of quad = 360°"]
+    accepted_reasons = ["sum of int. ∠s of quad = 360°", "one pair opp. ∠s of kite ="]
     retry_spec = _make_retry_spec(
         step1_label="Quadrilateral Angle Sum & Reason",
         step1_eq=f"2{var} + {a} + {c} = 360",
-        step1_reason="sum of int. ∠s of quad = 360°",
+        step1_reason=reason,
         step2_label="Isolate 2x",
         step2_eq=f"2{var} = {rem}",
         final_var=var,
         final_val=x_val,
         unit_suffix="°",
     )
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=bank,
+        rows=[
+            StatementReasonRowPrompt(
+                row_id="r1",
+                statement_prefix_latex=f"${var} =$",
+                statement_placeholder="Value in degrees (include °)",
+                unit_suffix="°",
+            )
+        ],
+        accepted_setups=accepted_setups,
+        accepted_reasons=accepted_reasons,
+        accepted_paths=accepted_setups,
+        retry_working_spec=retry_spec,
+    )
+    mc_options, correct_opt = build_mc_options(
+        f"{x_val}^\\circ",
+        [f"{rem}^\\circ", f"{ac_sum}^\\circ", f"{180 - ac_sum}^\\circ", f"{x_val + 8}^\\circ"],
+        rng,
+        wrap_math=True,
+    )
+    misconceptions = {
+        f"{rem}° | {reason}": "Subtracting the two given angles from $360^\\circ$ gives both equal opposite angles combined — divide by $2$.",
+        f"{ac_sum}° | {reason}": f"Subtract ${ac_sum}^\\circ$ from $360^\\circ$ and then divide by $2$ to find ${var}$.",
+    }
+    socratic = [
+        SocraticStepServerOnly(
+            step_index=0,
+            hint_sa_latex=f"Step 1: Write $2{var} + {a}^\\circ + {c}^\\circ = 360^\\circ$ ($\\text{{sum of int. }}\\angle\\text{{s of quad}}$).",
+            expected_sub_answer_exprs=[f"2{var} + {a} + {c} = 360 | {reason}"],
+        ),
+        SocraticStepServerOnly(
+            step_index=1,
+            hint_sa_latex=f"Step 2: Divide ${rem}^\\circ$ by $2$ (include $^\\circ$) and select the SA CAPS reason.",
+            expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
+        ),
+    ]
     return {
         "prompt": prompt,
-        "target_list": [str(x_val)],
+        "target_list": [f"{x_val}° | {reason}"],
         "steps": steps,
         "diagram": diagram,
-        "sr_spec": None,
+        "sr_spec": sr_spec,
         "mc_options": mc_options,
         "correct_opt": correct_opt,
         "misconceptions": misconceptions,
@@ -2006,7 +2050,7 @@ def _build_worked_example(
             ],
             step_labels=["Opposite angles of a parallelogram are equal", "Isolate the variable term"],
             step_highlight_ids=[["ang_given", "ang_unknown"], ["ang_unknown", v2]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2080,7 +2124,7 @@ def _build_worked_example(
             ],
             step_labels=["Co-interior angles between parallel sides sum to 180°", "Subtract the given angle from 180°"],
             step_highlight_ids=[["seg_bot", "seg_top", "ang_given", "ang_unknown"], ["ang_unknown", v3]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2101,7 +2145,7 @@ def _build_worked_example(
             ],
             step_labels=["Corner angles of a rectangle equal 90°", "Subtract the given split angle from 90°"],
             step_highlight_ids=[["ang_given", "ang_unknown", "diag_ac"], ["ang_unknown", v0]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2159,7 +2203,7 @@ def _build_worked_example(
             ],
             step_labels=["Diagonals intersect perpendicularly at 90°", "Isolate the variable term"],
             step_highlight_ids=[["diag_1", "diag_3", "ang_center"], ["ang_center", o_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2186,7 +2230,7 @@ def _build_worked_example(
             ],
             step_labels=["Equate the bisected vertex half-angles", "Isolate the variable term"],
             step_highlight_ids=[["diag_km", "ang_given", "ang_unknown"], ["ang_unknown", v0]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2213,7 +2257,7 @@ def _build_worked_example(
             ],
             step_labels=["Equate the equal pair of opposite kite angles", "Isolate the variable term"],
             step_highlight_ids=[["ang_given", "ang_unknown"], ["ang_unknown", v1]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2244,7 +2288,7 @@ def _build_worked_example(
                 ["ang_half_given", "ang_unknown"],
                 ["ang_unknown", v1],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2270,7 +2314,7 @@ def _build_worked_example(
             "Subtract the two given angles from 360°",
         ],
         step_highlight_ids=[["ang_b", v3], ["ang_a", "ang_c", "ang_b"], ["ang_b", v1]],
-        faded_step_prompt_latex=f"${var} = \\square$",
+        faded_step_prompt_latex=f"${var} = \\square^\\circ$",
         faded_step_canonical_answer=str(x_val),
         notebook_title=spec_title,
         diagram_spec=diagram,

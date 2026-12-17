@@ -328,7 +328,7 @@
               "a != 90"
             ]
           },
-          "prompt_template": "Straight lines $AB$ and $CD$ intersect at $O$, with numbered angle $\\hat{O}_1$ measuring $[[a]]^\\circ$. Find $x = \\hat{O}_2$ and select the SA CAPS reason.",
+          "prompt_template": "Straight lines $AB$ and $CD$ intersect at $O$. One angle measures $[[a]]^\\circ$. Find $x$ and select the SA CAPS reason.",
           "target_answer": "[[x_val]]° | vert. opp. ∠s",
           "solution_steps_template": [
             "$x = [[a]]^\\circ \\quad (\\text{vert. opp. }\\angle\\text{s})$"
@@ -466,8 +466,8 @@
         },
         {
           "task_id": "complementary_right_angle_algebraic_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "a1": {
@@ -494,8 +494,8 @@
               "abs(b2) <= 24"
             ]
           },
-          "prompt_template": "Perpendicular rays form a $90^\\circ$ corner split into two algebraic adjacent angles. Calculate $x$ (include the degree symbol).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "Perpendicular rays form a $90^\\circ$ corner split into two algebraic adjacent angles. Solve for $x$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | adj. compl. ∠s",
           "solution_steps_template": [
             "$[[sum_a]]x = [[sum_a * x_val]]^\\circ \\quad (\\text{adj. compl. }\\angle\\text{s})$",
             "$x = [[x_val]]^\\circ$"

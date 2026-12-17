@@ -592,7 +592,12 @@ In the diagram, $AB \parallel CD$ is cut by transversal $EF$. Co-interior angles
 **Solution:**
 
 1. Trace the **U**-shape and set the sum of the co-interior angles equal to $180^\circ$:
-   $$(2x + 10^\circ) + (x + 20^\circ) = 180^\circ \quad (\text{co-int. }\angle\text{s; }AB \parallel CD)$$
+   $$
+   \begin{aligned}
+   (2x + 10^\circ) + (x + 20^\circ) &= 180^\circ \\
+   &\quad (\text{co-int. }\angle\text{s; }AB \parallel CD)
+   \end{aligned}
+   $$
 2. Collect like terms on the $\text{LHS}$:
    $$3x + 30^\circ = 180^\circ$$
 3. Subtract $30^\circ$ from both sides:

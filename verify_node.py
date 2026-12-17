@@ -27,6 +27,7 @@ from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
     grade_submission,
+    is_geometry_angle_math_task,
     parse_statement_reason_rows,
     validate_raw_symbolic_guards,
 )
@@ -792,9 +793,13 @@ def validate_worked_example_faded_step(
     # 1. Non-empty & structural checks
     if not faded_prompt:
         errors.append(f"{label}: faded_step_prompt_latex is empty")
-    elif not (faded_prompt.endswith(r"= \square$") or faded_prompt.endswith(r":\ \square$")):
+    elif not (
+        faded_prompt.endswith(r"= \square$")
+        or faded_prompt.endswith(r"= \square^\circ$")
+        or faded_prompt.endswith(r":\ \square$")
+    ):
         errors.append(
-            f"{label}: faded_step_prompt_latex must end with '= \\square$' or ':\\ \\square$': {faded_prompt!r}"
+            f"{label}: faded_step_prompt_latex must end with '= \\square$', '= \\square^\\circ$', or ':\\ \\square$': {faded_prompt!r}"
         )
     if not canonical:
         errors.append(f"{label}: faded_step_canonical_answer is empty")
@@ -851,7 +856,11 @@ def validate_worked_example_faded_step(
             )
 
     # 5. Mathematical consistency of faded_step_prompt_latex LHS (when LHS is a standalone math expr)
-    faded_lhs = re.sub(r"(?:=|:\\)\s*\\square\$?$", "", faded_prompt.strip("$")).strip()
+    faded_lhs = re.sub(
+        r"(?:=|:\\)\s*\\square(?:\^\{\\circ\}|\^\\circ)?\$?$",
+        "",
+        faded_prompt.strip("$"),
+    ).strip()
     faded_lhs_verified = False
     is_bare_var = bool(_BARE_TARGET_VAR_RE.fullmatch(faded_lhs))
     if (
@@ -2514,7 +2523,10 @@ def _has_valid_retry_working_schema(bundle: GeneratedProblemBundle) -> bool:
     )
     if isinstance(retry_spec, Mapping):
         steps = retry_spec.get("steps") or retry_spec.get("rows") or []
-        if isinstance(steps, list) and len(steps) >= 2:
+        is_valid_count = isinstance(steps, list) and (
+            len(steps) >= 2 or (len(steps) == 1 and retry_spec.get("min_rows") == 1)
+        )
+        if is_valid_count:
             step1 = steps[0]
             if isinstance(step1, Mapping):
                 has_eq = bool(step1.get("require_equation") or "=" in str(step1.get("equation", "")))
@@ -2614,6 +2626,101 @@ def check_geometry_retry_and_multipath_contract(
                     "alternative geometric setups or reasons."
                 ),
                 metric=f"{tid}:missing_multipath_acceptance",
+            )
+        )
+
+    return findings
+
+
+def check_geometry_mandatory_reason_contract(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Phase 4 Guard 7: Enforce mandatory SA CAPS Statement & Reason Picker on all Geometry calculation tasks.
+
+    Every non-MCQ geometry task (Wave 5A and upcoming Wave 5B ``gr9_ssg_003`` / ``gr9_ssg_004``)
+    must ship with:
+    - ``ui_input_type == "statement_reason_picker"`` and ``grading_mode == "geometry_statement_reason"``,
+    - a non-empty ``statement_reason_spec`` (``reason_bank`` and ``rows``), and
+    - an explicit ``retry_working_spec`` (at least 2 steps with Step 1 equation + SA CAPS reason).
+
+    ``single_select_mcq`` is permitted strictly for non-calculation classification, naming,
+    or converse identification tasks.
+    """
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    if "_ssg_" not in resolved_node and not _bundle_has_geometry_payload(bundle):
+        return []
+    if _is_mcq_bundle(bundle):
+        return []
+
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    tid = bundle.task_id or "<unknown>"
+    ui_type = (bundle.ui_input_type or "math_input").strip().lower()
+    g_mode = (bundle.grading_mode or GradingMode.SYMBOLIC_EXACT.value).strip().lower()
+    findings: list[AuditFinding] = []
+
+    if ui_type != "statement_reason_picker" or g_mode != GradingMode.GEOMETRY_STATEMENT_REASON.value:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_mandatory_reason_ui_type",
+                seed=seed,
+                detail=(
+                    f"[{tid}] Geometry calculation task must use ui_input_type='statement_reason_picker' "
+                    f"and grading_mode='geometry_statement_reason' (got ui_input_type={ui_type!r}, "
+                    f"grading_mode={g_mode!r})."
+                ),
+                metric=f"{tid}:ui={ui_type}:gm={g_mode}",
+            )
+        )
+
+    sr_spec = bundle.statement_reason_spec
+    if sr_spec is None or not sr_spec.reason_bank or not sr_spec.rows:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_mandatory_reason_spec",
+                seed=seed,
+                detail=(
+                    f"[{tid}] Geometry calculation task is missing a non-empty statement_reason_spec "
+                    "(requires non-empty reason_bank and rows)."
+                ),
+                metric=f"{tid}:missing_statement_reason_spec",
+            )
+        )
+
+    params = bundle.seed_parameters or {}
+    raw_retry = (
+        getattr(bundle, "retry_working_spec", None)
+        or (getattr(sr_spec, "retry_working_spec", None) if sr_spec is not None else None)
+        or params.get("retry_working_spec")
+    )
+    has_explicit_retry = False
+    if isinstance(raw_retry, Mapping):
+        steps = raw_retry.get("steps") or raw_retry.get("rows") or []
+        has_explicit_retry = isinstance(steps, list) and (
+            len(steps) >= 2 or (len(steps) == 1 and raw_retry.get("min_rows") == 1)
+        )
+    elif isinstance(raw_retry, list):
+        has_explicit_retry = len(raw_retry) >= 2
+
+    if not has_explicit_retry or not _has_valid_retry_working_schema(bundle):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_mandatory_retry_working_spec",
+                seed=seed,
+                detail=(
+                    f"[{tid}] Geometry calculation task is missing an explicit retry_working_spec "
+                    "(>= 2 steps starting with geometric equation + SA CAPS reason)."
+                ),
+                metric=f"{tid}:missing_retry_working_spec",
             )
         )
 
@@ -2797,6 +2904,14 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                     seed=seed,
                 )
             )
+            result.findings.extend(
+                check_geometry_mandatory_reason_contract(
+                    bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
 
             # Gate 2: Four Unique Multiple-Choice Options & Valid Correct Option ID
             labels: list[str] = []
@@ -2865,7 +2980,15 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             ui_input_type = bundle.ui_input_type or "math_input"
             target_exprs: tuple[Any, ...] = ()
 
-            if grading_mode == GradingMode.SYMBOLIC_EXACT and ui_input_type == "math_input":
+            if (
+                grading_mode == GradingMode.SYMBOLIC_EXACT
+                and ui_input_type == "math_input"
+                and not is_geometry_angle_math_task(
+                    bundle.canonical_expr_strings,
+                    task_id=bundle.task_id,
+                    seed_parameters=bundle.seed_parameters,
+                )
+            ):
                 try:
                     target_parse = parse_sa_input(
                         "; ".join(bundle.canonical_expr_strings),

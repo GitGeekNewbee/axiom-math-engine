@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import networkx as nx
-from sqlalchemy import delete
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.curriculum.strands import (
@@ -485,26 +485,91 @@ def load_compiled_blueprints(
     return blueprint_records, blueprint_edges
 
 
+def merge_curriculum_records(
+    nodes: list[NodeRecord],
+    edges: list[EdgeRecord],
+    bp_records: list[BlueprintNodeRecord],
+    bp_edges: list[EdgeRecord],
+) -> tuple[list[NodeRecord], list[EdgeRecord], list[tuple[str, str]]]:
+    """Merge base 605 CAPS records with compiled blueprints without wiping uncompiled nodes or creating cycles.
+
+    Returns ``(merged_nodes, merged_edges, stale_compiled_internal_edges)``.
+    Any legacy CAPS edge whose *both* endpoints are compiled blueprint nodes and which is absent
+    from ``bp_edges`` (for example, the superseded ``gr9_ssg_002 -> gr9_ssg_005`` edge after
+    reordering Geometry to ``gr9_ssg_005 -> gr9_ssg_002``) is pruned so the merged graph remains
+    a strict DAG while all edges touching uncompiled CAPS nodes are preserved intact.
+    """
+    all_nodes: dict[str, NodeRecord] = {n.id: n for n in nodes}
+    for bp in bp_records:
+        all_nodes[bp.node.id] = bp.node
+
+    bp_node_ids: set[str] = {bp.node.id for bp in bp_records}
+    bp_edge_keys: set[tuple[str, str]] = {
+        (be.prerequisite_id, be.target_id) for be in bp_edges
+    }
+
+    all_edges: dict[tuple[str, str], EdgeRecord] = {}
+    stale_compiled_edges: list[tuple[str, str]] = []
+    for edge in edges:
+        key = (edge.prerequisite_id, edge.target_id)
+        if (
+            edge.prerequisite_id in bp_node_ids
+            and edge.target_id in bp_node_ids
+            and key not in bp_edge_keys
+        ):
+            stale_compiled_edges.append(key)
+            continue
+        all_edges[key] = edge
+
+    for be in bp_edges:
+        all_edges[(be.prerequisite_id, be.target_id)] = be
+
+    merged_graph = nx.DiGraph()
+    for nid in all_nodes:
+        merged_graph.add_node(nid)
+    for u, v in all_edges:
+        merged_graph.add_edge(u, v)
+    if not nx.is_directed_acyclic_graph(merged_graph):
+        cycles = list(nx.simple_cycles(merged_graph))
+        raise CurriculumIntegrityError(
+            f"Merged CAPS + blueprint curriculum graph contains directed cycles: {cycles[:3]}"
+        )
+
+    return list(all_nodes.values()), list(all_edges.values()), sorted(stale_compiled_edges)
+
+
 async def seed_curriculum_to_db(
     session: AsyncSession,
     nodes: list[NodeRecord],
     edges: list[EdgeRecord],
     data_dir: Path | None = None,
 ) -> None:
-    """Idempotently seed all 605 CAPS nodes plus compiled blueprint nodes and weighted edges."""
+    """Safely upsert all 605 CAPS nodes plus compiled blueprints while preserving uncompiled rows."""
     bp_records, bp_edges = load_compiled_blueprints(data_dir)
-    all_nodes: dict[str, NodeRecord] = {n.id: n for n in nodes}
-    for bp in bp_records:
-        all_nodes[bp.node.id] = bp.node
+    merged_nodes, merged_edges, _ = merge_curriculum_records(
+        nodes, edges, bp_records, bp_edges
+    )
 
-    all_edges: dict[tuple[str, str], EdgeRecord] = {
-        (e.prerequisite_id, e.target_id): e for e in edges
+    bp_node_ids: set[str] = {bp.node.id for bp in bp_records}
+    bp_edge_keys: set[tuple[str, str]] = {
+        (be.prerequisite_id, be.target_id) for be in bp_edges
     }
-    for be in bp_edges:
-        all_edges[(be.prerequisite_id, be.target_id)] = be
 
-    await session.execute(delete(CurriculumEdge))
-    for node in all_nodes.values():
+    # Never truncate curriculum_nodes or curriculum_edges; remove only stale internal edges
+    # between two compiled blueprint nodes that are superseded by curriculum_graph.json.
+    if bp_node_ids:
+        existing_bp_edges_res = await session.execute(
+            select(CurriculumEdge).where(
+                CurriculumEdge.prerequisite_id.in_(bp_node_ids),
+                CurriculumEdge.target_id.in_(bp_node_ids),
+            )
+        )
+        for existing_edge in existing_bp_edges_res.scalars().all():
+            if (existing_edge.prerequisite_id, existing_edge.target_id) not in bp_edge_keys:
+                await session.delete(existing_edge)
+        await session.flush()
+
+    for node in merged_nodes:
         await session.merge(
             CurriculumNode(
                 id=node.id,
@@ -519,7 +584,7 @@ async def seed_curriculum_to_db(
         )
     await session.flush()
 
-    for edge in all_edges.values():
+    for edge in merged_edges:
         await session.merge(
             CurriculumEdge(
                 prerequisite_id=edge.prerequisite_id,

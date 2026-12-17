@@ -258,6 +258,8 @@ _WORD_CONSECUTIVE_LIST_TASKS = frozenset(
 _GEOMETRY_ANGLE_MATH_TASKS = frozenset(
     {
         "complementary_right_angle_calc",
+        "complementary_right_angle_algebraic_calc",
+        "parallel_triangle_between_calc",
         "parallel_zigzag_crook_calc",
         "triangle_isosceles_find_base_calc",
         "kite_diag_perp_triangle_calc",
@@ -273,6 +275,15 @@ _GEOM_LEADING_LHS_EQ_RE = re.compile(
     r"|[A-Z]{2}"
     r"|[a-zA-Z]"
     r")\s*=\s*(.+)$"
+)
+_GEOM_TRAILING_RHS_EQ_RE = re.compile(
+    r"^(.+?)\s*=\s*(?:"
+    r"(?:\\(?:measured)?angle|∠)\s*[A-Za-z]{1,3}(?:_\{?[0-9]+\}?)?"
+    r"|\\(?:wide)?hat\{[A-Za-z]\}(?:_\{?[0-9]+\}?)?"
+    r"|[A-Z]_[0-9]+"
+    r"|[A-Z]{2}"
+    r"|[a-zA-Z]"
+    r")\s*$"
 )
 _SCI_X_TIMES_RE = re.compile(r"(?<=\d)\s*[xX]\s*(?=10\s*(?:\^|\*\*))")
 _UNIT_SUFFIX_RE = re.compile(
@@ -3120,13 +3131,17 @@ def grade_symbolic_exact(
         if m_geom:
             user_str = m_geom.group(1).strip()
         else:
-            m_lead = _LEADING_EQ_VAR_RE.match(u_stripped)
-            if m_lead:
-                user_str = m_lead.group(1).strip()
+            m_geom_trail = _GEOM_TRAILING_RHS_EQ_RE.match(u_stripped) if require_deg else None
+            if m_geom_trail:
+                user_str = m_geom_trail.group(1).strip()
             else:
-                m_trail = _TRAILING_EQ_VAR_RE.match(u_stripped)
-                if m_trail:
-                    user_str = m_trail.group(1).strip()
+                m_lead = _LEADING_EQ_VAR_RE.match(u_stripped)
+                if m_lead:
+                    user_str = m_lead.group(1).strip()
+                else:
+                    m_trail = _TRAILING_EQ_VAR_RE.match(u_stripped)
+                    if m_trail:
+                        user_str = m_trail.group(1).strip()
 
     if require_deg:
         user_str = _GEOM_DEGREE_RE.sub("", re.sub(r"^\$+|\$+$", "", user_str.strip())).strip()
@@ -3188,9 +3203,37 @@ def grade_numeric_rounded(
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
+    statement_reason_spec: Any | None = None,
+    fsm_state: str | None = None,
+    attempt_mode: str | None = None,
+    retry_working_spec: dict[str, Any] | None = None,
+    accepted_setups: Sequence[Any] | None = None,
+    accepted_reasons: Sequence[str] | None = None,
+    **_extra: Any,
 ) -> GradingOutcome:
     """Grade one or more South African numeric values within configured rounding tolerance."""
-    _ = ui_input_type, correct_option_id, part_grading_modes, seed_parameters
+    _ = correct_option_id, part_grading_modes
+    is_retry = (str(attempt_mode or "").strip().lower() == "retry") or (
+        str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    )
+    eff_retry_spec = _resolve_retry_working_spec(
+        retry_working_spec, statement_reason_spec, seed_parameters
+    )
+    if is_retry and eff_retry_spec is not None and ui_input_type == "math_input":
+        expected_rows = [{"row_id": "r1", "statement": str(target_answers[0]), "reason": ""}]
+        return _grade_geometry_retry_working(
+            raw_input=raw_input,
+            expected_rows=expected_rows,
+            retry_spec=eff_retry_spec,
+            statement_reason_spec=statement_reason_spec,
+            seed_parameters=seed_parameters,
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            rounding=rounding,
+            force_angle_degree=is_geometry_angle_math_task(
+                target_answers, task_id=task_id, seed_parameters=seed_parameters
+            ),
+        )
     tol = float((rounding or {}).get("tolerance", 0.01)) + 1e-9
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):
@@ -3476,9 +3519,11 @@ def grade_integer_bounds(
 _GEOM_SINGLE_PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
 _GEOM_DEGREE_RE = re.compile(r"(?:\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\circ\b|\\degree\b|°)")
 _GEOM_TRAILING_LENGTH_UNIT_RE = re.compile(
-    r"(?<=[0-9)])\s*(?:\\text\{\s*(?:mm|cm|km|m)\s*\}|mm|cm|km|m)\s*$",
+    r"(?<=[0-9)])(?:\s*\\text\{\s*(?:mm|cm|km|m)\s*\}|\s*(?:mm|cm|km)|\s+m)\s*$",
     flags=re.IGNORECASE,
 )
+_GEOM_UNICODE_SQRT_NUM_RE = re.compile(r"√\s*(\d+(?:[.,]\d+)?)")
+_GEOM_BARE_NUMERIC_RE = re.compile(r"^[+-]?\d+(?:\s+\d{3})*(?:[.,]\d+)?$")
 _GEOM_THEREFORE_RE = re.compile(r"^\s*(?:\\therefore|∴)\s*")
 _GEOM_FRAC_RE = re.compile(
     r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
@@ -3579,6 +3624,11 @@ def _clean_geometry_statement_math(raw: str) -> str:
     s = _GEOM_DEGREE_RE.sub("", s)
     s = _GEOM_TRAILING_LENGTH_UNIT_RE.sub("", s)
     s = s.replace("{,}", ",")
+    s = s.replace("²", "^2").replace("³", "^3")
+    s = s.replace("×", "*").replace("÷", "/").replace(r"\div", "/")
+    s = s.replace("−", "-").replace("–", "-")
+    s = s.replace("√(", "sqrt(")
+    s = _GEOM_UNICODE_SQRT_NUM_RE.sub(r"sqrt(\1)", s)
     s = s.replace(r"\left(", "(").replace(r"\right)", ")")
     s = s.replace(r"\left", "").replace(r"\right", "")
     for _ in range(6):
@@ -3688,14 +3738,24 @@ def _grade_geometry_statement(
         return True, None
 
     if "=" in u_clean and "=" in t_clean:
-        # Handle angle/segment assignment pairs like '\hat{A} = 66°' vs '∠A = 66°'
-        u_m_assign = _GEOM_LEADING_LHS_EQ_RE.match(u_clean)
-        t_m_assign = _GEOM_LEADING_LHS_EQ_RE.match(t_clean)
-        if u_m_assign and t_m_assign:
-            u_lhs_norm = _normalise_geom_lhs_symbol(u_clean.split("=", 1)[0])
-            t_lhs_norm = _normalise_geom_lhs_symbol(t_clean.split("=", 1)[0])
-            if u_lhs_norm == t_lhs_norm:
-                return _grade_geometry_statement(u_m_assign.group(1), t_m_assign.group(1))
+        # Handle angle/segment assignment pairs like '\hat{A} = 66°' vs '∠A = 66°' or '66° = ∠A'
+        u_m_lead = _GEOM_LEADING_LHS_EQ_RE.match(u_clean)
+        u_m_trail = _GEOM_TRAILING_RHS_EQ_RE.match(u_clean) if not u_m_lead else None
+        t_m_lead = _GEOM_LEADING_LHS_EQ_RE.match(t_clean)
+        t_m_trail = _GEOM_TRAILING_RHS_EQ_RE.match(t_clean) if not t_m_lead else None
+        if (u_m_lead or u_m_trail) and (t_m_lead or t_m_trail):
+            u_sym_raw, u_val_raw = (
+                (u_clean.split("=", 1)[0], u_m_lead.group(1))
+                if u_m_lead
+                else (u_clean.rsplit("=", 1)[1], u_m_trail.group(1))  # type: ignore[union-attr]
+            )
+            t_sym_raw, t_val_raw = (
+                (t_clean.split("=", 1)[0], t_m_lead.group(1))
+                if t_m_lead
+                else (t_clean.rsplit("=", 1)[1], t_m_trail.group(1))  # type: ignore[union-attr]
+            )
+            if _normalise_geom_lhs_symbol(u_sym_raw) == _normalise_geom_lhs_symbol(t_sym_raw):
+                return _grade_geometry_statement(u_val_raw, t_val_raw)
 
         u_sides = [part.strip() for part in u_clean.split("=")]
         t_sides = [part.strip() for part in t_clean.split("=")]
@@ -3750,21 +3810,29 @@ def _grade_geometry_statement(
         if m_geom:
             u_expr_str = m_geom.group(1).strip()
         else:
-            m_lead = _LEADING_EQ_VAR_RE.match(u_expr_str)
-            if m_lead:
-                u_expr_str = m_lead.group(1).strip()
+            m_geom_trail = _GEOM_TRAILING_RHS_EQ_RE.match(u_expr_str)
+            if m_geom_trail:
+                u_expr_str = m_geom_trail.group(1).strip()
             else:
-                m_trail = _TRAILING_EQ_VAR_RE.match(u_expr_str)
-                if m_trail:
-                    u_expr_str = m_trail.group(1).strip()
+                m_lead = _LEADING_EQ_VAR_RE.match(u_expr_str)
+                if m_lead:
+                    u_expr_str = m_lead.group(1).strip()
+                else:
+                    m_trail = _TRAILING_EQ_VAR_RE.match(u_expr_str)
+                    if m_trail:
+                        u_expr_str = m_trail.group(1).strip()
     elif "=" in t_expr_str and "=" not in u_expr_str:
         m_geom = _GEOM_LEADING_LHS_EQ_RE.match(t_expr_str)
         if m_geom:
             t_expr_str = m_geom.group(1).strip()
         else:
-            m_lead = _LEADING_EQ_VAR_RE.match(t_expr_str)
-            if m_lead:
-                t_expr_str = m_lead.group(1).strip()
+            m_geom_trail = _GEOM_TRAILING_RHS_EQ_RE.match(t_expr_str)
+            if m_geom_trail:
+                t_expr_str = m_geom_trail.group(1).strip()
+            else:
+                m_lead = _LEADING_EQ_VAR_RE.match(t_expr_str)
+                if m_lead:
+                    t_expr_str = m_lead.group(1).strip()
 
     try:
         u_parse = parse_sa_input(u_expr_str, expected_arity=1, allow_decimal_point=True)
@@ -3959,7 +4027,7 @@ def _resolve_retry_working_spec(
     statement_reason_spec: Any | None,
     seed_parameters: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
-    """Resolve and normalise a Retry step-working spec (``{'steps': [...]}``) if configured."""
+    """Resolve and normalise a Retry step-working spec (``{'steps': [...], 'min_rows': ...}``) if configured."""
     candidates: list[Any] = [retry_working_spec]
     if statement_reason_spec is not None:
         if isinstance(statement_reason_spec, dict):
@@ -3974,10 +4042,32 @@ def _resolve_retry_working_spec(
     for cand in candidates:
         if isinstance(cand, dict):
             steps = cand.get("steps") or cand.get("rows")
-            if isinstance(steps, list) and len(steps) >= 2:
-                return {"steps": steps}
+            if isinstance(steps, list) and steps:
+                raw_min = cand.get("min_rows")
+                if len(steps) >= 2:
+                    min_rows = (
+                        int(raw_min)
+                        if isinstance(raw_min, int) and not isinstance(raw_min, bool) and raw_min >= 2
+                        else 2
+                    )
+                    resolved: dict[str, Any] = {"steps": steps, "min_rows": min_rows}
+                    if cand.get("reason_bank"):
+                        resolved["reason_bank"] = cand["reason_bank"]
+                    return resolved
+                if len(steps) == 1 and isinstance(steps[0], dict):
+                    step0 = steps[0]
+                    is_explicit_single = (
+                        raw_min == 1
+                        or bool(step0.get("require_equation"))
+                        or "=" in str(step0.get("equation") or step0.get("setup") or "")
+                    )
+                    if is_explicit_single:
+                        resolved = {"steps": steps, "min_rows": 1}
+                        if cand.get("reason_bank"):
+                            resolved["reason_bank"] = cand["reason_bank"]
+                        return resolved
         elif isinstance(cand, list) and len(cand) >= 2:
-            return {"steps": cand}
+            return {"steps": cand, "min_rows": 2}
     return None
 
 
@@ -3990,6 +4080,7 @@ def build_client_safe_retry_working_prompt(
     if resolved is None:
         return None
     raw_steps = resolved["steps"]
+    min_rows = int(resolved.get("min_rows", 2))
     prompt_steps: list[dict[str, Any]] = []
     total = len(raw_steps)
     for idx, step in enumerate(raw_steps, start=1):
@@ -4023,7 +4114,7 @@ def build_client_safe_retry_working_prompt(
                 "unit_suffix": step.get("unit_suffix"),
             }
         )
-    if len(prompt_steps) < 2:
+    if not prompt_steps or len(prompt_steps) < min_rows:
         return None
 
     reason_bank = None
@@ -4035,12 +4126,31 @@ def build_client_safe_retry_working_prompt(
         )
         if isinstance(raw_bank, list) and raw_bank:
             reason_bank = [str(r) for r in raw_bank]
+    if reason_bank is None and isinstance(retry_working_spec, dict):
+        raw_retry_bank = retry_working_spec.get("reason_bank")
+        if isinstance(raw_retry_bank, list) and raw_retry_bank:
+            reason_bank = [str(r) for r in raw_retry_bank]
 
     return {
         "mode": "retry_guided_working",
+        "min_rows": min_rows,
         "steps": prompt_steps,
         "reason_bank": reason_bank,
     }
+
+
+def _is_bare_numeric_assignment(stmt: str) -> bool:
+    """Return True if ``stmt`` is a bare ``var = number`` / ``number = var`` assignment with no arithmetic."""
+    cleaned = _clean_geometry_statement_math(stmt)
+    if "=" not in cleaned:
+        return False
+    m_lead = _GEOM_LEADING_LHS_EQ_RE.match(cleaned)
+    if m_lead:
+        return bool(_GEOM_BARE_NUMERIC_RE.fullmatch(m_lead.group(1).strip()))
+    m_trail = _GEOM_TRAILING_RHS_EQ_RE.match(cleaned)
+    if m_trail:
+        return bool(_GEOM_BARE_NUMERIC_RE.fullmatch(m_trail.group(1).strip()))
+    return False
 
 
 def _extract_canonical_solution_value(stmt: str) -> sympy.Expr | None:
@@ -4051,7 +4161,11 @@ def _extract_canonical_solution_value(stmt: str) -> sympy.Expr | None:
         if m_geom:
             cleaned = m_geom.group(1).strip()
         else:
-            cleaned = cleaned.split("=")[-1].strip()
+            m_trail = _GEOM_TRAILING_RHS_EQ_RE.match(cleaned)
+            if m_trail:
+                cleaned = m_trail.group(1).strip()
+            else:
+                cleaned = cleaned.split("=")[-1].strip()
     try:
         parsed = parse_sa_input(cleaned, expected_arity=1, allow_decimal_point=True)
         if parsed.parsed_items:
@@ -4067,6 +4181,7 @@ def _is_valid_intermediate_algebra_equation(
     canonical_val: sympy.Expr | None,
     step1_stmt: str,
     expected_intermediate_eqs: Sequence[str],
+    rounding: dict[str, Any] | None = None,
 ) -> bool:
     """Return True if an intermediate Retry solving step is a valid equation consistent with the solution."""
     for exp_eq in expected_intermediate_eqs:
@@ -4080,6 +4195,25 @@ def _is_valid_intermediate_algebra_equation(
     sides = [part.strip() for part in cleaned.split("=")]
     if len(sides) != 2 or not all(sides):
         return False
+
+    # Support angle/segment LHS or RHS assignments like '∠A = 180° - 114°' or '180° - 114° = ∠A'
+    if canonical_val is not None:
+        m_lead = _GEOM_LEADING_LHS_EQ_RE.match(cleaned)
+        m_trail = _GEOM_TRAILING_RHS_EQ_RE.match(cleaned) if not m_lead else None
+        if m_lead or m_trail:
+            val_side = m_lead.group(1).strip() if m_lead else m_trail.group(1).strip()  # type: ignore[union-attr]
+            try:
+                val_p = parse_sa_input(val_side, expected_arity=1, allow_decimal_point=True)
+                if val_p.parsed_items and not val_p.parsed_items[0].free_symbols:
+                    if sympy.simplify(val_p.parsed_items[0] - canonical_val) == 0:
+                        return True
+                    if rounding is not None:
+                        tol = float(rounding.get("tolerance", 0.01)) + 1e-9
+                        if abs(float(val_p.parsed_items[0].evalf()) - float(canonical_val.evalf())) <= tol:
+                            return True
+            except (ValueError, TypeError):
+                pass
+
     try:
         lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
         rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
@@ -4102,6 +4236,18 @@ def _is_valid_intermediate_algebra_equation(
                     return True
             except Exception:
                 pass
+            if rounding is not None:
+                tol = float(rounding.get("tolerance", 0.01)) + 1e-9
+                try:
+                    target_f = float(canonical_val.evalf())
+                    for sol in sympy.solve(diff, var_sym):
+                        if sol.is_real is False:
+                            continue
+                        sol_c = complex(sol.evalf())
+                        if abs(sol_c.imag) < 1e-9 and abs(sol_c.real - target_f) <= tol:
+                            return True
+                except Exception:
+                    pass
     # Fallback: directly equivalent to Step 1 equation
     ok_step1, _ = _grade_geometry_statement(submitted_stmt, step1_stmt)
     return ok_step1
@@ -4116,6 +4262,7 @@ def _grade_geometry_retry_working(
     seed_parameters: dict[str, Any] | None = None,
     accepted_setups: Sequence[Any] | None = None,
     accepted_reasons: Sequence[str] | None = None,
+    rounding: dict[str, Any] | None = None,
     force_angle_degree: bool | None = None,
 ) -> GradingOutcome:
     """Grade structured Retry working steps (Step 1 equation + SA CAPS reason; Step 2+ solving/final)."""
@@ -4128,18 +4275,43 @@ def _grade_geometry_retry_working(
             "FORMAT_INTERCEPT",
             "Could not read your working steps. Enter Step 1 (equation + SA CAPS reason) followed by your solving step(s) and final answer.",
         )
-    if len(submitted_rows) < 2:
+    retry_steps: list[dict[str, Any]] = [
+        s for s in retry_spec.get("steps", []) if isinstance(s, dict)
+    ]
+    if not retry_steps:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid retry working specification.")
+
+    is_single_step_direct = len(retry_steps) == 1
+    raw_min_rows = retry_spec.get("min_rows")
+    if is_single_step_direct:
+        min_required_rows = 1
+    else:
+        min_required_rows = (
+            int(raw_min_rows)
+            if isinstance(raw_min_rows, int)
+            and not isinstance(raw_min_rows, bool)
+            and raw_min_rows >= 2
+            else 2
+        )
+
+    # Allow learners to combine algebraic steps by leaving unused intermediate/trailing slots blank.
+    active_rows = [
+        row
+        for row in submitted_rows
+        if row["statement"].strip() or row["reason"].strip()
+    ]
+    if len(active_rows) < min_required_rows:
+        if is_single_step_direct:
+            return GradingOutcome(
+                False,
+                "WORKING_STEPS_REQUIRED",
+                "On your retry, write the geometric equation (with '=') and select its SA CAPS reason on the same line.",
+            )
         return GradingOutcome(
             False,
             "WORKING_STEPS_REQUIRED",
             "On your retry, show your working step by step: Step 1 must give the geometric equation with its SA CAPS reason, followed by your solving step(s) and final answer.",
         )
-
-    retry_steps: list[dict[str, Any]] = [
-        s for s in retry_spec.get("steps", []) if isinstance(s, dict)
-    ]
-    if len(retry_steps) < 2:
-        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid retry working specification.")
 
     step1_cfg = retry_steps[0]
     final_cfg = retry_steps[-1]
@@ -4168,7 +4340,7 @@ def _grade_geometry_retry_working(
             step1_paths.append((path_eq, path_reasons or primary_reasons))
 
     # --- Grade Step 1: Geometric Equation + Same-Line SA CAPS Reason ---
-    sub_step1 = submitted_rows[0]
+    sub_step1 = active_rows[0]
     sub_s1_stmt = sub_step1["statement"].strip()
     sub_s1_reason = sub_step1["reason"].strip()
 
@@ -4179,11 +4351,17 @@ def _grade_geometry_retry_working(
             "Step 1: Write the geometric equation (with '=') and select its SA CAPS reason on the same line.",
         )
 
+    sub_s1_is_bare_assign = _is_bare_numeric_assignment(sub_s1_stmt)
     matched_step1 = False
     any_eq_ok = False
     any_reason_ok = False
+    bare_step1_blocked = False
     for path_eq, path_reasons in step1_paths:
-        eq_ok, fmt_err = _grade_geometry_statement(sub_s1_stmt, path_eq)
+        if sub_s1_is_bare_assign and not _is_bare_numeric_assignment(path_eq):
+            bare_step1_blocked = True
+            eq_ok, fmt_err = False, None
+        else:
+            eq_ok, fmt_err = _grade_geometry_statement(sub_s1_stmt, path_eq)
         if fmt_err is not None:
             return GradingOutcome(
                 False,
@@ -4202,6 +4380,12 @@ def _grade_geometry_retry_working(
             any_reason_ok = True
 
     if not matched_step1:
+        if bare_step1_blocked and not any_eq_ok:
+            return GradingOutcome(
+                False,
+                "WORKING_STEPS_REQUIRED",
+                "Step 1: Write the geometric setup equation from the diagram before solving for the final value.",
+            )
         if not any_reason_ok and sub_s1_reason:
             any_reason_ok = any(
                 reasons_equivalent(sub_s1_reason, r) for r in extra_reasons
@@ -4243,12 +4427,13 @@ def _grade_geometry_retry_working(
         if str(s.get("equation") or s.get("statement") or "").strip()
     ]
 
-    for mid_idx, mid_row in enumerate(submitted_rows[1:-1], start=2):
+    for mid_idx, mid_row in enumerate(active_rows[1:-1], start=2):
         if not _is_valid_intermediate_algebra_equation(
             mid_row["statement"],
             canonical_val=canonical_val,
             step1_stmt=sub_s1_stmt,
             expected_intermediate_eqs=expected_mid_eqs,
+            rounding=rounding,
         ):
             return GradingOutcome(
                 False,
@@ -4257,8 +4442,8 @@ def _grade_geometry_retry_working(
             )
 
     # --- Grade Final Step (Final Value + Strict Degree Symbol Check) ---
-    final_row = submitted_rows[-1]
-    final_step_num = len(submitted_rows)
+    final_row = active_rows[-1]
+    final_step_num = len(active_rows)
     final_ok, final_fmt_err = _grade_geometry_statement(
         final_row["statement"], expected_final_stmt
     )
@@ -4268,6 +4453,25 @@ def _grade_geometry_retry_working(
             "FORMAT_INTERCEPT",
             f"Step {final_step_num}: {final_fmt_err.detail_message or 'Use South African CAPS notation.'}",
         )
+    if not final_ok and rounding is not None:
+        has_unwanted_surd = bool(
+            re.search(r"sqrt|√", final_row["statement"], re.IGNORECASE)
+            and not re.search(r"sqrt|√", expected_final_stmt, re.IGNORECASE)
+        )
+        if not has_unwanted_surd:
+            tol = float(rounding.get("tolerance", 0.01)) + 1e-9
+            u_final_expr = _extract_canonical_solution_value(final_row["statement"])
+            if (
+                u_final_expr is not None
+                and canonical_val is not None
+                and not u_final_expr.free_symbols
+                and not canonical_val.free_symbols
+            ):
+                try:
+                    if abs(float(u_final_expr.evalf()) - float(canonical_val.evalf())) <= tol:
+                        final_ok = True
+                except (TypeError, ValueError):
+                    pass
     if not final_ok:
         return GradingOutcome(
             False,
@@ -4328,7 +4532,7 @@ def grade_geometry_statement_reason(
     """
     from generators.grade9._caps_reasons import reasons_equivalent
 
-    _ = required_form, rounding, ui_input_type, correct_option_id, part_grading_modes, task_id
+    _ = required_form, ui_input_type, correct_option_id, part_grading_modes, task_id
 
     expected_rows = parse_statement_reason_rows(target_answers)
     if not expected_rows:
@@ -4349,6 +4553,7 @@ def grade_geometry_statement_reason(
             seed_parameters=seed_parameters,
             accepted_setups=accepted_setups,
             accepted_reasons=accepted_reasons,
+            rounding=rounding,
         )
 
     submitted_rows = parse_statement_reason_rows(raw_input)
@@ -4473,6 +4678,29 @@ def grade_geometry_statement_reason(
                 "FORMAT_INTERCEPT",
                 f"{prefix}{format_err.detail_message or 'Use South African CAPS notation.'}",
             )
+        if not stmt_ok and rounding is not None:
+            sub_stmt_clean = sub_row["statement"]
+            exp_stmt_clean = exp_row["statement"]
+            # Require decimal rounding rather than an unevaluated surd when expected target is decimal.
+            has_unwanted_surd = bool(
+                re.search(r"sqrt|√", sub_stmt_clean, re.IGNORECASE)
+                and not re.search(r"sqrt|√", exp_stmt_clean, re.IGNORECASE)
+            )
+            if not has_unwanted_surd:
+                tol = float(rounding.get("tolerance", 0.01)) + 1e-9
+                u_val_expr = _extract_canonical_solution_value(sub_stmt_clean)
+                t_val_expr = _extract_canonical_solution_value(exp_stmt_clean)
+                if (
+                    u_val_expr is not None
+                    and t_val_expr is not None
+                    and not u_val_expr.free_symbols
+                    and not t_val_expr.free_symbols
+                ):
+                    try:
+                        if abs(float(u_val_expr.evalf()) - float(t_val_expr.evalf())) <= tol:
+                            stmt_ok = True
+                    except (TypeError, ValueError):
+                        pass
 
         valid_reasons: list[str] = []
         if exp_row["reason"].strip():
@@ -4695,6 +4923,7 @@ def grade_submission(
         GradingMode.GEOMETRY_STATEMENT_REASON,
         GradingMode.PER_TASK,
         GradingMode.SYMBOLIC_EXACT,
+        GradingMode.NUMERIC_ROUNDED,
     ):
         kwargs["statement_reason_spec"] = statement_reason_spec
         kwargs["accepted_setups"] = accepted_setups

@@ -691,7 +691,12 @@ Four rays $OA$, $OB$, $OC$, and $OD$ meet at point $O$, forming angles $110^\cir
 **Solution:**
 
 1. All angles meeting around point $O$ complete one revolution of $360^\circ$:
-   $$(2x + 10^\circ) + (x + 30^\circ) + 110^\circ + 90^\circ = 360^\circ \quad (\angle\text{s around a pt})$$
+   $$
+   \begin{aligned}
+   (2x + 10^\circ) + (x + 30^\circ) + 110^\circ + 90^\circ &= 360^\circ \\
+   &\quad (\angle\text{s around a pt})
+   \end{aligned}
+   $$
 2. Collect like terms on the $\text{LHS}$:
    $$3x + 240^\circ = 360^\circ$$
 3. Subtract $240^\circ$ from both sides:

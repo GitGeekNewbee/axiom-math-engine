@@ -28,7 +28,12 @@ Pick **one vertex** of any convex $n$-sided polygon and draw all possible diagon
 - Those diagonals split the polygon into **$(n - 2)$ triangles**.
 - Because the interior angles of each triangle sum to $180^\circ$, the sum $S$ of all interior angles of an $n$-gon is:
 
-$$S = (n - 2) \times 180^\circ \quad (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)$$
+$$
+\begin{aligned}
+S &= (n - 2) \times 180^\circ \\
+&\ (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)
+\end{aligned}
+$$
 
 ### 2. One Interior Angle of a Regular Polygon
 In a **regular $n$-gon**, all $n$ interior angles are equal (`regular polygon: equal int. ∠s`), so each interior angle measures:
@@ -266,7 +271,12 @@ Calculate the sum $S$ of the interior angles of a hexagon ($n = 6$) by splitting
 
 **Solution:**
 1. Substitute $n = 6$ into the interior angle sum formula with its same-line SA CAPS reason:
-   $$S = (6 - 2) \times 180^\circ \quad (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)$$
+   $$
+   \begin{aligned}
+   S &= (6 - 2) \times 180^\circ \\
+   &\ (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)
+   \end{aligned}
+   $$
 2. Simplify the bracket (a hexagon splits into $4$ triangles):
    $$S = 4 \times 180^\circ$$
 3. Multiply and include the degree symbol:
@@ -561,7 +571,12 @@ The sum of the interior angles of a convex polygon is $1\,080^\circ$. Find the n
 
 **Solution:**
 1. Set the interior angle sum formula equal to $1\,080^\circ$:
-   $$(n - 2) \times 180^\circ = 1\,080^\circ \quad (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)$$
+   $$
+   \begin{aligned}
+   (n - 2) \times 180^\circ &= 1\,080^\circ \\
+   &\ (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)
+   \end{aligned}
+   $$
 2. Divide both sides by $180^\circ$ to find the number of triangles:
    $$n - 2 = \dfrac{1\,080^\circ}{180^\circ}$$
    $$n - 2 = 6$$
@@ -739,7 +754,12 @@ Calculate the size of one interior angle $x$ of a regular pentagon ($n = 5$) wit
 
 **Solution:**
 1. Find the total sum of all $5$ interior angles:
-   $$S = (5 - 2) \times 180^\circ \quad (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)$$
+   $$
+   \begin{aligned}
+   S &= (5 - 2) \times 180^\circ \\
+   &\ (\text{sum of int. }\angle\text{s of }n\text{-gon} = (n - 2) \times 180^\circ)
+   \end{aligned}
+   $$
    $$S = 540^\circ$$
 2. Divide equally among all $5$ equal interior angles:
    $$x = \dfrac{540^\circ}{5} \quad (\text{regular polygon: equal int. }\angle\text{s})$$

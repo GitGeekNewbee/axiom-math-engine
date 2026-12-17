@@ -733,10 +733,10 @@ def _render_problem(
         a, b, total = int(params["a"]), int(params["b"]), int(params["total"])
         k_l, m_l, l_l, n_l = params["k_l"], params["m_l"], params["l_l"], params["n_l"]
         all_opts = [
-            "Yes, adj. ∠s supp. (sum = 180°)",
-            "No, adj. ∠s do not sum to 180°",
-            "Yes, vert. opp. ∠s are equal",
-            "No, adj. ∠s must sum to 360°",
+            r"Yes, adj. $\angle$s supp. (sum $= 180^\circ$)",
+            r"No, adj. $\angle$s do not sum to $180^\circ$",
+            r"Yes, vert. opp. $\angle$s are equal",
+            r"No, adj. $\angle$s must sum to $360^\circ$",
         ]
         correct_text = all_opts[0] if variant == 0 else all_opts[1]
         distractors = [opt for opt in all_opts if opt != correct_text]
@@ -887,10 +887,10 @@ def _render_problem(
         a, b, total = int(params["a"]), int(params["b"]), int(params["total"])
         l1, l2, tr = params["line1"], params["line2"], params["trans"]
         all_opts = [
-            "Yes, co-int. ∠s supp.",
-            "No, co-int. ∠s do not sum to 180°",
-            "Yes, alt. ∠s =",
-            "No, corr. ∠s are not equal",
+            r"Yes, co-int. $\angle$s supp.",
+            r"No, co-int. $\angle$s do not sum to $180^\circ$",
+            r"Yes, alt. $\angle$s $=$",
+            r"No, corr. $\angle$s are not equal",
         ]
         correct_text = all_opts[variant]
         distractors = [opt for idx, opt in enumerate(all_opts) if idx != variant]
@@ -1356,7 +1356,7 @@ def _build_worked_example(
                 "Subtract the given angle from 180°",
             ],
             step_highlight_ids=[["seg_ray_1", "seg_ray_2", "ang_1", "ang_2"], ["ang_2", m_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1381,7 +1381,7 @@ def _build_worked_example(
                 "Add the two given angles",
             ],
             step_highlight_ids=[["seg_ray_1", "seg_ray_2", "ang_1", "ang_2"], ["ang_1", "ang_2", m_l]],
-            faded_step_prompt_latex=r"$S = \square$",
+            faded_step_prompt_latex=r"$S = \square^\circ$",
             faded_step_canonical_answer=str(total),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1405,7 +1405,7 @@ def _build_worked_example(
                 "Subtract the given angle from 180°",
             ],
             step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_1", "ang_2"], ["ang_2", "seg_transversal"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1431,7 +1431,7 @@ def _build_worked_example(
                     "Add the two co-interior angles",
                 ],
                 step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_1", "ang_2"], ["ang_1", "ang_2"]],
-                faded_step_prompt_latex=r"$S = \square$",
+                faded_step_prompt_latex=r"$S = \square^\circ$",
                 faded_step_canonical_answer=str(total),
                 notebook_title=spec_title,
                 diagram_spec=diagram,
@@ -1454,7 +1454,7 @@ def _build_worked_example(
                 "Find the difference between both angles",
             ],
             step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_1", "ang_2"], ["ang_1", "ang_2"]],
-            faded_step_prompt_latex=r"$y = \square$",
+            faded_step_prompt_latex=r"$y = \square^\circ$",
             faded_step_canonical_answer=str(diff_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1488,7 +1488,7 @@ def _build_worked_example(
                 "Evaluate the required angle value",
             ],
             step_highlight_ids=[["seg_line_1", "ang_1"], ["seg_line_1", "seg_line_2", "ang_2"], ["seg_line_2", "ang_2"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1522,7 +1522,7 @@ def _build_worked_example(
                 "Group variable terms and constants",
             ],
             step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_1", "ang_2"], ["ang_1", "ang_2"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1569,7 +1569,7 @@ def _build_worked_example(
             "Isolate the variable term",
         ],
         step_highlight_ids=[hl0, ["ang_1", "ang_2"], ["ang_2"]],
-        faded_step_prompt_latex=f"${var} = \\square$",
+        faded_step_prompt_latex=f"${var} = \\square^\\circ$",
         faded_step_canonical_answer=str(x_val),
         notebook_title=spec_title,
         diagram_spec=diagram,

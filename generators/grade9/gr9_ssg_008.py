@@ -592,8 +592,7 @@ def _build_diagram(
                 ang = (base_a + we_offset) if is_worked_example and we_offset > 0 else base_a
                 lbl1 = format_sa_angle_label(ang, 0)
                 lbl2 = f"{var} + {we_offset}°" if is_worked_example and we_offset > 0 else var
-                sub1 = "1" if task_id == "vert_opp_numbered_sr" else None
-                sub2 = "2" if task_id == "vert_opp_numbered_sr" else None
+                sub1, sub2 = None, None
             o_pt = (210.0, 130.0)
             arm = 112.0
             p_pt = point_on_ray(o_pt, 180.0, arm)
@@ -949,14 +948,19 @@ def _render_problem(
                 f"$\\angle {p_l}{o_l}{r_l}$ measuring ${a}^\\circ$. Find ${var} = \\angle {q_l}{o_l}{s_l}$ "
                 "and select the SA CAPS reason."
             )
-            step1_hint = f"Step 1: Notice $\\angle {p_l}{o_l}{r_l}$ and $\\angle {q_l}{o_l}{s_l}$ are directly opposite across ${o_l}$, so ${var} = {a}^\\circ$."
+            step1_hint = (
+                f"Step 1: Notice $\\angle {p_l}{o_l}{r_l}$ and $\\angle {q_l}{o_l}{s_l}$ are directly "
+                f"opposite each other across ${o_l}$. What do we know about vertically opposite angles?"
+            )
         else:
             prompt = (
-                f"Straight lines ${p_l}{q_l}$ and ${r_l}{s_l}$ intersect at ${o_l}$, with "
-                f"numbered angle $\\hat{{{o_l}}}_1$ measuring ${a}^\\circ$. Find ${var} = \\hat{{{o_l}}}_2$ "
-                "and select the SA CAPS reason."
+                f"Straight lines ${p_l}{q_l}$ and ${r_l}{s_l}$ intersect at ${o_l}$. "
+                f"Find ${var}$ and select the SA CAPS reason."
             )
-            step1_hint = f"Step 1: Numbered angles $\\hat{{{o_l}}}_1$ and $\\hat{{{o_l}}}_2$ sit directly opposite each other at ${o_l}$, so ${var} = {a}^\\circ$."
+            step1_hint = (
+                f"Step 1: Look at the given angle and ${var}$ across intersection ${o_l}$. "
+                "They sit directly opposite each other — what do we know about vertically opposite angles?"
+            )
         steps = [
             f"${var} = {a}^\\circ \\quad (\\text{{vert. opp. }}\\angle\\text{{s}})$",
         ]
@@ -966,6 +970,7 @@ def _render_problem(
             rng,
         )
         retry_spec = {
+            "min_rows": 1,
             "steps": [
                 {
                     "row_id": "s1",
@@ -974,16 +979,9 @@ def _render_problem(
                     "require_equation": True,
                     "require_reason": True,
                     "reason": reason,
-                },
-                {
-                    "row_id": "s2",
-                    "label": "Final Answer",
-                    "equation": f"{var} = {a}°",
-                    "require_equation": False,
-                    "require_reason": False,
                     "unit_suffix": "°",
                 },
-            ]
+            ],
         }
         accepted_setups = [
             {"equation": f"{var} = {a}°", "reasons": [reason]},
@@ -1624,7 +1622,7 @@ def _render_problem(
     reason = "adj. compl. ∠s"
     prompt = (
         f"Perpendicular rays ${o_l}{p_l} \\perp {o_l}{r_l}$ form right angle $\\angle {p_l}{o_l}{r_l}$, "
-        f"split by ray ${o_l}{q_l}$ into ${e1}$ and ${e2}$. Calculate ${var}$ (include the degree symbol)."
+        f"split by ray ${o_l}{q_l}$ into ${e1}$ and ${e2}$. Solve for ${var}$ (include $^\\circ$) and select the SA CAPS reason."
     )
     steps = [
         f"${e1} + {e2} = 90^\\circ \\quad (\\text{{adj. compl. }}\\angle\\text{{s}})$",
@@ -1632,6 +1630,11 @@ def _render_problem(
         f"${sum_a}{var} = {rhs_val}^\\circ$",
         f"${var} = {x_val}^\\circ$",
     ]
+    bank = _build_reason_bank(
+        reason,
+        ("∠s on a str. line", "vert. opp. ∠s", "∠s around a pt", "sum of ∠s in △"),
+        rng,
+    )
     retry_spec = {
         "steps": [
             {
@@ -1664,6 +1667,22 @@ def _render_problem(
         {"equation": f"{e2_p} + {e1_p} = 90°", "reasons": [reason]},
         {"equation": f"{sum_a}{var} {_fmt_const_plain(sum_b)} = 90°", "reasons": [reason]},
     ]
+    sr_spec = StatementReasonSpec(
+        mode="single_step_reason",
+        reason_bank=bank,
+        rows=[
+            StatementReasonRowPrompt(
+                row_id="r1",
+                statement_prefix_latex=f"${var} =$",
+                statement_placeholder="Value with °",
+                unit_suffix="°",
+            )
+        ],
+        accepted_setups=accepted_setups,
+        accepted_reasons=[reason],
+        accepted_paths=accepted_setups,
+        retry_working_spec=retry_spec,
+    )
     wrong_180 = (180 - sum_b) // sum_a if (180 - sum_b) % sum_a == 0 else x_val + 18
     if wrong_180 == x_val or wrong_180 <= 0:
         wrong_180 = x_val + 18
@@ -1674,8 +1693,8 @@ def _render_problem(
         wrap_math=True,
     )
     misconceptions = {
-        str(wrong_180): "Adjacent complementary angles inside a $90^\\circ$ corner add up to $90^\\circ$, not $180^\\circ$.",
-        str(rhs_val): f"Remember to divide both sides of ${sum_a}{var} = {rhs_val}^\\circ$ by ${sum_a}$.",
+        f"{wrong_180}° | {reason}": "Adjacent complementary angles inside a $90^\\circ$ corner add up to $90^\\circ$, not $180^\\circ$.",
+        f"{rhs_val}° | {reason}": f"Remember to divide both sides of ${sum_a}{var} = {rhs_val}^\\circ$ by ${sum_a}$.",
     }
     socratic = [
         SocraticStepServerOnly(
@@ -1685,16 +1704,16 @@ def _render_problem(
         ),
         SocraticStepServerOnly(
             step_index=1,
-            hint_sa_latex=f"Step 2: Solve ${sum_a}{var} = {rhs_val}^\\circ$ for ${var}$ and include the degree symbol ($^\\circ$).",
-            expected_sub_answer_exprs=[f"{x_val}°"],
+            hint_sa_latex=f"Step 2: Solve ${sum_a}{var} = {rhs_val}^\\circ$ for ${var}$ (include $^\\circ$) and select $\\text{{adj. compl. }}\\angle\\text{{s}}$.",
+            expected_sub_answer_exprs=[f"{x_val}° | {reason}"],
         ),
     ]
     return {
         "prompt": prompt,
-        "target_list": [str(x_val)],
+        "target_list": [f"{x_val}° | {reason}"],
         "steps": steps,
         "diagram": diagram,
-        "sr_spec": None,
+        "sr_spec": sr_spec,
         "retry_spec": retry_spec,
         "accepted_setups": accepted_setups,
         "accepted_reasons": [reason],
@@ -1744,7 +1763,7 @@ def _build_worked_example(
                 "Subtract the known angle from 180°",
             ],
             step_highlight_ids=[["seg_line", "ang_given", "ang_unknown"], ["ang_unknown", q_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1769,7 +1788,7 @@ def _build_worked_example(
                 "Subtract the known angle from 90°",
             ],
             step_highlight_ids=[["ang_right", "ang_given", "ang_unknown"], ["ang_unknown", o_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1801,7 +1820,7 @@ def _build_worked_example(
                 "Isolate the unknown angle",
             ],
             step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_given", "ang_unknown"], ["ang_unknown", o_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(a),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1827,7 +1846,7 @@ def _build_worked_example(
                 "Subtract the combined known angles from 360°",
             ],
             step_highlight_ids=[["ang_1", "ang_2", "ang_3", "ang_unknown"], ["ang_unknown", o_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1858,7 +1877,7 @@ def _build_worked_example(
                 "Subtract the combined known angles from 180°",
             ],
             step_highlight_ids=[["seg_line", "ang_given", "ang_right", "ang_unknown"], ["ang_unknown", q_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1893,7 +1912,7 @@ def _build_worked_example(
                 "Isolate the variable term",
             ],
             step_highlight_ids=[["seg_line", "ang_given", "ang_unknown"], ["ang_given", "ang_unknown"], ["ang_unknown", q_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1933,7 +1952,7 @@ def _build_worked_example(
                 "Group variable terms and constants",
             ],
             step_highlight_ids=[["seg_line_1", "seg_line_2", "ang_given", "ang_unknown"], ["ang_given", "ang_unknown"]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1969,7 +1988,7 @@ def _build_worked_example(
                 "Isolate the variable term",
             ],
             step_highlight_ids=[["ang_1", "ang_2", "ang_3", "ang_unknown"], ["ang_3", "ang_unknown"], ["ang_unknown", o_l]],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -2004,7 +2023,7 @@ def _build_worked_example(
             "Isolate the variable term",
         ],
         step_highlight_ids=[["ang_right", "ang_given", "ang_unknown"], ["ang_given", "ang_unknown"], ["ang_unknown", o_l]],
-        faded_step_prompt_latex=f"${var} = \\square$",
+        faded_step_prompt_latex=f"${var} = \\square^\\circ$",
         faded_step_canonical_answer=str(x_val),
         notebook_title=spec_title,
         diagram_spec=diagram,

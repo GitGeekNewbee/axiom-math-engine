@@ -17,6 +17,7 @@ from app.generators.base import (
 from app.generators.grading import (
     GradingMode,
     grade_submission,
+    is_geometry_angle_math_task,
     parse_statement_reason_rows,
 )
 from app.generators.registry import (
@@ -198,6 +199,33 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
             )
             assert outcome.is_correct, (
                 f"Node {node.id} canonical statement-reason answer failed self-grading: {outcome}"
+            )
+        elif bundle.ui_input_type == "single_select_mcq":
+            outcome = grade_submission(
+                raw_input=bundle.canonical_expr_strings[0],
+                target_answers=bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                ui_input_type=bundle.ui_input_type,
+                correct_option_id=bundle.correct_option_id,
+            )
+            assert outcome.is_correct, (
+                f"Node {node.id} canonical MCQ answer failed self-grading: {outcome}"
+            )
+        elif is_geometry_angle_math_task(
+            bundle.canonical_expr_strings,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+        ):
+            outcome = grade_submission(
+                raw_input=bundle.canonical_expr_strings[0],
+                target_answers=bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                ui_input_type=bundle.ui_input_type,
+                task_id=bundle.task_id,
+                seed_parameters=bundle.seed_parameters,
+            )
+            assert outcome.is_correct, (
+                f"Node {node.id} canonical angle math_input answer failed self-grading: {outcome}"
             )
         else:
             for expr_str in bundle.canonical_expr_strings:

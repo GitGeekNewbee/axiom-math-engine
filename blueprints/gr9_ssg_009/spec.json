@@ -248,8 +248,8 @@
         },
         {
           "task_id": "parallel_triangle_between_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "a": {
@@ -269,8 +269,8 @@
               "42 <= x_val <= 76"
             ]
           },
-          "prompt_template": "Triangle $PQR$ sits between $AB \\parallel CD$ with $\\angle APQ$ of $[[a]]^\\circ$ and $\\angle PRQ$ of $[[b]]^\\circ$. Calculate $x = \\angle QPR$ (include the degree symbol).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "Triangle $PQR$ sits between $AB \\parallel CD$ with $\\angle APQ$ of $[[a]]^\\circ$ and $\\angle PRQ$ of $[[b]]^\\circ$. Calculate $x = \\angle QPR$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of ∠s in △",
           "solution_steps_template": [
             "$\\angle PQR = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel CD)$",
             "$x + [[a]]^\\circ + [[b]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
@@ -410,8 +410,8 @@
       "tasks": [
         {
           "task_id": "parallel_zigzag_crook_calc",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
           "rounding": null,
           "parameters": {
             "a": {
@@ -429,8 +429,8 @@
               "not (a == 38 and b == 47)"
             ]
           },
-          "prompt_template": "Lines $AB \\parallel CD$ meet a crook at $G$ with $\\angle BPG$ of $[[a]]^\\circ$ and $\\angle DQG$ of $[[b]]^\\circ$. Calculate $x = \\angle PGQ$ (include the degree symbol).",
-          "target_answer": "[[x_val]]",
+          "prompt_template": "Lines $AB \\parallel CD$ meet a crook at $G$ with $\\angle BPG$ of $[[a]]^\\circ$ and $\\angle DQG$ of $[[b]]^\\circ$. Calculate $x = \\angle PGQ$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | alt. ∠s; AB // CD",
           "solution_steps_template": [
             "Construct auxiliary line $MN \\parallel AB \\parallel CD$ through $G$:",
             "$\\angle PGN = [[a]]^\\circ \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel MN)$",

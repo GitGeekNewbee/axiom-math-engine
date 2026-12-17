@@ -609,6 +609,7 @@ def _render_problem(
             role_word, prep_word = "corresponding", "to"
             steps = [f"${var} = {a}^\\circ \\quad (\\text{{corr. }}\\angle\\text{{s; }}{l1} \\parallel {l2})$"]
             retry_spec = {
+                "min_rows": 1,
                 "steps": [
                     {
                         "row_id": "s1",
@@ -617,16 +618,9 @@ def _render_problem(
                         "require_equation": True,
                         "require_reason": True,
                         "reason": corr_r,
-                    },
-                    {
-                        "row_id": "s2",
-                        "label": "Final Answer",
-                        "equation": f"{var} = {a}°",
-                        "require_equation": False,
-                        "require_reason": False,
                         "unit_suffix": "°",
                     },
-                ]
+                ],
             }
             accepted_setups = [
                 {"equation": f"{var} = {a}°", "reasons": [corr_r]},
@@ -647,6 +641,7 @@ def _render_problem(
             role_word, prep_word = "alternate", "to"
             steps = [f"${var} = {a}^\\circ \\quad (\\text{{alt. }}\\angle\\text{{s; }}{l1} \\parallel {l2})$"]
             retry_spec = {
+                "min_rows": 1,
                 "steps": [
                     {
                         "row_id": "s1",
@@ -655,16 +650,9 @@ def _render_problem(
                         "require_equation": True,
                         "require_reason": True,
                         "reason": alt_r,
-                    },
-                    {
-                        "row_id": "s2",
-                        "label": "Final Answer",
-                        "equation": f"{var} = {a}°",
-                        "require_equation": False,
-                        "require_reason": False,
                         "unit_suffix": "°",
                     },
-                ]
+                ],
             }
             accepted_setups = [
                 {"equation": f"{var} = {a}°", "reasons": [alt_r]},
@@ -806,7 +794,7 @@ def _render_problem(
             f"Solve for ${var}$ and select the SA CAPS reason."
         )
         steps = [
-            f"${e1} + {e2} = 180^\\circ \\quad (\\text{{co-int. }}\\angle\\text{{s; }}{l1} \\parallel {l2})$",
+            f"${e1} + {e2} = 180^\\circ$ (co-int. $\\angle$s; ${l1} \\parallel {l2}$)",
             f"${sum_a}{var} {_fmt_const_deg(sum_b)} = 180^\\circ$",
             f"${sum_a}{var} = {rhs_val}^\\circ$",
             f"${var} = {x_val}^\\circ$",
@@ -1034,10 +1022,12 @@ def _render_problem(
         alt_top = format_parallel_reason("alt", l1, aux_line)
         alt_bot = format_parallel_reason("alt", aux_line, l2)
         alt_main = format_parallel_reason("alt", l1, l2)
+        corr_main = format_parallel_reason("corr", l1, l2)
+        coint_main = format_parallel_reason("co-int", l1, l2)
         prompt = (
             f"Lines ${l1} \\parallel {l2}$ meet a crook at ${g_l}$ with "
             f"$\\angle {b_l}{p_l}{g_l}$ of ${a}^\\circ$ and $\\angle {d_l}{q_l}{g_l}$ of ${b}^\\circ$. "
-            f"Calculate ${var} = \\angle {p_l}{g_l}{q_l}$ (include the degree symbol)."
+            f"Calculate ${var} = \\angle {p_l}{g_l}{q_l}$ (include $^\\circ$) and select the SA CAPS reason."
         )
         steps = [
             f"Construct auxiliary line ${aux_line} \\parallel {l1} \\parallel {l2}$ through ${g_l}$:",
@@ -1046,6 +1036,11 @@ def _render_problem(
             f"${var} = {a}^\\circ + {b}^\\circ$",
             f"${var} = {x_val}^\\circ$",
         ]
+        bank = _build_reason_bank(
+            alt_main,
+            (corr_main, coint_main, "∠s on a str. line", "sum of ∠s in △", "vert. opp. ∠s"),
+            rng,
+        )
         retry_spec = {
             "steps": [
                 {
@@ -1054,7 +1049,7 @@ def _render_problem(
                     "equation": f"{var} = {a}° + {b}°",
                     "require_equation": True,
                     "require_reason": True,
-                    "reason": alt_top,
+                    "reason": alt_main,
                 },
                 {
                     "row_id": "s2",
@@ -1067,9 +1062,26 @@ def _render_problem(
             ]
         }
         accepted_setups = [
-            {"equation": f"{var} = {a}° + {b}°", "reasons": [alt_top, alt_bot, alt_main]},
-            {"equation": f"{var} = {b}° + {a}°", "reasons": [alt_top, alt_bot, alt_main]},
+            {"equation": f"{var} = {a}° + {b}°", "reasons": [alt_main, alt_top, alt_bot]},
+            {"equation": f"{var} = {b}° + {a}°", "reasons": [alt_main, alt_top, alt_bot]},
         ]
+        accepted_reasons = [alt_main, alt_top, alt_bot]
+        sr_spec = StatementReasonSpec(
+            mode="single_step_reason",
+            reason_bank=bank,
+            rows=[
+                StatementReasonRowPrompt(
+                    row_id="r1",
+                    statement_prefix_latex=f"${var} =$",
+                    statement_placeholder="Angle with °",
+                    unit_suffix="°",
+                )
+            ],
+            accepted_setups=accepted_setups,
+            accepted_reasons=accepted_reasons,
+            accepted_paths=accepted_setups,
+            retry_working_spec=retry_spec,
+        )
         mc_options, correct_opt = build_mc_options(
             f"{x_val}^\\circ",
             [f"{abs(a - b)}^\\circ", f"{180 - x_val}^\\circ", f"{360 - x_val}^\\circ", f"{x_val + 10}^\\circ"],
@@ -1077,30 +1089,30 @@ def _render_problem(
             wrap_math=True,
         )
         misconceptions = {
-            str(abs(a - b)): f"Construct ${aux_line} \\parallel {l1} \\parallel {l2}$ through ${g_l}$ and add the two alternate angles instead of subtracting.",
-            str(180 - x_val): f"The crook angle ${var}$ at ${g_l}$ equals the sum ${a}^\\circ + {b}^\\circ$, not $180^\\circ - ({a}^\\circ + {b}^\\circ)$.",
+            f"{abs(a - b)}° | {alt_main}": f"Construct ${aux_line} \\parallel {l1} \\parallel {l2}$ through ${g_l}$ and add the two alternate angles instead of subtracting.",
+            f"{180 - x_val}° | {alt_main}": f"The crook angle ${var}$ at ${g_l}$ equals the sum ${a}^\\circ + {b}^\\circ$, not $180^\\circ - ({a}^\\circ + {b}^\\circ)$.",
         }
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=f"Step 1: Construct auxiliary line ${aux_line} \\parallel {l1} \\parallel {l2}$ through ${g_l}$. It splits ${var}$ into alternate angles ${a}^\\circ$ ($\\text{{alt. }}\\angle\\text{{s; }}{l1} \\parallel {aux_line}$) and ${b}^\\circ$ ($\\text{{alt. }}\\angle\\text{{s; }}{aux_line} \\parallel {l2}$).",
-                expected_sub_answer_exprs=[f"{var} = {a}° + {b}° | {alt_top}"],
+                expected_sub_answer_exprs=[f"{var} = {a}° + {b}° | {alt_main}"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=f"Step 2: Add ${a}^\\circ + {b}^\\circ$ to calculate ${var}$ (include $^\\circ$).",
-                expected_sub_answer_exprs=[f"{x_val}°"],
+                hint_sa_latex=f"Step 2: Add ${a}^\\circ + {b}^\\circ$ (include $^\\circ$) and select the alternate-angles SA CAPS reason.",
+                expected_sub_answer_exprs=[f"{x_val}° | {alt_main}"],
             ),
         ]
         return {
             "prompt": prompt,
-            "target_list": [str(x_val)],
+            "target_list": [f"{x_val}° | {alt_main}"],
             "steps": steps,
             "diagram": diagram,
-            "sr_spec": None,
+            "sr_spec": sr_spec,
             "retry_spec": retry_spec,
             "accepted_setups": accepted_setups,
-            "accepted_reasons": [alt_top, alt_bot, alt_main],
+            "accepted_reasons": accepted_reasons,
             "mc_options": mc_options,
             "correct_opt": correct_opt,
             "misconceptions": misconceptions,
@@ -1155,64 +1167,22 @@ def _render_problem(
         ]
     }
     accepted_setups = [
-        {"equation": f"{var} + {a}° + {b}° = 180°", "reasons": [tri_r, str_r]},
-        {"equation": f"{var} + {ab_sum}° = 180°", "reasons": [tri_r, str_r]},
-        {"equation": f"{var} = 180° - {a}° - {b}°", "reasons": [tri_r, str_r]},
+        {"equation": f"{var} + {a}° + {b}° = 180°", "reasons": [tri_r, str_r, alt_r]},
+        {"equation": f"{var} + {ab_sum}° = 180°", "reasons": [tri_r, str_r, alt_r]},
+        {"equation": f"{var} = 180° - {a}° - {b}°", "reasons": [tri_r, str_r, alt_r]},
     ]
+    accepted_reasons = [tri_r, str_r, alt_r]
     mc_options, correct_opt = build_mc_options(
         f"{x_val}^\\circ",
         [f"{ab_sum}^\\circ", f"{abs(a - b)}^\\circ", f"{180 - a}^\\circ", f"{x_val + 8}^\\circ"],
         rng,
         wrap_math=True,
     )
-    if task_id == "parallel_triangle_between_calc":
-        prompt = (
-            f"Triangle ${p_l}{q_l}{r_l}$ sits between ${l1} \\parallel {l2}$ with "
-            f"$\\angle {a_l}{p_l}{q_l}$ of ${a}^\\circ$ and $\\angle {p_l}{r_l}{q_l}$ of ${b}^\\circ$. "
-            f"Calculate ${var} = \\angle {q_l}{p_l}{r_l}$ (include the degree symbol)."
-        )
-        misconceptions = {
-            str(ab_sum): "Subtract the sum of the two base angles from $180^\\circ$ to find the third angle of the triangle.",
-            str(180 - a): f"Include both ${a}^\\circ$ and ${b}^\\circ$ in the interior angle sum of $\\triangle {p_l}{q_l}{r_l}$.",
-        }
-        socratic = [
-            SocraticStepServerOnly(
-                step_index=0,
-                hint_sa_latex=f"Step 1: Use alternate angles between ${l1} \\parallel {l2}$ to find $\\angle {p_l}{q_l}{r_l} = {a}^\\circ$, then set up ${var} + {a}^\\circ + {b}^\\circ = 180^\\circ$.",
-                expected_sub_answer_exprs=[f"{var} + {a}° + {b}° = 180° | {tri_r}"],
-            ),
-            SocraticStepServerOnly(
-                step_index=1,
-                hint_sa_latex=f"Step 2: Subtract ${ab_sum}^\\circ$ from $180^\\circ$ ($\\text{{sum of }}\\angle\\text{{s in }}\\triangle$) and include $^\\circ$.",
-                expected_sub_answer_exprs=[f"{x_val}°"],
-            ),
-        ]
-        return {
-            "prompt": prompt,
-            "target_list": [str(x_val)],
-            "steps": steps,
-            "diagram": diagram,
-            "sr_spec": None,
-            "retry_spec": retry_spec,
-            "accepted_setups": accepted_setups,
-            "accepted_reasons": [tri_r, str_r, alt_r],
-            "mc_options": mc_options,
-            "correct_opt": correct_opt,
-            "misconceptions": misconceptions,
-            "socratic": socratic,
-        }
-
-    # parallel_triangle_between_sr
-    prompt = (
-        f"Triangle ${p_l}{q_l}{r_l}$ sits between ${l1} \\parallel {l2}$ with "
-        f"$\\angle {a_l}{p_l}{q_l}$ of ${a}^\\circ$ and $\\angle {p_l}{r_l}{q_l}$ of ${b}^\\circ$. "
-        f"Find ${var} = \\angle {q_l}{p_l}{r_l}$ and select the final SA CAPS reason."
-    )
     corr_r = format_parallel_reason("corr", l1, l2)
     coint_r = format_parallel_reason("co-int", l1, l2)
     bank = _build_reason_bank(
         tri_r,
-        (str_r, alt_r, corr_r, coint_r, "vert. opp. ∠s"),
+        (alt_r, str_r, corr_r, coint_r, "vert. opp. ∠s"),
         rng,
     )
     sr_spec = StatementReasonSpec(
@@ -1227,9 +1197,52 @@ def _render_problem(
             )
         ],
         accepted_setups=accepted_setups,
-        accepted_reasons=[tri_r, str_r],
+        accepted_reasons=accepted_reasons,
         accepted_paths=accepted_setups,
         retry_working_spec=retry_spec,
+    )
+    if task_id == "parallel_triangle_between_calc":
+        prompt = (
+            f"Triangle ${p_l}{q_l}{r_l}$ sits between ${l1} \\parallel {l2}$ with "
+            f"$\\angle {a_l}{p_l}{q_l}$ of ${a}^\\circ$ and $\\angle {p_l}{r_l}{q_l}$ of ${b}^\\circ$. "
+            f"Calculate ${var} = \\angle {q_l}{p_l}{r_l}$ (include $^\\circ$) and select the SA CAPS reason."
+        )
+        misconceptions = {
+            f"{ab_sum}° | {tri_r}": "Subtract the sum of the two base angles from $180^\\circ$ to find the third angle of the triangle.",
+            f"{180 - a}° | {tri_r}": f"Include both ${a}^\\circ$ and ${b}^\\circ$ in the interior angle sum of $\\triangle {p_l}{q_l}{r_l}$.",
+        }
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=f"Step 1: Use alternate angles between ${l1} \\parallel {l2}$ to find $\\angle {p_l}{q_l}{r_l} = {a}^\\circ$, then set up ${var} + {a}^\\circ + {b}^\\circ = 180^\\circ$.",
+                expected_sub_answer_exprs=[f"{var} + {a}° + {b}° = 180° | {tri_r}"],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=f"Step 2: Subtract ${ab_sum}^\\circ$ from $180^\\circ$ ($\\text{{sum of }}\\angle\\text{{s in }}\\triangle$), include $^\\circ$, and select the SA CAPS reason.",
+                expected_sub_answer_exprs=[f"{x_val}° | {tri_r}"],
+            ),
+        ]
+        return {
+            "prompt": prompt,
+            "target_list": [f"{x_val}° | {tri_r}"],
+            "steps": steps,
+            "diagram": diagram,
+            "sr_spec": sr_spec,
+            "retry_spec": retry_spec,
+            "accepted_setups": accepted_setups,
+            "accepted_reasons": accepted_reasons,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+        }
+
+    # parallel_triangle_between_sr
+    prompt = (
+        f"Triangle ${p_l}{q_l}{r_l}$ sits between ${l1} \\parallel {l2}$ with "
+        f"$\\angle {a_l}{p_l}{q_l}$ of ${a}^\\circ$ and $\\angle {p_l}{r_l}{q_l}$ of ${b}^\\circ$. "
+        f"Find ${var} = \\angle {q_l}{p_l}{r_l}$ and select the final SA CAPS reason."
     )
     misconceptions = {
         f"{ab_sum}° | {tri_r}": "Subtract the sum of the two known angles from $180^\\circ$ to find the third angle.",
@@ -1255,7 +1268,7 @@ def _render_problem(
         "sr_spec": sr_spec,
         "retry_spec": retry_spec,
         "accepted_setups": accepted_setups,
-        "accepted_reasons": [tri_r, str_r],
+        "accepted_reasons": accepted_reasons,
         "mc_options": mc_options,
         "correct_opt": correct_opt,
         "misconceptions": misconceptions,
@@ -1312,7 +1325,7 @@ def _build_worked_example(
                 ["seg_parallel_1", "seg_parallel_2", "ang_1", "ang_2"],
                 ["ang_2", "seg_transversal"],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(a),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1339,7 +1352,7 @@ def _build_worked_example(
                 ["seg_parallel_1", "seg_parallel_2", "ang_1", "ang_2"],
                 ["ang_2", "seg_transversal"],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1383,7 +1396,7 @@ def _build_worked_example(
                 ["ang_1", "ang_2"],
                 ["ang_2"],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1423,7 +1436,7 @@ def _build_worked_example(
                 ["seg_parallel_1", "seg_parallel_2", "ang_1", "ang_2"],
                 ["ang_1", "ang_2"],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1459,7 +1472,7 @@ def _build_worked_example(
                 ["seg_parallel_top", "seg_parallel_bot", "ang_upper", "ang_lower"],
                 ["ang_crook", g_l],
             ],
-            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
             faded_step_canonical_answer=str(x_val),
             notebook_title=spec_title,
             diagram_spec=diagram,
@@ -1498,7 +1511,7 @@ def _build_worked_example(
             ["ang_alt", "ang_base", "ang_unknown"],
             ["ang_unknown", p_l],
         ],
-        faded_step_prompt_latex=f"${var} = \\square$",
+        faded_step_prompt_latex=f"${var} = \\square^\\circ$",
         faded_step_canonical_answer=str(x_val),
         notebook_title=spec_title,
         diagram_spec=diagram,
