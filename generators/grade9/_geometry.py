@@ -1448,6 +1448,54 @@ def transform_diagram_spec(
     return out
 
 
+def verify_vertex_correspondence(
+    tri1: str,
+    tri2: str,
+    vertex_map: dict[str, str],
+) -> bool:
+    """Verify strict 1-to-1 corresponding vertex order between ``tri1`` and ``tri2`` under ``vertex_map``.
+
+    Accepts vertex triples with or without a leading ``△`` / ``\\triangle`` marker (e.g.
+    ``'ABC'``, ``'△ABC'``) and supports both forward (``tri1 -> tri2``) and swapped
+    (``tri2 -> tri1``) triangle ordering while rejecting broken vertex correspondence.
+    """
+    if not isinstance(tri1, str) or not isinstance(tri2, str) or not isinstance(vertex_map, dict):
+        return False
+
+    def _clean_tri(raw: str) -> str | None:
+        s = raw.strip()
+        for prefix in (r"\triangle", r"\Delta", "△"):
+            if s.startswith(prefix):
+                s = s[len(prefix) :].strip()
+        s = "".join(s.split())
+        if len(s) != 3 or not all("A" <= ch <= "Z" for ch in s) or len(set(s)) != 3:
+            return None
+        return s
+
+    v1 = _clean_tri(tri1)
+    v2 = _clean_tri(tri2)
+    if v1 is None or v2 is None:
+        return False
+
+    clean_map: dict[str, str] = {}
+    for k, v in vertex_map.items():
+        if not isinstance(k, str) or not isinstance(v, str):
+            return False
+        ks, vs = k.strip(), v.strip()
+        if len(ks) != 1 or len(vs) != 1 or not ("A" <= ks <= "Z") or not ("A" <= vs <= "Z"):
+            return False
+        clean_map[ks] = vs
+
+    if len(clean_map) != 3 or len(set(clean_map.values())) != 3:
+        return False
+
+    fwd_ok = all(clean_map.get(a) == b for a, b in zip(v1, v2, strict=True))
+    if fwd_ok:
+        return True
+    rev_ok = all(clean_map.get(b) == a for a, b in zip(v1, v2, strict=True))
+    return rev_ok
+
+
 def __getattr__(name: str) -> Any:
     """Lazily re-export layout, validation, and fingerprinting symbols without circular imports."""
     if name in _REEXPORTED_LAYOUT_SYMBOLS:

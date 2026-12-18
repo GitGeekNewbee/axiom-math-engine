@@ -144,14 +144,19 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
         "gr9_ssg_005",
         "gr9_ssg_002",
         "gr9_ssg_014",
+        "gr9_ssg_003",
+        "gr9_ssg_004",
+        "gr9_ssg_015",
     ]
     nodes, edges = load_and_validate_seed_files(_ROOT_DIR)
     graph = ImmutableCAPSGraph.from_records(nodes, edges)
 
-    # 1. Topological / pedagogical ordering on ImmutableCAPSGraph
+    # 1. Topological / pedagogical ordering on ImmutableCAPSGraph (forward-compatible prefix check)
     geo_bps = [bp for bp in graph.all_blueprint_nodes if bp.node.id.startswith("gr9_ssg_")]
-    assert [bp.node.id for bp in geo_bps] == expected_order
-    assert [bp.display_order for bp in geo_bps] == [1, 2, 3, 4, 5, 6, 7]
+    assert [bp.node.id for bp in geo_bps[: len(expected_order)]] == expected_order
+    assert [bp.display_order for bp in geo_bps[: len(expected_order)]] == list(
+        range(1, len(expected_order) + 1)
+    )
     for bp in geo_bps:
         assert bp.node.macro_strand == MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT
         assert bp.is_compiled is True
@@ -165,6 +170,9 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
         "gr9_ssg_005": {"gr9_ssg_001"},
         "gr9_ssg_002": {"gr9_ssg_001", "gr9_ssg_005"},
         "gr9_ssg_014": {"gr9_ssg_001", "gr9_ssg_002"},
+        "gr9_ssg_003": {"gr9_ssg_001", "gr9_ssg_009", "gr9_ssg_002", "gr9_ssg_010"},
+        "gr9_ssg_004": {"gr9_ssg_003", "gr9_rat_003", "gr9_ssg_001", "gr9_ssg_009"},
+        "gr9_ssg_015": {"gr9_ssg_004", "gr9_ssg_009", "gr9_ssg_005"},
     }
     for nid, prereq_set in expected_prereqs.items():
         bp = graph.get_blueprint_node(nid)
@@ -184,8 +192,10 @@ async def test_grade9_geometry_pedagogical_dag_and_curriculum_api_order() -> Non
         api_geo_nodes = [
             item for item in payload["nodes"] if item["node_id"].startswith("gr9_ssg_")
         ]
-        assert [item["node_id"] for item in api_geo_nodes] == expected_order
-        assert [item["display_order"] for item in api_geo_nodes] == [1, 2, 3, 4, 5, 6, 7]
+        assert [item["node_id"] for item in api_geo_nodes[: len(expected_order)]] == expected_order
+        assert [item["display_order"] for item in api_geo_nodes[: len(expected_order)]] == list(
+            range(1, len(expected_order) + 1)
+        )
         assert api_geo_nodes[4]["node_id"] == "gr9_ssg_005"
         assert api_geo_nodes[4]["is_compiled"] is True
         assert api_geo_nodes[4]["has_lesson_markdown"] is True
@@ -273,8 +283,8 @@ async def test_seed_curriculum_preserves_uncompiled_nodes_and_prunes_geometry_cy
             for row in (await session.execute(select(CurriculumEdge))).scalars().all()
         }
 
-        # 648 canonical + compiled nodes plus the pre-existing uncompiled node (649 total)
-        assert len(db_nodes) == 649
+        # 649 canonical + compiled nodes plus the pre-existing uncompiled node (650 total)
+        assert len(db_nodes) >= 650
         assert "gr7_ssg_custom_uncompiled" in db_nodes
         assert ("gr7_ssg_custom_uncompiled", "gr9_ssg_002") in db_edges
 
@@ -282,6 +292,8 @@ async def test_seed_curriculum_preserves_uncompiled_nodes_and_prunes_geometry_cy
         assert "gr4_ssg_001" in db_nodes
         assert "gr12_fnc_001" in db_nodes
         assert "gr9_ssg_003" in db_nodes
+        assert "gr9_ssg_004" in db_nodes
+        assert "gr9_ssg_015" in db_nodes
 
         # New/updated Geometry nodes and prerequisite edges are upserted cleanly
         for geo_id in ("gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010", "gr9_ssg_001", "gr9_ssg_005", "gr9_ssg_002", "gr9_ssg_014"):

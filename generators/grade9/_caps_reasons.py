@@ -52,6 +52,8 @@ POLYGON_REASONS: tuple[str, ...] = (
 CONGRUENCY_SIMILARITY_REASONS: tuple[str, ...] = (
     "Given",
     "Common side",
+    "Common ∠",
+    "3rd ∠ of △",
     "SSS",
     "SAS",
     "AAS",
@@ -186,6 +188,56 @@ _CONVERSE_SYNONYM_MAP: dict[str, str] = {
     "sides opp. = ∠s": "sides opp. equal ∠s",
     "sides opp = ∠s": "sides opp. equal ∠s",
     "sides opposite equal ∠s": "sides opp. equal ∠s",
+    # Congruency & similarity synonyms (Wave 5B)
+    "asa": "AAS",
+    "a.s.a": "AAS",
+    "a.s.a.": "AAS",
+    "saa": "AAS",
+    "a.a.s": "AAS",
+    "a.a.s.": "AAS",
+    "90°hs": "RHS",
+    "90° hs": "RHS",
+    "90 deg hs": "RHS",
+    "90deg hs": "RHS",
+    "90hs": "RHS",
+    "90 hs": "RHS",
+    "90° h s": "RHS",
+    "r.h.s": "RHS",
+    "r.h.s.": "RHS",
+    "∠, ∠, ∠": "∠∠∠",
+    "∠,∠,∠": "∠∠∠",
+    "∠ ∠ ∠": "∠∠∠",
+    "aaa": "∠∠∠",
+    "a.a.a": "∠∠∠",
+    "a.a.a.": "∠∠∠",
+    "equiangular △s": "∠∠∠",
+    "equiangular triangles": "∠∠∠",
+    "equiangular △": "∠∠∠",
+    "sides in prop": "sides in prop.",
+    "sides in prop.": "sides in prop.",
+    "prop. sides": "sides in prop.",
+    "prop sides": "sides in prop.",
+    "proportional sides": "sides in prop.",
+    "sides in proportion": "sides in prop.",
+    "corr. sides in prop.": "sides in prop.",
+    "corr. sides in prop": "sides in prop.",
+    "common angle": "Common ∠",
+    "common ∠": "Common ∠",
+    "third ∠ of △": "3rd ∠ of △",
+    "3rd angle of △": "3rd ∠ of △",
+    "third angle of △": "3rd ∠ of △",
+    "3rd ∠ of triangle": "3rd ∠ of △",
+    "third ∠ of triangle": "3rd ∠ of △",
+    "3rd angle of triangle": "3rd ∠ of △",
+    "third angle of triangle": "3rd ∠ of △",
+    "||| △s": "||| △s",
+    "||| triangles": "||| △s",
+    "similar △s": "||| △s",
+    "similar triangles": "||| △s",
+    "≡ △s": "≡ △s",
+    "≡ triangles": "≡ △s",
+    "congruent △s": "≡ △s",
+    "congruent triangles": "≡ △s",
 }
 
 
@@ -209,14 +261,23 @@ def normalise_caps_reason(raw: str) -> str:
 
     # Normalise LaTeX angle/geometry tokens to canonical Unicode CAPS symbols.
     s = re.sub(r"\\(?:measured)?angles\b", "∠s", s)
+    s = re.sub(r"\\(?:measured)?angle\s*\\text\{\s*s\s*\}", "∠s", s)
     s = re.sub(r"\\(?:measured)?angle\s*s\b", "∠s", s)
     s = re.sub(r"\\(?:measured)?angle(?![a-zA-Z])", "∠", s)
     s = re.sub(r"∠\s+s\b", "∠s", s)
+    s = re.sub(r"\\triangles\b", "△s", s)
+    s = re.sub(r"\\triangle\s*\\text\{\s*s\s*\}", "△s", s)
+    s = re.sub(r"\\triangle\s*s\b", "△s", s)
     s = re.sub(r"\\triangle(?![a-zA-Z])", "△", s)
+    s = re.sub(r"△\s+s\b", "△s", s)
     s = re.sub(r"\\perp(?![a-zA-Z])", "⊥", s)
     s = re.sub(r"\\equiv(?![a-zA-Z])", "≡", s)
+    s = re.sub(r"(?:\\mid\s*){3}|∣\s*∣\s*∣|\|\s*\|\s*\|", "|||", s)
+    s = re.sub(r"\|\|\|\s*△s\b", "||| △s", s)
+    s = re.sub(r"≡\s*△s\b", "≡ △s", s)
     s = re.sub(r"\s*(?:\\times(?![a-zA-Z])|\*|×)\s*", " × ", s)
     s = re.sub(r"\^\s*\{\s*\\circ\s*\}|\^\s*\\circ|\\degree(?![a-zA-Z])", "°", s)
+    s = re.sub(r"°\s*\\text\{\s*HS\s*\}", "°HS", s, flags=re.IGNORECASE)
 
     # Normalise all parallelogram variants ('∥m', '//m', '//gram', '\parallel gram',
     # '\parallel\text{gram}', '\parallel\text{m}', 'parallelogram') to canonical '∥gram'

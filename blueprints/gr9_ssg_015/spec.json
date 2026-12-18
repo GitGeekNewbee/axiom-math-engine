@@ -1,0 +1,539 @@
+{
+  "node_id": "gr9_ssg_015",
+  "title": "Proving and Applying Similar Triangles (Nested, Bowtie, Flipped and Indirect Measurement)",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 10,
+  "generator_module": "generators.grade9.gr9_ssg_015",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 85,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_015_aaa_proofs",
+      "cognitive_level": 1,
+      "title": "Formal Three-Statement Equiangular Similarity Proofs (Nested, Bowtie and Flipped)",
+      "rule_summary_sa_latex": "To prove two triangles similar by $\\angle\\angle\\angle$ in SA CAPS, open with $\\text{In }\\triangle\\dots\\text{ and }\\triangle\\dots\\text{:}$, state three pairs of equal angles with each bracketed reason on the exact same line, and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\angle\\angle\\angle)$ in strict corresponding vertex order. Nested parallel triangles ($DE \\parallel BC$) use $\\text{Common }\\angle$ and $\\text{corr. }\\angle\\text{s; }DE \\parallel BC$; parallel bowties ($AB \\parallel DE$) use $\\text{vert. opp. }\\angle\\text{s}$ and $\\text{alt. }\\angle\\text{s; }AB \\parallel DE$ with reversed order $\\triangle ABC \\mid\\mid\\mid \\triangle EDC$; flipped non-parallel triangles use $\\text{Common }\\angle$, $\\text{Given}$, and $\\text{3rd }\\angle\\text{ of }\\triangle$ with order $\\triangle ABC \\mid\\mid\\mid \\triangle AED$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, $ST \\parallel QR$ with $S$ on $PQ$ and $T$ on $PR$. Given $\\angle P = 52^\\circ$ and $\\angle PST = 64^\\circ$, model the $\\angle\\angle\\angle$ proof that $\\triangle PST \\mid\\mid\\mid \\triangle PQR$ and find $w = \\angle PRQ$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle P = \\angle P \\quad (\\text{Common }\\angle)$",
+            "explanation_short": "Identify the shared apex angle belonging to both triangles."
+          },
+          {
+            "step_latex": "$\\angle PST = \\angle PQR \\quad (\\text{corr. }\\angle\\text{s; }ST \\parallel QR)$",
+            "explanation_short": "Pair the left corresponding angles formed by the parallel lines."
+          },
+          {
+            "step_latex": "$\\angle PTS = \\angle PRQ \\quad (\\text{corr. }\\angle\\text{s; }ST \\parallel QR)$",
+            "explanation_short": "Pair the right corresponding angles (or 3rd angle of triangle)."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle PST \\mid\\mid\\mid \\triangle PQR \\quad (\\angle\\angle\\angle)$",
+            "explanation_short": "Conclude similarity in exact corresponding vertex order."
+          },
+          {
+            "step_latex": "$w = 180 - 116$",
+            "explanation_short": "Subtract the sum of angles P and Q (52° + 64°) from 180°."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In bowtie $PQRS$ meeting at $T$, $PQ \\parallel RS$ with straight lines $PR$ and $QS$ crossing at $T$. Given $\\angle P = 48^\\circ$ and $\\angle PTQ = 62^\\circ$, model the $\\angle\\angle\\angle$ proof that $\\triangle PQT \\mid\\mid\\mid \\triangle RST$ and find $w = \\angle S$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle PTQ = \\angle RTS \\quad (\\text{vert. opp. }\\angle\\text{s})$",
+            "explanation_short": "Equate the vertically opposite angles at intersection T."
+          },
+          {
+            "step_latex": "$\\angle P = \\angle R \\quad (\\text{alt. }\\angle\\text{s; }PQ \\parallel RS)$",
+            "explanation_short": "Equate alternate interior angles along transversal PR."
+          },
+          {
+            "step_latex": "$\\angle Q = \\angle S \\quad (\\text{alt. }\\angle\\text{s; }PQ \\parallel RS)$",
+            "explanation_short": "Equate the second alternate interior angle pair along QS."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle PQT \\mid\\mid\\mid \\triangle RST \\quad (\\angle\\angle\\angle)$",
+            "explanation_short": "Write the similarity conclusion in matching vertex order."
+          },
+          {
+            "step_latex": "$w = 180 - 110$",
+            "explanation_short": "Subtract 48° + 62° from 180° to find angle Q and equal angle S."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "70"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_015_nested_parallel",
+      "cognitive_level": 2,
+      "title": "Nested Parallel-Line Triangles: Full-Side and Split-Segment Calculations",
+      "rule_summary_sa_latex": "When $DE \\parallel BC$ cuts $\\triangle ABC$, $\\triangle ADE \\mid\\mid\\mid \\triangle ABC$ ($\\angle\\angle\\angle$). Always compare full triangle sides — never the lower trapezium segment $DB$ alone — using $\\dfrac{AD}{AB} = \\dfrac{DE}{BC}$ ($\\mid\\mid\\mid \\triangle\\text{s}$) where $AB = AD + DB$. To find the lower sub-segment $DB$, first calculate the full side $AB$ and subtract $DB = AB - AD$, or solve $\\dfrac{AD}{AD + DB} = \\dfrac{DE}{BC}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, $ST \\parallel QR$ with $PS = 4\\text{ cm}$, $SQ = 6\\text{ cm}$, and $ST = 6\\text{ cm}$. Calculate the outer base $w = QR$ using full side $PQ = PS + SQ$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$PQ = 4 + 6$",
+            "explanation_short": "Add the upper and lower segments to find the full side PQ."
+          },
+          {
+            "step_latex": "$\\dfrac{w}{6} = \\dfrac{10}{4} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Set up the full-side ratio from similar triangles PQR and PST."
+          },
+          {
+            "step_latex": "$w = \\dfrac{60}{4}$",
+            "explanation_short": "Multiply both sides by 6 to isolate w."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "15"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In $\\triangle PQR$, $ST \\parallel QR$ with $PS = 6\\text{ cm}$, $ST = 8\\text{ cm}$, and $QR = 20\\text{ cm}$. Calculate the lower sub-segment $w = SQ$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{PQ}{6} = \\dfrac{20}{8} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Use full side PQ in the corresponding ratio of similar triangles."
+          },
+          {
+            "step_latex": "$PQ = 15$",
+            "explanation_short": "Multiply 20 by 6 and divide by 8 to find the full side PQ."
+          },
+          {
+            "step_latex": "$w = 15 - 6$",
+            "explanation_short": "Subtract upper segment PS from full side PQ to get SQ."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "9"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_015_bowtie_flipped",
+      "cognitive_level": 3,
+      "title": "Bowtie Parallel and Flipped Non-Parallel Similar Triangle Calculations",
+      "rule_summary_sa_latex": "In a parallel bowtie with $AB \\parallel DE$ meeting at $C$, alternate angles lock $A \\leftrightarrow E$ and $B \\leftrightarrow D$, giving $\\triangle ABC \\mid\\mid\\mid \\triangle EDC$: always pair segments along the exact same straight transversal ($AC$ with $EC$, and $BC$ with $DC$). In a flipped non-parallel nested triangle where $\\angle AED = \\angle ABC$ (or both equal $90^\\circ$) with common $\\angle A$, write $\\triangle ABC \\mid\\mid\\mid \\triangle AED$ so $AB$ pairs with $AE$ and $AC$ pairs with $AD$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In parallel bowtie $\\triangle PQT \\mid\\mid\\mid \\triangle RST$ ($PQ \\parallel RS$), straight lines $PR$ and $QS$ intersect at $T$. Given $PT = 6\\text{ cm}$, $RT = 9\\text{ cm}$, and $QT = 8\\text{ cm}$, calculate $w = ST$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{w}{8} = \\dfrac{9}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Pair segments along the same straight transversals: ST over QT equals RT over PT."
+          },
+          {
+            "step_latex": "$w = \\dfrac{72}{6}$",
+            "explanation_short": "Multiply both sides by 8 to solve for w."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "12"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In flipped non-parallel triangles $\\triangle PQR \\mid\\mid\\mid \\triangle PTS$ (with $S$ on $PQ$, $T$ on $PR$, and $\\angle PTS = \\angle PQR$), $PT = 6\\text{ cm}$, $PS = 8\\text{ cm}$, and $PQ = 15\\text{ cm}$. Calculate $w = PR$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{w}{8} = \\dfrac{15}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Match sides from vertex order PQR and PTS: PR pairs with PS and PQ pairs with PT."
+          },
+          {
+            "step_latex": "$w = \\dfrac{120}{6}$",
+            "explanation_short": "Multiply both sides by 8 to find PR."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "20"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_015_applications_capstone",
+      "cognitive_level": 4,
+      "title": "Indirect Measurement Word Problems and Pythagoras Similarity Capstone",
+      "rule_summary_sa_latex": "For sun-shadow indirect measurement, upright objects ($90^\\circ$) and parallel sun rays create similar right-angled triangles ($\\angle\\angle\\angle$): always pair vertical height with vertical height and horizontal shadow with horizontal shadow in identical metric units ($\\mid\\mid\\mid \\triangle\\text{s}$). For river-width surveying bowties, right angles and vertically opposite angles give $\\angle\\angle\\angle$. In Pythagoras + Similarity capstones, calculate a triangle's missing third side with $\\text{Pythagoras}$, then scale the matching side via $\\mid\\mid\\mid \\triangle\\text{s}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A $2\\text{ m}$ vertical pole casts a $3\\text{ m}$ shadow at the same time a tree casts a $10{,}5\\text{ m}$ shadow on flat ground. Calculate the height $h$ of the tree in metres.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{h}{2} = \\dfrac{10{,}5}{3} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Pair vertical heights over vertical heights and shadows over shadows."
+          },
+          {
+            "step_latex": "$h = \\dfrac{21}{3}$",
+            "explanation_short": "Multiply both sides by 2 before dividing by 3."
+          }
+        ],
+        "faded_step_prompt_latex": "$h = \\square$",
+        "faded_step_canonical_answer": "7"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Right-angled triangles $\\triangle PQR$ ($\\angle Q = 90^\\circ$) and $\\triangle STU$ ($\\angle T = 90^\\circ$) are similar ($\\triangle PQR \\mid\\mid\\mid \\triangle STU$). Given $PQ = 3\\text{ cm}$, $QR = 4\\text{ cm}$, and $ST = 9\\text{ cm}$, calculate hypotenuse $w = SU$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$PR^2 = 3^2 + 4^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply the Theorem of Pythagoras to find hypotenuse PR in triangle PQR."
+          },
+          {
+            "step_latex": "$PR = 5$",
+            "explanation_short": "Take the positive square root of 25."
+          },
+          {
+            "step_latex": "$\\dfrac{w}{5} = \\dfrac{9}{3} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Scale hypotenuse PR to SU using the side ratio of similar triangles."
+          },
+          {
+            "step_latex": "$w = 3 \\times 5$",
+            "explanation_short": "Simplify 9 divided by 3 and multiply by 5."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "15"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "nested_parallel_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "nested_parallel_aaa"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In $\\triangle ABC$, $DE \\parallel BC$ with $D$ on $AB$ and $E$ on $AC$. Complete the formal SA CAPS proof that $\\triangle ADE \\mid\\mid\\mid \\triangle ABC$.",
+          "target_answer": [
+            "∠A = ∠A | Common ∠",
+            "∠ADE = ∠ABC | corr. ∠s; DE // BC",
+            "∠AED = ∠ACB | corr. ∠s; DE // BC",
+            "△ADE ||| △ABC | ∠∠∠"
+          ],
+          "solution_steps_template": [
+            "$\\text{In }\\triangle ADE\\text{ and }\\triangle ABC\\text{:}$",
+            "$\\angle A = \\angle A \\quad (\\text{Common }\\angle)$",
+            "$\\angle ADE = \\angle ABC \\quad (\\text{corr. }\\angle\\text{s; }DE \\parallel BC)$",
+            "$\\angle AED = \\angle ACB \\quad (\\text{corr. }\\angle\\text{s; }DE \\parallel BC)$",
+            "$\\therefore \\triangle ADE \\mid\\mid\\mid \\triangle ABC \\quad (\\angle\\angle\\angle)$"
+          ]
+        },
+        {
+          "task_id": "bowtie_parallel_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "bowtie_parallel_aaa"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, straight lines $AE$ and $BD$ intersect at $C$ and $AB \\parallel DE$. Complete the formal SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle EDC$.",
+          "target_answer": [
+            "∠ACB = ∠ECD | vert. opp. ∠s",
+            "∠A = ∠E | alt. ∠s; AB // DE",
+            "∠B = ∠D | alt. ∠s; AB // DE",
+            "△ABC ||| △EDC | ∠∠∠"
+          ],
+          "solution_steps_template": [
+            "$\\text{In }\\triangle ABC\\text{ and }\\triangle EDC\\text{:}$",
+            "$\\angle ACB = \\angle ECD \\quad (\\text{vert. opp. }\\angle\\text{s})$",
+            "$\\angle A = \\angle E \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel DE)$",
+            "$\\angle B = \\angle D \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel DE)$",
+            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EDC \\quad (\\angle\\angle\\angle)$"
+          ]
+        },
+        {
+          "task_id": "flipped_common_angle_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "given_dot",
+                "right_angle"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In $\\triangle ABC$, $D$ lies on $AB$ and $E$ lies on $AC$ with $\\angle AED = \\angle ABC$ (not parallel). Complete the formal SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle AED$.",
+          "target_answer": [
+            "∠A = ∠A | Common ∠",
+            "∠ABC = ∠AED | Given",
+            "∠ACB = ∠ADE | 3rd ∠ of △",
+            "△ABC ||| △AED | ∠∠∠"
+          ],
+          "solution_steps_template": [
+            "$\\text{In }\\triangle ABC\\text{ and }\\triangle AED\\text{:}$",
+            "$\\angle A = \\angle A \\quad (\\text{Common }\\angle)$",
+            "$\\angle ABC = \\angle AED \\quad (\\text{Given})$",
+            "$\\angle ACB = \\angle ADE \\quad (\\text{3rd }\\angle\\text{ of }\\triangle)$",
+            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle AED \\quad (\\angle\\angle\\angle)$"
+          ]
+        },
+        {
+          "task_id": "nested_find_base_full_side_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 1,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "find_outer_base",
+                "find_inner_base"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In $\\triangle ABC$, $DE \\parallel BC$ with $AD = 6\\text{ cm}$, $DB = 3\\text{ cm}$, and $DE = 8\\text{ cm}$. Calculate $w = BC$ (in cm) and select the SA CAPS reason.",
+          "target_answer": "12 | ||| △s",
+          "solution_steps_template": [
+            "$AB = 6 + 3$",
+            "$AB = 9\\text{ cm}$",
+            "$\\dfrac{w}{8} = \\dfrac{9}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$w = 12\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "nested_find_subsegment_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 1,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "exact_int",
+                "decimal_half"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In $\\triangle ABC$, $DE \\parallel BC$ with $AD = 4\\text{ cm}$, $DE = 6\\text{ cm}$, and $BC = 15\\text{ cm}$. Calculate the lower segment $w = DB$ (in cm) and select the SA CAPS reason.",
+          "target_answer": "6 | ||| △s",
+          "solution_steps_template": [
+            "$\\dfrac{AB}{4} = \\dfrac{15}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$AB = 10\\text{ cm}$",
+            "$w = 10 - 4$",
+            "$w = 6\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "bowtie_unknown_side_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "find_transversal_seg",
+                "find_parallel_base"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the bowtie diagram, $AB \\parallel DE$ with $AE$ and $BD$ intersecting at $C$. Calculate $w$ (in cm) and select the SA CAPS reason.",
+          "target_answer": "12 | ||| △s",
+          "solution_steps_template": [
+            "$\\dfrac{w}{8} = \\dfrac{9}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$w = 12\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "flipped_unknown_side_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 1,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "flipped_dot_angle",
+                "flipped_right_angle"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In $\\triangle ABC$, $D$ lies on $AB$ and $E$ lies on $AC$ with $\\triangle ABC \\mid\\mid\\mid \\triangle AED$ (not parallel). Calculate $w$ (in cm) and select the SA CAPS reason.",
+          "target_answer": "15 | ||| △s",
+          "solution_steps_template": [
+            "$\\dfrac{w}{6} = \\dfrac{10}{4} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$w = 15\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "indirect_measurement_shadow_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "shadow_exact",
+                "shadow_rounded_2dp"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "At the same time of day on flat ground, a vertical pole and a taller tree cast shadows as shown. Calculate the unknown height $h$ (in m) and select the SA CAPS reason.",
+          "target_answer": "6 | ||| △s",
+          "solution_steps_template": [
+            "$\\dfrac{h}{2} = \\dfrac{9}{3} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$h = 6\\text{ m}$"
+          ]
+        },
+        {
+          "task_id": "indirect_measurement_river_bowtie_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": {
+            "decimal_places": 1,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "river_exact",
+                "river_decimal"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Surveyors lay out two similar right-angled triangles across a river meeting at stake $C$. Calculate the river width $w$ (in m) and select the SA CAPS reason.",
+          "target_answer": "24 | ||| △s",
+          "solution_steps_template": [
+            "$\\dfrac{w}{8} = \\dfrac{18}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$w = 24\\text{ m}$"
+          ]
+        },
+        {
+          "task_id": "similarity_pythagoras_capstone_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "find_hypotenuse",
+                "find_leg"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Right-angled triangles $\\triangle ABC$ and $\\triangle DEF$ are similar. Use Pythagoras and similar triangles to calculate $w$ (in cm) and select a valid SA CAPS reason.",
+          "target_answer": "15 | ||| △s",
+          "solution_steps_template": [
+            "$AC^2 = 3^2 + 4^2 \\quad (\\text{Pythagoras})$",
+            "$AC = 5\\text{ cm}$",
+            "$\\dfrac{w}{5} = \\dfrac{9}{3} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "$w = 15\\text{ cm}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "nested_split_segment_ratio_trap",
+      "applies_to_tasks": [
+        "nested_find_base_full_side_sr"
+      ],
+      "trigger_condition": "submitted_final == split_trap_val",
+      "feedback": "Watch out for the nested split-segment trap: use the full triangle side (AD + DB), never the lower trapezium piece DB alone, when comparing parallel bases."
+    },
+    {
+      "trap_id": "nested_forgot_subtract_top_segment",
+      "applies_to_tasks": [
+        "nested_find_subsegment_sr"
+      ],
+      "trigger_condition": "submitted_final == full_side_trap_val",
+      "feedback": "That value is the full triangle side — remember to subtract the upper segment to find the lower sub-segment, and never pair the lower segment directly with the parallel bases."
+    },
+    {
+      "trap_id": "bowtie_crossed_transversal_trap",
+      "applies_to_tasks": [
+        "bowtie_unknown_side_sr",
+        "indirect_measurement_river_bowtie_sr"
+      ],
+      "trigger_condition": "submitted_final == crossed_trap_val",
+      "feedback": "In a bowtie figure, alternate angles match vertices along the exact same straight line through the centre — do not cross over to the other transversal."
+    },
+    {
+      "trap_id": "flipped_parallel_mismatch_trap",
+      "applies_to_tasks": [
+        "flipped_unknown_side_sr"
+      ],
+      "trigger_condition": "submitted_final == parallel_trap_val",
+      "feedback": "The inner line is not parallel to the base — follow the flipped vertex order carefully so each side of the smaller triangle pairs with its true corresponding side on the larger triangle."
+    },
+    {
+      "trap_id": "indirect_height_shadow_swap_trap",
+      "applies_to_tasks": [
+        "indirect_measurement_shadow_sr"
+      ],
+      "trigger_condition": "submitted_final == swap_trap_val",
+      "feedback": "Pair vertical height with vertical height and horizontal shadow with horizontal shadow — never invert one ratio or mix a height with a shadow."
+    },
+    {
+      "trap_id": "capstone_forgot_similarity_scale_trap",
+      "applies_to_tasks": [
+        "similarity_pythagoras_capstone_sr"
+      ],
+      "trigger_condition": "submitted_final == tri1_missing_side",
+      "feedback": "You found the missing side of the first right-angled triangle using Pythagoras; now scale it to the second triangle using similar triangles (||| △s)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_004",
+    "gr9_ssg_009",
+    "gr9_ssg_005"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_004": 0.5,
+    "gr9_ssg_009": 0.25,
+    "gr9_ssg_005": 0.25
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_004": 0.3,
+    "gr9_ssg_009": 0.15,
+    "gr9_ssg_005": 0.15
+  },
+  "is_diagnostic_anchor": true
+}

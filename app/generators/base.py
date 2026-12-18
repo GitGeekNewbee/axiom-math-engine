@@ -107,6 +107,7 @@ class StatementReasonSpec(BaseModel):
     accepted_setups: list[dict[str, Any]] | None = None
     accepted_paths: list[dict[str, Any]] | None = None
     retry_working_spec: dict[str, Any] | None = None
+    unordered_proof_groups: list[list[str]] | None = None
 
 
 class WorkedExampleStep(BaseModel):

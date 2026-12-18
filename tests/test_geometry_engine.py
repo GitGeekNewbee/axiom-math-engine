@@ -102,7 +102,7 @@ _EXPECTED_TOPOLOGY_COUNTS: dict[str, int] = {
     "triangle_exterior_angle": 4,
     "quadrilateral_diagonals": 4,
     "congruent_triangles": 5,
-    "similar_triangles": 4,
+    "similar_triangles": 5,
     "polygon_decomposition": 3,
 }
 

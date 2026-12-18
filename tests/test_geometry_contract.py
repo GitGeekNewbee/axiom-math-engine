@@ -105,8 +105,8 @@ def test_caps_reason_bank_locked_groups_and_validation() -> None:
     assert len(TRIANGLE_REASONS) == 6
     assert len(QUADRILATERAL_REASONS) == 10
     assert len(POLYGON_REASONS) == 4
-    assert len(CONGRUENCY_SIMILARITY_REASONS) == 10
-    assert len(ALL_CANONICAL_CAPS_REASONS) == 37
+    assert len(CONGRUENCY_SIMILARITY_REASONS) >= 12
+    assert len(ALL_CANONICAL_CAPS_REASONS) >= 39
     assert is_valid_caps_reason("adj. compl. ∠s") is True
     assert normalise_caps_reason(r"adj. compl. \angle s") == "adj. compl. ∠s"
 

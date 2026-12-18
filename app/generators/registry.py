@@ -87,11 +87,14 @@ def get_generator_for_node(node: NodeRecord) -> QuestionGenerator:
     # Ensure template modules are imported and registered
     import generators.grade9.gr9_ssg_001  # noqa: F401
     import generators.grade9.gr9_ssg_002  # noqa: F401
+    import generators.grade9.gr9_ssg_003  # noqa: F401
+    import generators.grade9.gr9_ssg_004  # noqa: F401
     import generators.grade9.gr9_ssg_005  # noqa: F401
     import generators.grade9.gr9_ssg_008  # noqa: F401
     import generators.grade9.gr9_ssg_009  # noqa: F401
     import generators.grade9.gr9_ssg_010  # noqa: F401
     import generators.grade9.gr9_ssg_014  # noqa: F401
+    import generators.grade9.gr9_ssg_015  # noqa: F401
 
     import app.generators.algebraic.exponents_gr8_core  # noqa: F401
     import app.generators.algebraic.exponents_gr9_laws  # noqa: F401

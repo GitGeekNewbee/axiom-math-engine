@@ -887,6 +887,28 @@ def _create_active_session_from_bundle(
     )
 
 
+def _client_safe_statement_reason_spec(
+    spec: StatementReasonSpec | None,
+) -> StatementReasonSpec | None:
+    """Strip server-only grading metadata from StatementReasonSpec before returning to clients."""
+    if spec is None:
+        return None
+    safe_rows = [
+        row.model_copy(update={"accepted_reasons": None, "accepted_setups": None})
+        for row in spec.rows
+    ]
+    return spec.model_copy(
+        update={
+            "rows": safe_rows,
+            "accepted_reasons": None,
+            "accepted_setups": None,
+            "accepted_paths": None,
+            "retry_working_spec": None,
+            "unordered_proof_groups": None,
+        }
+    )
+
+
 def _build_practice_next_response(
     *,
     graph: ImmutableCAPSGraph,
@@ -913,7 +935,9 @@ def _build_practice_next_response(
         expected_arity=bundle.expected_arity,
         visual_payload=bundle.visual_payload,
         diagram_spec=bundle.diagram_spec,
-        statement_reason_spec=bundle.statement_reason_spec,
+        statement_reason_spec=_client_safe_statement_reason_spec(
+            bundle.statement_reason_spec
+        ),
         proof_line_prompt=bundle.proof_line_prompt,
         mc_options=bundle.mc_options,
         worked_example=bundle.worked_example,
@@ -2050,14 +2074,20 @@ async def submit_practice_attempt(
             worked_solution_steps = [str(s) for s in raw_steps]
 
     retry_working_prompt_out: dict[str, Any] | None = None
+    sr_spec_data = sol_data.get("statement_reason_spec")
+    is_two_part_proof_session = (
+        isinstance(sr_spec_data, dict)
+        and str(sr_spec_data.get("mode") or "").strip() == "two_part_proof"
+    )
     if (
-        eval_status in {EvaluationStatusEnum.INCORRECT, EvaluationStatusEnum.FORMAT_INTERCEPT}
+        not is_two_part_proof_session
+        and eval_status in {EvaluationStatusEnum.INCORRECT, EvaluationStatusEnum.FORMAT_INTERCEPT}
         and fsm_result.next_fsm_state
         in {FSMStateEnum.S1_SOCRATIC_RETRY, FSMStateEnum.S2_SOCRATIC_GUIDED}
     ):
         retry_working_prompt_out = build_client_safe_retry_working_prompt(
             raw_retry_spec,
-            sol_data.get("statement_reason_spec"),
+            sr_spec_data,
         )
 
     await db.flush()

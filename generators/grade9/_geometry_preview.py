@@ -1416,13 +1416,14 @@ build_bowtie_congruence_demo = build_congruent_triangles_demo
 
 
 # ---------------------------------------------------------------------------
-# 5. Similar Triangles and Scale Factor (4 Analytic Topologies — Non-Spoiler CAPS)
+# 5. Similar Triangles and Scale Factor (5 Analytic Topologies — Non-Spoiler CAPS)
 # ---------------------------------------------------------------------------
 
 _SIMILAR_TOPOLOGIES: tuple[str, ...] = (
     "detached_rotated",
     "nested_parallel",
     "nested_antiparallel",
+    "shadow_right_pair",
     "bowtie_similar",
 )
 
@@ -1729,6 +1730,109 @@ def _build_similar_triangles_with_meta(seed: int) -> tuple[dict[str, Any], str]:
                 raw_spec, rotation_deg=rot_deg, flip_x=flip_x, flip_y=flip_y, margin=22.0
             )
 
+        if topology == "shadow_right_pair":
+            # Indirect measurement (sun-shadow / pole / tree): two upright right-angled
+            # triangles on a shared horizontal ground baseline with parallel sun rays.
+            a_l, b_l, c_l, d_l, e_l, f_l = _SIX_VERTEX_LETTERS[
+                (topo_idx + attempt) % len(_SIX_VERTEX_LETTERS)
+            ]
+            var = _pick_safe_variable(rng, (a_l, b_l, c_l, d_l, e_l, f_l), ("h", "x", "y", "k", "m"))
+            shadow_pools = (
+                (Decimal("2"), Decimal("3"), Decimal("2")),       # pole 2 m, shadow 3 m -> tree 4 m, shadow 6 m
+                (Decimal("1.5"), Decimal("2"), Decimal("3")),     # 1,5 m & 2 m -> 4,5 m & 6 m
+                (Decimal("2"), Decimal("2.5"), Decimal("2")),     # 2 m & 2,5 m -> 4 m & 5 m
+                (Decimal("2.5"), Decimal("3"), Decimal("2")),     # 2,5 m & 3 m -> 5 m & 6 m
+                (Decimal("1.8"), Decimal("2.4"), Decimal("2.5")), # 1,8 m & 2,4 m -> 4,5 m & 6 m
+                (Decimal("1.6"), Decimal("2"), Decimal("2.5")),   # 1,6 m & 2 m -> 4 m & 5 m
+                (Decimal("3"), Decimal("2.5"), Decimal("2")),     # 3 m & 2,5 m -> 6 m & 5 m
+            )
+            small_h, small_s, scale_k = shadow_pools[(topo_idx + attempt) % len(shadow_pools)]
+            big_h = small_h * scale_k
+            big_s = small_s * scale_k
+
+            px_unit = min(
+                rng.uniform(118.0, 128.0) / float(big_h),
+                rng.uniform(226.0, 244.0) / float(small_s + big_s),
+            )
+            gap = rng.uniform(44.0, 56.0)
+            ground_y = 204.0
+            x_left = 48.0
+
+            b_pt = (x_left, ground_y)
+            a_pt = (x_left, ground_y - float(small_h) * px_unit)
+            c_pt = (x_left + float(small_s) * px_unit, ground_y)
+
+            x_right = c_pt[0] + gap
+            e_pt = (x_right, ground_y)
+            d_pt = (x_right, ground_y - float(big_h) * px_unit)
+            f_pt = (x_right + float(big_s) * px_unit, ground_y)
+
+            sm_cent = ((a_pt[0] + b_pt[0] + c_pt[0]) / 3.0, (a_pt[1] + b_pt[1] + c_pt[1]) / 3.0)
+            lg_cent = ((d_pt[0] + e_pt[0] + f_pt[0]) / 3.0, (d_pt[1] + e_pt[1] + f_pt[1]) / 3.0)
+
+            points = {
+                a_l: make_point(*a_pt, a_l, show_dot=True),
+                b_l: make_point(*b_pt, b_l, show_dot=True),
+                c_l: make_point(*c_pt, c_l, show_dot=True),
+                d_l: make_point(*d_pt, d_l, show_dot=True),
+                e_l: make_point(*e_pt, e_l, show_dot=True),
+                f_l: make_point(*f_pt, f_l, show_dot=True),
+            }
+            segments = [
+                make_segment(
+                    a_l, b_l,
+                    label=format_sa_length_label(small_h, unit="m", decimal_places=1),
+                    label_offset=_outward_seg_offset(a_pt, b_pt, sm_cent, 22.0),
+                    seg_id="seg_pole",
+                ),
+                make_segment(
+                    b_l, c_l,
+                    label=format_sa_length_label(small_s, unit="m", decimal_places=1),
+                    label_offset=_outward_seg_offset(b_pt, c_pt, sm_cent, 20.0),
+                    seg_id="seg_shadow_small",
+                ),
+                make_segment(
+                    a_l, c_l, style="dashed", parallel_marks=1, seg_id="seg_sun_ray_small",
+                ),
+                make_segment(
+                    c_l, e_l, style="dashed", seg_id="seg_ground_baseline",
+                ),
+                make_segment(
+                    d_l, e_l,
+                    label=var,
+                    label_offset=_outward_seg_offset(d_pt, e_pt, lg_cent, 20.0),
+                    seg_id="seg_tree",
+                ),
+                make_segment(
+                    e_l, f_l,
+                    label=format_sa_length_label(big_s, unit="m", decimal_places=1),
+                    label_offset=_outward_seg_offset(e_pt, f_pt, lg_cent, 20.0),
+                    seg_id="seg_shadow_large",
+                ),
+                make_segment(
+                    d_l, f_l, style="dashed", parallel_marks=1, seg_id="seg_sun_ray_large",
+                ),
+            ]
+            polygons = [
+                make_polygon([a_l, b_l, c_l], fill="rgba(59, 130, 246, 0.08)"),
+                make_polygon([d_l, e_l, f_l], fill="rgba(16, 185, 129, 0.08)"),
+            ]
+            angles = [
+                make_angle(b_l, a_l, c_l, kind="right", radius=12.0, angle_id="ang_right_small"),
+                make_angle(e_l, d_l, f_l, kind="right", radius=14.0, angle_id="ang_right_large"),
+            ]
+            alt_text = (
+                f"Two upright right-angled similar triangles {a_l}{b_l}{c_l} and {d_l}{e_l}{f_l} "
+                f"standing on a shared horizontal ground baseline with parallel sun rays, "
+                f"right angles at {b_l} and {e_l}, and unknown height {var}."
+            )
+            raw_spec = build_diagram_spec(
+                alt_text=alt_text, points=points, segments=segments, polygons=polygons, angles=angles
+            )
+            return transform_diagram_spec(
+                raw_spec, rotation_deg=0.0, flip_x=flip_x, flip_y=False, margin=20.0
+            )
+
         # bowtie_similar: aligned parallel bases, ZERO pre-marked vertically opposite dot spoilers.
         a_l, b_l, o_l, c_l, d_l = _CONGRUENCE_FIVE_LETTERS[
             (topo_idx + attempt) % len(_CONGRUENCE_FIVE_LETTERS)
@@ -1815,7 +1919,7 @@ def _build_similar_triangles_with_meta(seed: int) -> tuple[dict[str, Any], str]:
 
 
 def build_similar_triangles_demo(seed: int) -> dict[str, Any]:
-    """Build a validated, 4-topology similar-triangles diagram_spec."""
+    """Build a validated, 5-topology similar-triangles diagram_spec."""
     return _build_similar_triangles_with_meta(seed)[0]
 
 

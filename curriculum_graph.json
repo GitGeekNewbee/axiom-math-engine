@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 50,
-  "edge_count": 96,
+  "node_count": 53,
+  "edge_count": 107,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -450,6 +450,46 @@
     },
     {
       "prerequisite_id": "gr9_ssg_001",
+      "target_id": "gr9_ssg_003",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_ssg_009",
+      "target_id": "gr9_ssg_003",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_ssg_002",
+      "target_id": "gr9_ssg_003",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_ssg_010",
+      "target_id": "gr9_ssg_003",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_ssg_003",
+      "target_id": "gr9_ssg_004",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_rat_003",
+      "target_id": "gr9_ssg_004",
+      "weight": 0.3
+    },
+    {
+      "prerequisite_id": "gr9_ssg_001",
+      "target_id": "gr9_ssg_004",
+      "weight": 0.2
+    },
+    {
+      "prerequisite_id": "gr9_ssg_009",
+      "target_id": "gr9_ssg_004",
+      "weight": 0.15
+    },
+    {
+      "prerequisite_id": "gr9_ssg_001",
       "target_id": "gr9_ssg_005",
       "weight": 0.65
     },
@@ -482,6 +522,21 @@
       "prerequisite_id": "gr9_ssg_002",
       "target_id": "gr9_ssg_014",
       "weight": 0.45
+    },
+    {
+      "prerequisite_id": "gr9_ssg_004",
+      "target_id": "gr9_ssg_015",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_ssg_009",
+      "target_id": "gr9_ssg_015",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_ssg_005",
+      "target_id": "gr9_ssg_015",
+      "weight": 0.25
     }
   ],
   "nodes": {
@@ -1449,7 +1504,8 @@
       },
       "unlocks": [
         "gr9_fin_005",
-        "gr9_rat_004"
+        "gr9_rat_004",
+        "gr9_ssg_004"
       ]
     },
     "gr9_fin_005": {
@@ -2037,7 +2093,10 @@
       },
       "unlocks": [
         "gr9_ssg_010",
-        "gr9_ssg_001"
+        "gr9_ssg_001",
+        "gr9_ssg_003",
+        "gr9_ssg_004",
+        "gr9_ssg_015"
       ]
     },
     "gr9_ssg_010": {
@@ -2075,7 +2134,8 @@
         "gr9_ssg_009": 0.3
       },
       "unlocks": [
-        "gr9_ssg_001"
+        "gr9_ssg_001",
+        "gr9_ssg_003"
       ]
     },
     "gr9_ssg_001": {
@@ -2121,7 +2181,9 @@
       "unlocks": [
         "gr9_ssg_005",
         "gr9_ssg_002",
-        "gr9_ssg_014"
+        "gr9_ssg_014",
+        "gr9_ssg_003",
+        "gr9_ssg_004"
       ]
     },
     "gr9_ssg_005": {
@@ -2153,7 +2215,8 @@
         "gr9_ssg_001": 0.35
       },
       "unlocks": [
-        "gr9_ssg_002"
+        "gr9_ssg_002",
+        "gr9_ssg_015"
       ]
     },
     "gr9_ssg_002": {
@@ -2191,7 +2254,8 @@
         "gr9_ssg_005": 0.25
       },
       "unlocks": [
-        "gr9_ssg_014"
+        "gr9_ssg_014",
+        "gr9_ssg_003"
       ]
     },
     "gr9_ssg_014": {
@@ -2227,6 +2291,148 @@
       "fire_credit_weights": {
         "gr9_ssg_001": 0.35,
         "gr9_ssg_002": 0.25
+      },
+      "unlocks": []
+    },
+    "gr9_ssg_003": {
+      "node_id": "gr9_ssg_003",
+      "title": "Congruent Triangles: Conditions, Proofs and Deductions",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_003",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "display_order": 8,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_001",
+        "gr9_ssg_009",
+        "gr9_ssg_002",
+        "gr9_ssg_010"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_001",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_ssg_009",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_ssg_002",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_ssg_010",
+          "weight": 0.15
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_001": 0.25,
+        "gr9_ssg_009": 0.15,
+        "gr9_ssg_002": 0.15,
+        "gr9_ssg_010": 0.1
+      },
+      "unlocks": [
+        "gr9_ssg_004"
+      ]
+    },
+    "gr9_ssg_004": {
+      "node_id": "gr9_ssg_004",
+      "title": "Similar Triangles: Conditions, Order and Proportional Ratios",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_004",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "display_order": 9,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_003",
+        "gr9_rat_003",
+        "gr9_ssg_001",
+        "gr9_ssg_009"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_003",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_rat_003",
+          "weight": 0.3
+        },
+        {
+          "prerequisite_id": "gr9_ssg_001",
+          "weight": 0.2
+        },
+        {
+          "prerequisite_id": "gr9_ssg_009",
+          "weight": 0.15
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_003": 0.25,
+        "gr9_rat_003": 0.2,
+        "gr9_ssg_001": 0.1,
+        "gr9_ssg_009": 0.1
+      },
+      "unlocks": [
+        "gr9_ssg_015"
+      ]
+    },
+    "gr9_ssg_015": {
+      "node_id": "gr9_ssg_015",
+      "title": "Proving and Applying Similar Triangles (Nested, Bowtie, Flipped and Indirect Measurement)",
+      "grade": 9,
+      "term": 2,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_015",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 85,
+      "display_order": 10,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_004",
+        "gr9_ssg_009",
+        "gr9_ssg_005"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_004",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_ssg_009",
+          "weight": 0.25
+        },
+        {
+          "prerequisite_id": "gr9_ssg_005",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_004": 0.3,
+        "gr9_ssg_009": 0.15,
+        "gr9_ssg_005": 0.15
       },
       "unlocks": []
     },

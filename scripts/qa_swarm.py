@@ -60,6 +60,7 @@ from app.generators.grading import (  # noqa: E402
     grade_submission,
     is_geometry_angle_math_task,
     normalize_scientific_input,
+    parse_statement_reason_rows,
     validate_raw_symbolic_guards,
 )
 from app.generators.registry import generate_problem_for_node  # noqa: E402
@@ -576,6 +577,21 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
         except Exception:
             pass
         return variants
+
+    # 4b. Geometry Statement & Reason Picker (single-row or multi-row two_part_proof)
+    if mode == GradingMode.GEOMETRY_STATEMENT_REASON or ui == "statement_reason_picker":
+        parsed_rows = parse_statement_reason_rows(canon)
+        if parsed_rows:
+            json_str = json.dumps(parsed_rows, ensure_ascii=False)
+            variants.append(("canonical_json", json_str))
+            variants.append(("canonical_json_ws", f"  {json_str}  "))
+            if len(parsed_rows) == 1:
+                r0 = parsed_rows[0]
+                variants.append(("pipe_single_row", f"{r0['statement']} | {r0['reason']}"))
+            else:
+                pipe_lines = "\n".join(f"{r['statement']} | {r['reason']}" for r in parsed_rows)
+                variants.append(("pipe_multiline", pipe_lines))
+            return variants
 
     # 5. Ratio exact
     if mode == GradingMode.RATIO_EXACT:

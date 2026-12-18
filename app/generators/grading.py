@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from enum import StrEnum
 from typing import Any
@@ -3643,14 +3644,296 @@ def _clean_geometry_statement_math(raw: str) -> str:
 def _normalise_geometry_statement_text(raw: str) -> str:
     """Normalise symbolic geometry statements (e.g. ``△ABC ≡ △DEF``, ``AB = CD``) for fallback matching."""
     s = _clean_geometry_statement_math(raw)
-    s = re.sub(r"\\triangle(?![a-zA-Z])", "△", s)
+    s = re.sub(r"\\(?:triangle|Delta)(?![a-zA-Z])", "△", s)
     s = re.sub(r"\\equiv(?![a-zA-Z])", "≡", s)
+    s = re.sub(r"(?:\\mid\s*){3}|∣\s*∣\s*∣|\|\s*\|\s*\|", "|||", s)
     s = re.sub(r"\\(?:measured)?angle(?![a-zA-Z])", "∠", s)
     s = re.sub(r"\\perp(?![a-zA-Z])", "⊥", s)
     s = re.sub(r"\\parallel(?![a-zA-Z])|∥", "//", s)
     s = re.sub(r"\s*=\s*", " = ", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
+
+
+_GEOM_CONG_SIM_RE = re.compile(
+    r"^\s*△?\s*([A-Z])\s*([A-Z])\s*([A-Z])\s*(≡|\|\|\|)\s*△?\s*([A-Z])\s*([A-Z])\s*([A-Z])\s*$"
+)
+_GEOM_ANGLE3_PREFIX_RE = re.compile(
+    r"^(?:∠|\\(?:measured)?angle|\\(?:wide)?hat)\s*\{?\s*([A-Z])\s*([A-Z])\s*([A-Z])\s*\}?$"
+)
+_GEOM_ANGLE3_MIDHAT_RE = re.compile(
+    r"^([A-Z])\s*\\(?:wide)?hat\{\s*([A-Z])\s*\}\s*([A-Z])$"
+)
+_GEOM_ANGLE3_UNICODE_HAT_RE = re.compile(r"^([A-Z])\s*([A-Z])\u0302\s*([A-Z])$")
+_GEOM_ANGLE_SUB_PREFIX_RE = re.compile(
+    r"^(?:∠|\\(?:measured)?angle)\s*([A-Z])\s*_\s*\{?\s*([0-9]+)\s*\}?$"
+)
+_GEOM_ANGLE_SUB_HAT_RE = re.compile(
+    r"^\\(?:wide)?hat\{\s*([A-Z])\s*\}\s*_\s*\{?\s*([0-9]+)\s*\}?$"
+)
+_GEOM_ANGLE_SUB_BARE_RE = re.compile(r"^([A-Z])\u0302?\s*_\s*\{?\s*([0-9]+)\s*\}?$")
+_GEOM_ANGLE1_PREFIX_RE = re.compile(r"^(?:∠|\\(?:measured)?angle)\s*([A-Z])$")
+_GEOM_ANGLE1_HAT_RE = re.compile(r"^\\(?:wide)?hat\{\s*([A-Z])\s*\}$")
+_GEOM_ANGLE1_UNICODE_HAT_RE = re.compile(r"^([A-Z])\u0302$")
+_GEOM_SEGMENT_RE = re.compile(r"^([A-Z])([A-Z])$")
+_GEOM_PURE_NUMBER_RE = re.compile(r"^-?\d+(?:[.,]\d+)?$")
+
+
+def _strip_balanced_outer_parens(text: str) -> str:
+    """Strip matching outer parentheses when the opening '(' pairs with the closing ')'."""
+    s = text.strip()
+    while len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+        depth = 0
+        wraps_all = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0 and idx < len(s) - 1:
+                    wraps_all = False
+                    break
+        if wraps_all and depth == 0:
+            s = s[1:-1].strip()
+        else:
+            break
+    return s
+
+
+def _split_top_level_slash(text: str) -> tuple[str, str] | None:
+    """Split a ratio expression on a single top-level '/' outside parentheses/braces."""
+    paren_depth = 0
+    brace_depth = 0
+    slash_positions: list[int] = []
+    for idx, ch in enumerate(text):
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth -= 1
+        elif ch == "{":
+            brace_depth += 1
+        elif ch == "}":
+            brace_depth -= 1
+        elif ch == "/" and paren_depth == 0 and brace_depth == 0:
+            slash_positions.append(idx)
+    if len(slash_positions) != 1:
+        return None
+    pos = slash_positions[0]
+    left = text[:pos].strip()
+    right = text[pos + 1 :].strip()
+    if not left or not right:
+        return None
+    return left, right
+
+
+def _canonical_segment_key(raw: str) -> str | None:
+    """Return endpoint-order-invariant canonical key for a 2-vertex segment (e.g. ``'BA'`` -> ``'AB'``)."""
+    s = _strip_balanced_outer_parens(raw)
+    s = re.sub(r"^\\(?:overline|text)\{\s*([A-Z]{2})\s*\}$", r"\1", s)
+    s = s.strip()
+    m = _GEOM_SEGMENT_RE.fullmatch(s)
+    if m is None or m.group(1) == m.group(2):
+        return None
+    return "".join(sorted((m.group(1), m.group(2))))
+
+
+def _canonical_geom_atom(raw: str) -> tuple[str, Any] | None:
+    """Canonicalise a single geometric entity (3-letter/1-letter/subscripted angle, segment, or number)."""
+    s = _strip_balanced_outer_parens(raw)
+    if not s:
+        return None
+
+    for pat in (_GEOM_ANGLE3_PREFIX_RE, _GEOM_ANGLE3_MIDHAT_RE, _GEOM_ANGLE3_UNICODE_HAT_RE):
+        m = pat.fullmatch(s)
+        if m is not None:
+            e1, v, e2 = m.group(1), m.group(2), m.group(3)
+            if e1 != e2 and v != e1 and v != e2:
+                return ("angle3", f"{min(e1, e2)}{v}{max(e1, e2)}")
+            return None
+
+    for pat in (_GEOM_ANGLE_SUB_PREFIX_RE, _GEOM_ANGLE_SUB_HAT_RE, _GEOM_ANGLE_SUB_BARE_RE):
+        m = pat.fullmatch(s)
+        if m is not None:
+            return ("angle_sub", f"{m.group(1)}_{m.group(2)}")
+
+    for pat in (_GEOM_ANGLE1_PREFIX_RE, _GEOM_ANGLE1_HAT_RE, _GEOM_ANGLE1_UNICODE_HAT_RE):
+        m = pat.fullmatch(s)
+        if m is not None:
+            return ("angle1", m.group(1))
+
+    seg_key = _canonical_segment_key(s)
+    if seg_key is not None:
+        return ("segment", seg_key)
+
+    if _GEOM_PURE_NUMBER_RE.fullmatch(s):
+        try:
+            return ("number", sympy.Rational(s.replace(",", ".")))
+        except (ValueError, TypeError):
+            return None
+
+    return None
+
+
+def _parse_segment_ratio(raw: str) -> tuple[str, str] | None:
+    """Parse a segment ratio like ``AB/DE`` or ``((BA)/(ED))`` into ``('AB', 'DE')``."""
+    s = _strip_balanced_outer_parens(raw)
+    parts = _split_top_level_slash(s)
+    if parts is None:
+        return None
+    num_k = _canonical_segment_key(parts[0])
+    den_k = _canonical_segment_key(parts[1])
+    if num_k is not None and den_k is not None:
+        return (num_k, den_k)
+    return None
+
+
+def _parse_pure_numeric_expr(raw: str) -> sympy.Expr | None:
+    """Parse a purely numeric expression (with no alphabetic symbols) into a simplified SymPy scalar."""
+    s = _strip_balanced_outer_parens(raw)
+    if not s or re.search(r"[A-Za-z]", s):
+        return None
+    try:
+        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+        if parsed.parsed_items and not parsed.parsed_items[0].free_symbols:
+            return sympy.simplify(parsed.parsed_items[0])
+    except (ValueError, TypeError):
+        return None
+    return None
+
+
+def _parse_congruence_or_similarity(raw: str) -> tuple[str, str, str] | None:
+    """Parse a congruence (``≡``) or similarity (``|||``) triangle statement into ``(tri1, op, tri2)``."""
+    s = _normalise_geometry_statement_text(raw)
+    s = re.sub(r"\\text\{\s*([A-Z]{3})\s*\}", r"\1", s)
+    m = _GEOM_CONG_SIM_RE.fullmatch(s)
+    if m is None:
+        return None
+    tri1 = f"{m.group(1)}{m.group(2)}{m.group(3)}"
+    op = m.group(4)
+    tri2 = f"{m.group(5)}{m.group(6)}{m.group(7)}"
+    if len(set(tri1)) != 3 or len(set(tri2)) != 3:
+        return None
+    return tri1, op, tri2
+
+
+def _is_pure_geometric_relation(raw: str) -> bool:
+    """Return True when ``raw`` is a pure geometric congruence, similarity, ratio, or entity equality."""
+    if _parse_congruence_or_similarity(raw) is not None:
+        return True
+    cleaned = _clean_geometry_statement_math(raw)
+    if "=" not in cleaned:
+        return False
+    parts = [p.strip() for p in cleaned.split("=")]
+    if len(parts) < 2 or not all(parts):
+        return False
+    if all(_parse_segment_ratio(p) is not None for p in parts):
+        return True
+    atoms = [_canonical_geom_atom(p) for p in parts]
+    if all(a is not None for a in atoms):
+        non_num_count = sum(1 for a in atoms if a is not None and a[0] != "number")
+        if non_num_count >= 2:
+            return True
+    return False
+
+
+def _geometry_statements_equivalent(submitted: str, expected: str) -> bool:
+    """Verify geometric symmetry and strict vertex-order correspondence for Euclidean statements.
+
+    Handles:
+    - Triangle congruence (``≡`` / ``\\equiv``) and similarity (``|||`` / ``\\mid\\mid\\mid``)
+      with exact 1-to-1 corresponding vertex-order bijection and triangle-side swap while
+      rejecting broken vertex correspondence.
+    - Segment and angle equalities (``AB = DE`` <-> ``BA = ED`` <-> ``DE = AB``,
+      ``∠ABC = ∠DEF`` <-> ``∠CBA = ∠FED``, ``\\hat{B}`` <-> ``∠B``,
+      ``\\hat{C}_1`` / ``∠C_1`` / ``C_1`` <-> ``∠C_1``, and chained right-angle equalities).
+    - Proportional side ratio equalities (``AB/DE = BC/EF`` <-> ``BA/ED = CB/FE`` <->
+      ``BC/EF = AB/DE`` <-> simultaneous inversion ``DE/AB = EF/BC``) while rejecting
+      mismatched inversions (``AB/DE = EF/BC``).
+    """
+    if not submitted.strip() or not expected.strip():
+        return False
+
+    # 1. Congruence (≡) and Similarity (|||) with strict vertex-order bijection.
+    sub_cs = _parse_congruence_or_similarity(submitted)
+    exp_cs = _parse_congruence_or_similarity(expected)
+    if sub_cs is not None or exp_cs is not None:
+        if sub_cs is None or exp_cs is None:
+            return False
+        t1, op_sub, t2 = sub_cs
+        e1, op_exp, e2 = exp_cs
+        if op_sub != op_exp:
+            return False
+        sub_map = frozenset(zip(t1, t2, strict=True))
+        exp_fwd = frozenset(zip(e1, e2, strict=True))
+        exp_rev = frozenset(zip(e2, e1, strict=True))
+        return sub_map == exp_fwd or sub_map == exp_rev
+
+    u_clean = _clean_geometry_statement_math(submitted)
+    t_clean = _clean_geometry_statement_math(expected)
+    if "=" not in u_clean or "=" not in t_clean:
+        return False
+
+    u_parts = [p.strip() for p in u_clean.split("=")]
+    t_parts = [p.strip() for p in t_clean.split("=")]
+    if len(u_parts) < 2 or len(t_parts) < 2 or not all(u_parts) or not all(t_parts):
+        return False
+
+    # 2. Pure proportional side ratios (e.g. AB/DE = BC/EF or AB/DE = BC/EF = AC/DF).
+    u_ratios = [_parse_segment_ratio(p) for p in u_parts]
+    t_ratios = [_parse_segment_ratio(p) for p in t_parts]
+    if all(r is not None for r in u_ratios) and all(r is not None for r in t_ratios):
+        if len(u_ratios) != len(t_ratios):
+            return False
+        u_rlist = [r for r in u_ratios if r is not None]
+        t_rlist = [r for r in t_ratios if r is not None]
+        t_inv = [(den, num) for (num, den) in t_rlist]
+        return Counter(u_rlist) == Counter(t_rlist) or Counter(u_rlist) == Counter(t_inv)
+
+    # 3. Segment ratio equal to numeric value(s) (e.g. AB/DE = 2 or BA/ED = 6/3).
+    u_seg_r: list[tuple[str, str]] = []
+    u_num_v: list[sympy.Expr] = []
+    u_mixed_ok = True
+    for p, r in zip(u_parts, u_ratios, strict=True):
+        if r is not None:
+            u_seg_r.append(r)
+        else:
+            nv = _parse_pure_numeric_expr(p)
+            if nv is None:
+                u_mixed_ok = False
+                break
+            u_num_v.append(nv)
+
+    t_seg_r: list[tuple[str, str]] = []
+    t_num_v: list[sympy.Expr] = []
+    t_mixed_ok = True
+    for p, r in zip(t_parts, t_ratios, strict=True):
+        if r is not None:
+            t_seg_r.append(r)
+        else:
+            nv = _parse_pure_numeric_expr(p)
+            if nv is None:
+                t_mixed_ok = False
+                break
+            t_num_v.append(nv)
+
+    if u_mixed_ok and t_mixed_ok and u_seg_r and u_num_v and t_seg_r and t_num_v:
+        if Counter(u_seg_r) == Counter(t_seg_r):
+            ref_val = t_num_v[0]
+            if all(sympy.simplify(v - ref_val) == 0 for v in (*t_num_v, *u_num_v)):
+                return True
+        return False
+
+    # 4. Segment & angle equalities (order-invariant LHS/RHS, segment reversal, angle reversal/subscripts).
+    if len(u_parts) == len(t_parts):
+        u_atoms = [_canonical_geom_atom(p) for p in u_parts]
+        t_atoms = [_canonical_geom_atom(p) for p in t_parts]
+        if all(a is not None for a in u_atoms) and all(a is not None for a in t_atoms):
+            u_has_geom = any(a is not None and a[0] != "number" for a in u_atoms)
+            t_has_geom = any(a is not None and a[0] != "number" for a in t_atoms)
+            if u_has_geom and t_has_geom:
+                return Counter(u_atoms) == Counter(t_atoms)
+
+    return False
 
 
 def _has_degree_symbol(raw: str) -> bool:
@@ -3703,6 +3986,9 @@ def is_geometry_angle_math_task(
 
 
 def _normalise_geom_lhs_symbol(raw_lhs: str) -> str:
+    atom = _canonical_geom_atom(raw_lhs)
+    if atom is not None and atom[0] != "number":
+        return f"{atom[0]}:{atom[1]}"
     s = raw_lhs.strip()
     s = re.sub(r"\\(?:measured)?angle\s*", "∠", s)
     s = re.sub(r"\\(?:wide)?hat\{([A-Za-z])\}", r"∠\1", s)
@@ -3736,6 +4022,11 @@ def _grade_geometry_statement(
 
     if _normalise_geometry_statement_text(u_clean) == _normalise_geometry_statement_text(t_clean):
         return True, None
+
+    if _geometry_statements_equivalent(submitted, expected):
+        return True, None
+    if _is_pure_geometric_relation(expected):
+        return False, None
 
     if "=" in u_clean and "=" in t_clean:
         # Handle angle/segment assignment pairs like '\hat{A} = 66°' vs '∠A = 66°' or '66° = ∠A'
@@ -4076,6 +4367,13 @@ def build_client_safe_retry_working_prompt(
     statement_reason_spec: Any | None = None,
 ) -> dict[str, Any] | None:
     """Build a client-safe Retry guided-working prompt without leaking canonical equations/answers."""
+    sr_mode = (
+        statement_reason_spec.get("mode")
+        if isinstance(statement_reason_spec, dict)
+        else getattr(statement_reason_spec, "mode", None)
+    )
+    if str(sr_mode or "").strip() == "two_part_proof":
+        return None
     resolved = _resolve_retry_working_spec(retry_working_spec, statement_reason_spec, None)
     if resolved is None:
         return None
@@ -4501,6 +4799,341 @@ def _grade_geometry_retry_working(
     return GradingOutcome(True, "MATCH")
 
 
+def _max_bipartite_matching(compat: list[list[bool]]) -> list[int]:
+    """Return a maximum 1-to-1 matching (list mapping left index -> right index or -1)."""
+    n_left = len(compat)
+    n_right = len(compat[0]) if n_left else 0
+    match_right = [-1] * n_right
+
+    def _augment(u: int, visited: list[bool]) -> bool:
+        for v in range(n_right):
+            if compat[u][v] and not visited[v]:
+                visited[v] = True
+                if match_right[v] == -1 or _augment(match_right[v], visited):
+                    match_right[v] = u
+                    return True
+        return False
+
+    for u in range(n_left):
+        _augment(u, [False] * n_right)
+
+    match_left = [-1] * n_left
+    for v, u in enumerate(match_right):
+        if u != -1:
+            match_left[u] = v
+    return match_left
+
+
+def _resolve_unordered_proof_groups(
+    statement_reason_spec: Any | None,
+    exp_ids: list[str],
+) -> list[list[int]]:
+    """Extract validated index groups from ``statement_reason_spec.unordered_proof_groups``."""
+    if statement_reason_spec is None:
+        return []
+    raw_groups = (
+        statement_reason_spec.get("unordered_proof_groups")
+        if isinstance(statement_reason_spec, dict)
+        else getattr(statement_reason_spec, "unordered_proof_groups", None)
+    )
+    if not raw_groups or not isinstance(raw_groups, Sequence) or isinstance(raw_groups, (str, bytes)):
+        return []
+
+    id_to_pos = {rid: idx for idx, rid in enumerate(exp_ids)}
+    used_positions: set[int] = set()
+    resolved: list[list[int]] = []
+    for raw_group in raw_groups:
+        if not isinstance(raw_group, Sequence) or isinstance(raw_group, (str, bytes)):
+            continue
+        positions: list[int] = []
+        valid = True
+        for rid in raw_group:
+            if not isinstance(rid, str) or rid not in id_to_pos:
+                valid = False
+                break
+            pos = id_to_pos[rid]
+            if pos in used_positions or pos in positions:
+                valid = False
+                break
+            positions.append(pos)
+        if valid and len(positions) >= 2:
+            used_positions.update(positions)
+            resolved.append(positions)
+    return resolved
+
+
+def _grade_single_geometry_row(
+    sub_row: dict[str, str],
+    exp_row: dict[str, str],
+    *,
+    exp_idx: int,
+    prefix: str,
+    statement_reason_spec: Any | None,
+    seed_parameters: dict[str, Any] | None,
+    accepted_setups: Sequence[Any] | None,
+    accepted_reasons: Sequence[str] | None,
+    rounding: dict[str, Any] | None,
+) -> GradingOutcome:
+    """Grade one submitted geometry statement-and-reason row against one expected row."""
+    from generators.grade9._caps_reasons import reasons_equivalent
+
+    setup_paths, extra_reasons = _collect_multipath_context(
+        row_id=exp_row["row_id"],
+        row_idx=exp_idx,
+        statement_reason_spec=statement_reason_spec,
+        seed_parameters=seed_parameters,
+        accepted_setups=accepted_setups,
+        accepted_reasons=accepted_reasons,
+    )
+    need_reason = _row_requires_reason(
+        exp_row["row_id"], exp_row["reason"], statement_reason_spec, row_idx=exp_idx
+    )
+    need_degree = _row_requires_degree_symbol(
+        exp_row["row_id"],
+        exp_idx,
+        exp_row["statement"],
+        statement_reason_spec,
+        seed_parameters,
+    )
+
+    # Paired multi-path setup-equation row (e.g. '2x + 20° = 60° | equilateral △'
+    # vs '3(2x + 20°) = 180° | sum of ∠s in △').
+    if _is_geometric_setup_equation(exp_row["statement"]) and setup_paths:
+        candidate_paths: list[tuple[str, list[str]]] = [
+            (exp_row["statement"], [exp_row["reason"], *extra_reasons])
+        ]
+        for eq_str, reasons in setup_paths:
+            if eq_str:
+                candidate_paths.append((eq_str, reasons or [exp_row["reason"]]))
+
+        matched_pair = False
+        any_stmt_ok = False
+        any_reason_ok = False
+        sub_reason_clean = sub_row["reason"].strip()
+        reason_missing = need_reason and not sub_reason_clean
+        for cand_stmt, cand_reasons in candidate_paths:
+            s_ok, fmt_err = _grade_geometry_statement(sub_row["statement"], cand_stmt)
+            if fmt_err is not None:
+                return GradingOutcome(
+                    False,
+                    "FORMAT_INTERCEPT",
+                    f"{prefix}{fmt_err.detail_message or 'Use South African CAPS notation.'}",
+                )
+            if need_reason:
+                r_ok = (not reason_missing) and any(
+                    reasons_equivalent(sub_reason_clean, r) for r in cand_reasons if r
+                )
+            else:
+                r_ok = True
+            if s_ok and r_ok:
+                matched_pair = True
+                break
+            if s_ok:
+                any_stmt_ok = True
+            if r_ok:
+                any_reason_ok = True
+
+        if matched_pair:
+            return GradingOutcome(True, "MATCH")
+        if any_stmt_ok and not any_reason_ok:
+            if reason_missing:
+                return GradingOutcome(
+                    False,
+                    "REASON_MISMATCH",
+                    f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
+                )
+            return GradingOutcome(
+                False,
+                "REASON_MISMATCH",
+                f"{prefix}Your statement is correct, but your geometric reason does not match that setup. Check the diagram markings and choose the matching SA CAPS reason.",
+            )
+        if not any_stmt_ok and any_reason_ok:
+            return GradingOutcome(
+                False,
+                "STATEMENT_MISMATCH",
+                f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
+            )
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
+        )
+
+    stmt_ok, format_err = _grade_geometry_statement(
+        sub_row["statement"], exp_row["statement"]
+    )
+    if format_err is not None:
+        return GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            f"{prefix}{format_err.detail_message or 'Use South African CAPS notation.'}",
+        )
+    if not stmt_ok and rounding is not None:
+        sub_stmt_clean = sub_row["statement"]
+        exp_stmt_clean = exp_row["statement"]
+        # Require decimal rounding rather than an unevaluated surd when expected target is decimal.
+        has_unwanted_surd = bool(
+            re.search(r"sqrt|√", sub_stmt_clean, re.IGNORECASE)
+            and not re.search(r"sqrt|√", exp_stmt_clean, re.IGNORECASE)
+        )
+        if not has_unwanted_surd:
+            tol = float(rounding.get("tolerance", 0.01)) + 1e-9
+            u_val_expr = _extract_canonical_solution_value(sub_stmt_clean)
+            t_val_expr = _extract_canonical_solution_value(exp_stmt_clean)
+            if (
+                u_val_expr is not None
+                and t_val_expr is not None
+                and not u_val_expr.free_symbols
+                and not t_val_expr.free_symbols
+            ):
+                try:
+                    if abs(float(u_val_expr.evalf()) - float(t_val_expr.evalf())) <= tol:
+                        stmt_ok = True
+                except (TypeError, ValueError):
+                    pass
+
+    valid_reasons: list[str] = []
+    if exp_row["reason"].strip():
+        valid_reasons.append(exp_row["reason"].strip())
+    valid_reasons.extend(extra_reasons)
+    for _eq_str, path_reasons in setup_paths:
+        valid_reasons.extend(path_reasons)
+
+    if need_reason:
+        reason_missing = not sub_row["reason"].strip()
+        reason_ok = (
+            False
+            if reason_missing
+            else any(reasons_equivalent(sub_row["reason"], vr) for vr in valid_reasons)
+        )
+    else:
+        reason_missing = False
+        reason_ok = True
+
+    # Strict degree symbol enforcement on angle answers:
+    # If numeric value is right (and reason is valid or missing/not required) except '°' is omitted,
+    # grade as INCORRECT with diagnostic code MISSING_DEGREE_SYMBOL.
+    if (
+        stmt_ok
+        and need_degree
+        and not _has_degree_symbol(sub_row["statement"])
+        and (reason_ok or reason_missing)
+    ):
+        return _missing_degree_outcome(exp_row["statement"], prefix=prefix)
+
+    if stmt_ok and reason_ok:
+        return GradingOutcome(True, "MATCH")
+    if stmt_ok and not reason_ok:
+        if reason_missing:
+            return GradingOutcome(
+                False,
+                "REASON_MISMATCH",
+                f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
+            )
+        return GradingOutcome(
+            False,
+            "REASON_MISMATCH",
+            f"{prefix}Your statement is correct, but your geometric reason does not match this step. Check the diagram markings and choose the right SA CAPS reason.",
+        )
+    if not stmt_ok and reason_ok:
+        if need_reason:
+            return GradingOutcome(
+                False,
+                "STATEMENT_MISMATCH",
+                f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
+            )
+        return GradingOutcome(
+            False,
+            "STATEMENT_MISMATCH",
+            f"{prefix}Your statement is incorrect. Check your calculation and try again.",
+        )
+    return GradingOutcome(
+        False,
+        "VALUE_MISMATCH",
+        f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
+    )
+
+
+def _grade_unordered_geometry_group(
+    group_positions: list[int],
+    paired: list[tuple[dict[str, str], dict[str, str]]],
+    *,
+    statement_reason_spec: Any | None,
+    seed_parameters: dict[str, Any] | None,
+    accepted_setups: Sequence[Any] | None,
+    accepted_reasons: Sequence[str] | None,
+    rounding: dict[str, Any] | None,
+) -> GradingOutcome:
+    """Grade an order-independent proof block via exact 1-to-1 bipartite matching."""
+    k = len(group_positions)
+    sub_items = [(pos + 1, paired[pos][0]) for pos in group_positions]
+    exp_items = [(pos, paired[pos][1]) for pos in group_positions]
+
+    outcomes: list[list[GradingOutcome]] = []
+    for display_idx, sub_row in sub_items:
+        row_outcomes: list[GradingOutcome] = []
+        for exp_idx, exp_row in exp_items:
+            row_outcomes.append(
+                _grade_single_geometry_row(
+                    sub_row,
+                    exp_row,
+                    exp_idx=exp_idx,
+                    prefix=f"Row {display_idx}: ",
+                    statement_reason_spec=statement_reason_spec,
+                    seed_parameters=seed_parameters,
+                    accepted_setups=accepted_setups,
+                    accepted_reasons=accepted_reasons,
+                    rounding=rounding,
+                )
+            )
+        outcomes.append(row_outcomes)
+
+    full_compat = [[out.is_correct for out in row] for row in outcomes]
+    full_match = _max_bipartite_matching(full_compat)
+    if all(m != -1 for m in full_match):
+        return GradingOutcome(True, "MATCH")
+
+    # Surface FORMAT_INTERCEPT if a submitted row failed notation parsing against every expected row.
+    for row_outs in outcomes:
+        if all(o.reason == "FORMAT_INTERCEPT" for o in row_outs):
+            return row_outs[0]
+
+    # Check statement-only 1-to-1 matching to distinguish reason/degree errors from statement errors.
+    stmt_compat = [
+        [o.is_correct or o.reason in {"REASON_MISMATCH", "MISSING_DEGREE_SYMBOL"} for o in row]
+        for row in outcomes
+    ]
+    stmt_match = _max_bipartite_matching(stmt_compat)
+    if all(m != -1 for m in stmt_match):
+        for s_i, e_j in enumerate(stmt_match):
+            if outcomes[s_i][e_j].reason == "MISSING_DEGREE_SYMBOL":
+                return outcomes[s_i][e_j]
+        for s_i, e_j in enumerate(stmt_match):
+            if not outcomes[s_i][e_j].is_correct:
+                return outcomes[s_i][e_j]
+
+    # Detect duplicate condition submissions (every row matches some expected fact, but not 1-to-1).
+    if all(any(row_flags) for row_flags in stmt_compat):
+        return GradingOutcome(
+            False,
+            "STATEMENT_MISMATCH",
+            "Each proof statement must be distinct — you repeated a condition instead of stating all required facts.",
+        )
+
+    # Return the most informative error for the first unmatched submitted row.
+    for s_i in range(k):
+        if full_match[s_i] != -1:
+            continue
+        row_outs = outcomes[s_i]
+        for preferred_reason in ("MISSING_DEGREE_SYMBOL", "REASON_MISMATCH", "STATEMENT_MISMATCH"):
+            for out in row_outs:
+                if out.reason == preferred_reason:
+                    return out
+        return row_outs[s_i]
+
+    return outcomes[0][0]
+
+
 def grade_geometry_statement_reason(
     raw_input: str | Sequence[Any],
     target_answers: Sequence[Any],
@@ -4528,21 +5161,33 @@ def grade_geometry_statement_reason(
     - Attempt 1 flexible final-answer + valid SA CAPS reason grading (including multi-path
       ``accepted_setups`` / ``accepted_reasons``).
     - Retry strict guided-working steps grading when in ``S1_SOCRATIC_RETRY`` /
-      ``S2_SOCRATIC_GUIDED`` (or ``attempt_mode="retry"``) and ``retry_working_spec`` is set.
+      ``S2_SOCRATIC_GUIDED`` (or ``attempt_mode="retry"``) and ``retry_working_spec`` is set,
+      except for ``mode == "two_part_proof"`` (Rule 8) which always grades directly via the
+      multi-row formal proof grader.
+    - Order-independent bipartite matching for declared ``unordered_proof_groups``.
     """
-    from generators.grade9._caps_reasons import reasons_equivalent
-
     _ = required_form, ui_input_type, correct_option_id, part_grading_modes, task_id
 
     expected_rows = parse_statement_reason_rows(target_answers)
     if not expected_rows:
         return GradingOutcome(False, "VALUE_MISMATCH", "No target statement-and-reason rows configured.")
 
+    sr_mode = (
+        statement_reason_spec.get("mode")
+        if isinstance(statement_reason_spec, dict)
+        else getattr(statement_reason_spec, "mode", None)
+    )
+    is_two_part_proof = str(sr_mode or "").strip() == "two_part_proof"
+
     is_retry = (str(attempt_mode or "").strip().lower() == "retry") or (
         str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
     )
-    eff_retry_spec = _resolve_retry_working_spec(
-        retry_working_spec, statement_reason_spec, seed_parameters
+    eff_retry_spec = (
+        None
+        if is_two_part_proof
+        else _resolve_retry_working_spec(
+            retry_working_spec, statement_reason_spec, seed_parameters
+        )
     )
     if is_retry and eff_retry_spec is not None:
         return _grade_geometry_retry_working(
@@ -4584,184 +5229,48 @@ def grade_geometry_statement_reason(
     else:
         paired = list(zip(submitted_rows, expected_rows, strict=True))
 
+    unordered_groups = _resolve_unordered_proof_groups(statement_reason_spec, exp_ids)
+    pos_to_group: dict[int, list[int]] = {}
+    for grp in unordered_groups:
+        for pos in grp:
+            pos_to_group[pos] = grp
+
     multi_row = len(paired) > 1
-    for idx, (sub_row, exp_row) in enumerate(paired, start=1):
-        prefix = f"Row {idx}: " if multi_row else ""
-        setup_paths, extra_reasons = _collect_multipath_context(
-            row_id=exp_row["row_id"],
-            row_idx=idx - 1,
-            statement_reason_spec=statement_reason_spec,
-            seed_parameters=seed_parameters,
-            accepted_setups=accepted_setups,
-            accepted_reasons=accepted_reasons,
-        )
-        need_reason = _row_requires_reason(
-            exp_row["row_id"], exp_row["reason"], statement_reason_spec, row_idx=idx - 1
-        )
-        need_degree = _row_requires_degree_symbol(
-            exp_row["row_id"],
-            idx - 1,
-            exp_row["statement"],
-            statement_reason_spec,
-            seed_parameters,
-        )
-
-        # Paired multi-path setup-equation row (e.g. '2x + 20° = 60° | equilateral △'
-        # vs '3(2x + 20°) = 180° | sum of ∠s in △').
-        if _is_geometric_setup_equation(exp_row["statement"]) and setup_paths:
-            candidate_paths: list[tuple[str, list[str]]] = [
-                (exp_row["statement"], [exp_row["reason"], *extra_reasons])
-            ]
-            for eq_str, reasons in setup_paths:
-                if eq_str:
-                    candidate_paths.append((eq_str, reasons or [exp_row["reason"]]))
-
-            matched_pair = False
-            any_stmt_ok = False
-            any_reason_ok = False
-            sub_reason_clean = sub_row["reason"].strip()
-            reason_missing = need_reason and not sub_reason_clean
-            for cand_stmt, cand_reasons in candidate_paths:
-                s_ok, fmt_err = _grade_geometry_statement(sub_row["statement"], cand_stmt)
-                if fmt_err is not None:
-                    return GradingOutcome(
-                        False,
-                        "FORMAT_INTERCEPT",
-                        f"{prefix}{fmt_err.detail_message or 'Use South African CAPS notation.'}",
-                    )
-                if need_reason:
-                    r_ok = (not reason_missing) and any(
-                        reasons_equivalent(sub_reason_clean, r) for r in cand_reasons if r
-                    )
-                else:
-                    r_ok = True
-                if s_ok and r_ok:
-                    matched_pair = True
-                    break
-                if s_ok:
-                    any_stmt_ok = True
-                if r_ok:
-                    any_reason_ok = True
-
-            if matched_pair:
-                continue
-            if any_stmt_ok and not any_reason_ok:
-                if reason_missing:
-                    return GradingOutcome(
-                        False,
-                        "REASON_MISMATCH",
-                        f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
-                    )
-                return GradingOutcome(
-                    False,
-                    "REASON_MISMATCH",
-                    f"{prefix}Your statement is correct, but your geometric reason does not match that setup. Check the diagram markings and choose the matching SA CAPS reason.",
-                )
-            if not any_stmt_ok and any_reason_ok:
-                return GradingOutcome(
-                    False,
-                    "STATEMENT_MISMATCH",
-                    f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
-                )
-            return GradingOutcome(
-                False,
-                "VALUE_MISMATCH",
-                f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
-            )
-
-        stmt_ok, format_err = _grade_geometry_statement(
-            sub_row["statement"], exp_row["statement"]
-        )
-        if format_err is not None:
-            return GradingOutcome(
-                False,
-                "FORMAT_INTERCEPT",
-                f"{prefix}{format_err.detail_message or 'Use South African CAPS notation.'}",
-            )
-        if not stmt_ok and rounding is not None:
-            sub_stmt_clean = sub_row["statement"]
-            exp_stmt_clean = exp_row["statement"]
-            # Require decimal rounding rather than an unevaluated surd when expected target is decimal.
-            has_unwanted_surd = bool(
-                re.search(r"sqrt|√", sub_stmt_clean, re.IGNORECASE)
-                and not re.search(r"sqrt|√", exp_stmt_clean, re.IGNORECASE)
-            )
-            if not has_unwanted_surd:
-                tol = float(rounding.get("tolerance", 0.01)) + 1e-9
-                u_val_expr = _extract_canonical_solution_value(sub_stmt_clean)
-                t_val_expr = _extract_canonical_solution_value(exp_stmt_clean)
-                if (
-                    u_val_expr is not None
-                    and t_val_expr is not None
-                    and not u_val_expr.free_symbols
-                    and not t_val_expr.free_symbols
-                ):
-                    try:
-                        if abs(float(u_val_expr.evalf()) - float(t_val_expr.evalf())) <= tol:
-                            stmt_ok = True
-                    except (TypeError, ValueError):
-                        pass
-
-        valid_reasons: list[str] = []
-        if exp_row["reason"].strip():
-            valid_reasons.append(exp_row["reason"].strip())
-        valid_reasons.extend(extra_reasons)
-        for _eq_str, path_reasons in setup_paths:
-            valid_reasons.extend(path_reasons)
-
-        if need_reason:
-            reason_missing = not sub_row["reason"].strip()
-            reason_ok = (
-                False
-                if reason_missing
-                else any(reasons_equivalent(sub_row["reason"], vr) for vr in valid_reasons)
-            )
-        else:
-            reason_missing = False
-            reason_ok = True
-
-        # Strict degree symbol enforcement on angle answers:
-        # If numeric value is right (and reason is valid or missing/not required) except '°' is omitted,
-        # grade as INCORRECT with diagnostic code MISSING_DEGREE_SYMBOL.
-        if (
-            stmt_ok
-            and need_degree
-            and not _has_degree_symbol(sub_row["statement"])
-            and (reason_ok or reason_missing)
-        ):
-            return _missing_degree_outcome(exp_row["statement"], prefix=prefix)
-
-        if stmt_ok and reason_ok:
+    processed: set[int] = set()
+    for pos in range(len(paired)):
+        if pos in processed:
             continue
-        if stmt_ok and not reason_ok:
-            if reason_missing:
-                return GradingOutcome(
-                    False,
-                    "REASON_MISMATCH",
-                    f"{prefix}Your statement is correct, but you must also select a valid SA CAPS geometric reason.",
-                )
-            return GradingOutcome(
-                False,
-                "REASON_MISMATCH",
-                f"{prefix}Your statement is correct, but your geometric reason does not match this step. Check the diagram markings and choose the right SA CAPS reason.",
+        if pos in pos_to_group:
+            grp = pos_to_group[pos]
+            processed.update(grp)
+            grp_outcome = _grade_unordered_geometry_group(
+                grp,
+                paired,
+                statement_reason_spec=statement_reason_spec,
+                seed_parameters=seed_parameters,
+                accepted_setups=accepted_setups,
+                accepted_reasons=accepted_reasons,
+                rounding=rounding,
             )
-        if not stmt_ok and reason_ok:
-            if need_reason:
-                return GradingOutcome(
-                    False,
-                    "STATEMENT_MISMATCH",
-                    f"{prefix}Your geometric reason is correct, but your statement is incorrect. Recalculate using that geometric property.",
-                )
-            return GradingOutcome(
-                False,
-                "STATEMENT_MISMATCH",
-                f"{prefix}Your statement is incorrect. Check your calculation and try again.",
+            if not grp_outcome.is_correct:
+                return grp_outcome
+        else:
+            processed.add(pos)
+            sub_row, exp_row = paired[pos]
+            prefix = f"Row {pos + 1}: " if multi_row else ""
+            row_outcome = _grade_single_geometry_row(
+                sub_row,
+                exp_row,
+                exp_idx=pos,
+                prefix=prefix,
+                statement_reason_spec=statement_reason_spec,
+                seed_parameters=seed_parameters,
+                accepted_setups=accepted_setups,
+                accepted_reasons=accepted_reasons,
+                rounding=rounding,
             )
-        return GradingOutcome(
-            False,
-            "VALUE_MISMATCH",
-            f"{prefix}Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.",
-        )
+            if not row_outcome.is_correct:
+                return row_outcome
 
     return GradingOutcome(True, "MATCH")
 

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 # Pedagogical display ordering for Grade 9 Space & Shape (Geometry).
-# Preserves exact sequence: 008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014.
+# Preserves exact sequence: 008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014 -> 003 -> 004 -> 015.
 _GR9_GEOMETRY_DISPLAY_ORDER: dict[str, int] = {
     "gr9_ssg_008": 1,
     "gr9_ssg_009": 2,
@@ -25,6 +25,9 @@ _GR9_GEOMETRY_DISPLAY_ORDER: dict[str, int] = {
     "gr9_ssg_005": 5,
     "gr9_ssg_002": 6,
     "gr9_ssg_014": 7,
+    "gr9_ssg_003": 8,
+    "gr9_ssg_004": 9,
+    "gr9_ssg_015": 10,
 }
 
 _PHASE2A_GEOMETRY_PREREQ_OVERRIDES: dict[str, dict[str, Any]] = {}

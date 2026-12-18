@@ -1,0 +1,495 @@
+{
+  "node_id": "gr9_ssg_003",
+  "title": "Congruent Triangles: Conditions, Proofs and Deductions",
+  "grade": 9,
+  "term": 2,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 8,
+  "generator_module": "generators.grade9.gr9_ssg_003",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_003_conditions",
+      "cognitive_level": 1,
+      "title": "Identifying Valid and Invalid Congruence Conditions (SSS, SAS, AAS, RHS vs AAA, ASS)",
+      "rule_summary_sa_latex": "Two triangles are congruent ($\\equiv$) when they have the exact same shape and size. The four valid SA CAPS conditions are $\\text{SSS}$ (three equal sides), $\\text{SAS}$ (two sides and the included angle), $\\text{AAS}$ (two angles and a corresponding side), and $\\text{RHS}$ ($90^\\circ$, equal hypotenuses, and one other equal side). Neither $\\text{AAA}$ nor $\\text{ASS}$ guarantees congruence.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Triangles $\\triangle PQR$ and $\\triangle XYZ$ have $PQ = XY = 7\\text{ cm}$, included angle $\\angle Q = \\angle Y = 58^\\circ$, and $QR = YZ = 10\\text{ cm}$. Verify $\\text{SAS}$ and find the sum $S$ of the remaining two angles in $\\triangle PQR$.",
+        "modelled_steps": [
+          {
+            "step_latex": "Angle $\\angle Q$ sits directly between equal sides $PQ$ and $QR$ ($\\text{SAS}$).",
+            "explanation_short": "Confirm the equal angle is included between the two equal sides."
+          },
+          {
+            "step_latex": "$S = 180 - 58$",
+            "explanation_short": "Subtract the included angle from $180^\\circ$ to get the sum of the remaining angles."
+          }
+        ],
+        "faded_step_prompt_latex": "$S = \\square^\\circ$",
+        "faded_step_canonical_answer": "122"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Right-angled triangles $\\triangle ABC$ and $\\triangle DEF$ have $\\angle B = \\angle E = 90^\\circ$, equal legs $AB = DE$ and $BC = EF$, and $\\angle A = 38^\\circ$. Confirm $\\text{SAS}$ (not $\\text{RHS}$) and find acute angle $t = \\angle C$.",
+        "modelled_steps": [
+          {
+            "step_latex": "Both legs around the $90^\\circ$ angle are equal while hypotenuses are unmarked ($\\text{SAS}$).",
+            "explanation_short": "Two legs with an included $90^\\circ$ angle give $\\text{SAS}$, not $\\text{RHS}$."
+          },
+          {
+            "step_latex": "$t = 90 - 38$",
+            "explanation_short": "Subtract the given acute angle from $90^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "$t = \\square^\\circ$",
+        "faded_step_canonical_answer": "52"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_003_correspondence",
+      "cognitive_level": 2,
+      "title": "Corresponding Vertex Order and Direct Equality",
+      "rule_summary_sa_latex": "When writing $\\triangle ABC \\equiv \\triangle EFD$, the vertex order is strict: $A \\leftrightarrow E$, $B \\leftrightarrow F$, and $C \\leftrightarrow D$. Every pair of matching sides or matching angles is equal in one step with same-line SA CAPS reason $\\equiv \\triangle\\text{s}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Given $\\triangle ABC \\equiv \\triangle EFD$ with $AB = 12\\text{ cm}$, $BC = 15\\text{ cm}$, and $EF = (k + 3)\\text{ cm}$, find $k$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k + 3 = 12 \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Match corresponding sides $EF$ and $AB$ from $\\triangle ABC \\equiv \\triangle EFD$."
+          },
+          {
+            "step_latex": "$k = 12 - 3$",
+            "explanation_short": "Subtract $3$ from $12$ to isolate $k$."
+          }
+        ],
+        "faded_step_prompt_latex": "$k = \\square$",
+        "faded_step_canonical_answer": "9"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Given $\\triangle PQR \\equiv \\triangle LMK$ with $\\angle P = 47^\\circ$, $\\angle Q = 73^\\circ$, and $\\angle M = w + 4^\\circ$, find $w$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$w + 4^\\circ = 73^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Match corresponding middle vertices $M$ and $Q$."
+          },
+          {
+            "step_latex": "$w = 73 - 4$",
+            "explanation_short": "Subtract $4^\\circ$ from $73^\\circ$ to find $w$."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "69"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_003_formal_proof",
+      "cognitive_level": 3,
+      "title": "Formal Three-Statement SA CAPS Congruence Proofs",
+      "rule_summary_sa_latex": "Write every formal SA CAPS congruence proof in four clear lines: name both triangles ($\\text{In }\\triangle\\dots\\text{ and }\\triangle\\dots$), list three equal-part statements with same-line reasons (such as $\\text{Given}$, $\\text{Common side}$, $\\text{vert. opp. }\\angle\\text{s}$, or $\\text{alt. }\\angle\\text{s; }AB \\parallel DC$), and conclude $\\therefore \\triangle\\dots \\equiv \\triangle\\dots\\ (\\text{SSS/SAS/AAS/RHS})$ in exact vertex order.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In $\\triangle KLM$ and $\\triangle KLN$ sharing solid side $KL$, $KM = KN$, $LM = LN$, $\\angle M = 68^\\circ$, and $\\angle N = w + 4^\\circ$. Model the 4-line $\\text{SSS}$ proof and find $w$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$KM = KN \\quad (\\text{Given})$",
+            "explanation_short": "State the first pair of equal sides marked on the diagram."
+          },
+          {
+            "step_latex": "$LM = LN \\quad (\\text{Given})$",
+            "explanation_short": "State the second pair of equal sides marked on the diagram."
+          },
+          {
+            "step_latex": "$KL = KL \\quad (\\text{Common side})$",
+            "explanation_short": "Always state a shared side explicitly with reason Common side."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle KLM \\equiv \\triangle KLN \\quad (\\text{SSS})$",
+            "explanation_short": "Conclude congruence in matching vertex order."
+          },
+          {
+            "step_latex": "$w + 4^\\circ = 68^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding apex angles after proving congruence."
+          },
+          {
+            "step_latex": "$w = 68 - 4$",
+            "explanation_short": "Subtract $4^\\circ$ from $68^\\circ$ to find $w$."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "64"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Straight lines $AOC$ and $BOD$ meet at $O$ with $AB \\parallel DC$, $OA = OC$, $\\angle A = 58^\\circ$, and $\\angle C = w + 4^\\circ$. Model the 4-line $\\text{AAS}$ proof and find $w$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle AOB = \\angle COD \\quad (\\text{vert. opp. }\\angle\\text{s})$",
+            "explanation_short": "Crossing straight lines form equal vertically opposite angles at $O$."
+          },
+          {
+            "step_latex": "$\\angle BAO = \\angle DCO \\quad (\\text{alt. }\\angle\\text{s; }AB \\parallel DC)$",
+            "explanation_short": "Parallel lines $AB \\parallel DC$ give equal alternate angles."
+          },
+          {
+            "step_latex": "$OA = OC \\quad (\\text{Given})$",
+            "explanation_short": "State the equal marked side pair."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle AOB \\equiv \\triangle COD \\quad (\\text{AAS})$",
+            "explanation_short": "Conclude congruence in corresponding vertex order."
+          },
+          {
+            "step_latex": "$w + 4^\\circ = 58^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding angles from the proven congruence."
+          },
+          {
+            "step_latex": "$w = 58 - 4$",
+            "explanation_short": "Subtract $4^\\circ$ from $58^\\circ$ to find $w$."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "54"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_003_deductions",
+      "cognitive_level": 4,
+      "title": "Prove and Deduce: Multi-Step Congruence Transfer",
+      "rule_summary_sa_latex": "Once two triangles are proved or given congruent, transfer equal corresponding sides or angles with reason $\\equiv \\triangle\\text{s}$. Combine $\\equiv \\triangle\\text{s}$ with linear equations or $\\text{sum of }\\angle\\text{s in }\\triangle$ ($180^\\circ$) to calculate unknown lengths, variables, or angles.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In congruent triangles $\\triangle ABC \\equiv \\triangle ABD$, side $BC = (2x - 5)\\text{ cm}$ and corresponding side $BD = 13\\text{ cm}$. Solve for $x$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2x - 5 = 13 \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Set corresponding sides of congruent triangles equal."
+          },
+          {
+            "step_latex": "$2x = 18$",
+            "explanation_short": "Add $5$ to both sides to isolate $2x$."
+          }
+        ],
+        "faded_step_prompt_latex": "$x = \\square$",
+        "faded_step_canonical_answer": "9"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Given $\\triangle PQR \\equiv \\triangle MNO$ with $\\angle P = 53^\\circ$ and $\\angle N = 64^\\circ$, calculate $w = \\angle O$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\angle M = 53^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Transfer corresponding angle $\\angle P$ to $\\angle M$."
+          },
+          {
+            "step_latex": "$w + 53^\\circ + 64^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Sum the interior angles of $\\triangle MNO$ to $180^\\circ$."
+          },
+          {
+            "step_latex": "$w = 180 - 117$",
+            "explanation_short": "Subtract $53^\\circ + 64^\\circ = 117^\\circ$ from $180^\\circ$."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square^\\circ$",
+        "faded_step_canonical_answer": "63"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "congruence_condition_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "sss",
+                "sas",
+                "aas",
+                "rhs",
+                "right_legs_sas",
+                "invalid_aaa",
+                "invalid_ass"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Inspect the markings on $\\triangle ABC$ and $\\triangle DEF$. Which SA CAPS congruence condition (if any) guarantees that the two triangles are congruent?",
+          "target_answer": "SAS",
+          "solution_steps_template": [
+            "Check the marked equal sides and equal angles against the four valid SA CAPS conditions (SSS, SAS, AAS, RHS)."
+          ]
+        },
+        {
+          "task_id": "congruence_vertex_order_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "sss",
+                "sas",
+                "aas"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "The two triangles shown are congruent. Match the tick and angle markings carefully to choose the exact congruence statement starting with $\\triangle ABC$.",
+          "target_answer": "$\\triangle ABC \\equiv \\triangle EFD$",
+          "solution_steps_template": [
+            "Trace corresponding vertices from the side ticks and angle markers in exact matching order."
+          ]
+        },
+        {
+          "task_id": "congruence_direct_side_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "x_val": {
+              "choices": [6, 7, 8, 10, 11, 12, 14, 15, 16]
+            },
+            "distractor_val": {
+              "choices": [7, 8, 9, 10, 11, 12, 13, 15, 17]
+            },
+            "constraints": [
+              "x_val != distractor_val",
+              "not (x_val == 9 and distractor_val == 13)"
+            ]
+          },
+          "prompt_template": "Given $\\triangle ABC \\equiv \\triangle EFD$ with $AB = [[x_val]]\\text{ cm}$ and $BC = [[distractor_val]]\\text{ cm}$, find the length $k = EF$ (in cm) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | ≡ △s",
+          "solution_steps_template": [
+            "$EF = AB \\quad (\\equiv \\triangle\\text{s})$",
+            "$k = [[x_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "congruence_direct_angle_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "x_val": {
+              "choices": [42, 44, 46, 48, 50, 52, 58, 60, 62, 64, 66]
+            },
+            "distractor_val": {
+              "choices": [44, 46, 48, 56, 58, 60, 62, 64, 66, 68]
+            },
+            "constraints": [
+              "x_val != distractor_val",
+              "not (x_val == 47 and distractor_val == 69)"
+            ]
+          },
+          "prompt_template": "Given $\\triangle ABC \\equiv \\triangle EFD$ with $\\angle A = [[x_val]]^\\circ$ and $\\angle B = [[distractor_val]]^\\circ$, find $k = \\angle E$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | ≡ △s",
+          "solution_steps_template": [
+            "$\\angle E = \\angle A \\quad (\\equiv \\triangle\\text{s})$",
+            "$k = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "congruence_formal_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "shared_side_reflection",
+                "parallelogram_diagonal",
+                "altitude_rhs",
+                "bowtie_hourglass"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, you are given equal marked sides and angles. Complete the formal 4-line SA CAPS proof that $\\triangle ABC \\equiv \\triangle ABD$.",
+          "target_answer": [
+            "AC = AD | Given",
+            "BC = BD | Given",
+            "AB = AB | Common side",
+            "△ABC ≡ △ABD | SSS"
+          ],
+          "solution_steps_template": [
+            "$\\text{In }\\triangle ABC\\text{ and }\\triangle ABD\\text{:}$",
+            "$AC = AD \\quad (\\text{Given})$",
+            "$BC = BD \\quad (\\text{Given})$",
+            "$AB = AB \\quad (\\text{Common side})$",
+            "$\\therefore \\triangle ABC \\equiv \\triangle ABD \\quad (\\text{SSS})$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "congruence_prove_and_deduce_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "shared_side_reflection",
+                "bowtie_hourglass",
+                "altitude_rhs"
+              ]
+            },
+            "x_val": {
+              "choices": [6, 7, 9, 10, 11, 12, 13, 14, 15]
+            },
+            "constraints": [
+              "x_val != 8"
+            ]
+          },
+          "prompt_template": "In the diagram, complete Part 1 to prove $\\triangle ABD \\equiv \\triangle ACD$ and Part 2 to hence deduce $k = DC$ (in cm) with its SA CAPS reason.",
+          "target_answer": [
+            "∠ADB = ∠ADC | Given",
+            "AB = AC | Given",
+            "AD = AD | Common side",
+            "△ABD ≡ △ACD | RHS",
+            "[[x_val]] | ≡ △s"
+          ],
+          "solution_steps_template": [
+            "$\\text{In }\\triangle ABD\\text{ and }\\triangle ACD\\text{:}$",
+            "$\\angle ADB = \\angle ADC \\quad (\\text{Given})$",
+            "$AB = AC \\quad (\\text{Given})$",
+            "$AD = AD \\quad (\\text{Common side})$",
+            "$\\therefore \\triangle ABD \\equiv \\triangle ACD \\quad (\\text{RHS})$",
+            "$k = [[x_val]]\\text{ cm} \\quad (\\equiv \\triangle\\text{s})$"
+          ]
+        },
+        {
+          "task_id": "congruence_algebraic_deduction_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "side_eq",
+                "angle_eq"
+              ]
+            },
+            "m": {
+              "choices": [2, 3, 4]
+            },
+            "x_val": {
+              "choices": [4, 5, 6, 7, 8, 10, 11]
+            },
+            "c": {
+              "choices": [-7, -5, -3, 3, 4, 5, 7]
+            },
+            "target_rhs": {
+              "derived": "m * x_val + c"
+            },
+            "rhs_step2": {
+              "derived": "target_rhs - c"
+            },
+            "c_disp": {
+              "derived": "f'+ {c}' if c > 0 else f'- {-c}'"
+            },
+            "constraints": [
+              "10 <= target_rhs <= 38",
+              "not (m == 2 and c == -5 and target_rhs == 13)"
+            ]
+          },
+          "prompt_template": "Given $\\triangle ABC \\equiv \\triangle ABD$ with $BC = ([[m]]x [[c_disp]])\\text{ cm}$ and $BD = [[target_rhs]]\\text{ cm}$, solve for $x$ and select the SA CAPS reason.",
+          "target_answer": "[[x_val]] | ≡ △s",
+          "solution_steps_template": [
+            "$[[m]]x [[c_disp]] = [[target_rhs]] \\quad (\\equiv \\triangle\\text{s})$",
+            "$[[m]]x = [[rhs_step2]]$",
+            "$x = [[x_val]]$"
+          ]
+        },
+        {
+          "task_id": "congruence_angle_sum_deduction_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "alpha": {
+              "choices": [42, 44, 46, 48, 50, 52]
+            },
+            "beta": {
+              "choices": [56, 58, 60, 62, 64, 66]
+            },
+            "sum_ab": {
+              "derived": "alpha + beta"
+            },
+            "x_val": {
+              "derived": "180 - alpha - beta"
+            },
+            "constraints": [
+              "sum_ab != 90",
+              "not (alpha == 53 and beta == 64)"
+            ]
+          },
+          "prompt_template": "Given $\\triangle ABC \\equiv \\triangle EFD$ with $\\angle A = [[alpha]]^\\circ$ and $\\angle F = [[beta]]^\\circ$, calculate $k = \\angle D$ (include $^\\circ$) and select the SA CAPS reason.",
+          "target_answer": "[[x_val]]° | sum of ∠s in △",
+          "solution_steps_template": [
+            "$\\angle E = [[alpha]]^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "$k + [[alpha]]^\\circ + [[beta]]^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$k + [[sum_ab]]^\\circ = 180^\\circ$",
+            "$k = [[x_val]]^\\circ$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "congruence_direct_wrong_correspondence",
+      "applies_to_tasks": [
+        "congruence_direct_side_sr",
+        "congruence_direct_angle_sr"
+      ],
+      "trigger_condition": "submitted_final == distractor_val",
+      "feedback": "Check the corresponding vertex order in the congruence statement carefully — do not match letters alphabetically or pick the wrong side or angle."
+    },
+    {
+      "trap_id": "congruence_algebraic_sign_error",
+      "applies_to_tasks": [
+        "congruence_algebraic_deduction_sr"
+      ],
+      "trigger_condition": "submitted_final == (target_rhs + c) / m",
+      "feedback": "Check your sign when moving the constant term across the equals sign after setting the corresponding parts equal (≡ △s)."
+    },
+    {
+      "trap_id": "congruence_angle_sum_forgot_subtract",
+      "applies_to_tasks": [
+        "congruence_angle_sum_deduction_sr"
+      ],
+      "trigger_condition": "submitted_final == alpha + beta",
+      "feedback": "You added the two known angles; now subtract their sum from 180° (sum of ∠s in △) to find the third angle."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_001",
+    "gr9_ssg_009",
+    "gr9_ssg_002",
+    "gr9_ssg_010"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_001": 0.35,
+    "gr9_ssg_009": 0.25,
+    "gr9_ssg_002": 0.25,
+    "gr9_ssg_010": 0.15
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_001": 0.25,
+    "gr9_ssg_009": 0.15,
+    "gr9_ssg_002": 0.15,
+    "gr9_ssg_010": 0.1
+  },
+  "is_diagnostic_anchor": true
+}

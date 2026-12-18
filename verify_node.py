@@ -26,6 +26,7 @@ from app.api.practice import _notebook_extras, match_student_misconception
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
+    grade_geometry_statement_reason,
     grade_submission,
     is_geometry_angle_math_task,
     parse_statement_reason_rows,
@@ -2578,6 +2579,197 @@ def _has_multipath_accepted_metadata(bundle: GeneratedProblemBundle) -> bool:
     return False
 
 
+_VALID_SR_STATEMENT_INPUT_TYPES: frozenset[str] = frozenset(
+    {"math_input", "fixed_statement", "select_statement"}
+)
+
+
+def _is_two_part_proof_bundle(bundle: GeneratedProblemBundle) -> bool:
+    """Return True when ``bundle.statement_reason_spec`` declares ``mode == 'two_part_proof'``."""
+    sr_spec = bundle.statement_reason_spec
+    if sr_spec is None:
+        return False
+    mode = sr_spec.get("mode") if isinstance(sr_spec, Mapping) else getattr(sr_spec, "mode", None)
+    return str(mode or "").strip() == "two_part_proof"
+
+
+def _validate_two_part_proof_contract(
+    bundle: GeneratedProblemBundle,
+    *,
+    resolved_node: str,
+    resolved_tier: str,
+    seed: int | None,
+) -> list[AuditFinding]:
+    """Validate formal ``two_part_proof`` structure, CAPS reasons, and S0/S1 grading (Rule 8)."""
+    from generators.grade9._caps_reasons import is_valid_caps_reason
+
+    tid = bundle.task_id or "<unknown>"
+    sr_spec = bundle.statement_reason_spec
+    findings: list[AuditFinding] = []
+    if sr_spec is None:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_two_part_proof_contract",
+                seed=seed,
+                detail=f"[{tid}] two_part_proof bundle is missing statement_reason_spec.",
+                metric=f"{tid}:missing_statement_reason_spec",
+            )
+        )
+        return findings
+
+    reason_bank = list(getattr(sr_spec, "reason_bank", None) or [])
+    rows = list(getattr(sr_spec, "rows", None) or [])
+
+    if not reason_bank or not all(isinstance(r, str) and r.strip() for r in reason_bank):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_two_part_proof_contract",
+                seed=seed,
+                detail=f"[{tid}] two_part_proof statement_reason_spec.reason_bank must be non-empty.",
+                metric=f"{tid}:empty_reason_bank",
+            )
+        )
+
+    if len(rows) < 3:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_two_part_proof_contract",
+                seed=seed,
+                detail=(
+                    f"[{tid}] two_part_proof requires at least 3 statement-and-reason rows, "
+                    f"got {len(rows)}."
+                ),
+                metric=f"{tid}:rows={len(rows)}",
+            )
+        )
+
+    for idx, row in enumerate(rows):
+        rid = (
+            row.get("row_id") if isinstance(row, Mapping) else getattr(row, "row_id", f"r{idx + 1}")
+        )
+        inp_type = (
+            row.get("statement_input_type")
+            if isinstance(row, Mapping)
+            else getattr(row, "statement_input_type", None)
+        )
+        if inp_type not in _VALID_SR_STATEMENT_INPUT_TYPES:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_two_part_proof_contract",
+                    seed=seed,
+                    detail=(
+                        f"[{tid}] Row {rid!r} has invalid statement_input_type {inp_type!r}; "
+                        f"expected one of {sorted(_VALID_SR_STATEMENT_INPUT_TYPES)}."
+                    ),
+                    metric=f"{tid}:{rid}:invalid_input_type={inp_type!r}",
+                )
+            )
+
+    canon_rows = parse_statement_reason_rows(bundle.canonical_expr_strings)
+    if not canon_rows:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_two_part_proof_contract",
+                seed=seed,
+                detail=(
+                    f"[{tid}] two_part_proof canonical_expr_strings could not be parsed into "
+                    f"statement-and-reason rows: {bundle.canonical_expr_strings!r}"
+                ),
+                metric=f"{tid}:unparseable_canonical_rows",
+            )
+        )
+        return findings
+
+    if len(canon_rows) != len(rows):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="geometry_two_part_proof_contract",
+                seed=seed,
+                detail=(
+                    f"[{tid}] two_part_proof row count mismatch: statement_reason_spec has "
+                    f"{len(rows)} rows but canonical_expr_strings has {len(canon_rows)} rows."
+                ),
+                metric=f"{tid}:row_count_mismatch:{len(rows)}!={len(canon_rows)}",
+            )
+        )
+
+    row_req_by_id: dict[str, bool] = {}
+    for idx, row in enumerate(rows):
+        rid = (
+            row.get("row_id") if isinstance(row, Mapping) else getattr(row, "row_id", f"r{idx + 1}")
+        )
+        req = (
+            row.get("require_reason", True)
+            if isinstance(row, Mapping)
+            else getattr(row, "require_reason", True)
+        )
+        row_req_by_id[str(rid)] = bool(req)
+
+    for idx, crow in enumerate(canon_rows):
+        rid = crow.get("row_id") or f"r{idx + 1}"
+        req_reason = row_req_by_id.get(rid, bool((crow.get("reason") or "").strip()))
+        exp_reason = (crow.get("reason") or "").strip()
+        if req_reason:
+            if not exp_reason or not is_valid_caps_reason(exp_reason):
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="geometry_two_part_proof_contract",
+                        seed=seed,
+                        detail=(
+                            f"[{tid}] two_part_proof row {rid!r} expected reason {exp_reason!r} "
+                            "failed is_valid_caps_reason()."
+                        ),
+                        metric=f"{tid}:{rid}:invalid_caps_reason:{exp_reason!r}",
+                    )
+                )
+
+    canon_payload = json.dumps(canon_rows, ensure_ascii=False)
+    for fsm_state in ("S0_ACTIVE", "S1_SOCRATIC_RETRY"):
+        outcome = grade_geometry_statement_reason(
+            raw_input=canon_payload,
+            target_answers=bundle.canonical_expr_strings,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type or "statement_reason_picker",
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=sr_spec,
+            accepted_setups=bundle.accepted_setups,
+            accepted_reasons=bundle.accepted_reasons,
+            fsm_state=fsm_state,
+            retry_working_spec=bundle.retry_working_spec,
+        )
+        if not outcome.is_correct:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="geometry_two_part_proof_contract",
+                    seed=seed,
+                    detail=(
+                        f"[{tid}] Canonical two_part_proof failed grade_geometry_statement_reason "
+                        f"on {fsm_state} ({outcome.reason}: {outcome.detail_message})."
+                    ),
+                    metric=f"{tid}:canonical_failed_{fsm_state}:{outcome.reason}",
+                )
+            )
+
+    return findings
+
+
 def check_geometry_retry_and_multipath_contract(
     bundle: GeneratedProblemBundle,
     *,
@@ -2595,6 +2787,17 @@ def check_geometry_retry_and_multipath_contract(
     resolved_node = node_id if node_id is not None else bundle.node_id
     resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
     tid = bundle.task_id or "<unknown>"
+
+    # Rule 8: Formal two_part_proof tasks opt out of algebraic retry_working_spec and
+    # instead validate multi-row proof structure, CAPS reasons, and S0/S1 proof grading.
+    if _is_two_part_proof_bundle(bundle):
+        return _validate_two_part_proof_contract(
+            bundle,
+            resolved_node=resolved_node,
+            resolved_tier=resolved_tier,
+            seed=seed,
+        )
+
     findings: list[AuditFinding] = []
 
     if not _has_valid_retry_working_schema(bundle):
@@ -2693,6 +2896,17 @@ def check_geometry_mandatory_reason_contract(
                 metric=f"{tid}:missing_statement_reason_spec",
             )
         )
+
+    if _is_two_part_proof_bundle(bundle):
+        findings.extend(
+            _validate_two_part_proof_contract(
+                bundle,
+                resolved_node=resolved_node,
+                resolved_tier=resolved_tier,
+                seed=seed,
+            )
+        )
+        return findings
 
     params = bundle.seed_parameters or {}
     raw_retry = (
