@@ -4,6 +4,7 @@ import logging
 import re
 import uuid
 from collections.abc import Iterable
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 
@@ -66,13 +67,20 @@ from app.generators.geometry_proofs.templates import (
 )
 from app.generators.grading import (
     GradingMode,
+    _split_multi_line_steps,
     build_client_safe_retry_working_prompt,
+    build_multiline_retry_working_prompt,
     grade_submission,
+    is_direct_final_answer_opted_out,
     is_geometry_angle_math_task,
     normalize_scientific_input,
     validate_raw_symbolic_guards,
 )
 from app.generators.registry import generate_problem_for_node
+from app.generators.socratic_diagnostics import (
+    diagnose_socratic_error_diff,
+    evaluate_multiline_diagnostics,
+)
 from app.generators.spec_engine import evaluate_trap_diagnostics
 from app.generators.sympy_pool import verify_symbolic_equivalence
 from app.notation.ast_forms import RequiredASTForm
@@ -494,6 +502,7 @@ class PracticeNextResponse(BaseModel):
     task_id: str | None = None
     part_grading_modes: list[str] | None = None
     variable_ledger: list[str] | None = None
+    allow_direct_final_answer: bool = False
     strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum]
 
 
@@ -763,6 +772,15 @@ class PracticeSubmitRequest(BaseModel):
         return value
 
 
+class LineDiagnosticResponse(BaseModel):
+    line_index: int
+    step_number: int
+    submitted_line: str
+    status: str
+    feedback_sa_latex: str
+    error_category: str | None = None
+
+
 class PracticeSubmitResponse(BaseModel):
     event_id: uuid.UUID
     evaluation_status: EvaluationStatusEnum
@@ -779,6 +797,8 @@ class PracticeSubmitResponse(BaseModel):
     trap_diagnostic_triggered: bool = False
     solution_steps_sa_latex: list[str] | None = None
     retry_working_prompt: dict[str, Any] | None = None
+    line_diagnostics: list[LineDiagnosticResponse] | None = None
+    error_category: str | None = None
 
 
 class DailyXPPoint(BaseModel):
@@ -1009,6 +1029,18 @@ def _build_practice_next_response(
         if graph.has_blueprint_node(target_node.id)
         else None
     )
+    eff_ui_input_type = bundle.ui_input_type or "math_input"
+    allow_direct = (
+        eff_ui_input_type == "multi_line_steps"
+        and fsm_state
+        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+        and not is_direct_final_answer_opted_out(
+            node_id=target_node.id,
+            task_id=bundle.task_id,
+            statement_reason_spec=bundle.statement_reason_spec,
+            assessment_modality=target_node.assessment_modality.value,
+        )
+    )
     return PracticeNextResponse(
         problem_instance_id=problem_instance_id,
         node_id=target_node.id,
@@ -1027,7 +1059,7 @@ def _build_practice_next_response(
         mc_options=bundle.mc_options,
         worked_example=bundle.worked_example,
         lesson_markdown=graph.get_lesson_markdown(target_node.id),
-        ui_input_type=bundle.ui_input_type or "math_input",
+        ui_input_type=eff_ui_input_type,
         grading_mode=bundle.grading_mode,
         working_mode=bundle.working_mode or (bp.working_mode if bp else None),
         calculator_policy=bundle.calculator_policy or (bp.calculator_policy if bp else None),
@@ -1043,6 +1075,7 @@ def _build_practice_next_response(
         task_id=bundle.task_id,
         part_grading_modes=bundle.part_grading_modes,
         variable_ledger=bundle.variable_ledger,
+        allow_direct_final_answer=allow_direct,
         strand_ceiling_status=strand_ceiling_status,
         **_notebook_extras(target_node, bundle, seed),
     )
@@ -1683,6 +1716,20 @@ async def submit_practice_attempt(
     feedback_msg: str
     verified_proof: VerifiedEuclideanProofLine | None = None
     has_specific_misconception = False
+    line_diagnostics_out: list[LineDiagnosticResponse] | None = None
+    error_category_out: str | None = None
+
+    is_direct_opted_out = is_direct_final_answer_opted_out(
+        node_id=session_row.node_id,
+        task_id=sol_data.get("task_id"),
+        statement_reason_spec=sol_data.get("statement_reason_spec"),
+        assessment_modality=node_record.assessment_modality.value,
+    )
+    allow_direct = (
+        prior_fsm_state
+        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+        and not is_direct_opted_out
+    )
 
     raw_retry_spec = sol_data.get("retry_working_spec") or (
         session_row.seed_parameters.get("retry_working_spec")
@@ -1730,6 +1777,9 @@ async def submit_practice_attempt(
             accepted_reasons=sol_data.get("accepted_reasons"),
             fsm_state=prior_fsm_state.value,
             retry_working_spec=raw_retry_spec,
+            allow_direct_final_answer=allow_direct,
+            node_id=session_row.node_id,
+            assessment_modality=node_record.assessment_modality.value,
         )
         if spec_outcome.is_correct:
             eval_status = EvaluationStatusEnum.CORRECT
@@ -1774,6 +1824,60 @@ async def submit_practice_attempt(
                         spec_outcome.detail_message
                         or "Not quite — check your numbers and working, then try again."
                     )
+
+            if ui_input_type_str == "multi_line_steps":
+                submitted_lines = _split_multi_line_steps(payload.raw_input)
+                if len(submitted_lines) >= 2:
+                    diag_list = evaluate_multiline_diagnostics(
+                        submitted_lines,
+                        canonical_strs,
+                        task_id=sol_data.get("task_id"),
+                        seed_parameters=session_row.seed_parameters,
+                    )
+                    line_diagnostics_out = [
+                        LineDiagnosticResponse(**asdict(d)) for d in diag_list
+                    ]
+                    first_bad = next(
+                        (d for d in diag_list if d.status == "incorrect"), None
+                    ) or next((d for d in diag_list if d.status == "incomplete"), None)
+                    if first_bad is not None:
+                        if not has_specific_misconception:
+                            feedback_msg = first_bad.feedback_sa_latex
+                            error_category_out = first_bad.error_category
+                            if first_bad.error_category is not None:
+                                has_specific_misconception = True
+                        elif error_category_out is None:
+                            error_category_out = first_bad.error_category
+                elif (
+                    len(submitted_lines) == 1
+                    and not has_specific_misconception
+                    and canonical_strs
+                    and spec_outcome.reason == "VALUE_MISMATCH"
+                ):
+                    socratic_diff = diagnose_socratic_error_diff(
+                        submitted_lines[0],
+                        canonical_strs[-1],
+                        prompt_context=sol_data.get("prompt_sa_latex"),
+                    )
+                    if socratic_diff is not None:
+                        feedback_msg = socratic_diff.socratic_question_sa_latex
+                        error_category_out = socratic_diff.error_category
+                        has_specific_misconception = True
+            elif (
+                ui_input_type_str == "math_input"
+                and not has_specific_misconception
+                and canonical_strs
+                and spec_outcome.reason == "VALUE_MISMATCH"
+            ):
+                socratic_diff = diagnose_socratic_error_diff(
+                    payload.raw_input.strip(),
+                    canonical_strs[-1],
+                    prompt_context=sol_data.get("prompt_sa_latex"),
+                )
+                if socratic_diff is not None:
+                    feedback_msg = socratic_diff.socratic_question_sa_latex
+                    error_category_out = socratic_diff.error_category
+                    has_specific_misconception = True
     elif (
         node_record.assessment_modality
         == AssessmentModalityEnum.EUCLIDEAN_INLINE_PROOF
@@ -1997,9 +2101,41 @@ async def submit_practice_attempt(
                                     has_specific_misconception = True
                                     feedback_msg = "Your front number is right, but recount how many places the comma moved."
                                 else:
-                                    feedback_msg = "Not quite — check your numbers and working, then try again."
+                                    socratic_diff = (
+                                        diagnose_socratic_error_diff(
+                                            cleaned_input,
+                                            canonical_strs[-1],
+                                            prompt_context=sol_data.get("prompt_sa_latex"),
+                                        )
+                                        if canonical_strs and expected_arity == 1
+                                        else None
+                                    )
+                                    if socratic_diff is not None:
+                                        has_specific_misconception = True
+                                        feedback_msg = (
+                                            socratic_diff.socratic_question_sa_latex
+                                        )
+                                        error_category_out = socratic_diff.error_category
+                                    else:
+                                        feedback_msg = "Not quite — check your numbers and working, then try again."
                             else:
-                                feedback_msg = "Not quite — check your numbers and working, then try again."
+                                socratic_diff = (
+                                    diagnose_socratic_error_diff(
+                                        cleaned_input,
+                                        canonical_strs[-1],
+                                        prompt_context=sol_data.get("prompt_sa_latex"),
+                                    )
+                                    if canonical_strs and expected_arity == 1
+                                    else None
+                                )
+                                if socratic_diff is not None:
+                                    has_specific_misconception = True
+                                    feedback_msg = (
+                                        socratic_diff.socratic_question_sa_latex
+                                    )
+                                    error_category_out = socratic_diff.error_category
+                                else:
+                                    feedback_msg = "Not quite — check your numbers and working, then try again."
                         else:
                             feedback_msg = _simplify_efal_feedback(
                                 outcome.detail_message
@@ -2255,6 +2391,14 @@ async def submit_practice_attempt(
             raw_retry_spec,
             sr_spec_data,
         )
+        if (
+            retry_working_prompt_out is None
+            and ui_input_type_str == "multi_line_steps"
+            and not is_direct_opted_out
+        ):
+            retry_working_prompt_out = build_multiline_retry_working_prompt(
+                {**sol_data, "node_id": session_row.node_id}
+            )
 
     await db.flush()
     return (
@@ -2274,6 +2418,8 @@ async def submit_practice_attempt(
             trap_diagnostic_triggered=has_specific_misconception,
             solution_steps_sa_latex=worked_solution_steps,
             retry_working_prompt=retry_working_prompt_out,
+            line_diagnostics=line_diagnostics_out,
+            error_category=error_category_out,
         ),
         False,
     )

@@ -1435,12 +1435,50 @@ def _is_trivial_solved_equation(lhs: sympy.Expr, rhs: sympy.Expr) -> bool:
     return (lhs == x_sym and not rhs.free_symbols) or (rhs == x_sym and not lhs.free_symbols)
 
 
+_WORKING_STEPS_REQUIRED_MSG = (
+    "Show your working step by step (one step per line) so we can check each line together."
+)
+
+
+def is_direct_final_answer_opted_out(
+    *,
+    node_id: str | None = None,
+    task_id: str | None = None,
+    statement_reason_spec: Any | None = None,
+    assessment_modality: str | None = None,
+) -> bool:
+    """Return True for tasks that MUST always require structured multi-line/proof steps even on Attempt 1.
+
+    Explicitly opts out:
+    1. Formal Euclidean Geometry proofs (``two_part_proof`` or ``EUCLIDEAN_INLINE_PROOF``).
+    2. ``gr9_equ_003`` variable-denominator restriction tasks where Line 1 must always state ``x ≠ k``.
+    """
+    sr_mode = (
+        statement_reason_spec.get("mode")
+        if isinstance(statement_reason_spec, dict)
+        else getattr(statement_reason_spec, "mode", None)
+    )
+    if str(sr_mode or "").strip() == "two_part_proof":
+        return True
+    modality_str = str(getattr(assessment_modality, "value", assessment_modality) or "").strip()
+    if modality_str == "EUCLIDEAN_INLINE_PROOF":
+        return True
+    if node_id == "gr9_equ_003" or task_id in _VAR_DENOM_RESTRICTION_TASKS:
+        return True
+    return False
+
+
 def _grade_linear_equation_steps(
     raw_input: str | Sequence[str],
     target_answers: Sequence[str],
     *,
     task_id: str,
     seed_parameters: dict[str, Any] | None = None,
+    allow_direct_final_answer: bool = False,
+    fsm_state: str | None = None,
+    node_id: str | None = None,
+    statement_reason_spec: Any | None = None,
+    assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Grade multi-line linear equation progressions (gr9_equ_001–003) with algebraic-equivalence checks."""
     user_steps = _split_multi_line_steps(raw_input)
@@ -1450,6 +1488,80 @@ def _grade_linear_equation_steps(
         bracket_err = _check_bracket_balance(b_line, b_idx)
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
+
+    opted_out = is_direct_final_answer_opted_out(
+        node_id=node_id,
+        task_id=task_id,
+        statement_reason_spec=statement_reason_spec,
+        assessment_modality=assessment_modality,
+    )
+    is_retry_state = str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    if len(user_steps) == 1:
+        if allow_direct_final_answer and not opted_out:
+            t_final_clean = _strip_math_decorations(target_answers[-1])
+            mt = _LEADING_EQ_VAR_RE.match(t_final_clean)
+            if mt:
+                t_final_clean = mt.group(1).strip()
+            try:
+                t_root_p = parse_sa_input(t_final_clean, expected_arity=1, allow_decimal_point=True)
+            except ValueError:
+                return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target root configuration.")
+            if not t_root_p.parsed_items:
+                return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target root configuration.")
+            x_target = sympy.simplify(t_root_p.parsed_items[0].doit())
+            x_sym = sympy.Symbol("x")
+            final_line = _strip_math_decorations(user_steps[0])
+            if "=" in final_line:
+                f_sides = _parse_equation_sides(final_line)
+                if f_sides is None:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Write your final answer as x = <value>.",
+                    )
+                f_lhs, f_rhs = f_sides
+                if f_lhs == x_sym and not f_rhs.free_symbols:
+                    final_val_expr = f_rhs
+                elif f_rhs == x_sym and not f_lhs.free_symbols:
+                    final_val_expr = f_lhs
+                else:
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        "Isolate x completely for your final answer (e.g. x = 3).",
+                    )
+            else:
+                try:
+                    f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=True)
+                except ValueError:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Could not parse your final value for x.",
+                    )
+                if f_parse.is_format_intercept or not f_parse.parsed_items:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Enter a valid simplified value for x.",
+                    )
+                final_val_expr = f_parse.parsed_items[0]
+            simp_ok, simp_msg = _is_simplified_numeric_root(final_val_expr)
+            if not simp_ok:
+                return GradingOutcome(
+                    False,
+                    "FORM_MISMATCH",
+                    simp_msg or "Simplify your final value for x.",
+                )
+            if sympy.simplify(final_val_expr.doit() - x_target) != 0:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    "Check your final value for x.",
+                )
+            return GradingOutcome(True, "MATCH")
+        if not allow_direct_final_answer and is_retry_state:
+            return GradingOutcome(False, "WORKING_STEPS_REQUIRED", _WORKING_STEPS_REQUIRED_MSG)
 
     # For gr9_equ_003 variable-denominator tasks, Line 1 MUST state the domain restriction.
     step_offset = 0
@@ -1823,6 +1935,11 @@ def _grade_quadratic_equation_steps(
     *,
     task_id: str,
     seed_parameters: dict[str, Any] | None = None,
+    allow_direct_final_answer: bool = False,
+    fsm_state: str | None = None,
+    node_id: str | None = None,
+    statement_reason_spec: Any | None = None,
+    assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Grade multi-line SA CAPS quadratic factorisation steps (gr9_equ_004)."""
     _ = seed_parameters
@@ -1840,6 +1957,42 @@ def _grade_quadratic_equation_steps(
     if exp_roots_raw is None:
         return GradingOutcome(False, "VALUE_MISMATCH", t_root_err or "Invalid target roots.")
     expected_root_set = {sympy.simplify(r.doit()) for r in exp_roots_raw}
+
+    opted_out = is_direct_final_answer_opted_out(
+        node_id=node_id,
+        task_id=task_id,
+        statement_reason_spec=statement_reason_spec,
+        assessment_modality=assessment_modality,
+    )
+    is_retry_state = str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    if len(user_steps) == 1:
+        if allow_direct_final_answer and not opted_out:
+            u_roots, u_err = _parse_quad_roots_line(user_steps[0])
+            if u_roots is None:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    u_err or "Write both roots (for example, x = -1/2 or x = 3).",
+                )
+            user_root_list = [sympy.simplify(r.doit()) for r in u_roots]
+            user_root_set = set(user_root_list)
+            if len(expected_root_set) == 2:
+                if len(user_root_list) != 2 or user_root_set != expected_root_set:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Provide both distinct roots of the quadratic equation (order does not matter).",
+                    )
+            else:
+                if len(user_root_list) not in (1, 2) or user_root_set != expected_root_set:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Check the repeated root value.",
+                    )
+            return GradingOutcome(True, "MATCH")
+        if not allow_direct_final_answer and is_retry_state:
+            return GradingOutcome(False, "WORKING_STEPS_REQUIRED", _WORKING_STEPS_REQUIRED_MSG)
 
     requires_std_zero = task_id != "quad_prefactored_roots"
     requires_fact_zero = task_id != "quad_prefactored_roots"
@@ -2304,6 +2457,12 @@ def grade_multi_line_steps(
     *,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
+    allow_direct_final_answer: bool = False,
+    fsm_state: str | None = None,
+    required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+    node_id: str | None = None,
+    statement_reason_spec: Any | None = None,
+    assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Grade guided multi-line equation or algebraic simplification steps with step-level validation."""
     if task_id in _LINEAR_EQUATION_MULTILINE_TASKS:
@@ -2312,6 +2471,11 @@ def grade_multi_line_steps(
             target_answers,
             task_id=task_id,
             seed_parameters=seed_parameters,
+            allow_direct_final_answer=allow_direct_final_answer,
+            fsm_state=fsm_state,
+            node_id=node_id,
+            statement_reason_spec=statement_reason_spec,
+            assessment_modality=assessment_modality,
         )
     if task_id in _QUAD_EQUATION_MULTILINE_TASKS:
         return _grade_quadratic_equation_steps(
@@ -2319,6 +2483,11 @@ def grade_multi_line_steps(
             target_answers,
             task_id=task_id,
             seed_parameters=seed_parameters,
+            allow_direct_final_answer=allow_direct_final_answer,
+            fsm_state=fsm_state,
+            node_id=node_id,
+            statement_reason_spec=statement_reason_spec,
+            assessment_modality=assessment_modality,
         )
     user_steps = _split_multi_line_steps(raw_input)
     if not user_steps:
@@ -2328,9 +2497,187 @@ def grade_multi_line_steps(
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
+    opted_out = is_direct_final_answer_opted_out(
+        node_id=node_id,
+        task_id=task_id,
+        statement_reason_spec=statement_reason_spec,
+        assessment_modality=assessment_modality,
+    )
+    is_retry_state = str(fsm_state or "").strip() in _GEOM_RETRY_FSM_STATES
+    is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
+    if len(user_steps) == 1:
+        if allow_direct_final_answer and not opted_out:
+            u_line = re.sub(r"^\$+|\$+$", "", user_steps[0]).strip()
+            t_line = re.sub(r"^\$+|\$+$", "", target_answers[-1]).strip()
+            u_val_str = u_line
+            alg_identity_lhs_str: str | None = None
+            if u_val_str.startswith("="):
+                u_val_str = u_val_str[1:].strip()
+            else:
+                m_lead = _LEADING_EQ_VAR_RE.match(u_val_str)
+                if m_lead:
+                    u_val_str = m_lead.group(1).strip()
+                else:
+                    m_trail = _TRAILING_EQ_VAR_RE.match(u_val_str)
+                    if m_trail:
+                        u_val_str = m_trail.group(1).strip()
+                    elif is_alg_multiline and "=" in u_val_str:
+                        eq_parts = [p.strip() for p in u_val_str.split("=")]
+                        if len(eq_parts) == 2 and eq_parts[0] and eq_parts[1]:
+                            alg_identity_lhs_str = eq_parts[0]
+                            u_val_str = eq_parts[1]
+            t_val_str = t_line
+            mt_lead = _LEADING_EQ_VAR_RE.match(t_val_str)
+            if mt_lead:
+                t_val_str = mt_lead.group(1).strip()
+            try:
+                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=True)
+                t_final_p = parse_sa_input(t_val_str, expected_arity=1, allow_decimal_point=True)
+                alg_lhs_p = (
+                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=True)
+                    if alg_identity_lhs_str is not None
+                    else None
+                )
+            except ValueError:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    (
+                        "Could not parse your algebraic expression."
+                        if is_alg_multiline
+                        else "Could not parse your final answer."
+                    ),
+                )
+            if u_final_p.is_format_intercept:
+                return GradingOutcome(
+                    False,
+                    "FORMAT_INTERCEPT",
+                    u_final_p.format_hint_message or "Use South African CAPS notation.",
+                )
+            if not u_final_p.parsed_items or not t_final_p.parsed_items:
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    (
+                        "Enter a valid algebraic expression."
+                        if is_alg_multiline
+                        else "Enter a valid final answer."
+                    ),
+                )
+            if alg_identity_lhs_str is not None:
+                if not alg_lhs_p or not alg_lhs_p.parsed_items:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "Could not parse the left-hand side of your simplification.",
+                    )
+                lhs_check = verify_symbolic_equivalence(
+                    user_exprs=alg_lhs_p.parsed_items,
+                    target_exprs=t_final_p.parsed_items,
+                    required_form=RequiredASTForm.ANY_EQUIVALENT,
+                    timeout_ms=2000,
+                )
+                if not lhs_check.is_correct:
+                    return GradingOutcome(
+                        False,
+                        "VALUE_MISMATCH",
+                        "The left-hand side of '=' is not equivalent to the given expression.",
+                    )
+            u_expr = u_final_p.parsed_items[0]
+            t_expr = t_final_p.parsed_items[0]
+            if task_id in _ALG_FACTOR_MULTILINE_TASKS or required_form == RequiredASTForm.FACTORED_PRODUCT:
+                fact_ok, fact_msg = validate_ast_form(u_expr, RequiredASTForm.FACTORED_PRODUCT)
+                if not fact_ok:
+                    return GradingOutcome(False, "FORM_MISMATCH", fact_msg)
+            elif task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS:
+                simp_ok, simp_msg = is_simplified_rational_ast(
+                    u_expr, require_expanded_numerator=False
+                )
+                if not simp_ok:
+                    return GradingOutcome(False, "FORM_MISMATCH", simp_msg)
+            elif task_id in _ALG_FRAC_MULTILINE_TASKS:
+                simp_ok, simp_msg = is_simplified_rational_ast(
+                    u_expr, require_expanded_numerator=True
+                )
+                if not simp_ok:
+                    return GradingOutcome(False, "FORM_MISMATCH", simp_msg)
+                if task_id in _ALG_FRAC_FACTORED_DENOM_TASKS:
+                    f_parts = _extract_single_fraction_parts(u_expr)
+                    if f_parts is None:
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            "Keep the factored LCD in the denominator.",
+                        )
+                    den_ok, den_msg = is_completely_factored_ast(f_parts[1])
+                    if not den_ok:
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            f"Keep the denominator in factored form ({den_msg}).",
+                        )
+            elif is_alg_multiline:
+                if task_id == "div_poly_leaving_positive_denom" and _RAW_NEGATIVE_EXPONENT_RE.search(u_val_str):
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        "Leave all exponents positive (keep powers of x in the denominator).",
+                    )
+                exp_ok, exp_msg = validate_ast_form(u_expr, RequiredASTForm.EXPANDED_POLYNOMIAL)
+                if not exp_ok:
+                    return GradingOutcome(False, "FORM_MISMATCH", exp_msg)
+                if _has_unreduced_monomial_fraction(u_expr):
+                    return GradingOutcome(
+                        False,
+                        "FORM_MISMATCH",
+                        "Simplify each fraction completely by dividing coefficients and cancelling common variables.",
+                    )
+            else:
+                guard_outcome = validate_raw_symbolic_guards(
+                    u_val_str,
+                    required_form=required_form,
+                    task_id=task_id,
+                    parsed_exprs=(u_expr,),
+                )
+                if guard_outcome is not None:
+                    return guard_outcome
+                if required_form != RequiredASTForm.ANY_EQUIVALENT:
+                    form_ok, form_msg = validate_ast_form(u_expr, required_form)
+                    if not form_ok:
+                        return GradingOutcome(False, "FORM_MISMATCH", form_msg)
+                elif not t_expr.free_symbols:
+                    simp_ok, simp_msg = _is_simplified_numeric_root(u_expr)
+                    if not simp_ok:
+                        return GradingOutcome(
+                            False,
+                            "FORM_MISMATCH",
+                            simp_msg or "Simplify your final answer completely.",
+                        )
+
+            if u_final_p.parsed_items == t_final_p.parsed_items:
+                return GradingOutcome(True, "MATCH")
+            final_check = verify_symbolic_equivalence(
+                user_exprs=u_final_p.parsed_items,
+                target_exprs=t_final_p.parsed_items,
+                required_form=RequiredASTForm.ANY_EQUIVALENT,
+                timeout_ms=2000,
+            )
+            if final_check.is_correct:
+                return GradingOutcome(True, "MATCH")
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                (
+                    "Check your algebraic simplification."
+                    if is_alg_multiline
+                    else "Check your final answer."
+                ),
+            )
+        if not allow_direct_final_answer and is_retry_state:
+            return GradingOutcome(False, "WORKING_STEPS_REQUIRED", _WORKING_STEPS_REQUIRED_MSG)
+
     effective_target_answers: Sequence[str] = target_answers
     total_steps = len(target_answers)
-    is_alg_multiline = task_id in _ALG_MULTILINE_TASKS
     is_hcf_shared_binomial = task_id == "sub_hcf_shared_binomial_denom"
     is_alg_frac_factor_cancel = task_id in _ALG_FRAC_FACTOR_CANCEL_TASKS
     is_exp_frac_neg_exp = task_id == "exp_eq_fraction_negative_exponent"
@@ -3059,6 +3406,9 @@ def grade_symbolic_exact(
     retry_working_spec: dict[str, Any] | None = None,
     accepted_setups: Sequence[Any] | None = None,
     accepted_reasons: Sequence[str] | None = None,
+    allow_direct_final_answer: bool = False,
+    node_id: str | None = None,
+    assessment_modality: str | None = None,
     **_extra: Any,
 ) -> GradingOutcome:
     """Grade symbolic math equivalence (via ``sympy_pool``), multi-line steps, or MCQ choices."""
@@ -3072,6 +3422,12 @@ def grade_symbolic_exact(
             target_answers,
             task_id=task_id,
             seed_parameters=seed_parameters,
+            allow_direct_final_answer=allow_direct_final_answer,
+            fsm_state=fsm_state,
+            required_form=required_form,
+            node_id=node_id,
+            statement_reason_spec=statement_reason_spec,
+            assessment_modality=assessment_modality,
         )
 
     if ui_input_type == "multi_part_inputs":
@@ -4437,6 +4793,59 @@ def build_client_safe_retry_working_prompt(
     }
 
 
+def build_multiline_retry_working_prompt(
+    bundle_or_sol_data: Any,
+) -> dict[str, Any] | None:
+    """Build a client-safe Retry working prompt for non-geometry ``multi_line_steps`` nodes.
+
+    Never leaks canonical answers or equations — only communicates the input mode, minimum row
+    count, and an EFAL-friendly prompt hint so the frontend opens step-by-step working rows.
+    """
+    if bundle_or_sol_data is None:
+        return None
+    if isinstance(bundle_or_sol_data, dict):
+        ui_type = str(bundle_or_sol_data.get("ui_input_type") or "")
+        sr_spec = bundle_or_sol_data.get("statement_reason_spec")
+        task_id = bundle_or_sol_data.get("task_id")
+        node_id = bundle_or_sol_data.get("node_id")
+        canonical = bundle_or_sol_data.get("canonical_expr_strings")
+        expected_arity = bundle_or_sol_data.get("expected_arity")
+    else:
+        ui_type = str(getattr(bundle_or_sol_data, "ui_input_type", "") or "")
+        sr_spec = getattr(bundle_or_sol_data, "statement_reason_spec", None)
+        task_id = getattr(bundle_or_sol_data, "task_id", None)
+        node_id = getattr(bundle_or_sol_data, "node_id", None)
+        canonical = getattr(bundle_or_sol_data, "canonical_expr_strings", None)
+        expected_arity = getattr(bundle_or_sol_data, "expected_arity", None)
+
+    if ui_type != "multi_line_steps":
+        return None
+    if is_direct_final_answer_opted_out(
+        node_id=node_id,
+        task_id=task_id,
+        statement_reason_spec=sr_spec,
+    ):
+        return None
+
+    if isinstance(canonical, (list, tuple)) and canonical:
+        inferred_rows = len(canonical)
+    elif isinstance(expected_arity, int) and not isinstance(expected_arity, bool) and expected_arity >= 2:
+        inferred_rows = expected_arity
+    else:
+        inferred_rows = 2
+
+    if task_id in _QUAD_EQUATION_MULTILINE_TASKS:
+        min_rows = max(2 if task_id == "quad_prefactored_roots" else 4, inferred_rows)
+    else:
+        min_rows = max(2, inferred_rows)
+
+    return {
+        "mode": "multi_line_steps",
+        "min_rows": min_rows,
+        "prompt_hint": _WORKING_STEPS_REQUIRED_MSG,
+    }
+
+
 def _is_bare_numeric_assignment(stmt: str) -> bool:
     """Return True if ``stmt`` is a bare ``var = number`` / ``number = var`` assignment with no arithmetic."""
     cleaned = _clean_geometry_statement_math(stmt)
@@ -5302,6 +5711,9 @@ def grade_per_task(
     fsm_state: str | None = None,
     attempt_mode: str | None = None,
     retry_working_spec: dict[str, Any] | None = None,
+    allow_direct_final_answer: bool = False,
+    node_id: str | None = None,
+    assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
     if ui_input_type == "statement_reason_picker":
@@ -5329,6 +5741,12 @@ def grade_per_task(
             target_answers,
             task_id=task_id,
             seed_parameters=seed_parameters,
+            allow_direct_final_answer=allow_direct_final_answer,
+            fsm_state=fsm_state,
+            required_form=required_form,
+            node_id=node_id,
+            statement_reason_spec=statement_reason_spec,
+            assessment_modality=assessment_modality,
         )
 
     if ui_input_type == "multi_part_inputs":
@@ -5415,6 +5833,9 @@ def grade_submission(
     fsm_state: str | None = None,
     attempt_mode: str | None = None,
     retry_working_spec: dict[str, Any] | None = None,
+    allow_direct_final_answer: bool = False,
+    node_id: str | None = None,
+    assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Dispatch grading to the registered handler for ``grading_mode``."""
     mode = grading_mode if isinstance(grading_mode, GradingMode) else GradingMode(grading_mode)
@@ -5440,4 +5861,8 @@ def grade_submission(
         kwargs["fsm_state"] = fsm_state
         kwargs["attempt_mode"] = attempt_mode
         kwargs["retry_working_spec"] = retry_working_spec
+    if mode in (GradingMode.SYMBOLIC_EXACT, GradingMode.PER_TASK):
+        kwargs["allow_direct_final_answer"] = allow_direct_final_answer
+        kwargs["node_id"] = node_id
+        kwargs["assessment_modality"] = assessment_modality
     return grader(raw_input, target_answers, **kwargs)
