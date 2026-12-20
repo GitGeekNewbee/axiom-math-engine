@@ -25,7 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adaptive.perseverance_fsm import MasteryPolicy, get_mastery_policy_for_node
 from app.curriculum.graph import ImmutableCAPSGraph
-from app.db.models import ActiveProblemSession, EvaluationStatusEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.generators.base import GeneratedProblemBundle
 from app.generators.grading import grade_submission
 from app.generators.registry import generate_problem_for_node
@@ -830,6 +836,14 @@ async def test_wave3a_live_practice_submit_and_trap_feedback(
     """Verify live /v1/practice/next + /v1/practice/submit across all 4 Wave 3A nodes."""
     learner_id = uuid.uuid4()
     db_session.add(Profile(id=learner_id, display_name="Kabelo", enrolled_grade=9, total_xp=0))
+    for nid in ("gr9_exp_001", "gr9_exp_002", "gr9_exp_003", "gr9_exp_004"):
+        db_session.add(
+            LearnerNodeState(
+                learner_id=learner_id,
+                node_id=nid,
+                status=NodeStatusEnum.UNLOCKED.value,
+            )
+        )
     await db_session.commit()
 
     async def _submit(pid: uuid.UUID, raw_input: str) -> dict:

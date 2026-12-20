@@ -17,7 +17,14 @@ from app.adaptive.perseverance_fsm import (
     get_mastery_policy_for_node,
 )
 from app.curriculum.graph import ImmutableCAPSGraph
-from app.db.models import ActiveProblemSession, EvaluationStatusEnum, FSMStateEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    FSMStateEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.generators.grading import GRADING_MODE_REGISTRY, GradingMode, grade_submission
 from app.generators.registry import generate_problem_for_node
 from app.generators.spec_engine import (
@@ -181,9 +188,17 @@ async def test_curriculum_blueprint_endpoints_and_live_trap_diagnostics_feedback
     assert lesson_data["fire_credit_weights"] == {"gr9_rat_001": 0.25}
     assert "## Key Vocabulary" in lesson_data["lesson_markdown"]
 
-    # 3. Create learner profile
+    # 3. Create learner profile and unlock tested nodes
     learner_id = uuid.uuid4()
     db_session.add(Profile(id=learner_id, display_name="Naledi", enrolled_grade=9, total_xp=0))
+    for nid in ("gr9_fin_001", "gr9_rat_001"):
+        db_session.add(
+            LearnerNodeState(
+                learner_id=learner_id,
+                node_id=nid,
+                status=NodeStatusEnum.UNLOCKED.value,
+            )
+        )
     await db_session.commit()
 
     # 4. Live trap test A: gr9_fin_001 VAT-inclusive removal -> subtract 15% directly (price_incl * 0.85)

@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -429,13 +430,18 @@ class FSRSReviewEvent(Base):
         ForeignKey("curriculum_nodes.id"),
         nullable=False,
     )
-    problem_instance_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    problem_instance_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, nullable=True, index=True
+    )
     cognitive_level: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     fsm_state: Mapped[str] = mapped_column(String(32), nullable=False)
     raw_input: Mapped[str] = mapped_column(Text, nullable=False)
     evaluation_status: Mapped[str] = mapped_column(String(32), nullable=False)
     fsrs_rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     xp_awarded: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    hint_assisted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     response_time_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     client_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_received_at: Mapped[datetime] = mapped_column(

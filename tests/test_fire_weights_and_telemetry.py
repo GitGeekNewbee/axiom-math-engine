@@ -322,6 +322,13 @@ async def test_practice_submit_response_time_ms_optional_persisted_and_validated
     """/v1/practice/submit supports optional response_time_ms (int >= 0, default None), persists/logs it, and rejects < 0."""
     learner_id = uuid.uuid4()
     db_session.add(Profile(id=learner_id, display_name="Mpho", enrolled_grade=9, total_xp=0))
+    db_session.add(
+        LearnerNodeState(
+            learner_id=learner_id,
+            node_id="gr9_exp_001",
+            status=NodeStatusEnum.UNLOCKED.value,
+        )
+    )
     await db_session.commit()
 
     next_resp = await async_client.get(
@@ -373,7 +380,8 @@ async def test_practice_submit_response_time_ms_optional_persisted_and_validated
     row2 = await db_session.get(FSRSReviewEvent, ev2)
     assert row2 is not None and row2.response_time_ms == 0
 
-    # 3. Omitting response_time_ms succeeds cleanly (backward-compatible default None)
+    # 3. Omitting response_time_ms succeeds cleanly on the spawned remediation session
+    child_problem_id = r2.json()["next_problem"]["problem_instance_id"]
     ev3 = uuid.uuid4()
     caplog.clear()
     with caplog.at_level(logging.INFO, logger="app.api.practice"):
@@ -381,7 +389,7 @@ async def test_practice_submit_response_time_ms_optional_persisted_and_validated
             "/v1/practice/submit",
             json={
                 "learner_id": str(learner_id),
-                "problem_instance_id": problem_id,
+                "problem_instance_id": child_problem_id,
                 "raw_input": "999",
                 "event_id": str(ev3),
                 "client_timestamp": datetime.now(UTC).isoformat(),

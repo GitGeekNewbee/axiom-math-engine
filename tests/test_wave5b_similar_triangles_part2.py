@@ -16,7 +16,14 @@ import pytest
 from app.api.practice import _notebook_extras
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_and_validate_seed_files, seed_curriculum_to_db
-from app.db.models import ActiveProblemSession, Base, EvaluationStatusEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    Base,
+    EvaluationStatusEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.db.session import get_db_session
 from app.generators.base import GeneratedProblemBundle
 from app.generators.grading import grade_submission, parse_statement_reason_rows
@@ -520,6 +527,13 @@ async def test_gr9_ssg_015_async_practice_roundtrip_and_client_stripping() -> No
                     display_name="Wave 5B Similarity Part 2 Tester",
                     enrolled_grade=9,
                     total_xp=0,
+                )
+            )
+            db.add(
+                LearnerNodeState(
+                    learner_id=learner_id,
+                    node_id=NODE_ID,
+                    status=NodeStatusEnum.UNLOCKED.value,
                 )
             )
             await db.commit()

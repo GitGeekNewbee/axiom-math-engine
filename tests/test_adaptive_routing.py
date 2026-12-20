@@ -231,7 +231,7 @@ def test_productive_perseverance_fsm_lifecycle(caps_graph: ImmutableCAPSGraph) -
         session, node_state, EvaluationStatusEnum.CORRECT, caps_graph, anc_states, now
     )
     assert r3.next_fsm_state == FSMStateEnum.COMPLETED
-    assert r3.xp_awarded == 15
+    assert r3.xp_awarded == 10
     assert node_state.consecutive_unassisted_passes == 1
     assert r3.promoted_to_mastered is False
 
@@ -258,6 +258,7 @@ def test_productive_perseverance_fsm_lifecycle(caps_graph: ImmutableCAPSGraph) -
         guided_retry_in_streak=True,
     )
     assert r4.next_fsm_state == FSMStateEnum.COMPLETED
+    assert r4.xp_awarded == 15
     assert r4.promoted_to_mastered is True
     assert node_state.status == NodeStatusEnum.MASTERED.value
 

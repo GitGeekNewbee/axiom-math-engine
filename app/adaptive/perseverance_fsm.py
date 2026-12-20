@@ -24,9 +24,9 @@ from app.generators.spec_engine import (
     validate_locked_mastery_rules,
 )
 
-XP_S0_UNASSISTED_PASS: int = 10
-XP_S3_TRANSFER_PASS: int = 15
+XP_S0_UNASSISTED_PASS: int = 15
 XP_SCAFFOLDED_OR_L1_PASS: int = 5
+XP_S3_TRANSFER_PASS: int = 10
 XP_PENALTY_OR_INTERCEPT: int = 0
 
 # Legacy stage mastery defaults for pre-spec.json nodes:
@@ -49,6 +49,11 @@ class MasteryPolicy:
             mastery_streak_required=self.mastery_streak_required,
             streak_reset_policy=self.streak_reset_policy,
         )
+
+    @property
+    def streak_required(self) -> int:
+        """Alias for ``mastery_streak_required``."""
+        return self.mastery_streak_required
 
     def apply_miss(self, current_streak: int) -> int:
         """Apply locked reset policy on an incorrect or assisted attempt."""
@@ -106,40 +111,63 @@ class KpMasteryState:
 
 
 def compute_kp_mastery_state(
-    events: Iterable[tuple[str, str]],
+    events: Iterable[tuple[str, str] | tuple[str, str, object | None]],
     mastery_policy: MasteryPolicy | None = None,
 ) -> KpMasteryState:
-    """Fold chronological ``(evaluation_status, fsm_state_after)`` events into a KP streak.
+    """Fold chronological ``(evaluation_status, fsm_state_after[, problem_instance_id])`` events.
 
     When ``mastery_policy`` is provided (all spec.json nodes), enforces the locked rules:
     - ``single_answer`` / ``guided_steps``: 5 consecutive with ``hard_reset`` (streak -> 0).
     - ``multi_part_scenario``: 3 consecutive with ``soft_decrement`` (streak -> max(0, streak - 1)).
 
-    For legacy nodes without a spec.json policy, retains the 3 (or 2 after retry) rule.
+    Events sharing a non-null ``problem_instance_id`` are collapsed so a single problem
+    can neither increment the streak more than once nor apply ``apply_miss`` more than once.
+    Legacy rows with ``problem_instance_id is None`` (or 2-tuples) retain direct folding.
     FORMAT_INTERCEPT events are ignored. Once mastered, a stage stays mastered.
     """
     streak = 0
     guided = False
-    for status, state_after in events:
+    credited_problems: set[object] = set()
+    missed_problems: set[object] = set()
+
+    for item in events:
+        if len(item) == 3:
+            status, state_after, prob_id = item
+        else:
+            status, state_after = item
+            prob_id = None
+
         if status == EvaluationStatusEnum.FORMAT_INTERCEPT.value:
             continue
-        if (
+
+        is_unassisted_pass = (
             status == EvaluationStatusEnum.CORRECT.value
             and state_after == FSMStateEnum.COMPLETED.value
-        ):
+        )
+        if is_unassisted_pass:
+            if prob_id is not None:
+                if prob_id in credited_problems or prob_id in missed_problems:
+                    continue
+                credited_problems.add(prob_id)
             streak += 1
         else:
+            if prob_id is not None:
+                if prob_id in missed_problems:
+                    continue
+                missed_problems.add(prob_id)
             if mastery_policy is not None:
                 streak = mastery_policy.apply_miss(streak)
             else:
                 streak = 0
             guided = True
+
         if mastery_policy is not None:
             required = mastery_policy.mastery_streak_required
         else:
             required = KP_MASTERY_STREAK_AFTER_RETRY if guided else KP_MASTERY_STREAK
         if streak >= required:
             return KpMasteryState(streak, required, guided, True)
+
     if mastery_policy is not None:
         required = mastery_policy.mastery_streak_required
     else:
@@ -336,6 +364,12 @@ def advance_perseverance_fsm(
                 node_state.consecutive_unassisted_passes or 0
             ) + 1
             apply_explicit_fsrs_review(node_state, rating=3, review_time=review_time)
+            propagate_fire_implicit_credit(
+                graph=graph,
+                target_node_id=session.node_id,
+                ancestor_states=ancestor_states,
+                review_time=review_time,
+            )
             promoted = node_state.consecutive_unassisted_passes >= _required_streak(
                 after_retry=True
             )

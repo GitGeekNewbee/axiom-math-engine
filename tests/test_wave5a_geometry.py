@@ -27,7 +27,14 @@ import pytest
 from app.api.practice import _notebook_extras
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_and_validate_seed_files, seed_curriculum_to_db
-from app.db.models import ActiveProblemSession, Base, EvaluationStatusEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    Base,
+    EvaluationStatusEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.db.session import get_db_session
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import grade_submission, parse_statement_reason_rows
@@ -614,6 +621,14 @@ async def test_wave5a_async_practice_next_and_submit_roundtrip() -> None:
         await seed_curriculum_to_db(db_session, nodes, edges)
         learner_id = uuid.uuid4()
         db_session.add(Profile(id=learner_id, display_name="Amahle", enrolled_grade=9, total_xp=0))
+        for nid in WAVE5A_NODE_IDS:
+            db_session.add(
+                LearnerNodeState(
+                    learner_id=learner_id,
+                    node_id=nid,
+                    status=NodeStatusEnum.UNLOCKED.value,
+                )
+            )
         await db_session.commit()
 
         app = create_app()

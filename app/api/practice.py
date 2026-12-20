@@ -4,7 +4,7 @@ import logging
 import re
 import uuid
 from collections.abc import Iterable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 
 import sympy
@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adaptive.perseverance_fsm import (
+    KP_MASTERY_STREAK,
     KpMasteryState,
     advance_perseverance_fsm,
     compute_kp_mastery_state,
@@ -38,6 +39,7 @@ from app.db.models import (
     MacroStrandEnum,
     NodeStatusEnum,
     Profile,
+    utc_now,
 )
 from app.db.session import get_db_session
 from app.generators.base import (
@@ -303,14 +305,25 @@ async def _load_kp_mastery(
         FSRSReviewEvent.cognitive_level,
         FSRSReviewEvent.evaluation_status,
         FSRSReviewEvent.fsm_state,
+        FSRSReviewEvent.problem_instance_id,
+        FSRSReviewEvent.hint_assisted,
     ).where(FSRSReviewEvent.learner_id == learner_id)
     if node_ids is not None:
         stmt = stmt.where(FSRSReviewEvent.node_id.in_(list(node_ids)))
-    stmt = stmt.order_by(FSRSReviewEvent.client_timestamp, FSRSReviewEvent.event_id)
+    stmt = stmt.order_by(FSRSReviewEvent.server_received_at, FSRSReviewEvent.event_id)
     rows = (await db.execute(stmt)).all()
-    grouped: dict[tuple[str, int], list[tuple[str, str]]] = {}
-    for nid, lvl, status_val, fsm_val in rows:
-        grouped.setdefault((nid, int(lvl)), []).append((status_val, fsm_val))
+    grouped: dict[tuple[str, int], list[tuple[str, str, uuid.UUID | None]]] = {}
+    for nid, lvl, status_val, fsm_val, prob_id, is_hint in rows:
+        effective_fsm = (
+            FSMStateEnum.S3_TRANSFER_PROBLEM.value
+            if is_hint
+            and status_val == EvaluationStatusEnum.CORRECT.value
+            and fsm_val == FSMStateEnum.COMPLETED.value
+            else fsm_val
+        )
+        grouped.setdefault((nid, int(lvl)), []).append(
+            (status_val, effective_fsm, prob_id)
+        )
     out: dict[str, dict[int, KpMasteryState]] = {}
     for (nid, lvl), evs in grouped.items():
         policy = get_mastery_policy_for_node(nid)
@@ -339,7 +352,7 @@ async def _resolve_spine_route(
     kp_map = await _load_kp_mastery(db, learner_id, EXPONENTS_SPINE_NODE_IDS)
 
     last_res = await db.execute(
-        select(FSRSReviewEvent.node_id, func.max(FSRSReviewEvent.client_timestamp))
+        select(FSRSReviewEvent.node_id, func.max(FSRSReviewEvent.server_received_at))
         .where(
             FSRSReviewEvent.learner_id == learner_id,
             FSRSReviewEvent.node_id.in_(list(EXPONENTS_SPINE_NODE_IDS)),
@@ -381,6 +394,35 @@ async def _resolve_spine_route(
 
 def _is_inspector_learner(learner_id: uuid.UUID) -> bool:
     return str(learner_id).startswith(INSPECTOR_UUID_PREFIX)
+
+
+def _required_streak_for_node(node_id: str) -> int:
+    """Resolve locked mastery streak target (5 for single_answer/guided_steps, 3 for multi_part_scenario/legacy)."""
+    policy = get_mastery_policy_for_node(node_id)
+    return policy.streak_required if policy is not None else KP_MASTERY_STREAK
+
+
+def _enforce_node_access_guard(
+    *,
+    learner_id: uuid.UUID,
+    node,
+    states: dict[str, LearnerNodeState],
+    ceilings: dict[MacroStrandEnum, int],
+) -> None:
+    """Reject access to LOCKED nodes or nodes exceeding the learner's effective grade ceiling."""
+    if _is_inspector_learner(learner_id):
+        return
+    node_state = states.get(node.id)
+    effective_ceiling = ceilings.get(node.macro_strand, 12)
+    if (
+        node_state is None
+        or node_state.status == NodeStatusEnum.LOCKED.value
+        or node.grade > effective_ceiling
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This topic is currently locked. Complete its prerequisites first.",
+        )
 
 
 def _sync_spine_unlocks(
@@ -640,25 +682,57 @@ def compute_streak(
 ) -> tuple[int, bool]:
     """Consecutive active days ending today (or yesterday, if today is still open).
 
-    Weekend grace: an inactive Saturday/Sunday does not break the streak and is not counted.
-    Returns (streak_days, freeze_active) where freeze_active means a weekend gap was bridged
-    or today is a weekend with no activity yet.
+    Rules (AX-008):
+    - Passive weekend grace: an inactive Saturday/Sunday never breaks the streak and does
+      not consume a streak protector (active weekends still count +1).
+    - 6-day consistency streak protector: every 6 consecutive active days earns 1 weekday
+      grace day, preventing a single missed weekday from wiping out a sustained streak
+      (two consecutive missed weekdays still reset the streak).
+    - Today is still open: if today has no activity yet, it does not break the streak or
+      consume a protector.
+
+    Returns ``(streak_days, streak_freeze_active)``.
     """
+    valid_dates = sorted(d for d in active_dates if d <= today_date)
+    if not valid_dates:
+        return 0, False
+
     streak = 0
+    active_since_protector = 0
+    protectors = 0
     froze = False
-    d = today_date
-    if d not in active_dates:
-        if freeze_weekends and d.weekday() >= 5:
-            froze = True
-        d = d - timedelta(days=1)  # today still open
-    for _ in range(366):
+    consecutive_missed_non_weekend = 0
+
+    d = valid_dates[0]
+    while d <= today_date:
         if d in active_dates:
             streak += 1
+            active_since_protector += 1
+            consecutive_missed_non_weekend = 0
+            if active_since_protector >= 6:
+                protectors += 1
+                active_since_protector = 0
+        elif d == today_date:
+            if freeze_weekends and d.weekday() >= 5 and streak > 0:
+                froze = True
         elif freeze_weekends and d.weekday() >= 5:
-            froze = True
+            if streak > 0:
+                froze = True
         else:
-            break
-        d = d - timedelta(days=1)
+            if streak > 0 and protectors > 0 and consecutive_missed_non_weekend == 0:
+                protectors -= 1
+                consecutive_missed_non_weekend = 1
+                froze = True
+            else:
+                streak = 0
+                active_since_protector = 0
+                protectors = 0
+                froze = False
+                consecutive_missed_non_weekend = 0
+        d = d + timedelta(days=1)
+
+    if streak == 0:
+        return 0, False
     return streak, froze
 
 
@@ -667,6 +741,7 @@ class PracticeSubmitRequest(BaseModel):
     problem_instance_id: uuid.UUID
     raw_input: str
     reason_code: str | None = None
+    hint_assisted: bool = False
     response_time_ms: int | None = Field(default=None, ge=0)
     event_id: uuid.UUID
     client_timestamp: datetime
@@ -1048,7 +1123,7 @@ async def get_learner_dashboard(
     )
     all_events = list(ev_result.scalars().all())
 
-    now_sast = datetime.now(SAST_TZ)
+    now_sast = utc_now().astimezone(SAST_TZ)
     today_date = now_sast.date()
     start_7d_date = today_date - timedelta(days=6)
     weekday_short_map = ("M", "T", "W", "T", "F", "S", "S")
@@ -1056,6 +1131,7 @@ async def get_learner_dashboard(
     daily_xp_map: dict[str, int] = {}
     daily_ms_map: dict[str, int] = {}
     daily_count_map: dict[str, int] = {}
+    active_dates: set[date] = set()
     distinct_kps_passed_by_node: dict[str, set[int]] = {}
     correct_count_by_node: dict[str, int] = {}
     kp_passes_by_node: dict[str, dict[int, int]] = {}
@@ -1065,7 +1141,7 @@ async def get_learner_dashboard(
     latest_7d_event_date_iso: str | None = None
 
     for ev in all_events:
-        ev_dt = ev.client_timestamp
+        ev_dt = ev.server_received_at or ev.client_timestamp
         if ev_dt.tzinfo is None:
             ev_dt = ev_dt.replace(tzinfo=UTC)
         ev_sast = ev_dt.astimezone(SAST_TZ)
@@ -1076,6 +1152,9 @@ async def get_learner_dashboard(
         daily_xp_map[d_iso] = daily_xp_map.get(d_iso, 0) + xp_val
         daily_ms_map[d_iso] = daily_ms_map.get(d_iso, 0) + int(ev.response_time_ms or 0)
         daily_count_map[d_iso] = daily_count_map.get(d_iso, 0) + 1
+
+        if xp_val > 0 or ev.evaluation_status == EvaluationStatusEnum.CORRECT.value:
+            active_dates.add(ev_date)
 
         if ev_date >= start_7d_date:
             if latest_7d_event_date_iso is None or d_iso > latest_7d_event_date_iso:
@@ -1116,9 +1195,10 @@ async def get_learner_dashboard(
         if st.status != NodeStatusEnum.MASTERED.value and (
             all_kps_mastered or has_mastered_child
         ):
+            target_passes = _required_streak_for_node(nid)
             st.status = NodeStatusEnum.MASTERED.value
             st.consecutive_unassisted_passes = max(
-                3, int(st.consecutive_unassisted_passes)
+                target_passes, int(st.consecutive_unassisted_passes)
             )
             state_fixed = True
 
@@ -1156,11 +1236,6 @@ async def get_learner_dashboard(
         )
 
     today_xp = daily_xp_map.get(today_date.isoformat(), 0)
-    active_dates = {
-        datetime.fromisoformat(k).date()
-        for k, v in daily_count_map.items()
-        if v > 0
-    }
     streak_days, streak_freeze_active = compute_streak(active_dates, today_date)
     days_left = max(1, 7 - today_date.weekday())
 
@@ -1209,6 +1284,7 @@ async def get_learner_dashboard(
         status_str = st.status if st else NodeStatusEnum.LOCKED.value
         consec_passes = int(st.consecutive_unassisted_passes) if st else 0
 
+        target_passes = _required_streak_for_node(nid)
         has_all_four_kps = all(
             (kp_mastery_map.get(nid, {}).get(k) is not None)
             and kp_mastery_map[nid][k].mastered
@@ -1217,11 +1293,21 @@ async def get_learner_dashboard(
         if status_str == NodeStatusEnum.MASTERED.value:
             progress_pct = 100
             mastered_or_partial_score += 1.0
-            # Only hydrate 3/3 across all 4 KPs for pre-mastered/placement nodes or true 4-KP mastery;
-            # never clobber partial KP 1..3 progress mid-lesson after the FSM's 2-pass promotion.
+            # Only hydrate full targets across all 4 KPs for pre-mastered/placement nodes or true 4-KP mastery;
+            # never clobber partial KP 1..3 progress mid-lesson after the FSM's promotion.
             if has_all_four_kps or nid not in kp_passes_by_node:
-                kp_passes_by_node[nid] = {1: 3, 2: 3, 3: 3, 4: 3}
-                kp_targets_by_node[nid] = {1: 3, 2: 3, 3: 3, 4: 3}
+                kp_passes_by_node[nid] = {
+                    1: target_passes,
+                    2: target_passes,
+                    3: target_passes,
+                    4: target_passes,
+                }
+                kp_targets_by_node[nid] = {
+                    1: target_passes,
+                    2: target_passes,
+                    3: target_passes,
+                    4: target_passes,
+                }
         else:
             kp_units = 0.0
             for k in (1, 2, 3, 4):
@@ -1260,8 +1346,8 @@ async def get_learner_dashboard(
                 macro_strand=node.macro_strand.value,
                 status=status_str,
                 progress_pct=progress_pct,
-                consecutive_passes=min(3, consec_passes),
-                passes_target=3,
+                consecutive_passes=min(target_passes, consec_passes),
+                passes_target=target_passes,
                 xp_reward=30 if node.grade == 9 else 25,
                 prerequisites=prereq_summaries,
             )
@@ -1379,6 +1465,12 @@ async def get_next_practice_problem(
                 detail=f"Node '{node_id}' not found in CAPS graph.",
             )
         target_node = graph.get_node(node_id)
+        _enforce_node_access_guard(
+            learner_id=learner_id,
+            node=target_node,
+            states=states,
+            ceilings=ceilings,
+        )
         c_level = max(1, min(4, cognitive_level if cognitive_level is not None else 1))
         seen_latex = await _load_seen_problem_latex(
             db, learner_id, target_node.id, c_level
@@ -1402,7 +1494,7 @@ async def get_next_practice_problem(
             seed=seed,
         )
 
-    now = datetime.now(UTC)
+    now = utc_now()
     route = await _resolve_spine_route(db, graph, states, ceilings, learner_id, now)
 
     if route is None:
@@ -1475,6 +1567,8 @@ async def submit_practice_attempt(
             detail=f"Learner profile {payload.learner_id} not found",
         )
 
+    server_now = utc_now()
+
     existing_event = await db.get(FSRSReviewEvent, payload.event_id)
     if existing_event is not None:
         return (
@@ -1500,6 +1594,18 @@ async def submit_practice_attempt(
             detail=f"Active problem session {payload.problem_instance_id} not found",
         )
 
+    expires_at = session_row.expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if (
+        session_row.fsm_state == FSMStateEnum.COMPLETED.value
+        or (expires_at is not None and expires_at <= server_now)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Practice session is already completed or expired.",
+        )
+
     ov_result = await db.execute(
         select(LearnerStrandOverride).where(
             LearnerStrandOverride.learner_id == payload.learner_id
@@ -1510,6 +1616,12 @@ async def submit_practice_attempt(
     states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
 
     node_record = graph.get_node(session_row.node_id)
+    _enforce_node_access_guard(
+        learner_id=payload.learner_id,
+        node=node_record,
+        states=states,
+        ceilings=ceilings,
+    )
     node_state = states[session_row.node_id]
 
     prior_fsm_state = FSMStateEnum(session_row.fsm_state)
@@ -1859,19 +1971,31 @@ async def submit_practice_attempt(
                                 or "Not quite — check your numbers and working, then try again."
                             )
 
-    review_time = payload.client_timestamp
-    if review_time.tzinfo is None:
-        review_time = review_time.replace(tzinfo=UTC)
+    client_ts = payload.client_timestamp
+    if client_ts.tzinfo is None:
+        client_ts = client_ts.replace(tzinfo=UTC)
 
-    # A hint revealed before a correct first attempt makes the pass assisted: it is
-    # handled exactly like a guided retry (no streak credit, fresh same-KP rep follows).
+    is_hint_assisted = bool(
+        payload.hint_assisted
+        or payload.reason_code == HINT_ASSISTED_REASON_CODE
+    )
+
+    # A hint revealed before a correct S0 or S3 attempt makes the pass assisted: it is
+    # handled as a scaffolded pass (5 XP, no streak credit, fresh transfer rep follows)
+    # without colliding with DBE Euclidean proof reason_codes.
     if (
         eval_status == EvaluationStatusEnum.CORRECT
-        and payload.reason_code == HINT_ASSISTED_REASON_CODE
-        and prior_fsm_state == FSMStateEnum.S0_ACTIVE
-        and node_record.assessment_modality
-        != AssessmentModalityEnum.EUCLIDEAN_INLINE_PROOF
+        and is_hint_assisted
+        and prior_fsm_state
+        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
     ):
+        policy = get_mastery_policy_for_node(session_row.node_id)
+        if policy is not None:
+            node_state.consecutive_unassisted_passes = policy.apply_miss(
+                node_state.consecutive_unassisted_passes or 0
+            )
+        else:
+            node_state.consecutive_unassisted_passes = 0
         prior_fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY
         session_row.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
         session_row.error_count_in_state = 1
@@ -1889,7 +2013,7 @@ async def submit_practice_attempt(
         eval_status=eval_status,
         graph=graph,
         ancestor_states=states,
-        review_time=review_time,
+        review_time=server_now,
         total_socratic_steps=max(1, len(socratic_steps)),
         guided_retry_in_streak=bool(prior_kp_state and prior_kp_state.guided_retry),
     )
@@ -1902,6 +2026,7 @@ async def submit_practice_attempt(
 
     counted_for_mastery = bool(
         eval_status == EvaluationStatusEnum.CORRECT
+        and not is_hint_assisted
         and prior_fsm_state
         in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
         and prior_error_count == 0
@@ -1941,8 +2066,10 @@ async def submit_practice_attempt(
         evaluation_status=eval_status.value,
         fsrs_rating=fsm_result.fsrs_rating,
         xp_awarded=fsm_result.xp_awarded,
+        hint_assisted=is_hint_assisted,
         response_time_ms=persisted_response_time_ms,
-        client_timestamp=review_time,
+        client_timestamp=client_ts,
+        server_received_at=server_now,
     )
     db.add(review_event)
 
@@ -1980,7 +2107,7 @@ async def submit_practice_attempt(
             socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", ""))
 
     next_problem_resp: PracticeNextResponse | None = None
-    decision = select_next_practice_node(graph, states, ceilings, review_time)
+    decision = select_next_practice_node(graph, states, ceilings, server_now)
 
     if fsm_result.spawn_sibling_transfer:
         sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
@@ -2000,6 +2127,7 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
             parent_problem_id=session_row.problem_instance_id,
         )
+        session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(sibling_session)
         next_problem_resp = _build_practice_next_response(
             graph=graph,
@@ -2029,6 +2157,7 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
             parent_problem_id=session_row.problem_instance_id,
         )
+        session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(l1_session)
         next_problem_resp = _build_practice_next_response(
             graph=graph,
@@ -2057,6 +2186,7 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S0_ACTIVE,
             parent_problem_id=session_row.problem_instance_id,
         )
+        session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(l2_session)
         next_problem_resp = _build_practice_next_response(
             graph=graph,
@@ -2263,7 +2393,7 @@ async def inspector_master_node(
         states[payload.node_id] = node_state
     policy = get_mastery_policy_for_node(payload.node_id)
     required = policy.mastery_streak_required if policy is not None else 3
-    now = datetime.now(UTC)
+    now = utc_now()
 
     node_state.status = NodeStatusEnum.MASTERED.value
     node_state.consecutive_unassisted_passes = max(
@@ -2275,7 +2405,7 @@ async def inspector_master_node(
     # Anchor synthetic passes strictly after any prior event timestamps for this node
     # so chronological KP folding always sees the mastered streak even under clock skew.
     max_ts_res = await db.execute(
-        select(func.max(FSRSReviewEvent.client_timestamp)).where(
+        select(func.max(FSRSReviewEvent.server_received_at)).where(
             FSRSReviewEvent.learner_id == payload.learner_id,
             FSRSReviewEvent.node_id == payload.node_id,
         )
@@ -2299,6 +2429,7 @@ async def inspector_master_node(
             continue
         needed = required - (kp_st.streak if kp_st is not None else 0)
         for idx in range(max(1, needed)):
+            ts = base_ts + timedelta(milliseconds=kp * 100 + idx)
             db.add(
                 FSRSReviewEvent(
                     event_id=uuid.uuid4(),
@@ -2311,8 +2442,10 @@ async def inspector_master_node(
                     evaluation_status=EvaluationStatusEnum.CORRECT.value,
                     fsrs_rating=3,
                     xp_awarded=0,
+                    hint_assisted=False,
                     response_time_ms=100,
-                    client_timestamp=base_ts + timedelta(milliseconds=kp * 100 + idx),
+                    client_timestamp=ts,
+                    server_received_at=ts,
                 )
             )
 

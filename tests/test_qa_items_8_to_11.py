@@ -7,7 +7,13 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from app.db.models import ActiveProblemSession, EvaluationStatusEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.generators.grading import grade_multi_line_steps, grade_submission
 from app.generators.registry import generate_problem_for_node
 from app.generators.spec_engine import evaluate_trap_diagnostics, load_node_spec
@@ -273,6 +279,13 @@ async def test_item11_live_submit_unbalanced_bracket_returns_format_intercept(
     """Live /v1/practice/submit returns FORMAT_INTERCEPT with 1-based step bracket diagnostic."""
     learner_id = uuid.uuid4()
     db_session.add(Profile(id=learner_id, display_name="Thabo", enrolled_grade=9, total_xp=0))
+    db_session.add(
+        LearnerNodeState(
+            learner_id=learner_id,
+            node_id="gr9_alg_010",
+            status=NodeStatusEnum.UNLOCKED.value,
+        )
+    )
     await db_session.commit()
 
     next_resp = await async_client.get(

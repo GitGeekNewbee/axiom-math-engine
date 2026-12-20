@@ -22,7 +22,13 @@ from types import SimpleNamespace
 import pytest
 from app.adaptive.perseverance_fsm import MasteryPolicy, get_mastery_policy_for_node
 from app.curriculum.graph import ImmutableCAPSGraph
-from app.db.models import ActiveProblemSession, EvaluationStatusEnum, Profile
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    LearnerNodeState,
+    NodeStatusEnum,
+    Profile,
+)
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import grade_submission
 from app.generators.registry import generate_problem_for_node
@@ -718,6 +724,14 @@ async def test_wave3e_live_practice_next_submit_and_example_rule10(
     """Verify live /v1/practice/example (Rule 10), /v1/practice/next, and /v1/practice/submit across Wave 3E."""
     learner_id = uuid.uuid4()
     db_session.add(Profile(id=learner_id, display_name="Naledi", enrolled_grade=9, total_xp=0))
+    for nid in WAVE3E_NODE_IDS:
+        db_session.add(
+            LearnerNodeState(
+                learner_id=learner_id,
+                node_id=nid,
+                status=NodeStatusEnum.UNLOCKED.value,
+            )
+        )
     await db_session.commit()
 
     # 1. Verify /v1/practice/example passes Rule 10 on all 4 Wave 3E nodes across KP 1..4
