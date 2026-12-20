@@ -167,12 +167,12 @@ def test_wave4a_graph_counts_cycles_and_exact_metadata(
         ),
     }
 
-    for nid, (policy, prereqs, fire_w, edge_w, target_sec) in expected.items():
+    for nid, (policy, prereqs, fire_w, _edge_w, target_sec) in expected.items():
         assert caps_graph.has_node(nid)
         assert caps_graph.has_blueprint_node(nid)
         assert caps_graph.get_prerequisites(nid) == prereqs
         assert caps_graph.get_fire_credit_weights(nid) == fire_w
-        assert caps_graph.get_prerequisite_weights(nid) == edge_w
+        assert caps_graph.get_prerequisite_weights(nid) == fire_w
         assert caps_graph.get_blueprint_node(nid).target_seconds_per_item == pytest.approx(target_sec)
         lesson_md = caps_graph.get_lesson_markdown(nid)
         assert lesson_md is not None and "## Key Vocabulary" in lesson_md

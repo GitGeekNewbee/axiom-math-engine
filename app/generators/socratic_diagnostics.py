@@ -46,7 +46,13 @@ from app.notation.ast_forms import (
 )
 from app.notation.sa_lexer import parse_sa_input
 
-_MATH_SPAN_RE = re.compile(r"\$([^$]+)\$")
+_MATH_SPAN_RE = re.compile(r"\${1,2}([^$]+)\${1,2}")
+_FRAC_LATEX_RE = re.compile(
+    r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
+)
+_BARE_SINGLE_ATOM_RE = re.compile(r"^[a-zA-Z]$|^-?\d+(?:[.,]\d+)?$")
+_RESTRICTION_SPAN_RE = re.compile(r"\\neq|!=|≠")
+_HAS_MATH_OP_RE = re.compile(r"[=+\-*/^()]")
 
 
 @dataclass(frozen=True)
@@ -174,6 +180,75 @@ def _extract_value_from_assignment(
     return None
 
 
+def _normalize_latex_span_to_ascii(span: str) -> str:
+    """Convert a LaTeX math span into clean ASCII parseable by ``parse_sa_input``."""
+    s = _strip_math_decorations(span)
+    s = s.replace("{,}", ",")
+    s = re.sub(r"(?<=\d)(?:\\ |\\,)(?=\d)", "", s)
+    s = s.replace(r"\left(", "(").replace(r"\right)", ")")
+    s = s.replace(r"\left[", "(").replace(r"\right]", ")")
+    s = s.replace(r"\left", "").replace(r"\right", "")
+    for _ in range(6):
+        if not _FRAC_LATEX_RE.search(s):
+            break
+        s = _FRAC_LATEX_RE.sub(r"((\1)/(\2))", s)
+    s = s.replace(r"\times", "*").replace(r"\cdot", "*").replace(r"\div", "/")
+    s = re.sub(r"\s+", " ", s).strip()
+    return s.rstrip(".,;:")
+
+
+def extract_problem_expression_context(
+    prompt_sa_latex: str,
+    seed_parameters: dict[str, Any] | None = None,
+) -> str | None:
+    """Extract the core equation or algebraic expression from a practice prompt for Attempt 1 error-diff.
+
+    Returns a clean equation (e.g. ``3x + 4 = 19``) or algebraic expression (e.g. ``3(x + 4)``)
+    parseable by ``_safe_parse_eq_or_expr``, or ``None`` when no suitable math context is found.
+    """
+    candidates: list[tuple[tuple[int, int, int], str]] = []
+
+    if prompt_sa_latex and prompt_sa_latex.strip():
+        for raw_span in _MATH_SPAN_RE.findall(prompt_sa_latex):
+            if not raw_span or _RESTRICTION_SPAN_RE.search(raw_span):
+                continue
+            if r"\text{" in raw_span:
+                continue
+            cleaned = _normalize_latex_span_to_ascii(raw_span)
+            if not cleaned or _BARE_SINGLE_ATOM_RE.fullmatch(cleaned):
+                continue
+            if not _HAS_MATH_OP_RE.search(cleaned):
+                continue
+            expr, eq = _safe_parse_eq_or_expr(cleaned)
+            if eq is not None:
+                candidates.append(((0, 0 if "(" in cleaned else 1, -len(cleaned)), cleaned))
+            elif expr is not None:
+                has_brackets = 0 if "(" in cleaned else 1
+                candidates.append(((1, has_brackets, -len(cleaned)), cleaned))
+
+    if candidates:
+        candidates.sort(key=lambda item: item[0])
+        return candidates[0][1]
+
+    if isinstance(seed_parameters, dict):
+        for key in ("equation", "equation_latex", "expression", "expr", "prompt_expr"):
+            raw_val = seed_parameters.get(key)
+            if isinstance(raw_val, str) and raw_val.strip():
+                cleaned = _normalize_latex_span_to_ascii(raw_val)
+                expr, eq = _safe_parse_eq_or_expr(cleaned)
+                if eq is not None or expr is not None:
+                    return cleaned
+        raw_lhs = seed_parameters.get("lhs")
+        raw_rhs = seed_parameters.get("rhs")
+        if isinstance(raw_lhs, str) and isinstance(raw_rhs, str):
+            combined = _normalize_latex_span_to_ascii(f"{raw_lhs} = {raw_rhs}")
+            _, eq = _safe_parse_eq_or_expr(combined)
+            if eq is not None:
+                return combined
+
+    return None
+
+
 def _extract_context_math_candidates(
     previous_valid_raw: str | None,
     prompt_context: str | None,
@@ -181,8 +256,11 @@ def _extract_context_math_candidates(
     """Collect candidate raw math strings (equations or expressions) from previous step or prompt."""
     out: list[str] = []
     if previous_valid_raw and previous_valid_raw.strip():
-        out.append(previous_valid_raw.strip())
+        out.append(_normalize_latex_span_to_ascii(previous_valid_raw))
     if prompt_context and prompt_context.strip():
+        extracted = extract_problem_expression_context(prompt_context)
+        if extracted and extracted not in out:
+            out.append(extracted)
         spans = _MATH_SPAN_RE.findall(prompt_context)
         # Prefer spans containing '=' or brackets '(' first
         spans_sorted = sorted(
@@ -190,8 +268,8 @@ def _extract_context_math_candidates(
             key=lambda s: (0 if "=" in s else 1, 0 if "(" in s else 1, -len(s)),
         )
         for sp in spans_sorted:
-            cleaned = sp.strip()
-            if cleaned and len(cleaned) >= 2:
+            cleaned = _normalize_latex_span_to_ascii(sp)
+            if cleaned and len(cleaned) >= 2 and cleaned not in out:
                 out.append(cleaned)
     return out
 
@@ -337,7 +415,8 @@ def _generate_incomplete_dist_variants(expr: sympy.Expr) -> list[sympy.Expr]:
 
             # Variant 2: when outer is negative, multiplied magnitude but forgot to flip sign on remaining terms
             outer_val = outer_expr.doit()
-            if outer_val.is_number and float(outer_val) < 0:
+            outer_coeff = outer_val.as_coeff_Mul()[0]
+            if outer_coeff.is_number and float(outer_coeff) < 0:
                 abs_outer = -outer_val
                 v2 = sympy.expand(
                     base_other

@@ -114,7 +114,7 @@ async def sign_in_with_google(
     if profile is None:
         profile = Profile(
             display_name=display_name,
-            enrolled_grade=9,
+            enrolled_grade=settings.default_enrolled_grade,
             total_xp=0,
             placement_completed=False,
             email=email,

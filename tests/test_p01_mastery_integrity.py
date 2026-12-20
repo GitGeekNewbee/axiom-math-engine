@@ -594,7 +594,7 @@ def test_xp_constants_and_s3_transfer_triggers_fire_implicit_credit(
 
     learner_id = uuid.uuid4()
     now = utc_now()
-    # gr9_rat_001 -(weight=0.4)-> gr9_fin_001 => FIRe credit = 0.5 * 0.4 = 0.2 per pass
+    # gr9_rat_001 -(fire_credit_weight=0.25)-> gr9_fin_001 => FIRe credit = 0.5 * 0.25 = 0.125 per pass
     anc_state = LearnerNodeState(
         learner_id=learner_id,
         node_id="gr9_rat_001",
@@ -638,7 +638,7 @@ def test_xp_constants_and_s3_transfer_triggers_fire_implicit_credit(
     assert res.next_fsm_state == FSMStateEnum.COMPLETED
     assert res.xp_awarded == 10
     assert res.fsrs_rating == 3
-    assert anc_state.implicit_credit_buffer == pytest.approx(0.2)
+    assert anc_state.implicit_credit_buffer == pytest.approx(0.125)
 
 
 # ---------------------------------------------------------------------------

@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     google_oauth_client_id: str = ""
     allowed_email_domain: str = "harvestschools.org.za"
     teacher_emails: str = ""
+    default_enrolled_grade: int = 9
 
     # SymPy Worker Pool & Input Complexity Guards
     sympy_worker_count: int = 2
@@ -93,12 +94,22 @@ class Settings(BaseSettings):
         }
 
     def validate_runtime_security(self) -> None:
-        """Enforce fail-closed startup secret requirements when running in production."""
+        """Enforce fail-closed startup secret and CORS requirements when running in production."""
         if self.app_env.strip().lower() == "production":
             secret = (self.jwt_secret_key or "").strip()
             if not secret or len(secret) < 32 or secret == DEFAULT_DEV_JWT_SECRET:
                 raise RuntimeError(
                     "JWT_SECRET_KEY must be set to a non-default secret of at least 32 characters "
+                    "when APP_ENV=production."
+                )
+            origins = [
+                origin.strip()
+                for origin in (self.cors_allowed_origins or "").split(",")
+                if origin.strip()
+            ]
+            if not origins or any(origin == "*" for origin in origins):
+                raise RuntimeError(
+                    "CORS_ALLOWED_ORIGINS must be set to explicit non-wildcard origin(s) "
                     "when APP_ENV=production."
                 )
 

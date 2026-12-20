@@ -79,26 +79,25 @@ def test_compiled_curriculum_graph_has_partial_and_full_prerequisite_weights(
     compiled = load_curriculum_graph()
     assert "edges" in compiled and len(compiled["edges"]) > 0
 
-    # Partial / cross-strand links (< 1.0)
-    assert caps_graph.get_edge_weight("gr9_rat_001", "gr9_fin_001") == pytest.approx(0.4)
-    assert caps_graph.get_edge_weight("gr9_rat_003", "gr9_fin_005") == pytest.approx(0.5)
-    assert caps_graph.get_edge_weight("gr9_int_002", "gr9_exp_001") == pytest.approx(0.4)
-    assert caps_graph.get_edge_weight("gr9_int_002", "gr9_exp_002") == pytest.approx(0.5)
-    assert caps_graph.get_edge_weight("gr9_num_002", "gr9_int_002") == pytest.approx(0.4)
+    # Reconciled conservative FIRe weights (fire_credit_weights takes precedence over prerequisite_edges)
+    assert caps_graph.get_edge_weight("gr9_rat_001", "gr9_fin_001") == pytest.approx(0.25)
+    assert caps_graph.get_edge_weight("gr9_rat_003", "gr9_fin_005") == pytest.approx(0.35)
+    assert caps_graph.get_edge_weight("gr9_int_002", "gr9_exp_001") == pytest.approx(0.2)
+    assert caps_graph.get_edge_weight("gr9_int_002", "gr9_exp_002") == pytest.approx(0.3)
+    assert caps_graph.get_edge_weight("gr9_num_002", "gr9_int_002") == pytest.approx(0.2)
     assert caps_graph.get_prerequisite_weights("gr9_fin_006") == {
-        "gr9_fin_003": 0.4,
-        "gr9_fin_004": 0.45,
-        "gr9_fin_005": 0.35,
+        "gr9_fin_003": 0.2,
+        "gr9_fin_004": 0.25,
+        "gr9_fin_005": 0.2,
     }
 
-    # Direct full encompassings (default 1.0)
-    assert caps_graph.get_edge_weight("gr9_exp_002", "gr9_exp_003") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_exp_003", "gr9_exp_004") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_fin_002", "gr9_fin_003") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_fin_002", "gr9_fin_004") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_int_001", "gr9_int_002") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_rat_001", "gr9_rat_003") == pytest.approx(1.0)
-    assert caps_graph.get_edge_weight("gr9_rat_002", "gr9_rat_003") == pytest.approx(0.5)
+    assert caps_graph.get_edge_weight("gr9_exp_002", "gr9_exp_003") == pytest.approx(0.4)
+    assert caps_graph.get_edge_weight("gr9_exp_003", "gr9_exp_004") == pytest.approx(0.35)
+    assert caps_graph.get_edge_weight("gr9_fin_002", "gr9_fin_003") == pytest.approx(0.4)
+    assert caps_graph.get_edge_weight("gr9_fin_002", "gr9_fin_004") == pytest.approx(0.3)
+    assert caps_graph.get_edge_weight("gr9_int_001", "gr9_int_002") == pytest.approx(0.3)
+    assert caps_graph.get_edge_weight("gr9_rat_001", "gr9_rat_003") == pytest.approx(0.25)
+    assert caps_graph.get_edge_weight("gr9_rat_002", "gr9_rat_003") == pytest.approx(0.25)
 
 
 def test_build_graph_defaults_omitted_weights_and_validates_bounds(tmp_path: Path) -> None:
@@ -136,10 +135,17 @@ def test_build_graph_defaults_omitted_weights_and_validates_bounds(tmp_path: Pat
     out_graph = tmp_path / "curriculum_graph.json"
     assert build_curriculum_graph(bp_dir, out_graph) == 0
 
+    raw_graph = json.loads(out_graph.read_text(encoding="utf-8"))
+    raw_edge_map = {
+        (e["prerequisite_id"], e["target_id"]): e["weight"] for e in raw_graph["edges"]
+    }
+    assert raw_edge_map[("gr9_alg_901", "gr9_alg_902")] == pytest.approx(1.0)
+    assert raw_edge_map[("gr9_alg_902", "gr9_alg_903")] == pytest.approx(0.4)
+
     records, edges = load_compiled_blueprints(tmp_path)
     edge_map = {(e.prerequisite_id, e.target_id): e.weight for e in edges}
-    assert edge_map[("gr9_alg_901", "gr9_alg_902")] == pytest.approx(1.0)
-    assert edge_map[("gr9_alg_902", "gr9_alg_903")] == pytest.approx(0.4)
+    assert edge_map[("gr9_alg_901", "gr9_alg_902")] == pytest.approx(0.3)
+    assert edge_map[("gr9_alg_902", "gr9_alg_903")] == pytest.approx(0.2)
 
     rec_by_id = {r.node.id: r for r in records}
     assert rec_by_id["gr9_alg_903"].target_seconds_per_item == pytest.approx(42.5)
@@ -172,38 +178,40 @@ def test_fire_propagation_scales_credit_by_edge_weights_and_respects_zero_weight
             consecutive_unassisted_passes=5,
         )
 
-    # 1. Multi-hop chain: gr9_int_002 -(0.5)-> gr9_exp_002 -(1.0)-> gr9_exp_003 -(1.0)-> gr9_exp_004
+    # 1. Multi-hop chain: gr9_int_002 -(0.3)-> gr9_exp_002 -(0.4)-> gr9_exp_003 -(0.35)-> gr9_exp_004
     states = {
         "gr9_exp_003": _state("gr9_exp_003"),
         "gr9_exp_002": _state("gr9_exp_002"),
         "gr9_int_002": _state("gr9_int_002"),
     }
     propagate_fire_implicit_credit(caps_graph, "gr9_exp_004", states, now)
-    assert states["gr9_exp_003"].implicit_credit_buffer == pytest.approx(0.5 * 1.0)
-    assert states["gr9_exp_002"].implicit_credit_buffer == pytest.approx((0.5**2) * 1.0)
-    assert states["gr9_int_002"].implicit_credit_buffer == pytest.approx((0.5**3) * 0.5)
+    assert states["gr9_exp_003"].implicit_credit_buffer == pytest.approx(0.5 * 0.35)
+    assert states["gr9_exp_002"].implicit_credit_buffer == pytest.approx((0.5**2) * (0.35 * 0.4))
+    assert states["gr9_int_002"].implicit_credit_buffer == pytest.approx(
+        (0.5**3) * (0.35 * 0.4 * 0.3)
+    )
 
-    # 2. Cross-strand partial link: gr9_rat_001 -(0.4)-> gr9_fin_001 (credit = 0.5 * 0.4 = 0.2)
+    # 2. Cross-strand partial link: gr9_rat_001 -(0.25)-> gr9_fin_001 (credit = 0.5 * 0.25 = 0.125)
     rat_state = _state("gr9_rat_001", hours_ago=48, stability=10.0)
     fin_states = {"gr9_rat_001": rat_state}
-    for _ in range(4):
+    for _ in range(7):
         propagate_fire_implicit_credit(caps_graph, "gr9_fin_001", fin_states, now)
-    assert rat_state.implicit_credit_buffer == pytest.approx(0.8)
+    assert rat_state.implicit_credit_buffer == pytest.approx(0.875)
     assert rat_state.fsrs_stability == 10.0  # Threshold 1.0 not yet reached
 
-    # 5th pass reaches buffer == 1.0 and triggers damped FSRS boost (>= 24h elapsed)
+    # 8th pass reaches buffer == 1.0 and triggers damped FSRS boost (>= 24h elapsed)
     propagate_fire_implicit_credit(caps_graph, "gr9_fin_001", fin_states, now)
     assert rat_state.fsrs_stability > 10.0
     assert rat_state.implicit_credit_buffer == pytest.approx(0.0)
 
-    # 3. Diamond: gr9_rat_003 has direct gr9_rat_001 (1.0) and gr9_rat_002 (0.5)
+    # 3. Diamond: gr9_rat_003 has direct gr9_rat_001 (0.25) and gr9_rat_002 (0.25)
     diamond_states = {
         "gr9_rat_001": _state("gr9_rat_001"),
         "gr9_rat_002": _state("gr9_rat_002"),
     }
     propagate_fire_implicit_credit(caps_graph, "gr9_rat_003", diamond_states, now)
-    assert diamond_states["gr9_rat_001"].implicit_credit_buffer == pytest.approx(0.5)
-    assert diamond_states["gr9_rat_002"].implicit_credit_buffer == pytest.approx(0.25)
+    assert diamond_states["gr9_rat_001"].implicit_credit_buffer == pytest.approx(0.125)
+    assert diamond_states["gr9_rat_002"].implicit_credit_buffer == pytest.approx(0.125)
 
     # 4. Zero-weight edge propagates zero credit and never alters ancestor stability
     base_nodes = list(caps_graph.all_nodes)
@@ -241,9 +249,9 @@ async def test_seed_curriculum_persists_weighted_edges_and_sql_export(
         )
     )
     rows = {(r.prerequisite_id, r.target_id): r.implicit_weight for r in res.scalars().all()}
-    assert rows[("gr9_rat_001", "gr9_fin_001")] == pytest.approx(0.4)
-    assert rows[("gr9_exp_002", "gr9_exp_003")] == pytest.approx(1.0)
-    assert rows[("gr9_fin_005", "gr9_fin_006")] == pytest.approx(0.35)
+    assert rows[("gr9_rat_001", "gr9_fin_001")] == pytest.approx(0.25)
+    assert rows[("gr9_exp_002", "gr9_exp_003")] == pytest.approx(0.4)
+    assert rows[("gr9_fin_005", "gr9_fin_006")] == pytest.approx(0.2)
 
     # Verify SQL export writes weights cleanly
     sql_path = tmp_path / "seed_test.sql"

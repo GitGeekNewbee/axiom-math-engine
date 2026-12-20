@@ -299,9 +299,9 @@ async def test_seed_curriculum_preserves_uncompiled_nodes_and_prunes_geometry_cy
         for geo_id in ("gr9_ssg_008", "gr9_ssg_009", "gr9_ssg_010", "gr9_ssg_001", "gr9_ssg_005", "gr9_ssg_002", "gr9_ssg_014"):
             assert geo_id in db_nodes
         assert ("gr9_ssg_005", "gr9_ssg_002") in db_edges
-        assert db_edges[("gr9_ssg_005", "gr9_ssg_002")].implicit_weight == pytest.approx(0.4)
+        assert db_edges[("gr9_ssg_005", "gr9_ssg_002")].implicit_weight == pytest.approx(0.25)
         assert ("gr9_ssg_001", "gr9_ssg_005") in db_edges
-        assert db_edges[("gr9_ssg_001", "gr9_ssg_005")].implicit_weight == pytest.approx(0.65)
+        assert db_edges[("gr9_ssg_001", "gr9_ssg_005")].implicit_weight == pytest.approx(0.35)
 
         # Superseded reversed edge gr9_ssg_002 -> gr9_ssg_005 was pruned so DB edges form a strict DAG
         assert ("gr9_ssg_002", "gr9_ssg_005") not in db_edges

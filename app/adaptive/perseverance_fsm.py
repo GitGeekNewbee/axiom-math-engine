@@ -230,6 +230,7 @@ def advance_perseverance_fsm(
     total_socratic_steps: int = 2,
     guided_retry_in_streak: bool = False,
     mastery_policy: MasteryPolicy | None = None,
+    allow_guided_correction: bool = False,
 ) -> FSMTransitionResult:
     """Execute the deterministic 11-row Productive Perseverance state machine transition."""
     current_state = FSMStateEnum(session.fsm_state)
@@ -323,6 +324,20 @@ def advance_perseverance_fsm(
                 fsrs_rating=2,
                 socratic_step_index=session.socratic_step_index,
                 spawn_sibling_transfer=True,
+            )
+
+        if allow_guided_correction:
+            # Per-line diagnostic or step-working prompt: grant one guided correction
+            # attempt on the same problem before lapsing to S4_DOWNGRADE_L1.
+            session.fsm_state = FSMStateEnum.S2_SOCRATIC_GUIDED.value
+            session.error_count_in_state = 1
+            session.socratic_step_index = max(0, total_socratic_steps - 1)
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                fsrs_rating=None,
+                socratic_step_index=session.socratic_step_index,
+                spawn_remediation_rep=False,
             )
 
         # Two failed attempts -> automatic fresh remediation rep at the same KP.

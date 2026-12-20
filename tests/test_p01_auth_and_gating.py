@@ -651,11 +651,12 @@ def test_production_settings_fail_closed_and_validate_runtime_security() -> None
             jwt_secret_key="too-short-secret",
         ).validate_runtime_security()
 
-    # Strong production secret passes
+    # Strong production secret with explicit CORS origins passes
     prod_strong = Settings(
         _env_file=None,
         app_env="production",
         jwt_secret_key="prod-super-strong-random-secret-key-at-least-32-chars",
+        cors_allowed_origins="https://axiom.harvestschools.org.za",
     )
     prod_strong.validate_runtime_security()
 

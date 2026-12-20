@@ -9,6 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adaptive.router import get_effective_grade_ceilings
+from app.config import get_settings
+from app.core.auth import (
+    AuthenticatedUser,
+    enforce_learner_access,
+    get_optional_current_user,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     LearnerStrandOverride,
@@ -82,9 +88,11 @@ def _get_graph(request: Request) -> ImmutableCAPSGraph:
 async def start_placement_session(
     payload: PlacementSessionStartRequest,
     request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> PlacementSessionStartResponse:
     """Initialize a multi-strand DAG-bisection placement diagnostic session."""
+    enforce_learner_access(payload.learner_id, current_user)
     graph = _get_graph(request)
     profile = await db.get(Profile, payload.learner_id)
     if profile is None:
@@ -165,9 +173,15 @@ async def start_placement_session(
 async def submit_placement_answer(
     payload: PlacementAnswerRequest,
     request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> PlacementAnswerResponse:
     """Grade a diagnostic pivot answer, update strand priors, and advance or finalize placement."""
+    if get_settings().effective_require_auth and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
     graph = _get_graph(request)
     session_row = await db.get(PlacementSession, payload.session_id)
     if session_row is None:
@@ -175,6 +189,7 @@ async def submit_placement_answer(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Placement session {payload.session_id} not found",
         )
+    enforce_learner_access(session_row.learner_id, current_user)
     if session_row.status == PlacementStatusEnum.COMPLETED.value:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

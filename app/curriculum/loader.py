@@ -390,7 +390,11 @@ def load_compiled_blueprints(
         topic = str(meta["topic"])
         title = str(meta["title"])
         prereqs = tuple(str(p) for p in meta.get("prerequisite_ids", []))
-        weights = {str(k): float(v) for k, v in (meta.get("fire_credit_weights") or {}).items()}
+        weights: dict[str, float] = {}
+        for k, v in (meta.get("fire_credit_weights") or {}).items():
+            pid = str(k).strip()
+            if pid:
+                weights[pid] = validate_edge_weight(v, context=f"{pid}->{node_id}")
         unlocks = tuple(str(u) for u in meta.get("unlocks", []))
         raw_display_order = meta.get("display_order")
         display_order = (
@@ -400,28 +404,36 @@ def load_compiled_blueprints(
         )
         is_compiled = bool(meta.get("is_compiled", True))
 
-        node_edge_weights: dict[str, float] = {}
+        prereq_weights_map: dict[str, float] = {}
         raw_pw = meta.get("prerequisite_weights")
         if isinstance(raw_pw, dict):
             for k, v in raw_pw.items():
                 pid = str(k).strip()
-                node_edge_weights[pid] = validate_edge_weight(v, context=f"{pid}->{node_id}")
+                if pid:
+                    prereq_weights_map[pid] = validate_edge_weight(
+                        v, context=f"{pid}->{node_id}"
+                    )
 
+        prereq_edges_map: dict[str, float] = {}
         raw_pe = meta.get("prerequisite_edges")
         if isinstance(raw_pe, list):
             for entry in raw_pe:
                 if isinstance(entry, dict):
                     pid = str(entry.get("prerequisite_id", entry.get("id", ""))).strip()
                     if pid:
-                        node_edge_weights[pid] = validate_edge_weight(
+                        prereq_edges_map[pid] = validate_edge_weight(
                             entry.get("weight", 1.0),
                             context=f"{pid}->{node_id}",
                         )
 
         resolved_prereq_weights: dict[str, float] = {}
         for pid in prereqs:
-            if pid in node_edge_weights:
-                resolved_prereq_weights[pid] = node_edge_weights[pid]
+            if pid in weights:
+                resolved_prereq_weights[pid] = weights[pid]
+            elif pid in prereq_weights_map:
+                resolved_prereq_weights[pid] = prereq_weights_map[pid]
+            elif pid in prereq_edges_map:
+                resolved_prereq_weights[pid] = prereq_edges_map[pid]
             elif (pid, node_id) in top_level_edge_weights:
                 resolved_prereq_weights[pid] = top_level_edge_weights[(pid, node_id)]
             else:

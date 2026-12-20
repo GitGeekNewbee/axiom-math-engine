@@ -15,6 +15,12 @@ from app.adaptive.router import (
     get_effective_grade_ceilings,
 )
 from app.api.practice import _load_or_init_learner_states
+from app.config import get_settings
+from app.core.auth import (
+    AuthenticatedUser,
+    enforce_learner_access,
+    get_optional_current_user,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     LearnerStrandOverride,
@@ -101,9 +107,34 @@ class NodeLessonResponse(BaseModel):
     lesson_markdown: str
 
 
+def _require_curriculum_read_access(
+    current_user: AuthenticatedUser | None,
+) -> None:
+    """Enforce school-domain authentication on curriculum metadata and lesson notes when auth is required."""
+    settings = get_settings()
+    if not settings.effective_require_auth:
+        return
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    allowed_domain = settings.allowed_email_domain.strip().lower()
+    email = (current_user.email or "").strip().lower()
+    if allowed_domain and (not email or not email.endswith(f"@{allowed_domain}")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Curriculum access is restricted to @{allowed_domain} accounts.",
+        )
+
+
 @router.get("/blueprints", response_model=BlueprintCatalogResponse)
-async def list_compiled_blueprints(request: Request) -> BlueprintCatalogResponse:
+async def list_compiled_blueprints(
+    request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
+) -> BlueprintCatalogResponse:
     """Return all compiled Wave 1+ curriculum blueprints with prerequisites and FIRe weights."""
+    _require_curriculum_read_access(current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     items = [
         CompiledBlueprintSummary(
@@ -135,8 +166,13 @@ async def list_compiled_blueprints(request: Request) -> BlueprintCatalogResponse
 
 
 @router.get("/nodes/{node_id}/lesson", response_model=NodeLessonResponse)
-async def get_node_lesson(node_id: str, request: Request) -> NodeLessonResponse:
+async def get_node_lesson(
+    node_id: str,
+    request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
+) -> NodeLessonResponse:
     """Return full lesson.md content, prerequisites, and FIRe weights for a compiled blueprint node."""
+    _require_curriculum_read_access(current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     if not graph.has_blueprint_node(node_id):
         raise HTTPException(
@@ -174,9 +210,11 @@ async def get_node_lesson(node_id: str, request: Request) -> NodeLessonResponse:
 async def get_curriculum_frontier(
     request: Request,
     learner_id: uuid.UUID = Query(...),
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> CurriculumFrontierResponse:
     """Return per-strand Enrolled Grade Ceiling status and node mastery/retrievability overlay."""
+    enforce_learner_access(learner_id, current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     profile = await db.get(Profile, learner_id)
     if profile is None:
@@ -216,7 +254,9 @@ async def get_curriculum_frontier(
 
     overlays: list[LearnerNodeOverlay] = []
     for node in graph.all_nodes:
-        st = states[node.id]
+        st = states.get(node.id)
+        if st is None:
+            continue
         r_val = 0.0
         if st.last_reviewed_at is not None and st.fsrs_stability > 0.0:
             last_rev = st.last_reviewed_at

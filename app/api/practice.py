@@ -81,6 +81,7 @@ from app.generators.registry import generate_problem_for_node
 from app.generators.socratic_diagnostics import (
     diagnose_socratic_error_diff,
     evaluate_multiline_diagnostics,
+    extract_problem_expression_context,
 )
 from app.generators.spec_engine import evaluate_trap_diagnostics
 from app.generators.sympy_pool import verify_symbolic_equivalence
@@ -1634,6 +1635,8 @@ async def submit_practice_attempt(
     payload: PracticeSubmitRequest,
     graph: ImmutableCAPSGraph,
     db: AsyncSession,
+    *,
+    server_received_at: datetime | None = None,
 ) -> tuple[PracticeSubmitResponse, bool]:
     """Server-authoritative grading, Misconception Diagnostics, Socratic Sub-Steps, and FIRe/FSRS."""
     profile = await db.get(Profile, payload.learner_id)
@@ -1666,7 +1669,9 @@ async def submit_practice_attempt(
             detail=f"Learner profile {payload.learner_id} not found",
         )
 
-    server_now = utc_now()
+    server_now = server_received_at if server_received_at is not None else utc_now()
+    if server_now.tzinfo is None:
+        server_now = server_now.replace(tzinfo=UTC)
 
     existing_event = await db.get(FSRSReviewEvent, payload.event_id)
     if existing_event is not None:
@@ -1753,6 +1758,7 @@ async def submit_practice_attempt(
     feedback_msg: str
     verified_proof: VerifiedEuclideanProofLine | None = None
     has_specific_misconception = False
+    has_working_steps_required = False
     line_diagnostics_out: list[LineDiagnosticResponse] | None = None
     error_category_out: str | None = None
 
@@ -1829,6 +1835,8 @@ async def submit_practice_attempt(
         elif spec_outcome.reason in {"MISSING_DEGREE_SYMBOL", "WORKING_STEPS_REQUIRED"}:
             eval_status = EvaluationStatusEnum.INCORRECT
             has_specific_misconception = True
+            if spec_outcome.reason == "WORKING_STEPS_REQUIRED":
+                has_working_steps_required = True
             feedback_msg = (
                 spec_outcome.detail_message
                 or "Check your working steps and include the degree symbol (°) on angle answers."
@@ -1891,10 +1899,16 @@ async def submit_practice_attempt(
                     and canonical_strs
                     and spec_outcome.reason == "VALUE_MISMATCH"
                 ):
+                    prompt_latex_ctx = sol_data.get("prompt_sa_latex")
+                    problem_ctx = extract_problem_expression_context(
+                        str(prompt_latex_ctx or ""),
+                        session_row.seed_parameters,
+                    )
                     socratic_diff = diagnose_socratic_error_diff(
                         submitted_lines[0],
                         canonical_strs[-1],
-                        prompt_context=sol_data.get("prompt_sa_latex"),
+                        previous_valid_raw=problem_ctx,
+                        prompt_context=prompt_latex_ctx,
                     )
                     if socratic_diff is not None:
                         feedback_msg = socratic_diff.socratic_question_sa_latex
@@ -1906,10 +1920,16 @@ async def submit_practice_attempt(
                 and canonical_strs
                 and spec_outcome.reason == "VALUE_MISMATCH"
             ):
+                prompt_latex_ctx = sol_data.get("prompt_sa_latex")
+                problem_ctx = extract_problem_expression_context(
+                    str(prompt_latex_ctx or ""),
+                    session_row.seed_parameters,
+                )
                 socratic_diff = diagnose_socratic_error_diff(
                     payload.raw_input.strip(),
                     canonical_strs[-1],
-                    prompt_context=sol_data.get("prompt_sa_latex"),
+                    previous_valid_raw=problem_ctx,
+                    prompt_context=prompt_latex_ctx,
                 )
                 if socratic_diff is not None:
                     feedback_msg = socratic_diff.socratic_question_sa_latex
@@ -2138,11 +2158,17 @@ async def submit_practice_attempt(
                                     has_specific_misconception = True
                                     feedback_msg = "Your front number is right, but recount how many places the comma moved."
                                 else:
+                                    prompt_latex_ctx = sol_data.get("prompt_sa_latex")
+                                    problem_ctx = extract_problem_expression_context(
+                                        str(prompt_latex_ctx or ""),
+                                        session_row.seed_parameters,
+                                    )
                                     socratic_diff = (
                                         diagnose_socratic_error_diff(
                                             cleaned_input,
                                             canonical_strs[-1],
-                                            prompt_context=sol_data.get("prompt_sa_latex"),
+                                            previous_valid_raw=problem_ctx,
+                                            prompt_context=prompt_latex_ctx,
                                         )
                                         if canonical_strs and expected_arity == 1
                                         else None
@@ -2156,11 +2182,17 @@ async def submit_practice_attempt(
                                     else:
                                         feedback_msg = "Not quite — check your numbers and working, then try again."
                             else:
+                                prompt_latex_ctx = sol_data.get("prompt_sa_latex")
+                                problem_ctx = extract_problem_expression_context(
+                                    str(prompt_latex_ctx or ""),
+                                    session_row.seed_parameters,
+                                )
                                 socratic_diff = (
                                     diagnose_socratic_error_diff(
                                         cleaned_input,
                                         canonical_strs[-1],
-                                        prompt_context=sol_data.get("prompt_sa_latex"),
+                                        previous_valid_raw=problem_ctx,
+                                        prompt_context=prompt_latex_ctx,
                                     )
                                     if canonical_strs and expected_arity == 1
                                     else None
@@ -2215,6 +2247,14 @@ async def submit_practice_attempt(
         .get(int(session_row.cognitive_level))
     )
 
+    has_actionable_line_diagnostics = bool(
+        line_diagnostics_out
+        and any(d.status in {"incorrect", "incomplete"} for d in line_diagnostics_out)
+    )
+    allow_guided_correction = bool(
+        has_actionable_line_diagnostics or has_working_steps_required
+    )
+
     fsm_result = advance_perseverance_fsm(
         session=session_row,
         node_state=node_state,
@@ -2224,6 +2264,7 @@ async def submit_practice_attempt(
         review_time=server_now,
         total_socratic_steps=max(1, len(socratic_steps)),
         guided_retry_in_streak=bool(prior_kp_state and prior_kp_state.guided_retry),
+        allow_guided_correction=allow_guided_correction,
     )
 
     # Preserve MASTERED status if the learner was already mastered and is practicing/testing
