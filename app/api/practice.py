@@ -23,7 +23,7 @@ from app.adaptive.perseverance_fsm import (
 )
 from app.adaptive.router import (
     StrandCeilingStatusEnum,
-    compute_strand_ceiling_statuses,
+    get_due_review_node_ids,
     get_effective_grade_ceilings,
     select_next_practice_node,
     unlock_eligible_successors,
@@ -36,6 +36,7 @@ from app.core.auth import (
     require_inspector_access,
 )
 from app.curriculum.graph import ImmutableCAPSGraph
+from app.curriculum.loader import BlueprintNodeRecord
 from app.db.models import (
     ActiveProblemSession,
     AssessmentModalityEnum,
@@ -93,20 +94,6 @@ INSPECTOR_UUID_PREFIX = "00000000-0000-4000-8000-"
 _LEADING_VAR_EQ_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
 _TRAILING_VAR_EQ_RE = re.compile(r"^(.+?)\s*=\s*(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])$")
 SAST_TZ = timezone(timedelta(hours=2))
-
-EXPONENTS_SPINE_NODE_IDS: tuple[str, ...] = (
-    "gr8_nor_008",
-    "gr8_nor_009",
-    "gr8_nor_010",
-    "gr8_nor_011",
-    "gr8_nor_012",
-    "gr8_pfa_009",
-    "gr9_nor_007",
-    "gr9_nor_008",
-    "gr9_nor_009",
-    "gr9_nor_010",
-    "gr9_pfa_014",
-)
 
 # Scientific-notation diagnostics (e.g. "recount how many places the comma moved")
 # must only ever fire on these nodes, never on algebraic exponent nodes.
@@ -354,59 +341,6 @@ def _first_unmastered_kp(kp_states: dict[int, KpMasteryState] | None) -> int:
     return 4
 
 
-async def _resolve_spine_route(
-    db: AsyncSession,
-    graph: ImmutableCAPSGraph,
-    states: dict[str, LearnerNodeState],
-    ceilings: dict[MacroStrandEnum, int],
-    learner_id: uuid.UUID,
-    now: datetime,
-) -> tuple[str, int, dict[MacroStrandEnum, StrandCeilingStatusEnum]] | None:
-    """Automatic routing: resume by last_attempted_at, strictly inside the verified spine."""
-    decision = select_next_practice_node(graph, states, ceilings, now)
-    kp_map = await _load_kp_mastery(db, learner_id, EXPONENTS_SPINE_NODE_IDS)
-
-    last_res = await db.execute(
-        select(FSRSReviewEvent.node_id, func.max(FSRSReviewEvent.server_received_at))
-        .where(
-            FSRSReviewEvent.learner_id == learner_id,
-            FSRSReviewEvent.node_id.in_(list(EXPONENTS_SPINE_NODE_IDS)),
-        )
-        .group_by(FSRSReviewEvent.node_id)
-    )
-    last_attempted_at = {nid: ts for nid, ts in last_res.all()}
-
-    def _open(nid: str) -> bool:
-        st = states.get(nid)
-        if st is None or not graph.has_node(nid):
-            return False
-        node = graph.get_node(nid)
-        return (
-            st.status
-            not in (NodeStatusEnum.LOCKED.value, NodeStatusEnum.MASTERED.value)
-            and node.grade <= ceilings.get(node.macro_strand, 12)
-        )
-
-    open_ids = [nid for nid in EXPONENTS_SPINE_NODE_IDS if _open(nid)]
-    attempted = [nid for nid in open_ids if nid in last_attempted_at]
-    chosen: str | None = None
-    if attempted:
-        chosen = max(
-            attempted,
-            key=lambda n: (last_attempted_at[n].replace(tzinfo=None), -EXPONENTS_SPINE_NODE_IDS.index(n)),
-        )
-    elif open_ids:
-        chosen = open_ids[0]
-    elif (
-        decision.selected_node_id in EXPONENTS_SPINE_NODE_IDS
-        and decision.selected_node_id is not None
-    ):
-        chosen = decision.selected_node_id
-    if chosen is None:
-        return None
-    return chosen, _first_unmastered_kp(kp_map.get(chosen)), decision.strand_statuses
-
-
 def _is_inspector_learner(learner_id: uuid.UUID) -> bool:
     if not get_settings().effective_enable_inspector_endpoints:
         return False
@@ -425,12 +359,16 @@ def _enforce_node_access_guard(
     node,
     states: dict[str, LearnerNodeState],
     ceilings: dict[MacroStrandEnum, int],
+    macro_strand_override: MacroStrandEnum | None = None,
 ) -> None:
     """Reject access to LOCKED nodes or nodes exceeding the learner's effective grade ceiling."""
     if _is_inspector_learner(learner_id):
         return
     node_state = states.get(node.id)
-    effective_ceiling = ceilings.get(node.macro_strand, 12)
+    effective_strand = (
+        macro_strand_override if macro_strand_override is not None else node.macro_strand
+    )
+    effective_ceiling = ceilings.get(effective_strand, 12)
     if (
         node_state is None
         or node_state.status == NodeStatusEnum.LOCKED.value
@@ -442,35 +380,14 @@ def _enforce_node_access_guard(
         )
 
 
-def _sync_spine_unlocks(
-    graph: ImmutableCAPSGraph,
-    states: dict[str, LearnerNodeState],
-) -> bool:
-    """Unlock any Exponents spine node whose prerequisites are either outside the spine or already MASTERED."""
-    changed = False
-    for nid in EXPONENTS_SPINE_NODE_IDS:
-        if nid not in states or not graph.has_node(nid):
-            continue
-        st = states[nid]
-        if st.status != NodeStatusEnum.LOCKED.value:
-            continue
-        prereq_ids = graph.get_prerequisites(nid)
-        all_prereqs_ready = True
-        for pid in prereq_ids:
-            if pid in EXPONENTS_SPINE_NODE_IDS:
-                p_st = states.get(pid)
-                if not p_st or p_st.status != NodeStatusEnum.MASTERED.value:
-                    all_prereqs_ready = False
-                    break
-            else:
-                p_st = states.get(pid)
-                if p_st and p_st.status == NodeStatusEnum.LOCKED.value:
-                    p_st.status = NodeStatusEnum.MASTERED.value
-                    changed = True
-        if all_prereqs_ready:
-            st.status = NodeStatusEnum.UNLOCKED.value
-            changed = True
-    return changed
+def _dashboard_bp_sort_key(bp: BlueprintNodeRecord) -> tuple[int, str, int, str]:
+    """Deterministic dashboard catalog ordering across compiled blueprints."""
+    return (
+        int(bp.term or 0),
+        bp.node.macro_strand.value,
+        bp.display_order if bp.display_order is not None else 10_000,
+        bp.node.id,
+    )
 
 
 class PracticeNextResponse(BaseModel):
@@ -503,6 +420,8 @@ class PracticeNextResponse(BaseModel):
     part_grading_modes: list[str] | None = None
     variable_ledger: list[str] | None = None
     allow_direct_final_answer: bool = False
+    task_type: str = "LESSON"
+    is_spaced_repetition_review: bool = False
     strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum]
 
 
@@ -854,6 +773,10 @@ class LearnerDashboardResponse(BaseModel):
     kp_targets_by_node: dict[str, dict[int, int]] = {}
     streak_days: int = 0
     streak_freeze_active: bool = False
+    due_reviews_count: int = 0
+    due_review_node_ids: list[str] = Field(default_factory=list)
+    next_up_node_id: str | None = None
+    next_up_task_type: str = "LESSON"
 
 
 async def _load_or_init_learner_states(
@@ -862,6 +785,8 @@ async def _load_or_init_learner_states(
     learner_id: uuid.UUID,
     grade_ceilings: dict[MacroStrandEnum, int],
 ) -> dict[str, LearnerNodeState]:
+    compiled_bps = graph.compiled_blueprint_nodes
+    compiled_ids = {bp.node.id for bp in compiled_bps}
     res = await db.execute(
         select(LearnerNodeState).where(LearnerNodeState.learner_id == learner_id)
     )
@@ -870,8 +795,11 @@ async def _load_or_init_learner_states(
         added_bp = False
         for bp in graph.all_blueprint_nodes:
             if bp.node.id not in existing:
-                can_unlock_bp = len(bp.prerequisite_ids) == 0 and bp.node.grade <= grade_ceilings.get(
-                    bp.node.macro_strand, 12
+                compiled_prereqs = [p for p in bp.prerequisite_ids if p in compiled_ids]
+                can_unlock_bp = (
+                    bp.is_compiled
+                    and len(compiled_prereqs) == 0
+                    and bp.node.grade <= grade_ceilings.get(bp.node.macro_strand, 12)
                 )
                 st = LearnerNodeState(
                     learner_id=learner_id,
@@ -891,19 +819,46 @@ async def _load_or_init_learner_states(
                 db.add(st)
                 existing[bp.node.id] = st
                 added_bp = True
-        if _sync_spine_unlocks(graph, existing) or added_bp:
+        newly_unlocked = unlock_eligible_successors(
+            graph, existing, grade_ceilings, compiled_only=True
+        )
+        if newly_unlocked or added_bp:
             await db.flush()
         return existing
 
     states: dict[str, LearnerNodeState] = {}
-    all_init_nodes = [*graph.all_nodes, *(bp.node for bp in graph.all_blueprint_nodes)]
-    for node in all_init_nodes:
+    for bp in graph.all_blueprint_nodes:
+        compiled_prereqs = [p for p in bp.prerequisite_ids if p in compiled_ids]
+        can_unlock_bp = (
+            bp.is_compiled
+            and len(compiled_prereqs) == 0
+            and bp.node.grade <= grade_ceilings.get(bp.node.macro_strand, 12)
+        )
+        st = LearnerNodeState(
+            learner_id=learner_id,
+            node_id=bp.node.id,
+            status=(
+                NodeStatusEnum.UNLOCKED.value
+                if can_unlock_bp
+                else NodeStatusEnum.LOCKED.value
+            ),
+            fsrs_stability=0.0,
+            fsrs_difficulty=5.0,
+            last_reviewed_at=None,
+            next_due_at=None,
+            implicit_credit_buffer=0.0,
+            consecutive_unassisted_passes=0,
+        )
+        db.add(st)
+        states[bp.node.id] = st
+
+    for node in graph.all_nodes:
         if node.id in states:
             continue
         prereqs = graph.get_prerequisites(node.id)
-        can_unlock = (
-            len(prereqs) == 0 or node.id == "gr8_nor_008"
-        ) and node.grade <= grade_ceilings.get(node.macro_strand, 12)
+        can_unlock = len(prereqs) == 0 and node.grade <= grade_ceilings.get(
+            node.macro_strand, 12
+        )
         st = LearnerNodeState(
             learner_id=learner_id,
             node_id=node.id,
@@ -922,7 +877,7 @@ async def _load_or_init_learner_states(
         db.add(st)
         states[node.id] = st
 
-    _sync_spine_unlocks(graph, states)
+    unlock_eligible_successors(graph, states, grade_ceilings, compiled_only=True)
     await db.flush()
     return states
 
@@ -1023,6 +978,8 @@ def _build_practice_next_response(
     fsm_state: FSMStateEnum,
     strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum],
     seed: int,
+    task_type: str | None = None,
+    is_spaced_repetition_review: bool = False,
 ) -> PracticeNextResponse:
     bp = (
         graph.get_blueprint_node(target_node.id)
@@ -1041,10 +998,21 @@ def _build_practice_next_response(
             assessment_modality=target_node.assessment_modality.value,
         )
     )
+    resolved_task_type = task_type
+    if resolved_task_type is None:
+        if fsm_state == FSMStateEnum.S4_DOWNGRADE_L1:
+            resolved_task_type = "REMEDIATION"
+        elif is_spaced_repetition_review:
+            resolved_task_type = "REVIEW"
+        else:
+            resolved_task_type = "LESSON"
+    resolved_macro_strand = (
+        bp.node.macro_strand if bp is not None else target_node.macro_strand
+    )
     return PracticeNextResponse(
         problem_instance_id=problem_instance_id,
         node_id=target_node.id,
-        macro_strand=target_node.macro_strand,
+        macro_strand=resolved_macro_strand,
         cognitive_level=bundle.cognitive_level,
         fsm_state=fsm_state,
         prompt_sa_latex=bundle.prompt_sa_latex,
@@ -1076,6 +1044,8 @@ def _build_practice_next_response(
         part_grading_modes=bundle.part_grading_modes,
         variable_ledger=bundle.variable_ledger,
         allow_direct_final_answer=allow_direct,
+        task_type=resolved_task_type,
+        is_spaced_repetition_review=is_spaced_repetition_review,
         strand_ceiling_status=strand_ceiling_status,
         **_notebook_extras(target_node, bundle, seed),
     )
@@ -1223,10 +1193,13 @@ async def get_learner_dashboard(
             )
             kp_targets_by_node.setdefault(nid_k, {})[kp_lvl] = kp_state.required
 
-    # Restore MASTERED status if a node was regressed during sandbox error testing
+    # Restore MASTERED status if a compiled blueprint was regressed during sandbox error testing
     # despite having already completed all 4 KPs (or having mastered successors)
+    compiled_bps = sorted(graph.compiled_blueprint_nodes, key=_dashboard_bp_sort_key)
+    compiled_bp_map = {bp.node.id: bp for bp in compiled_bps}
     state_fixed = False
-    for nid in EXPONENTS_SPINE_NODE_IDS:
+    for bp in compiled_bps:
+        nid = bp.node.id
         st = states.get(nid)
         if not st:
             continue
@@ -1238,7 +1211,7 @@ async def get_learner_dashboard(
         has_mastered_child = any(
             states.get(succ_id)
             and states[succ_id].status == NodeStatusEnum.MASTERED.value
-            for succ_id in graph.get_successors(nid)
+            for succ_id in bp.unlocks
         )
         if st.status != NodeStatusEnum.MASTERED.value and (
             all_kps_mastered or has_mastered_child
@@ -1246,12 +1219,27 @@ async def get_learner_dashboard(
             target_passes = _required_streak_for_node(nid)
             st.status = NodeStatusEnum.MASTERED.value
             st.consecutive_unassisted_passes = max(
-                target_passes, int(st.consecutive_unassisted_passes)
+                target_passes, int(st.consecutive_unassisted_passes or 0)
             )
             state_fixed = True
 
-    if _sync_spine_unlocks(graph, states) or state_fixed:
+    newly_unlocked = unlock_eligible_successors(
+        graph, states, ceilings, compiled_only=True
+    )
+    if newly_unlocked or state_fixed:
         await db.flush()
+
+    server_now = utc_now()
+    due_review_node_ids = get_due_review_node_ids(
+        graph, states, ceilings, server_now, compiled_only=True
+    )
+    next_decision = select_next_practice_node(
+        graph, states, ceilings, server_now, compiled_only=True
+    )
+    next_up_node_id = next_decision.selected_node_id
+    next_up_task_type = (
+        "REVIEW" if next_decision.is_spaced_repetition_review else "LESSON"
+    )
 
     # Calculate 7-day sum and reconcile any unlogged profile.total_xp into the active 7-day date
     raw_7d_xp = sum(
@@ -1320,17 +1308,16 @@ async def get_learner_dashboard(
         for idx, (name, wxp, is_curr) in enumerate(cohort_peers[:6])
     ]
 
-    # Build the 11-node Exponents & Scientific Notation Module Spine cards
+    # Build unified compiled blueprint catalog cards
     lessons: list[ModuleLessonCard] = []
     mastered_or_partial_score = 0.0
 
-    for nid in EXPONENTS_SPINE_NODE_IDS:
-        if not graph.has_node(nid):
-            continue
-        node = graph.get_node(nid)
+    for bp in compiled_bps:
+        node = bp.node
+        nid = node.id
         st = states.get(nid)
         status_str = st.status if st else NodeStatusEnum.LOCKED.value
-        consec_passes = int(st.consecutive_unassisted_passes) if st else 0
+        consec_passes = int(st.consecutive_unassisted_passes or 0) if st else 0
 
         target_passes = _required_streak_for_node(nid)
         has_all_four_kps = all(
@@ -1368,16 +1355,19 @@ async def get_learner_dashboard(
             progress_pct = min(95, int(round(kp_units / 4.0 * 100)))
             mastered_or_partial_score += progress_pct / 100.0
 
-        prereq_ids = graph.get_prerequisites(nid)
         prereq_summaries: list[PrerequisiteSummary] = []
-        for pid in prereq_ids:
-            if not graph.has_node(pid):
+        for pid in bp.prerequisite_ids:
+            if pid in compiled_bp_map:
+                p_node = compiled_bp_map[pid].node
+                p_st = states.get(pid)
+                p_mastered = bool(
+                    p_st and p_st.status == NodeStatusEnum.MASTERED.value
+                )
+            elif graph.has_node(pid):
+                p_node = graph.get_node(pid)
+                p_mastered = True
+            else:
                 continue
-            p_node = graph.get_node(pid)
-            p_st = states.get(pid)
-            p_mastered = bool(
-                p_st and p_st.status == NodeStatusEnum.MASTERED.value
-            ) or (pid not in EXPONENTS_SPINE_NODE_IDS)
             prereq_summaries.append(
                 PrerequisiteSummary(
                     node_id=pid,
@@ -1409,7 +1399,7 @@ async def get_learner_dashboard(
         learner_id=learner_id,
         display_name=profile.display_name,
         enrolled_grade=profile.enrolled_grade,
-        module_title="Grades 8–9 Exponents & Scientific Notation",
+        module_title=f"Grade {profile.enrolled_grade} CAPS Mathematics",
         module_completion_pct=module_completion_pct,
         total_xp=profile.total_xp,
         today_xp=today_xp,
@@ -1424,6 +1414,10 @@ async def get_learner_dashboard(
         kp_targets_by_node=kp_targets_by_node,
         streak_days=streak_days,
         streak_freeze_active=streak_freeze_active,
+        due_reviews_count=len(due_review_node_ids),
+        due_review_node_ids=due_review_node_ids,
+        next_up_node_id=next_up_node_id,
+        next_up_task_type=next_up_task_type,
     )
 
 
@@ -1522,6 +1516,7 @@ async def get_next_practice_problem(
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
 
+    server_now = utc_now()
     if node_id is not None:
         if not graph.has_node(node_id):
             raise HTTPException(
@@ -1529,13 +1524,37 @@ async def get_next_practice_problem(
                 detail=f"Node '{node_id}' not found in CAPS graph.",
             )
         target_node = graph.get_node(node_id)
+        bp_override_strand = (
+            graph.get_blueprint_node(node_id).node.macro_strand
+            if graph.has_blueprint_node(node_id)
+            else None
+        )
         _enforce_node_access_guard(
             learner_id=learner_id,
             node=target_node,
             states=states,
             ceilings=ceilings,
+            macro_strand_override=bp_override_strand,
         )
-        c_level = max(1, min(4, cognitive_level if cognitive_level is not None else 1))
+        due_review_ids = get_due_review_node_ids(
+            graph, states, ceilings, server_now, compiled_only=True
+        )
+        target_state = states.get(target_node.id)
+        is_due_review = (
+            target_state is not None
+            and target_state.status == NodeStatusEnum.MASTERED.value
+            and target_node.id in due_review_ids
+        )
+        if is_due_review:
+            c_level = (
+                max(1, min(4, cognitive_level))
+                if cognitive_level is not None
+                else 3
+            )
+            resolved_task_type = "REVIEW"
+        else:
+            c_level = max(1, min(4, cognitive_level if cognitive_level is not None else 1))
+            resolved_task_type = "LESSON"
         seen_latex = await _load_seen_problem_latex(
             db, learner_id, target_node.id, c_level
         )
@@ -1556,12 +1575,15 @@ async def get_next_practice_problem(
             fsm_state=FSMStateEnum.S0_ACTIVE,
             strand_ceiling_status={},
             seed=seed,
+            task_type=resolved_task_type,
+            is_spaced_repetition_review=is_due_review,
         )
 
-    now = utc_now()
-    route = await _resolve_spine_route(db, graph, states, ceilings, learner_id, now)
+    decision = select_next_practice_node(
+        graph, states, ceilings, server_now, compiled_only=True
+    )
 
-    if route is None:
+    if decision.selected_node_id is None:
         return PracticeNextResponse(
             problem_instance_id=None,
             node_id=None,
@@ -1569,13 +1591,20 @@ async def get_next_practice_problem(
             cognitive_level=2,
             fsm_state=FSMStateEnum.COMPLETED,
             prompt_sa_latex=None,
-            strand_ceiling_status=compute_strand_ceiling_statuses(
-                graph, states, ceilings
-            ),
+            task_type="LESSON",
+            is_spaced_repetition_review=False,
+            strand_ceiling_status=decision.strand_statuses,
         )
 
-    routed_node_id, routed_level, routed_statuses = route
+    routed_node_id = decision.selected_node_id
     target_node = graph.get_node(routed_node_id)
+    if decision.is_spaced_repetition_review:
+        routed_level = decision.cognitive_level
+        resolved_task_type = "REVIEW"
+    else:
+        kp_map = await _load_kp_mastery(db, learner_id, [routed_node_id])
+        routed_level = _first_unmastered_kp(kp_map.get(routed_node_id))
+        resolved_task_type = "LESSON"
     seen_latex = await _load_seen_problem_latex(
         db, learner_id, target_node.id, routed_level
     )
@@ -1594,8 +1623,10 @@ async def get_next_practice_problem(
         bundle=bundle,
         problem_instance_id=session_row.problem_instance_id,
         fsm_state=FSMStateEnum.S0_ACTIVE,
-        strand_ceiling_status=routed_statuses,
+        strand_ceiling_status=decision.strand_statuses,
         seed=seed,
+        task_type=resolved_task_type,
+        is_spaced_repetition_review=decision.is_spaced_repetition_review,
     )
 
 
@@ -1684,11 +1715,17 @@ async def submit_practice_attempt(
     states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
 
     node_record = graph.get_node(session_row.node_id)
+    bp_override_strand = (
+        graph.get_blueprint_node(session_row.node_id).node.macro_strand
+        if graph.has_blueprint_node(session_row.node_id)
+        else None
+    )
     _enforce_node_access_guard(
         learner_id=payload.learner_id,
         node=node_record,
         states=states,
         ceilings=ceilings,
+        macro_strand_override=bp_override_strand,
     )
     node_state = states[session_row.node_id]
 
@@ -2261,8 +2298,7 @@ async def submit_practice_attempt(
         # Mastery is per node = all four KPs; one stage's streak never masters the node.
         node_state.status = NodeStatusEnum.IN_PROGRESS.value
     if node_mastered or was_already_mastered:
-        unlock_eligible_successors(graph, states, ceilings)
-    _sync_spine_unlocks(graph, states)
+        unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
 
     # Graduated scaffolding: on the very first error (S1_SOCRATIC_RETRY), if a specific
     # misconception diagnostic was already triggered, let the learner read the diagnostic
@@ -2278,7 +2314,9 @@ async def submit_practice_attempt(
             socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", ""))
 
     next_problem_resp: PracticeNextResponse | None = None
-    decision = select_next_practice_node(graph, states, ceilings, server_now)
+    decision = select_next_practice_node(
+        graph, states, ceilings, server_now, compiled_only=True
+    )
 
     if fsm_result.spawn_sibling_transfer:
         sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
@@ -2338,6 +2376,7 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
             strand_ceiling_status=decision.strand_statuses,
             seed=l1_seed,
+            task_type="REMEDIATION",
         )
     elif fsm_result.spawn_fresh_rep:
         l2_seed = int(session_row.seed_parameters.get("seed", 0)) + 303
@@ -2643,8 +2682,7 @@ async def inspector_master_node(
         for nid, st in states.items()
         if st.status != NodeStatusEnum.LOCKED.value
     }
-    unlock_eligible_successors(graph, states, ceilings)
-    _sync_spine_unlocks(graph, states)
+    unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
     await db.flush()
 
     newly_unlocked = sorted(

@@ -202,14 +202,19 @@ def _select_weakest_prerequisite(
     return best_prereq
 
 
-def _remediation_result(session: ActiveProblemSession) -> FSMTransitionResult:
-    """Two failed attempts: automatically spawn a fresh remediation rep at the same KP."""
+def _remediation_result(
+    session: ActiveProblemSession,
+    node_state: LearnerNodeState,
+    review_time: datetime,
+) -> FSMTransitionResult:
+    """Two failed attempts: record FSRS rating=1 lapse and spawn a fresh remediation rep at the same KP."""
+    apply_explicit_fsrs_review(node_state, rating=1, review_time=review_time)
     session.fsm_state = FSMStateEnum.S4_DOWNGRADE_L1.value
     session.error_count_in_state = 0
     return FSMTransitionResult(
         next_fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
         xp_awarded=XP_PENALTY_OR_INTERCEPT,
-        fsrs_rating=None,
+        fsrs_rating=1,
         socratic_step_index=session.socratic_step_index,
         spawn_remediation_rep=True,
     )
@@ -321,7 +326,7 @@ def advance_perseverance_fsm(
             )
 
         # Two failed attempts -> automatic fresh remediation rep at the same KP.
-        return _remediation_result(session)
+        return _remediation_result(session, node_state, review_time)
 
     # State S2_SOCRATIC_GUIDED (entered only via a verified Socratic sub-step)
     if current_state == FSMStateEnum.S2_SOCRATIC_GUIDED:
@@ -349,7 +354,7 @@ def advance_perseverance_fsm(
 
         session.error_count_in_state = (session.error_count_in_state or 0) + 1
         if session.error_count_in_state >= 2:
-            return _remediation_result(session)
+            return _remediation_result(session, node_state, review_time)
         return FSMTransitionResult(
             next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
             xp_awarded=XP_PENALTY_OR_INTERCEPT,
@@ -388,7 +393,7 @@ def advance_perseverance_fsm(
             )
 
         _apply_streak_miss(repeat_in_same_problem=False)
-        return _remediation_result(session)
+        return _remediation_result(session, node_state, review_time)
 
     # State S4_DOWNGRADE_L1 (name kept for DB compatibility): automatic same-KP remediation rep
     if current_state == FSMStateEnum.S4_DOWNGRADE_L1:

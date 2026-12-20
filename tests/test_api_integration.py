@@ -9,7 +9,9 @@ from app.config import get_settings
 from app.db.models import (
     EvaluationStatusEnum,
     FSMStateEnum,
+    LearnerNodeState,
     MacroStrandEnum,
+    NodeStatusEnum,
     Profile,
 )
 from httpx import AsyncClient
@@ -70,14 +72,21 @@ async def test_practice_submit_and_idempotent_offline_sync(
 ) -> None:
     """Verify server-authoritative practice grading and idempotent /v1/sync/events replay."""
     learner_id = uuid.uuid4()
-    db_session.add(
-        Profile(id=learner_id, display_name="Lerato", enrolled_grade=9, total_xp=0)
+    db_session.add_all(
+        [
+            Profile(id=learner_id, display_name="Lerato", enrolled_grade=9, total_xp=0),
+            LearnerNodeState(
+                learner_id=learner_id,
+                node_id="gr8_nor_008",
+                status=NodeStatusEnum.UNLOCKED.value,
+            ),
+        ]
     )
     await db_session.commit()
 
     next_resp = await async_client.get(
         "/v1/practice/next",
-        params={"learner_id": str(learner_id)},
+        params={"learner_id": str(learner_id), "node_id": "gr8_nor_008"},
     )
     assert next_resp.status_code == 200
     next_data = next_resp.json()
