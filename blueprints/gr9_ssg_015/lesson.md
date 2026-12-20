@@ -15,7 +15,7 @@ Land surveyors measure the width of a flowing river without stepping into the wa
 - **Common Angle ($\text{Common }\angle$)**: A single angle that belongs to both overlapping triangles at the exact same vertex.
 - **Vertically Opposite Angles ($\text{vert. opp. }\angle\text{s}$)**: Equal opposite angles formed where two straight lines cross each other.
 - **Corresponding and Alternate Angles**: Equal angle pairs created by parallel lines ($\text{corr. }\angle\text{s; }ST \parallel QR$ for F-shapes; $\text{alt. }\angle\text{s; }PQ \parallel RS$ for Z-shapes).
-- **Third Angle of a Triangle ($\text{3rd }\angle\text{ of }\triangle$)**: When two pairs of angles in two triangles are already equal, the third pair must automatically be equal because angles in every triangle sum to $180^\circ$.
+- **Sum of Angles in a Triangle ($\text{sum of }\angle\text{s in }\triangle$ / $\text{3rd }\angle\text{ of }\triangle$)**: When two pairs of angles in two triangles are already equal, the third pair must automatically be equal because interior angles in every triangle sum to $180^\circ$.
 - **Split-Segment Trap**: The common mistake of pairing only the lower trapezium piece ($SQ$) instead of the **full triangle side** ($PQ = PS + SQ$) when calculating parallel bases in nested triangles.
 - **Indirect Measurement**: Calculating a hard-to-reach height or distance (such as a tree, flagpole, or river width) by setting up similar triangles on the ground.
 - **Theorem of Pythagoras ($\text{Pythagoras}$)**: In any right-angled triangle, the square of the hypotenuse equals the sum of the squares of the two shorter sides.
@@ -24,27 +24,227 @@ Land surveyors measure the width of a flowing river without stepping into the wa
 
 ## Core Rules: Proving and Applying Similar Triangles in SA CAPS
 
-### 1. The Exact 4-Line SA CAPS $\angle\angle\angle$ Proof Format
+### 1. Complex Topologies and Corresponding Setup (KP 1)
+
+- **Nested parallel ($ST \parallel QR$):** $\triangle PST \mid\mid\mid \triangle PQR$. Always compare **full triangle sides** ($PQ = PS + SQ$) in $\dfrac{PS}{PQ} = \dfrac{ST}{QR}$—never the split-segment trap $\dfrac{PS}{SQ} = \dfrac{ST}{QR}$.
+- **Bowtie parallel ($PQ \parallel RS$ crossing at $T$):** Alternate angles give the crossed vertex order $\triangle PQT \mid\mid\mid \triangle RST$, pairing segments along the **exact same straight transversal** ($PT$ with $RT$, and $QT$ with $ST$).
+- **Flipped non-parallel ($\angle PQR = \angle PTS$ with common $\angle P$):** Reversed vertex order $\triangle PQR \mid\mid\mid \triangle PTS$ pairs $PQ$ with $PT$ and $PR$ with $PS$.
+
+### 2. The Exact SA CAPS $\angle\angle\angle$ Proof Format (KP 2 and KP 3)
 
 Always write every mathematical statement and its bracketed SA CAPS reason on the **exact same line** (never in a two-column table):
 
-1. Open by naming the two triangles: $\text{In }\triangle\dots\text{ and }\triangle\dots\text{:}$
-2. State **three pairs of equal angles**, each with its same-line reason:
-   - **Nested parallel ($ST \parallel QR$):** $\text{Common }\angle$, then $\text{corr. }\angle\text{s; }ST \parallel QR$, then the second $\text{corr. }\angle\text{s; }ST \parallel QR$ (or $\text{3rd }\angle\text{ of }\triangle$).
-   - **Bowtie parallel ($PQ \parallel RS$):** $\text{vert. opp. }\angle\text{s}$, then $\text{alt. }\angle\text{s; }PQ \parallel RS$, then the second $\text{alt. }\angle\text{s; }PQ \parallel RS$ (or $\text{3rd }\angle\text{ of }\triangle$).
-   - **Flipped non-parallel or right-angled:** $\text{Common }\angle$, then $\text{Given}$ (equal dot or $90^\circ$ right angles), then $\text{3rd }\angle\text{ of }\triangle$.
-3. Conclude in **strict corresponding vertex order**: $\therefore \triangle\dots \mid\mid\mid \triangle\dots \quad (\angle\angle\angle)$
+- Always open **unnumbered** by naming both triangles: $\text{In } \triangle\dots \text{ and } \triangle\dots:$
+- Write **3 numbered statement lines**, each with its same-line reason:
+  - **Nested parallel ($ST \parallel QR$):** $\text{Common }\angle$, then $\text{corr. }\angle\text{s; }ST \parallel QR$, then the second $\text{corr. }\angle\text{s; }ST \parallel QR$ (or $\text{sum of }\angle\text{s in }\triangle$ / $\text{3rd }\angle\text{ of }\triangle$).
+  - **Bowtie parallel ($PQ \parallel RS$):** $\text{vert. opp. }\angle\text{s}$, then $\text{alt. }\angle\text{s; }PQ \parallel RS$, then the second $\text{alt. }\angle\text{s; }PQ \parallel RS$ (or $\text{sum of }\angle\text{s in }\triangle$ / $\text{3rd }\angle\text{ of }\triangle$).
+  - **Flipped non-parallel or right-angled:** $\text{Common }\angle$, then $\text{Given}$ (equal dot or $90^\circ$ right angles), then $\text{sum of }\angle\text{s in }\triangle$ (also accepting $\text{3rd }\angle\text{ of }\triangle$).
+- Conclude on Line 4 in **strict corresponding vertex order**: $\therefore \triangle\dots \mid\mid\mid \triangle\dots \quad (\angle\angle\angle)$
 
-### 2. Applying Proportional Sides After Proving Similarity
+### 3. Finding Unknowns From Complex Similarity (KP 4)
 
-- **Nested parallel triangles:** Always add the two pieces to get the full triangle side ($PQ = PS + SQ$) before using $\dfrac{PS}{PQ} = \dfrac{ST}{QR}$ ($\mid\mid\mid \triangle\text{s}$).
-- **Parallel bowties:** Stay on the **exact same straight transversal** through the centre ($PT$ pairs with $RT$, and $QT$ pairs with $ST$).
-- **Flipped triangles:** Read matching sides directly from the similarity statement ($\triangle PQR \mid\mid\mid \triangle PTS$ pairs $PQ$ with $PT$ and $PR$ with $PS$).
+- **Nested parallel triangles:** Add the pieces to obtain the full side ($PQ = PS + SQ$) before writing $\dfrac{PS}{PQ} = \dfrac{ST}{QR}$ ($\mid\mid\mid \triangle\text{s}$); subtract to find a lower sub-segment ($SQ = PQ - PS$).
 - **Indirect measurement & Pythagoras capstones:** Keep all lengths in the **same metric unit** (for example, metres $\text{m}$), match vertical-to-vertical and horizontal-to-horizontal, and apply $\text{Pythagoras}$ first whenever a right-angled triangle has two known sides before scaling with $\mid\mid\mid \triangle\text{s}$.
 
 ---
 
-## Worked Example 1: Formal Proof for Nested Parallel Triangles (KP 1)
+## Worked Example 1: Valid Full-Side Ratio vs Split-Segment Trap (KP 1)
+
+In $\triangle PQR$, $S$ lies on $PQ$, $T$ lies on $PR$, and $ST \parallel QR$, with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}$, $ST = 6\text{ cm}$, and $QR = 15\text{ cm}$. Verify why $\dfrac{PS}{PQ} = \dfrac{ST}{QR}$ is valid while $\dfrac{PS}{SQ} = \dfrac{ST}{QR}$ fails.
+
+```geometry-diagram
+{
+  "version": "1.0",
+  "kind": "euclidean",
+  "viewBox": {
+    "width": 420,
+    "height": 260
+  },
+  "notToScale": true,
+  "altText": "Nested parallel triangles PST and PQR with PS=4 cm, SQ=6 cm, ST=6 cm, QR=15 cm showing full side PQ = 10 cm.",
+  "points": {
+    "P": {
+      "x": 178.75,
+      "y": 50.93,
+      "label": "P",
+      "labelOffset": {
+        "dx": -2.4,
+        "dy": -17.84
+      },
+      "showDot": true
+    },
+    "Q": {
+      "x": 97.61,
+      "y": 208.86,
+      "label": "Q",
+      "labelOffset": {
+        "dx": -15.36,
+        "dy": 9.38
+      },
+      "showDot": true
+    },
+    "R": {
+      "x": 323.47,
+      "y": 208.86,
+      "label": "R",
+      "labelOffset": {
+        "dx": 16.48,
+        "dy": 7.25
+      },
+      "showDot": true
+    },
+    "S": {
+      "x": 142.24,
+      "y": 121.99,
+      "label": "S",
+      "labelOffset": {
+        "dx": -16.01,
+        "dy": -8.23
+      },
+      "showDot": true
+    },
+    "T": {
+      "x": 243.87,
+      "y": 121.99,
+      "label": "T",
+      "labelOffset": {
+        "dx": 13.27,
+        "dy": -12.16
+      },
+      "showDot": true
+    }
+  },
+  "segments": [
+    {
+      "from": "P",
+      "to": "S",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "4 cm",
+      "labelOffset": {
+        "dx": -26.02,
+        "dy": -13.37
+      },
+      "id": "seg_ad"
+    },
+    {
+      "from": "S",
+      "to": "Q",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "6 cm",
+      "labelOffset": {
+        "dx": -26.02,
+        "dy": -13.37
+      },
+      "id": "seg_db"
+    },
+    {
+      "from": "P",
+      "to": "T",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ae"
+    },
+    {
+      "from": "T",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ec"
+    },
+    {
+      "from": "S",
+      "to": "T",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 1,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "6 cm",
+      "labelOffset": {
+        "dx": -8.0,
+        "dy": -15.05
+      },
+      "id": "seg_de",
+      "parallelMarkT": 0.5
+    },
+    {
+      "from": "Q",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 1,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "15 cm",
+      "labelOffset": {
+        "dx": 0.0,
+        "dy": 18.05
+      },
+      "id": "seg_bc",
+      "parallelMarkT": 0.5
+    }
+  ],
+  "polygons": [
+    {
+      "vertices": [
+        "P",
+        "Q",
+        "R"
+      ],
+      "fill": "rgba(59, 130, 246, 0.06)"
+    },
+    {
+      "vertices": [
+        "P",
+        "S",
+        "T"
+      ],
+      "fill": "rgba(16, 185, 129, 0.10)"
+    }
+  ],
+  "angles": []
+}
+```
+
+**Solution:**
+
+1. Because $ST \parallel QR$, the small top triangle is similar to the full outer triangle:
+   $$\triangle PST \mid\mid\mid \triangle PQR \quad (\angle\angle\angle)$$
+2. Compute the **full side** $PQ$ of $\triangle PQR$:
+   $$PQ = 4 + 6$$
+   $$PQ = 10\text{ cm}$$
+3. Compare the full-side ratio with the parallel-base ratio:
+   $$\dfrac{PS}{PQ} = \dfrac{4}{10}$$
+   $$\dfrac{ST}{QR} = \dfrac{6}{15}$$
+   Both simplify to $0{,}4$, whereas the split-segment trap $\dfrac{PS}{SQ} = \dfrac{4}{6}$ gives $0{,}67 \neq 0{,}4$.
+
+---
+
+## Worked Example 2: Formal Proof for Nested Parallel Triangles (KP 2)
 
 In $\triangle PQR$, point $S$ lies on $PQ$, point $T$ lies on $PR$, and $ST \parallel QR$. Prove formally that $\triangle PST \mid\mid\mid \triangle PQR$.
 
@@ -60,52 +260,52 @@ In $\triangle PQR$, point $S$ lies on $PQ$, point $T$ lies on $PR$, and $ST \par
   "altText": "Nested triangles PST and PQR with segment ST parallel to base QR and zero spoiler angle arcs.",
   "points": {
     "P": {
-      "x": 177.65,
-      "y": 55.27,
+      "x": 217.13,
+      "y": 55.46,
       "label": "P",
       "labelOffset": {
-        "dx": -2.4,
-        "dy": -17.84
+        "dx": 0.59,
+        "dy": -17.99
       },
       "showDot": true
     },
     "Q": {
-      "x": 96.51,
-      "y": 213.19,
+      "x": 116.34,
+      "y": 213.37,
       "label": "Q",
       "labelOffset": {
-        "dx": -15.36,
-        "dy": 9.38
+        "dx": -15.79,
+        "dy": 8.65
       },
       "showDot": true
     },
     "R": {
-      "x": 322.37,
-      "y": 213.19,
+      "x": 303.96,
+      "y": 213.37,
       "label": "R",
       "labelOffset": {
-        "dx": 16.48,
-        "dy": 7.25
+        "dx": 15.49,
+        "dy": 9.16
       },
       "showDot": true
     },
     "S": {
-      "x": 135.45,
-      "y": 137.38,
+      "x": 164.73,
+      "y": 137.58,
       "label": "S",
       "labelOffset": {
-        "dx": -16.01,
-        "dy": -8.23
+        "dx": -15.17,
+        "dy": -9.68
       },
       "showDot": true
     },
     "T": {
-      "x": 252.89,
-      "y": 137.38,
+      "x": 262.29,
+      "y": 137.58,
       "label": "T",
       "labelOffset": {
-        "dx": 13.27,
-        "dy": -12.16
+        "dx": 15.77,
+        "dy": -8.67
       },
       "showDot": true
     }
@@ -214,23 +414,20 @@ In $\triangle PQR$, point $S$ lies on $PQ$, point $T$ lies on $PR$, and $ST \par
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
-1. Name both triangles and match the three equal angle pairs with same-line SA CAPS reasons:
-   $$\text{In }\triangle PST\text{ and }\triangle PQR\text{:}$$
-   $$\angle P = \angle P \quad (\text{Common }\angle)$$
-   $$\angle PST = \angle PQR \quad (\text{corr. }\angle\text{s; }ST \parallel QR)$$
-   $$\angle PTS = \angle PRQ \quad (\text{corr. }\angle\text{s; }ST \parallel QR)$$
-2. Conclude similarity in exact corresponding vertex order ($P \leftrightarrow P$, $S \leftrightarrow Q$, $T \leftrightarrow R$):
-   $$\therefore \triangle PST \mid\mid\mid \triangle PQR \quad (\angle\angle\angle)$$
+$\text{In } \triangle PST \text{ and } \triangle PQR:$
 
-*(Note: $\text{3rd }\angle\text{ of }\triangle$ is also an accepted SA CAPS reason on the third angle statement once two pairs of equal angles have been proved.)*
+1. $\angle P = \angle P \quad (\text{Common }\angle)$
+2. $\angle PST = \angle PQR \quad (\text{corr. }\angle\text{s; }ST \parallel QR)$
+3. $\angle PTS = \angle PRQ \quad (\text{corr. }\angle\text{s; }ST \parallel QR)$
+4. $\therefore \triangle PST \mid\mid\mid \triangle PQR \quad (\angle\angle\angle)$
+
+*(Note: Both $\text{sum of }\angle\text{s in }\triangle$ and $\text{3rd }\angle\text{ of }\triangle$ are also accepted SA CAPS reasons on Line 3 once two pairs of equal angles have been proved.)*
 
 ---
 
-## Worked Example 2: Formal Proof for Parallel Bowtie Triangles (KP 1)
+## Worked Example 3: Formal Proof for Parallel Bowtie Triangles (KP 2)
 
 Straight lines $PR$ and $QS$ intersect at $T$, and $PQ \parallel RS$. Prove formally that $\triangle PQT \mid\mid\mid \triangle RST$.
 
@@ -243,55 +440,55 @@ Straight lines $PR$ and $QS$ intersect at $T$, and $PQ \parallel RS$. Prove form
     "height": 260
   },
   "notToScale": true,
-  "altText": "Bowtie triangles PQT and RST meeting at T with parallel bases PQ and RS and zero angle spoilers.",
+  "altText": "Bowtie triangles PQT and RST meeting at T with parallel bases PQ and RS and zero spoiler angle arcs.",
   "points": {
     "P": {
-      "x": 138.91,
-      "y": 179.69,
+      "x": 150.03,
+      "y": 182.82,
       "label": "P",
       "labelOffset": {
-        "dx": -17.99,
-        "dy": 0.47
+        "dx": -17.91,
+        "dy": 1.75
       },
       "showDot": true
     },
     "Q": {
-      "x": 191.71,
+      "x": 201.09,
       "y": 208.96,
       "label": "Q",
       "labelOffset": {
-        "dx": 8.26,
-        "dy": 15.99
+        "dx": 9.57,
+        "dy": 15.25
       },
       "showDot": true
     },
     "T": {
-      "x": 199.16,
-      "y": 142.04,
+      "x": 199.59,
+      "y": 143.71,
       "label": "T",
       "labelOffset": {
-        "dx": -15.24,
-        "dy": -9.58
+        "dx": 16.29,
+        "dy": 7.66
       },
       "showDot": true
     },
     "S": {
-      "x": 209.28,
+      "x": 197.46,
       "y": 51.04,
       "label": "S",
       "labelOffset": {
-        "dx": -8.26,
-        "dy": -15.99
+        "dx": -9.57,
+        "dy": -15.25
       },
       "showDot": true
     },
     "R": {
-      "x": 281.09,
-      "y": 90.85,
+      "x": 269.97,
+      "y": 88.17,
       "label": "R",
       "labelOffset": {
-        "dx": 17.99,
-        "dy": -0.47
+        "dx": 17.91,
+        "dy": -1.75
       },
       "showDot": true
     }
@@ -400,21 +597,20 @@ Straight lines $PR$ and $QS$ intersect at $T$, and $PQ \parallel RS$. Prove form
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
-1. Identify vertically opposite angles at $T$ and both pairs of alternate interior angles formed by $PQ \parallel RS$:
-   $$\text{In }\triangle PQT\text{ and }\triangle RST\text{:}$$
-   $$\angle PTQ = \angle RTS \quad (\text{vert. opp. }\angle\text{s})$$
-   $$\angle P = \angle R \quad (\text{alt. }\angle\text{s; }PQ \parallel RS)$$
-   $$\angle Q = \angle S \quad (\text{alt. }\angle\text{s; }PQ \parallel RS)$$
-2. Match equal angles ($P \leftrightarrow R$, $Q \leftrightarrow S$, $T \leftrightarrow T$) to write the reversed vertex order:
-   $$\therefore \triangle PQT \mid\mid\mid \triangle RST \quad (\angle\angle\angle)$$
+$\text{In } \triangle PQT \text{ and } \triangle RST:$
+
+1. $\angle PTQ = \angle RTS \quad (\text{vert. opp. }\angle\text{s})$
+2. $\angle P = \angle R \quad (\text{alt. }\angle\text{s; }PQ \parallel RS)$
+3. $\angle Q = \angle S \quad (\text{alt. }\angle\text{s; }PQ \parallel RS)$
+4. $\therefore \triangle PQT \mid\mid\mid \triangle RST \quad (\angle\angle\angle)$
+
+*(Note: Match equal angles $P \leftrightarrow R$, $Q \leftrightarrow S$, and $T \leftrightarrow T$ for the crossed vertex order. On Line 3, $\text{sum of }\angle\text{s in }\triangle$ and $\text{3rd }\angle\text{ of }\triangle$ are also accepted.)*
 
 ---
 
-## Worked Example 3: Formal Proof for Flipped Non-Parallel Triangles (KP 1)
+## Worked Example 4: Formal Proof for Flipped Non-Parallel Triangles (KP 3)
 
 In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ such that $\angle PQR = \angle PTS$ (note that $ST$ is **not** parallel to $QR$). Prove formally that $\triangle PQR \mid\mid\mid \triangle PTS$.
 
@@ -430,52 +626,52 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ such that $\angle PQR 
   "altText": "Flipped overlapping triangles PQR and PTS sharing angle P with non-parallel segment ST and one equal-angle dot pair at Q and T.",
   "points": {
     "P": {
-      "x": 91.23,
-      "y": 212.09,
+      "x": 331.0,
+      "y": 125.29,
       "label": "P",
       "labelOffset": {
-        "dx": -14.13,
-        "dy": 11.15
+        "dx": 17.95,
+        "dy": -1.28
       },
       "showDot": true
     },
     "Q": {
-      "x": 325.15,
-      "y": 153.76,
+      "x": 84.69,
+      "y": 48.43,
       "label": "Q",
       "labelOffset": {
-        "dx": 17.75,
-        "dy": 3.01
+        "dx": -13.64,
+        "dy": -11.75
       },
       "showDot": true
     },
     "R": {
-      "x": 173.22,
-      "y": 54.17,
+      "x": 161.18,
+      "y": 206.34,
       "label": "R",
       "labelOffset": {
-        "dx": -4.56,
-        "dy": -17.41
+        "dx": -5.95,
+        "dy": 16.99
       },
       "showDot": true
     },
     "S": {
-      "x": 182.46,
-      "y": 189.34,
+      "x": 237.63,
+      "y": 96.15,
       "label": "S",
       "labelOffset": {
-        "dx": 4.36,
-        "dy": 17.47
+        "dx": 5.36,
+        "dy": -17.18
       },
       "showDot": true
     },
     "T": {
-      "x": 149.93,
-      "y": 99.03,
+      "x": 209.97,
+      "y": 183.05,
       "label": "T",
       "labelOffset": {
-        "dx": -15.98,
-        "dy": -8.29
+        "dx": 7.75,
+        "dy": 16.24
       },
       "showDot": true
     }
@@ -611,21 +807,226 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ such that $\angle PQR 
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
-1. Use the shared apex angle, the marked given pair, and the remaining third angle:
-   $$\text{In }\triangle PQR\text{ and }\triangle PTS\text{:}$$
-   $$\angle P = \angle P \quad (\text{Common }\angle)$$
-   $$\angle PQR = \angle PTS \quad (\text{Given})$$
-   $$\angle PRQ = \angle PST \quad (\text{3rd }\angle\text{ of }\triangle)$$
-2. Write the flipped corresponding vertex order ($P \leftrightarrow P$, $Q \leftrightarrow T$, $R \leftrightarrow S$):
-   $$\therefore \triangle PQR \mid\mid\mid \triangle PTS \quad (\angle\angle\angle)$$
+$\text{In } \triangle PQR \text{ and } \triangle PTS:$
+
+1. $\angle P = \angle P \quad (\text{Common }\angle)$
+2. $\angle PQR = \angle PTS \quad (\text{Given})$
+3. $\angle PRQ = \angle PST \quad (\text{sum of }\angle\text{s in }\triangle)$
+4. $\therefore \triangle PQR \mid\mid\mid \triangle PTS \quad (\angle\angle\angle)$
+
+*(Note: On Line 3, SA CAPS also accepts $\text{3rd }\angle\text{ of }\triangle$. Because $ST$ is not parallel to $QR$, the matching vertex order is flipped: $P \leftrightarrow P$, $Q \leftrightarrow T$, $R \leftrightarrow S$.)*
 
 ---
 
-## Worked Example 4: Nested Parallel Triangles — Finding a Parallel Base Using the Full Side (KP 2)
+## Worked Example 5: Formal Proof for Flipped Right-Angled Triangles (KP 3)
+
+In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = 90^\circ$ and $\angle PTS = 90^\circ$. Prove formally that $\triangle PQR \mid\mid\mid \triangle PTS$.
+
+```geometry-diagram
+{
+  "version": "1.0",
+  "kind": "euclidean",
+  "viewBox": {
+    "width": 420,
+    "height": 260
+  },
+  "notToScale": true,
+  "altText": "Flipped overlapping right-angled triangles PQR and PTS sharing angle P with right angles at Q and T.",
+  "points": {
+    "P": {
+      "x": 92.85,
+      "y": 207.89,
+      "label": "P",
+      "labelOffset": {
+        "dx": -17.24,
+        "dy": 5.18
+      },
+      "showDot": true
+    },
+    "Q": {
+      "x": 331.66,
+      "y": 207.89,
+      "label": "Q",
+      "labelOffset": {
+        "dx": 12.73,
+        "dy": 12.73
+      },
+      "showDot": true
+    },
+    "R": {
+      "x": 331.66,
+      "y": 49.96,
+      "label": "R",
+      "labelOffset": {
+        "dx": 8.52,
+        "dy": -15.85
+      },
+      "showDot": true
+    },
+    "S": {
+      "x": 240.07,
+      "y": 207.89,
+      "label": "S",
+      "labelOffset": {
+        "dx": 0.0,
+        "dy": 18.0
+      },
+      "showDot": true
+    },
+    "T": {
+      "x": 195.28,
+      "y": 140.15,
+      "label": "T",
+      "labelOffset": {
+        "dx": -9.93,
+        "dy": -15.01
+      },
+      "showDot": true
+    }
+  },
+  "segments": [
+    {
+      "from": "P",
+      "to": "S",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ad"
+    },
+    {
+      "from": "S",
+      "to": "Q",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_db"
+    },
+    {
+      "from": "P",
+      "to": "T",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ae"
+    },
+    {
+      "from": "T",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ec"
+    },
+    {
+      "from": "S",
+      "to": "T",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_de"
+    },
+    {
+      "from": "Q",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_bc"
+    }
+  ],
+  "polygons": [
+    {
+      "vertices": [
+        "P",
+        "Q",
+        "R"
+      ],
+      "fill": "rgba(59, 130, 246, 0.06)"
+    },
+    {
+      "vertices": [
+        "P",
+        "S",
+        "T"
+      ],
+      "fill": "rgba(245, 158, 11, 0.10)"
+    }
+  ],
+  "angles": [
+    {
+      "vertex": "Q",
+      "ray1": "P",
+      "ray2": "R",
+      "kind": "right",
+      "arcCount": 0,
+      "radius": 12.0,
+      "label": null,
+      "labelRadius": null,
+      "highlight": false,
+      "id": "ang_right_b"
+    },
+    {
+      "vertex": "T",
+      "ray1": "P",
+      "ray2": "S",
+      "kind": "right",
+      "arcCount": 0,
+      "radius": 11.0,
+      "label": null,
+      "labelRadius": null,
+      "highlight": false,
+      "id": "ang_right_e"
+    }
+  ]
+}
+```
+
+**Solution:**
+
+$\text{In } \triangle PQR \text{ and } \triangle PTS:$
+
+1. $\angle P = \angle P \quad (\text{Common }\angle)$
+2. $\angle PQR = \angle PTS \quad (\text{Given})$
+3. $\angle PRQ = \angle PST \quad (\text{sum of }\angle\text{s in }\triangle)$
+4. $\therefore \triangle PQR \mid\mid\mid \triangle PTS \quad (\angle\angle\angle)$
+
+*(Note: Both given angles equal $90^\circ$, and on Line 3 SA CAPS also accepts $\text{3rd }\angle\text{ of }\triangle$.)*
+
+---
+
+## Worked Example 6: Nested Parallel Triangles — Finding a Parallel Base Using the Full Side (KP 4)
 
 In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}$, and $ST = 6\text{ cm}$. Calculate the length of the outer base $w = QR$.
 
@@ -641,52 +1042,52 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}
   "altText": "Nested parallel triangles PST and PQR with PS=4 cm, SQ=6 cm, ST=6 cm, and unknown outer base QR=w cm.",
   "points": {
     "P": {
-      "x": 192.86,
-      "y": 50.97,
+      "x": 206.39,
+      "y": 51.01,
       "label": "P",
       "labelOffset": {
-        "dx": -1.74,
-        "dy": -17.92
+        "dx": -0.43,
+        "dy": -17.99
       },
       "showDot": true
     },
     "Q": {
-      "x": 125.19,
-      "y": 208.9,
+      "x": 127.53,
+      "y": 208.93,
       "label": "Q",
       "labelOffset": {
-        "dx": -15.03,
-        "dy": 9.91
+        "dx": -15.31,
+        "dy": 9.47
       },
       "showDot": true
     },
     "R": {
-      "x": 300.6,
-      "y": 208.9,
+      "x": 294.87,
+      "y": 208.93,
       "label": "R",
       "labelOffset": {
-        "dx": 15.92,
-        "dy": 8.41
+        "dx": 15.53,
+        "dy": 9.1
       },
       "showDot": true
     },
     "S": {
-      "x": 163.09,
-      "y": 120.46,
+      "x": 171.7,
+      "y": 120.49,
       "label": "S",
       "labelOffset": {
-        "dx": -16.55,
-        "dy": -7.09
+        "dx": -16.1,
+        "dy": -8.04
       },
       "showDot": true
     },
     "T": {
-      "x": 240.27,
-      "y": 120.46,
+      "x": 245.32,
+      "y": 120.49,
       "label": "T",
       "labelOffset": {
-        "dx": 14.87,
-        "dy": -10.14
+        "dx": 15.7,
+        "dy": -8.8
       },
       "showDot": true
     }
@@ -703,8 +1104,8 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}
       "extendEnd": 0.0,
       "label": "4 cm",
       "labelOffset": {
-        "dx": -26.82,
-        "dy": -11.49
+        "dx": -26.17,
+        "dy": -13.06
       },
       "id": "seg_ad"
     },
@@ -719,8 +1120,8 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -26.82,
-        "dy": -11.49
+        "dx": -26.17,
+        "dy": -13.07
       },
       "id": "seg_db"
     },
@@ -807,8 +1208,6 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. First calculate the **full side** $PQ$ of the larger triangle $\triangle PQR$:
@@ -822,7 +1221,7 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 4\text{ cm}$, $SQ = 6\text{ cm}
 
 ---
 
-## Worked Example 5: Nested Parallel Triangles — Finding the Lower Sub-Segment (KP 2)
+## Worked Example 7: Nested Parallel Triangles — Finding the Lower Sub-Segment (KP 4)
 
 In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}$, and $QR = 20\text{ cm}$. Calculate the lower sub-segment $w = SQ$.
 
@@ -838,52 +1237,52 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}
   "altText": "Nested parallel triangles PST and PQR with PS=6 cm, ST=8 cm, QR=20 cm, and unknown lower segment SQ=w cm.",
   "points": {
     "P": {
-      "x": 216.92,
-      "y": 51.02,
+      "x": 194.36,
+      "y": 50.98,
       "label": "P",
       "labelOffset": {
-        "dx": 0.58,
-        "dy": -17.99
+        "dx": -1.43,
+        "dy": -17.94
       },
       "showDot": true
     },
     "Q": {
-      "x": 119.25,
-      "y": 208.92,
+      "x": 117.52,
+      "y": 208.91,
       "label": "Q",
       "labelOffset": {
-        "dx": -15.72,
-        "dy": 8.76
+        "dx": -15.26,
+        "dy": 9.55
       },
       "showDot": true
     },
     "R": {
-      "x": 301.04,
-      "y": 208.92,
+      "x": 305.14,
+      "y": 208.91,
       "label": "R",
       "labelOffset": {
-        "dx": 15.43,
-        "dy": 9.26
+        "dx": 15.97,
+        "dy": 8.3
       },
       "showDot": true
     },
     "S": {
-      "x": 173.95,
-      "y": 120.5,
+      "x": 160.55,
+      "y": 120.48,
       "label": "S",
       "labelOffset": {
-        "dx": -15.31,
-        "dy": -9.47
+        "dx": -16.19,
+        "dy": -7.88
       },
       "showDot": true
     },
     "T": {
-      "x": 253.94,
-      "y": 120.5,
+      "x": 243.09,
+      "y": 120.48,
       "label": "T",
       "labelOffset": {
-        "dx": 15.89,
-        "dy": -8.46
+        "dx": 14.74,
+        "dy": -10.34
       },
       "showDot": true
     }
@@ -900,8 +1299,8 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -24.81,
-        "dy": -15.34
+        "dx": -26.29,
+        "dy": -12.79
       },
       "id": "seg_ad"
     },
@@ -916,8 +1315,8 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": -24.81,
-        "dy": -15.35
+        "dx": -26.29,
+        "dy": -12.79
       },
       "id": "seg_db"
     },
@@ -1004,8 +1403,6 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Use $\triangle PST \mid\mid\mid \triangle PQR$ to calculate the **full side** $PQ$ first:
@@ -1020,7 +1417,7 @@ In $\triangle PQR$, $ST \parallel QR$ with $PS = 6\text{ cm}$, $ST = 8\text{ cm}
 
 ---
 
-## Worked Example 6: Bowtie Parallel Triangles — Staying on the Same Transversal (KP 3)
+## Worked Example 8: Bowtie Parallel Triangles — Staying on the Same Transversal (KP 4)
 
 In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ with $PQ \parallel RS$. Given $PT = 6\text{ cm}$, $QT = 8\text{ cm}$, and $RT = 9\text{ cm}$, calculate $w = ST$.
 
@@ -1036,52 +1433,52 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
   "altText": "Parallel bowtie triangles PQT and RST meeting at T with PT=6 cm, QT=8 cm, RT=9 cm, and unknown ST=w cm.",
   "points": {
     "P": {
-      "x": 146.41,
-      "y": 176.54,
+      "x": 148.2,
+      "y": 183.05,
       "label": "P",
       "labelOffset": {
-        "dx": -18.0,
-        "dy": -0.12
+        "dx": -17.95,
+        "dy": 1.29
       },
       "showDot": true
     },
     "Q": {
-      "x": 196.77,
+      "x": 194.65,
       "y": 208.96,
       "label": "Q",
       "labelOffset": {
-        "dx": 8.35,
-        "dy": 15.94
+        "dx": 8.63,
+        "dy": 15.8
       },
       "showDot": true
     },
     "T": {
-      "x": 198.97,
-      "y": 143.7,
+      "x": 198.65,
+      "y": 144.51,
       "label": "T",
       "labelOffset": {
-        "dx": 15.59,
-        "dy": 8.99
+        "dx": 15.88,
+        "dy": 8.47
       },
       "showDot": true
     },
     "S": {
-      "x": 202.07,
+      "x": 204.47,
       "y": 51.04,
       "label": "S",
       "labelOffset": {
-        "dx": -8.36,
-        "dy": -15.94
+        "dx": -8.63,
+        "dy": -15.8
       },
       "showDot": true
     },
     "R": {
-      "x": 273.6,
-      "y": 97.06,
+      "x": 271.81,
+      "y": 88.6,
       "label": "R",
       "labelOffset": {
-        "dx": 18.0,
-        "dy": 0.12
+        "dx": 17.95,
+        "dy": -1.29
       },
       "showDot": true
     }
@@ -1098,8 +1495,8 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -13.55,
-        "dy": -21.69
+        "dx": -16.23,
+        "dy": -21.24
       },
       "id": "seg_ac"
     },
@@ -1114,8 +1511,8 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 26.7,
-        "dy": 0.9
+        "dx": 26.97,
+        "dy": 1.67
       },
       "id": "seg_bc"
     },
@@ -1130,8 +1527,8 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": 13.56,
-        "dy": 21.69
+        "dx": 16.23,
+        "dy": 21.24
       },
       "id": "seg_ec"
     },
@@ -1146,8 +1543,8 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": -26.69,
-        "dy": -0.89
+        "dx": -26.97,
+        "dy": -1.68
       },
       "id": "seg_dc"
     },
@@ -1202,8 +1599,6 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Because $PQ \parallel RS$, $\triangle PQT \mid\mid\mid \triangle RST$. Pair segments along the **exact same straight transversals** ($ST$ with $QT$ along line $QS$, and $RT$ with $PT$ along line $PR$):
@@ -1214,7 +1609,7 @@ In the parallel bowtie figure, straight lines $PR$ and $QS$ intersect at $T$ wit
 
 ---
 
-## Worked Example 7: Flipped Non-Parallel Triangles — Matching Reversed Sides (KP 3)
+## Worked Example 9: Flipped Non-Parallel Triangles — Matching Reversed Sides (KP 4)
 
 In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \angle PTS$ (not parallel), so $\triangle PQR \mid\mid\mid \triangle PTS$. Given $PS = 8\text{ cm}$, $SQ = 7\text{ cm}$, and $PT = 6\text{ cm}$, calculate the full length $w = PR$.
 
@@ -1227,55 +1622,55 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
     "height": 260
   },
   "notToScale": true,
-  "altText": "Flipped similar triangles PQR and PTS with PS=8 cm, SQ=7 cm, PT=6 cm, and equal angle dots at Q and T.",
+  "altText": "Flipped similar triangles PQR and PTS with PS=8 cm, SQ=7 cm, PT=6 cm, and unknown full side PR=w cm.",
   "points": {
     "P": {
-      "x": 88.97,
-      "y": 212.11,
+      "x": 264.49,
+      "y": 206.56,
       "label": "P",
       "labelOffset": {
-        "dx": -14.17,
-        "dy": 11.09
+        "dx": 5.9,
+        "dy": 17.01
       },
       "showDot": true
     },
     "Q": {
-      "x": 327.43,
-      "y": 152.66,
+      "x": 128.88,
+      "y": 48.66,
       "label": "Q",
       "labelOffset": {
-        "dx": 17.77,
-        "dy": 2.89
+        "dx": -16.35,
+        "dy": -7.53
       },
       "showDot": true
     },
     "R": {
-      "x": 172.58,
-      "y": 54.2,
+      "x": 271.16,
+      "y": 48.88,
       "label": "R",
       "labelOffset": {
-        "dx": -4.61,
-        "dy": -17.4
+        "dx": 13.0,
+        "dy": -12.45
       },
       "showDot": true
     },
     "S": {
-      "x": 176.03,
-      "y": 190.41,
+      "x": 209.56,
+      "y": 142.61,
       "label": "S",
       "labelOffset": {
-        "dx": 4.35,
-        "dy": 17.47
+        "dx": -13.66,
+        "dy": 11.73
       },
       "showDot": true
     },
     "T": {
-      "x": 146.71,
-      "y": 103.06,
+      "x": 269.19,
+      "y": 95.49,
       "label": "T",
       "labelOffset": {
-        "dx": -15.91,
-        "dy": -8.42
+        "dx": 17.98,
+        "dy": 0.76
       },
       "showDot": true
     }
@@ -1292,8 +1687,8 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 4.92,
-        "dy": 19.73
+        "dx": -21.65,
+        "dy": 18.6
       },
       "id": "seg_ad"
     },
@@ -1308,8 +1703,8 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
       "extendEnd": 0.0,
       "label": "7 cm",
       "labelOffset": {
-        "dx": 4.92,
-        "dy": 19.73
+        "dx": -21.65,
+        "dy": 18.6
       },
       "id": "seg_db"
     },
@@ -1324,8 +1719,8 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -25.85,
-        "dy": -13.69
+        "dx": 26.78,
+        "dy": 1.13
       },
       "id": "seg_ae"
     },
@@ -1420,8 +1815,6 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Calculate the full side $PQ$ first:
@@ -1435,7 +1828,7 @@ In $\triangle PQR$, $S$ lies on $PQ$ and $T$ lies on $PR$ with $\angle PQR = \an
 
 ---
 
-## Worked Example 8: Indirect Measurement — Sun-Shadow Height Calculation (KP 4)
+## Worked Example 10: Indirect Measurement — Sun-Shadow Height Calculation (KP 4)
 
 At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall casts a $2\text{ m}$ shadow while a nearby tree casts a $7{,}5\text{ m}$ shadow. Both stand vertically ($90^\circ$) and the sun's rays are parallel, so $\triangle PQR \mid\mid\mid \triangle STU$. Calculate the height $h$ of the tree in metres.
 
@@ -1448,21 +1841,21 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
     "height": 260
   },
   "notToScale": true,
-  "altText": "Two upright right-angled sun-shadow triangles PQR (1,6 m height, 2 m shadow) and STU (h m height, 7,5 m shadow) with parallel dashed sun rays.",
+  "altText": "Two upright right-angled sun-shadow triangles PQR (1,6 m height, 2 m shadow) and STU (unknown height h m, 7,5 m shadow).",
   "points": {
     "P": {
-      "x": 97.61,
-      "y": 113.26,
+      "x": 109.12,
+      "y": 118.74,
       "label": "P",
       "labelOffset": {
-        "dx": -5.7,
-        "dy": -17.08
+        "dx": -5.45,
+        "dy": -17.16
       },
       "showDot": true
     },
     "Q": {
-      "x": 97.61,
-      "y": 208.5,
+      "x": 109.12,
+      "y": 208.54,
       "label": "Q",
       "labelOffset": {
         "dx": -12.73,
@@ -1471,8 +1864,8 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
       "showDot": true
     },
     "R": {
-      "x": 169.1,
-      "y": 208.5,
+      "x": 172.58,
+      "y": 208.54,
       "label": "R",
       "labelOffset": {
         "dx": 0.0,
@@ -1481,18 +1874,18 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
       "showDot": true
     },
     "S": {
-      "x": 231.46,
-      "y": 50.58,
+      "x": 227.01,
+      "y": 50.62,
       "label": "S",
       "labelOffset": {
-        "dx": -5.7,
-        "dy": -17.08
+        "dx": -5.45,
+        "dy": -17.16
       },
       "showDot": true
     },
     "T": {
-      "x": 231.46,
-      "y": 208.5,
+      "x": 227.01,
+      "y": 208.54,
       "label": "T",
       "labelOffset": {
         "dx": 0.0,
@@ -1501,12 +1894,12 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
       "showDot": true
     },
     "U": {
-      "x": 349.99,
-      "y": 208.5,
+      "x": 338.61,
+      "y": 208.54,
       "label": "U",
       "labelOffset": {
-        "dx": 16.1,
-        "dy": 8.05
+        "dx": 15.98,
+        "dy": 8.28
       },
       "showDot": true
     }
@@ -1665,8 +2058,6 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Check that every length is in the same metric unit (metres $\text{m}$), then pair vertical height with vertical height and shadow with shadow:
@@ -1678,9 +2069,9 @@ At the same time of day on flat ground, a learner who is $1{,}6\text{ m}$ tall c
 
 ---
 
-## Worked Example 9: Indirect Measurement — Surveying River Width with a Right-Angled Bowtie (KP 4)
+## Worked Example 11: Indirect Measurement — Surveying River Width with a Right-Angled Bowtie (KP 4)
 
-To measure the width $w = PQ$ of a river safely from one bank, surveyors place stakes forming two right-angled triangles meeting at $T$ with $\angle Q = \angle S = 90^\circ$, so $\triangle PQT \mid\mid\mid \triangle RST$ ($\angle\angle\angle$). Given $QT = 24\text{ m}$, $ST = 9\text{ m}$, and $RS = 12\text{ m}$, calculate the river width $w$.
+To measure the width $w = PQ$ of a river safely from one bank, surveyors place stakes forming two right-angled triangles meeting at $T$ with $\angle Q = 90^\circ$ and $\angle S = 90^\circ$, so $\triangle PQT \mid\mid\mid \triangle RST$ ($\angle\angle\angle$). Given $QT = 24\text{ m}$, $ST = 9\text{ m}$, and $RS = 12\text{ m}$, calculate the river width $w$.
 
 ```geometry-diagram
 {
@@ -1691,21 +2082,21 @@ To measure the width $w = PQ$ of a river safely from one bank, surveyors place s
     "height": 260
   },
   "notToScale": true,
-  "altText": "Surveying right-angled bowtie triangles PQT and RST across a river with right angles at Q and S, QT=24 m, ST=9 m, RS=12 m, and unknown width PQ=w m.",
+  "altText": "Surveying right-angled bowtie triangles PQT and RST across a river with QT=24 m, ST=9 m, RS=12 m, and unknown river width PQ=w m.",
   "points": {
     "P": {
-      "x": 126.37,
+      "x": 124.31,
       "y": 51.04,
       "label": "P",
       "labelOffset": {
-        "dx": -6.93,
-        "dy": -16.61
+        "dx": -7.04,
+        "dy": -16.57
       },
       "showDot": true
     },
     "Q": {
-      "x": 126.37,
-      "y": 115.23,
+      "x": 124.31,
+      "y": 115.5,
       "label": "Q",
       "labelOffset": {
         "dx": -12.73,
@@ -1714,18 +2105,18 @@ To measure the width $w = PQ$ of a river safely from one bank, surveyors place s
       "showDot": true
     },
     "T": {
-      "x": 191.22,
-      "y": 115.23,
+      "x": 191.11,
+      "y": 115.5,
       "label": "T",
       "labelOffset": {
-        "dx": 6.85,
-        "dy": -16.65
+        "dx": 6.74,
+        "dy": -16.69
       },
       "showDot": true
     },
     "S": {
-      "x": 285.91,
-      "y": 115.23,
+      "x": 287.97,
+      "y": 115.5,
       "label": "S",
       "labelOffset": {
         "dx": 12.73,
@@ -1734,12 +2125,12 @@ To measure the width $w = PQ$ of a river safely from one bank, surveyors place s
       "showDot": true
     },
     "R": {
-      "x": 285.91,
+      "x": 287.97,
       "y": 208.96,
       "label": "R",
       "labelOffset": {
-        "dx": 6.93,
-        "dy": 16.61
+        "dx": 7.04,
+        "dy": 16.57
       },
       "showDot": true
     }
@@ -1883,8 +2274,6 @@ To measure the width $w = PQ$ of a river safely from one bank, surveyors place s
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Pair the perpendicular widths ($PQ$ with $RS$) and the straight bank segments along line $QTS$ ($QT$ with $ST$):
@@ -1895,7 +2284,7 @@ To measure the width $w = PQ$ of a river safely from one bank, surveyors place s
 
 ---
 
-## Worked Example 10: Pythagoras and Similar Triangles Capstone (KP 4)
+## Worked Example 12: Pythagoras and Similar Triangles Capstone (KP 4)
 
 Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle STU$ ($\angle T = 90^\circ$) are similar ($\triangle PQR \mid\mid\mid \triangle STU$). Given $PQ = 6\text{ cm}$, $QR = 8\text{ cm}$, and $ST = 15\text{ cm}$, calculate the hypotenuse $w = SU$.
 
@@ -1908,21 +2297,21 @@ Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle ST
     "height": 260
   },
   "notToScale": true,
-  "altText": "Two similar right-angled triangles PQR (legs 6 cm and 8 cm) and STU (leg 15 cm and unknown hypotenuse w cm) with right angles at Q and T.",
+  "altText": "Two similar right-angled triangles PQR (legs 6 cm and 8 cm) and STU (leg ST=15 cm and unknown hypotenuse SU=w cm).",
   "points": {
     "P": {
-      "x": 75.37,
-      "y": 105.41,
+      "x": 75.34,
+      "y": 104.97,
       "label": "P",
       "labelOffset": {
-        "dx": -8.12,
-        "dy": -16.06
+        "dx": -8.28,
+        "dy": -15.98
       },
       "showDot": true
     },
     "Q": {
-      "x": 75.37,
-      "y": 164.53,
+      "x": 75.34,
+      "y": 162.93,
       "label": "Q",
       "labelOffset": {
         "dx": -12.73,
@@ -1931,28 +2320,28 @@ Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle ST
       "showDot": true
     },
     "R": {
-      "x": 155.67,
-      "y": 164.53,
+      "x": 157.53,
+      "y": 162.93,
       "label": "R",
       "labelOffset": {
-        "dx": 17.1,
-        "dy": 5.62
+        "dx": 17.16,
+        "dy": 5.44
       },
       "showDot": true
     },
     "S": {
-      "x": 260.44,
-      "y": 92.2,
+      "x": 265.72,
+      "y": 95.68,
       "label": "S",
       "labelOffset": {
-        "dx": -8.12,
-        "dy": -16.06
+        "dx": -8.28,
+        "dy": -15.98
       },
       "showDot": true
     },
     "T": {
-      "x": 260.44,
-      "y": 171.14,
+      "x": 265.72,
+      "y": 167.58,
       "label": "T",
       "labelOffset": {
         "dx": -12.73,
@@ -1961,12 +2350,12 @@ Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle ST
       "showDot": true
     },
     "U": {
-      "x": 367.69,
-      "y": 171.14,
+      "x": 367.66,
+      "y": 167.58,
       "label": "U",
       "labelOffset": {
-        "dx": 17.1,
-        "dy": 5.62
+        "dx": 17.16,
+        "dy": 5.44
       },
       "showDot": true
     }
@@ -2057,8 +2446,8 @@ Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle ST
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": 15.73,
-        "dy": -21.36
+        "dx": 15.15,
+        "dy": -21.48
       },
       "id": "seg_df"
     }
@@ -2138,8 +2527,6 @@ Right-angled triangles $\triangle PQR$ ($\angle Q = 90^\circ$) and $\triangle ST
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Apply the Theorem of Pythagoras in $\triangle PQR$ to find its hypotenuse $PR$:
@@ -2169,55 +2556,55 @@ In exam diagrams, vertically opposite angles at the bowtie centre and alternate 
     "height": 260
   },
   "notToScale": true,
-  "altText": "Parallel bowtie PQT and RST with aligned parallel arrows on PQ and RS and zero angle arcs, illustrating reversed vertex order PQT ||| RST.",
+  "altText": "Parallel bowtie PQT and RST with aligned parallel arrows on PQ and RS and zero pre-marked angle arcs.",
   "points": {
     "P": {
-      "x": 143.76,
-      "y": 177.39,
+      "x": 146.16,
+      "y": 68.41,
       "label": "P",
       "labelOffset": {
-        "dx": -18.0,
-        "dy": -0.28
+        "dx": -17.58,
+        "dy": -3.87
       },
       "showDot": true
     },
     "Q": {
-      "x": 190.9,
-      "y": 208.95,
+      "x": 201.02,
+      "y": 51.04,
       "label": "Q",
       "labelOffset": {
-        "dx": 7.45,
-        "dy": 16.39
+        "dx": 10.77,
+        "dy": -14.42
       },
       "showDot": true
     },
     "T": {
-      "x": 199.42,
-      "y": 142.61,
+      "x": 199.81,
+      "y": 117.39,
       "label": "T",
       "labelOffset": {
-        "dx": 15.15,
-        "dy": 9.71
+        "dx": -16.53,
+        "dy": 7.12
       },
       "showDot": true
     },
     "S": {
-      "x": 211.2,
-      "y": 51.04,
+      "x": 198.15,
+      "y": 208.96,
       "label": "S",
       "labelOffset": {
-        "dx": -7.44,
-        "dy": -16.39
+        "dx": -10.77,
+        "dy": 14.43
       },
       "showDot": true
     },
     "R": {
-      "x": 276.25,
-      "y": 94.6,
+      "x": 273.84,
+      "y": 184.99,
       "label": "R",
       "labelOffset": {
-        "dx": 18.0,
-        "dy": 0.28
+        "dx": 17.58,
+        "dy": 3.87
       },
       "showDot": true
     }
@@ -2326,8 +2713,6 @@ In exam diagrams, vertically opposite angles at the bowtie centre and alternate 
 }
 ```
 
-*Diagram not drawn to scale.*
-
 ### Trap 2: The Nested Split-Segment Ratio Error
 
 When $ST \parallel QR$ cuts $\triangle PQR$, writing $\dfrac{PS}{SQ} = \dfrac{ST}{QR}$ is **wrong**! The segment $SQ = 6\text{ cm}$ is a side of trapezium $SQRT$, **not** a side of $\triangle PQR$. Always add the pieces to get the full triangle side $PQ = PS + SQ = 10\text{ cm}$ and write the true full-side ratio $\dfrac{PS}{PQ} = \dfrac{ST}{QR}$ ($\dfrac{4}{10} = \dfrac{6}{15}$).
@@ -2341,55 +2726,55 @@ When $ST \parallel QR$ cuts $\triangle PQR$, writing $\dfrac{PS}{SQ} = \dfrac{ST
     "height": 260
   },
   "notToScale": true,
-  "altText": "Nested parallel triangles PST and PQR showing why lower trapezium side SQ=6 cm cannot replace full triangle side PQ=10 cm.",
+  "altText": "Nested parallel triangles PST and PQR showing why lower trapezium side SQ=6 cm must be added to PS=4 cm to form full side PQ=10 cm.",
   "points": {
     "P": {
-      "x": 205.85,
-      "y": 51.01,
+      "x": 189.63,
+      "y": 50.98,
       "label": "P",
       "labelOffset": {
-        "dx": -0.32,
-        "dy": -18.0
+        "dx": -1.58,
+        "dy": -17.93
       },
       "showDot": true
     },
     "Q": {
-      "x": 101.63,
-      "y": 208.94,
+      "x": 103.3,
+      "y": 208.9,
       "label": "Q",
       "labelOffset": {
-        "dx": -15.85,
-        "dy": 8.53
+        "dx": -15.48,
+        "dy": 9.18
       },
       "showDot": true
     },
     "R": {
-      "x": 318.23,
-      "y": 208.94,
+      "x": 316.24,
+      "y": 208.9,
       "label": "R",
       "labelOffset": {
-        "dx": 16.0,
-        "dy": 8.25
+        "dx": 16.23,
+        "dy": 7.79
       },
       "showDot": true
     },
     "S": {
-      "x": 158.95,
-      "y": 122.07,
+      "x": 150.78,
+      "y": 122.04,
       "label": "S",
       "labelOffset": {
-        "dx": -15.02,
-        "dy": -9.91
+        "dx": -15.79,
+        "dy": -8.63
       },
       "showDot": true
     },
     "T": {
-      "x": 256.43,
-      "y": 122.07,
+      "x": 246.6,
+      "y": 122.04,
       "label": "T",
       "labelOffset": {
-        "dx": 14.67,
-        "dy": -10.44
+        "dx": 14.04,
+        "dy": -11.26
       },
       "showDot": true
     }
@@ -2406,8 +2791,8 @@ When $ST \parallel QR$ cuts $\triangle PQR$, writing $\dfrac{PS}{SQ} = \dfrac{ST
       "extendEnd": 0.0,
       "label": "4 cm",
       "labelOffset": {
-        "dx": -24.29,
-        "dy": -16.03
+        "dx": -25.66,
+        "dy": -14.03
       },
       "id": "seg_ad"
     },
@@ -2422,8 +2807,8 @@ When $ST \parallel QR$ cuts $\triangle PQR$, writing $\dfrac{PS}{SQ} = \dfrac{ST
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -24.29,
-        "dy": -16.03
+        "dx": -25.66,
+        "dy": -14.03
       },
       "id": "seg_db"
     },
@@ -2510,8 +2895,6 @@ When $ST \parallel QR$ cuts $\triangle PQR$, writing $\dfrac{PS}{SQ} = \dfrac{ST
 }
 ```
 
-*Diagram not drawn to scale.*
-
 ### Trap 3: Crossing Transversals on a Bowtie Figure
 
 In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over from one straight line to the other by pairing $PT = 6\text{ cm}$ with $ST = 12\text{ cm}$. Always trace along the **same straight line** through $T$: $PT$ ($6\text{ cm}$) pairs with $RT$ ($9\text{ cm}$), and $QT$ ($8\text{ cm}$) pairs with $ST$ ($12\text{ cm}$).
@@ -2525,55 +2908,55 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
     "height": 260
   },
   "notToScale": true,
-  "altText": "Parallel bowtie PQT and RST highlighting same-transversal pairs PT with RT (line PTR) and QT with ST (line QTS).",
+  "altText": "Parallel bowtie PQT and RST highlighting same-transversal pairs PT with RT and QT with ST.",
   "points": {
     "P": {
-      "x": 147.84,
-      "y": 175.53,
+      "x": 133.44,
+      "y": 51.04,
       "label": "P",
       "labelOffset": {
-        "dx": -18.0,
-        "dy": 0.2
+        "dx": -3.5,
+        "dy": -17.66
       },
       "showDot": true
     },
     "Q": {
-      "x": 204.07,
-      "y": 208.96,
+      "x": 109.08,
+      "y": 119.07,
       "label": "Q",
       "labelOffset": {
-        "dx": 9.42,
-        "dy": 15.34
+        "dx": -14.54,
+        "dy": 10.61
       },
       "showDot": true
     },
     "T": {
-      "x": 199.64,
-      "y": 143.15,
+      "x": 192.49,
+      "y": 116.29,
       "label": "T",
       "labelOffset": {
-        "dx": 16.03,
-        "dy": 8.19
+        "dx": 7.02,
+        "dy": -16.57
       },
       "showDot": true
     },
     "S": {
-      "x": 193.45,
-      "y": 51.04,
+      "x": 310.92,
+      "y": 112.33,
       "label": "S",
       "labelOffset": {
-        "dx": -9.42,
-        "dy": -15.34
+        "dx": 14.54,
+        "dy": -10.61
       },
       "showDot": true
     },
     "R": {
-      "x": 272.16,
-      "y": 97.83,
+      "x": 276.34,
+      "y": 208.96,
       "label": "R",
       "labelOffset": {
-        "dx": 18.0,
-        "dy": -0.2
+        "dx": 3.5,
+        "dy": 17.66
       },
       "showDot": true
     }
@@ -2590,8 +2973,8 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -13.56,
-        "dy": -21.69
+        "dx": 21.04,
+        "dy": -19.04
       },
       "id": "seg_ac"
     },
@@ -2606,8 +2989,8 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 27.55,
-        "dy": 6.16
+        "dx": 0.53,
+        "dy": 15.81
       },
       "id": "seg_bc"
     },
@@ -2622,8 +3005,8 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": 13.55,
-        "dy": 21.69
+        "dx": -21.04,
+        "dy": 19.04
       },
       "id": "seg_ec"
     },
@@ -2638,14 +3021,14 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
       "extendEnd": 0.0,
       "label": "12 cm",
       "labelOffset": {
-        "dx": -30.86,
-        "dy": 2.07
+        "dx": -0.53,
+        "dy": -15.94
       },
       "id": "seg_dc"
     },
     {
-      "from": "P",
-      "to": "Q",
+      "from": "Q",
+      "to": "P",
       "style": "solid",
       "arrows": "none",
       "parallelMarks": 1,
@@ -2658,8 +3041,8 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
       "parallelMarkT": 0.5
     },
     {
-      "from": "S",
-      "to": "R",
+      "from": "R",
+      "to": "S",
       "style": "solid",
       "arrows": "none",
       "parallelMarks": 1,
@@ -2694,8 +3077,6 @@ In parallel bowtie $\triangle PQT \mid\mid\mid \triangle RST$, never cross over 
 }
 ```
 
-*Diagram not drawn to scale.*
-
 ### Trap 4: Mixing Metric Units or Swapping Height and Shadow in Indirect Measurement
 
 Always convert all measurements to the **same metric unit** (for example, convert $150\text{ cm}$ to $1{,}5\text{ m}$) before writing a proportion. Also keep **vertical heights paired with vertical heights** and **horizontal shadows paired with horizontal shadows** ($\dfrac{h}{1{,}5} = \dfrac{8}{2}$)—never mix a height and a shadow across the same side of the fraction incorrectly.
@@ -2709,21 +3090,21 @@ Always convert all measurements to the **same metric unit** (for example, conver
     "height": 260
   },
   "notToScale": true,
-  "altText": "Upright shadow triangles PQR and STU demonstrating matching vertical heights with vertical heights and shadows with shadows in metres.",
+  "altText": "Upright shadow triangles PQR and STU demonstrating matching vertical heights and horizontal shadows in metres.",
   "points": {
     "P": {
-      "x": 84.47,
-      "y": 111.61,
+      "x": 96.75,
+      "y": 113.72,
       "label": "P",
       "labelOffset": {
-        "dx": -6.1,
-        "dy": -16.94
+        "dx": -5.68,
+        "dy": -17.08
       },
       "showDot": true
     },
     "Q": {
-      "x": 84.47,
-      "y": 208.43,
+      "x": 96.75,
+      "y": 208.5,
       "label": "Q",
       "labelOffset": {
         "dx": -12.73,
@@ -2732,8 +3113,8 @@ Always convert all measurements to the **same metric unit** (for example, conver
       "showDot": true
     },
     "R": {
-      "x": 164.57,
-      "y": 208.43,
+      "x": 167.7,
+      "y": 208.5,
       "label": "R",
       "labelOffset": {
         "dx": 0.0,
@@ -2742,18 +3123,18 @@ Always convert all measurements to the **same metric unit** (for example, conver
       "showDot": true
     },
     "S": {
-      "x": 232.29,
-      "y": 50.51,
+      "x": 232.65,
+      "y": 50.58,
       "label": "S",
       "labelOffset": {
-        "dx": -6.1,
-        "dy": -16.94
+        "dx": -5.68,
+        "dy": -17.08
       },
       "showDot": true
     },
     "T": {
-      "x": 232.29,
-      "y": 208.43,
+      "x": 232.65,
+      "y": 208.5,
       "label": "T",
       "labelOffset": {
         "dx": 0.0,
@@ -2762,12 +3143,12 @@ Always convert all measurements to the **same metric unit** (for example, conver
       "showDot": true
     },
     "U": {
-      "x": 362.94,
-      "y": 208.43,
+      "x": 350.85,
+      "y": 208.5,
       "label": "U",
       "labelOffset": {
-        "dx": 16.29,
-        "dy": 7.66
+        "dx": 16.1,
+        "dy": 8.06
       },
       "showDot": true
     }
@@ -2925,5 +3306,3 @@ Always convert all measurements to the **same metric unit** (for example, conver
   ]
 }
 ```
-
-*Diagram not drawn to scale.*

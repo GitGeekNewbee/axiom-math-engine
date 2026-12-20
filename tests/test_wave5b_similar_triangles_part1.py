@@ -49,6 +49,9 @@ from verify_node import (
 
 NODE_ID = "gr9_ssg_004"
 _ROOT_DIR = Path(__file__).resolve().parent.parent
+_PROOF_HEADER_EXPL = (
+    "Name the two triangles you are comparing before listing equal angles or side ratios."
+)
 
 
 def _find_bundle(
@@ -135,7 +138,9 @@ def test_gr9_ssg_004_lesson_inline_diagrams_all_validate() -> None:
     lesson_path = _ROOT_DIR / "blueprints" / NODE_ID / "lesson.md"
     content = lesson_path.read_text(encoding="utf-8")
     blocks = re.findall(r"```geometry-diagram\s*\n(.*?)\n```", content, flags=re.DOTALL)
-    assert len(blocks) >= 12, f"Expected >= 12 Guard 1 lesson diagrams, found {len(blocks)}"
+    assert len(blocks) >= 13, f"Expected >= 13 Guard 1 lesson diagrams, found {len(blocks)}"
+    assert "*Diagram not drawn to scale.*" not in content
+    assert content.count(r"$\text{In } \triangle ") >= 3
     for idx, raw in enumerate(blocks, start=1):
         spec = json.loads(raw)
         assert validate_diagram_spec(spec) == [], f"Lesson diagram #{idx} failed validate_diagram_spec"
@@ -143,20 +148,21 @@ def test_gr9_ssg_004_lesson_inline_diagrams_all_validate() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 2. Rotation, Diversity, Diagrams, Highlights, Worked/Twin Examples & Guards
+# 2. Rotation, Diversity, Diagrams, Proof Headers, Worked/Twin Examples & Guards
 # ---------------------------------------------------------------------------
 
 
 def test_gr9_ssg_004_kp1_to_kp4_contracts_diversity_and_zero_streaks() -> None:
-    """All 8 tasks & sub-variants are reachable with valid diagrams, worked/twin examples, and 0 streaks."""
+    """All 10 tasks & sub-variants are reachable with valid diagrams, proof headers, worked/twin examples, and 0 streaks."""
     node = SimpleNamespace(id=NODE_ID)
     seen_tasks: set[str] = set()
-    kp1_variants: set[str] = set()
+    kp1_cond_variants: set[str] = set()
+    kp1_vo_variants: set[str] = set()
     kp1_correct_labels: set[str] = set()
 
     for kp in (1, 2, 3, 4):
         prev_prompt: str | None = None
-        for seed in range(1, 16):
+        for seed in range(1, 17):
             bundle = generate_problem_for_node(
                 node, cognitive_level=kp, seed=seed, is_placement_mc=False
             )
@@ -186,19 +192,35 @@ def test_gr9_ssg_004_kp1_to_kp4_contracts_diversity_and_zero_streaks() -> None:
             assert check_geometry_retry_and_multipath_contract(bundle, node_id=NODE_ID, tier=kp, seed=seed) == []
             assert check_geometry_mandatory_reason_contract(bundle, node_id=NODE_ID, tier=kp, seed=seed) == []
 
+            # Mandatory unnumbered "In △... and △...:" header on every two_part_proof
+            if (
+                bundle.statement_reason_spec is not None
+                and bundle.statement_reason_spec.mode == "two_part_proof"
+            ):
+                hdr = bundle.statement_reason_spec.proof_header_latex or ""
+                assert hdr.startswith(r"In $\triangle ") and hdr.endswith("$:")
+                assert bundle.solution_steps_sa_latex
+                assert bundle.solution_steps_sa_latex[0].startswith(r"$\text{In } \triangle ")
+                assert we.modelled_steps[0].step_latex.startswith(r"$\text{In } \triangle ")
+                assert we.modelled_steps[0].explanation_short == _PROOF_HEADER_EXPL
+                assert twin.modelled_steps[0].step_latex.startswith(r"$\text{In } \triangle ")
+                assert twin.modelled_steps[0].explanation_short == _PROOF_HEADER_EXPL
+
             if kp == 1:
                 sv = str(bundle.seed_parameters.get("sub_variant"))
-                kp1_variants.add(sv)
                 assert bundle.mc_options is not None and bundle.correct_option_id is not None
                 correct_lbl = next(
                     o.label_sa_latex for o in bundle.mc_options if o.option_id == bundle.correct_option_id
                 )
-                kp1_correct_labels.add(correct_lbl)
-                # Hint 1 anti-spoiler check
-                assert bundle.socratic_steps
-                hint1 = bundle.socratic_steps[0].hint_sa_latex
-                for spoiler in ("∠∠∠", "sides in prop.", "Not similar", "Both congruent"):
-                    assert spoiler not in hint1
+                if bundle.task_id == "similarity_condition_mcq":
+                    kp1_cond_variants.add(sv)
+                    kp1_correct_labels.add(correct_lbl)
+                    assert bundle.socratic_steps
+                    hint1 = bundle.socratic_steps[0].hint_sa_latex
+                    for spoiler in ("∠∠∠", "sides in prop.", "Not similar", "Both congruent"):
+                        assert spoiler not in hint1
+                elif bundle.task_id == "similarity_vertex_order_mcq":
+                    kp1_vo_variants.add(sv)
 
     spec = load_node_spec(NODE_ID)
     expected_tasks = {
@@ -207,25 +229,20 @@ def test_gr9_ssg_004_kp1_to_kp4_contracts_diversity_and_zero_streaks() -> None:
         for task in tier["tasks"]
     }
     assert seen_tasks == expected_tasks
-    assert kp1_variants == {
+    assert kp1_cond_variants == {
         "aaa_third_angle",
         "sides_in_prop",
         "trap_additive",
         "trap_third_ratio",
         "congruent_and_similar",
     }
+    assert kp1_vo_variants == {"statement", "proportion"}
     assert len(kp1_correct_labels) == 5
 
 
-# ---------------------------------------------------------------------------
-# 3. KP 2: Vertex Order, 1-Step Direct Angle & Multi-Path Angle Sum
-# ---------------------------------------------------------------------------
-
-
-def test_kp2_vertex_order_direct_angle_and_multipath_angle_sum() -> None:
-    """Verify KP 2 vertex correspondence, 1-step degree equality, and multi-path angle-sum deduction."""
-    # Vertex order MCQ (statement)
-    vo_stmt = _find_bundle("similarity_vertex_order_mcq", sub_variant="statement", kps=(2,))
+def test_kp1_vertex_order_and_proportion_correspondence() -> None:
+    """KP 1 vertex order MCQ passes verify_vertex_correspondence on canonical option and rejects distractors."""
+    vo_stmt = _find_bundle("similarity_vertex_order_mcq", sub_variant="statement", kps=(1,))
     p = vo_stmt.seed_parameters
     vmap = {p["a_l"]: p["d_l"], p["b_l"]: p["e_l"], p["c_l"]: p["f_l"]}
     assert vo_stmt.mc_options is not None and vo_stmt.correct_option_id is not None
@@ -238,13 +255,143 @@ def test_kp2_vertex_order_direct_angle_and_multipath_angle_sum() -> None:
         ok = verify_vertex_correspondence(m.group(1), m.group(2), vmap)
         assert ok is (opt.option_id == vo_stmt.correct_option_id)
 
-    # Vertex order MCQ (3-way proportion)
-    vo_prop = _find_bundle("similarity_vertex_order_mcq", sub_variant="proportion", kps=(2,))
+    vo_prop = _find_bundle("similarity_vertex_order_mcq", sub_variant="proportion", kps=(1,))
     assert vo_prop.mc_options is not None and len(vo_prop.mc_options) == 4
     assert vo_prop.correct_option_id is not None
 
-    # Direct angle (1-step retry spec, strict °, worked example ends in '= \square^\circ$')
-    ang_b = _find_bundle("similarity_direct_angle_sr", kps=(2,))
+
+# ---------------------------------------------------------------------------
+# 3. KP 2: Formal Equiangular (∠∠∠) Proofs
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sub_variant", ("numeric_direct", "equal_markings", "angle_sum_calc"))
+def test_kp2_equiangular_proof_permutations_header_and_3rd_angle_reason(sub_variant: str) -> None:
+    """KP 2 ∠∠∠ proofs carry proof_header_latex, pass all 6 permutations, and accept '3rd ∠ of △'."""
+    bundle = _find_bundle("similarity_equiangular_proof_sr", sub_variant=sub_variant, kps=(2,))
+    assert bundle.statement_reason_spec is not None
+    assert bundle.statement_reason_spec.mode == "two_part_proof"
+    assert bundle.statement_reason_spec.proof_header_latex is not None
+    assert bundle.statement_reason_spec.proof_header_latex.startswith(r"In $\triangle ")
+    assert bundle.statement_reason_spec.unordered_proof_groups == [["r1", "r2", "r3"]]
+    assert 6 <= len(bundle.statement_reason_spec.reason_bank) <= 7
+    assert not has_competing_isosceles_reasons(bundle.statement_reason_spec.reason_bank)
+    assert all(is_valid_caps_reason(r) for r in bundle.statement_reason_spec.reason_bank)
+
+    canon = parse_statement_reason_rows(bundle.canonical_expr_strings)
+    assert canon is not None and len(canon) == 4
+
+    # All 6 permutations of r1..r3 pass on S0 and S1
+    for perm in itertools.permutations(canon[:3]):
+        rows = [
+            {"row_id": "r1", "statement": perm[0]["statement"], "reason": perm[0]["reason"]},
+            {"row_id": "r2", "statement": perm[1]["statement"], "reason": perm[1]["reason"]},
+            {"row_id": "r3", "statement": perm[2]["statement"], "reason": perm[2]["reason"]},
+            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+        ]
+        for state in ("S0_ACTIVE", "S1_SOCRATIC_RETRY"):
+            out = _grade_bundle(bundle, json.dumps(rows, ensure_ascii=False), fsm_state=state)
+            assert out.is_correct is True, f"KP2 {sub_variant} perm failed on {state}: {out}"
+
+    # Per-row accepted_reasons also accepts '3rd ∠ of △' on the 3rd-angle row (even when permuted)
+    alt_rows = [
+        {"row_id": "r1", "statement": canon[2]["statement"], "reason": "3rd ∠ of △"},
+        {"row_id": "r2", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+        {"row_id": "r3", "statement": canon[1]["statement"], "reason": canon[1]["reason"]},
+        {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+    ]
+    assert _grade_bundle(bundle, json.dumps(alt_rows, ensure_ascii=False)).is_correct is True
+
+    # Duplicate statement rejected
+    dup_rows = [
+        {"row_id": "r1", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+        {"row_id": "r2", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+        {"row_id": "r3", "statement": canon[2]["statement"], "reason": canon[2]["reason"]},
+        {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+    ]
+    out_dup = _grade_bundle(bundle, json.dumps(dup_rows, ensure_ascii=False))
+    assert out_dup.is_correct is False and out_dup.reason == "STATEMENT_MISMATCH"
+
+    # Wrong vertex order on r4 rejected
+    r4_opts = bundle.statement_reason_spec.rows[3].statement_options or []
+    wrong_r4 = next(
+        opt for opt in r4_opts
+        if not _grade_bundle(
+            bundle,
+            json.dumps([*canon[:3], {"row_id": "r4", "statement": opt, "reason": canon[3]["reason"]}]),
+        ).is_correct
+    )
+    out_bad_r4 = _grade_bundle(
+        bundle,
+        json.dumps([*canon[:3], {"row_id": "r4", "statement": wrong_r4, "reason": canon[3]["reason"]}]),
+    )
+    assert out_bad_r4.is_correct is False and out_bad_r4.reason == "STATEMENT_MISMATCH"
+
+
+# ---------------------------------------------------------------------------
+# 4. KP 3: Formal Proportional Sides (sides in prop.) Proofs
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sub_variant", ("scale_int", "scale_half"))
+def test_kp3_sides_in_prop_proof_permutations_and_header(sub_variant: str) -> None:
+    """KP 3 sides in prop. pure 4-row proofs carry proof_header_latex and accept all 6 permutations."""
+    bundle = _find_bundle("similarity_sides_in_prop_proof_sr", sub_variant=sub_variant, kps=(3,))
+    assert bundle.statement_reason_spec is not None
+    assert bundle.statement_reason_spec.mode == "two_part_proof"
+    assert bundle.statement_reason_spec.proof_header_latex is not None
+    assert bundle.statement_reason_spec.proof_header_latex.startswith(r"In $\triangle ")
+    assert bundle.statement_reason_spec.unordered_proof_groups == [["r1", "r2", "r3"]]
+    assert 6 <= len(bundle.statement_reason_spec.reason_bank) <= 7
+    assert not has_competing_isosceles_reasons(bundle.statement_reason_spec.reason_bank)
+    assert all(is_valid_caps_reason(r) for r in bundle.statement_reason_spec.reason_bank)
+
+    canon = parse_statement_reason_rows(bundle.canonical_expr_strings)
+    assert canon is not None and len(canon) == 4
+
+    for perm in itertools.permutations(canon[:3]):
+        rows = [
+            {"row_id": "r1", "statement": perm[0]["statement"], "reason": perm[0]["reason"]},
+            {"row_id": "r2", "statement": perm[1]["statement"], "reason": perm[1]["reason"]},
+            {"row_id": "r3", "statement": perm[2]["statement"], "reason": perm[2]["reason"]},
+            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+        ]
+        for state in ("S0_ACTIVE", "S1_SOCRATIC_RETRY"):
+            out = _grade_bundle(bundle, json.dumps(rows, ensure_ascii=False), fsm_state=state)
+            assert out.is_correct is True, f"KP3 {sub_variant} perm failed on {state}: {out}"
+
+    dup_rows = [
+        {"row_id": "r1", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+        {"row_id": "r2", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+        {"row_id": "r3", "statement": canon[2]["statement"], "reason": canon[2]["reason"]},
+        {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+    ]
+    out_dup = _grade_bundle(bundle, json.dumps(dup_rows, ensure_ascii=False))
+    assert out_dup.is_correct is False and out_dup.reason == "STATEMENT_MISMATCH"
+
+    r4_opts = bundle.statement_reason_spec.rows[3].statement_options or []
+    wrong_r4 = next(
+        opt for opt in r4_opts
+        if not _grade_bundle(
+            bundle,
+            json.dumps([*canon[:3], {"row_id": "r4", "statement": opt, "reason": canon[3]["reason"]}]),
+        ).is_correct
+    )
+    out_bad_r4 = _grade_bundle(
+        bundle,
+        json.dumps([*canon[:3], {"row_id": "r4", "statement": wrong_r4, "reason": canon[3]["reason"]}]),
+    )
+    assert out_bad_r4.is_correct is False and out_bad_r4.reason == "STATEMENT_MISMATCH"
+
+
+# ---------------------------------------------------------------------------
+# 5. KP 4: Finding Unknowns From Similarity (||| △s)
+# ---------------------------------------------------------------------------
+
+
+def test_kp4_direct_angle_and_multipath_angle_sum() -> None:
+    """Verify KP 4 direct 1-step degree equality and multi-path angle-sum deduction."""
+    ang_b = _find_bundle("similarity_direct_angle_sr", kps=(4,))
     assert ang_b.worked_example is not None
     assert ang_b.worked_example.faded_step_prompt_latex.endswith(r"= \square^\circ$")
     assert ang_b.retry_working_spec is not None and ang_b.retry_working_spec.get("min_rows") == 1
@@ -264,8 +411,7 @@ def test_kp2_vertex_order_direct_angle_and_multipath_angle_sum() -> None:
         fsm_state="S1_SOCRATIC_RETRY",
     ).is_correct is True
 
-    # Multi-path angle-sum deduction: both Path 1 (sum of ∠s in △) and Path 2 (||| △s first) pass
-    b_sum = _find_bundle("similarity_angle_sum_deduction_sr", kps=(2,))
+    b_sum = _find_bundle("similarity_angle_sum_deduction_sr", kps=(4,))
     ps = b_sum.seed_parameters
     var = ps["unknown_var"]
     alpha, beta, x_val = int(ps["alpha"]), int(ps["beta"]), int(ps["x_val"])
@@ -282,19 +428,13 @@ def test_kp2_vertex_order_direct_angle_and_multipath_angle_sum() -> None:
     assert _grade_bundle(b_sum, json.dumps(path2, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY").is_correct is True
 
 
-# ---------------------------------------------------------------------------
-# 4. KP 3: Numerator & Denominator Side Proportions + Rounding
-# ---------------------------------------------------------------------------
-
-
-def test_kp3_numerator_and_denominator_proportions_with_rounding() -> None:
-    """Verify KP 3 numerator and denominator side proportions on Attempt 1 and Retry."""
+def test_kp4_numerator_and_denominator_proportions_with_rounding() -> None:
+    """Verify KP 4 numerator and denominator side proportions on Attempt 1 and Retry."""
     for sv in ("exact_int", "decimal_half"):
-        b = _find_bundle("similarity_side_numerator_sr", sub_variant=sv, kps=(3,))
+        b = _find_bundle("similarity_side_numerator_sr", sub_variant=sv, kps=(4,))
         canon = parse_statement_reason_rows(b.canonical_expr_strings)
         assert canon is not None and len(canon) == 1
         assert _grade_bundle(b, json.dumps(canon, ensure_ascii=False)).is_correct is True
-        # Bare final answer rejected on Retry
         out_bare = _grade_bundle(b, json.dumps(canon, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY")
         assert out_bare.is_correct is False and out_bare.reason == "WORKING_STEPS_REQUIRED"
         retry_steps = b.retry_working_spec["steps"]  # type: ignore[index]
@@ -305,7 +445,7 @@ def test_kp3_numerator_and_denominator_proportions_with_rounding() -> None:
         assert _grade_bundle(b, json.dumps(retry_payload, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY").is_correct is True
 
     for sv in ("exact", "rounded_2dp"):
-        b = _find_bundle("similarity_side_denominator_sr", sub_variant=sv, kps=(3,))
+        b = _find_bundle("similarity_side_denominator_sr", sub_variant=sv, kps=(4,))
         if sv == "rounded_2dp":
             assert "2$ decimal places" in b.prompt_sa_latex
         canon = parse_statement_reason_rows(b.canonical_expr_strings)
@@ -321,75 +461,9 @@ def test_kp3_numerator_and_denominator_proportions_with_rounding() -> None:
         assert _grade_bundle(b, json.dumps(retry_payload, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY").is_correct is True
 
 
-# ---------------------------------------------------------------------------
-# 5. KP 4: Two-Part Formal 'sides in prop.' Proof & Algebraic Side Proportion
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("sub_variant", ("scale_int", "scale_half"))
-def test_kp4a_two_part_sides_in_prop_proof_permutations_and_degree_check(sub_variant: str) -> None:
-    """All 6 permutations of r1..r3 pass on S0/S1; duplicates, wrong vertex order, and missing ° fail."""
-    bundle = _find_bundle("similarity_sides_in_prop_proof_sr", sub_variant=sub_variant, kps=(4,))
-    assert bundle.statement_reason_spec is not None
-    assert bundle.statement_reason_spec.mode == "two_part_proof"
-    assert bundle.statement_reason_spec.unordered_proof_groups == [["r1", "r2", "r3"]]
-    assert 6 <= len(bundle.statement_reason_spec.reason_bank) <= 7
-    assert not has_competing_isosceles_reasons(bundle.statement_reason_spec.reason_bank)
-    assert all(is_valid_caps_reason(r) for r in bundle.statement_reason_spec.reason_bank)
-
-    canon = parse_statement_reason_rows(bundle.canonical_expr_strings)
-    assert canon is not None and len(canon) == 5
-    assert bundle.statement_reason_spec.rows[4].part == 2
-    assert bundle.statement_reason_spec.rows[4].statement_input_type == "math_input"
-
-    # All 6 permutations of r1..r3 pass on S0 and S1
-    for perm in itertools.permutations(canon[:3]):
-        rows = [
-            {"row_id": "r1", "statement": perm[0]["statement"], "reason": perm[0]["reason"]},
-            {"row_id": "r2", "statement": perm[1]["statement"], "reason": perm[1]["reason"]},
-            {"row_id": "r3", "statement": perm[2]["statement"], "reason": perm[2]["reason"]},
-            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
-            {"row_id": "r5", "statement": canon[4]["statement"], "reason": canon[4]["reason"]},
-        ]
-        for state in ("S0_ACTIVE", "S1_SOCRATIC_RETRY"):
-            out = _grade_bundle(bundle, json.dumps(rows, ensure_ascii=False), fsm_state=state)
-            assert out.is_correct is True, f"{sub_variant} perm failed on {state}: {out}"
-
-    # Duplicate ratio row rejected
-    dup_rows = [
-        {"row_id": "r1", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
-        {"row_id": "r2", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
-        {"row_id": "r3", "statement": canon[2]["statement"], "reason": canon[2]["reason"]},
-        {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
-        {"row_id": "r5", "statement": canon[4]["statement"], "reason": canon[4]["reason"]},
-    ]
-    out_dup = _grade_bundle(bundle, json.dumps(dup_rows, ensure_ascii=False))
-    assert out_dup.is_correct is False and out_dup.reason == "STATEMENT_MISMATCH"
-
-    # Wrong vertex order on r4 rejected
-    r4_opts = bundle.statement_reason_spec.rows[3].statement_options or []
-    wrong_r4 = next(
-        opt for opt in r4_opts
-        if not _grade_bundle(
-            bundle,
-            json.dumps([*canon[:3], {"row_id": "r4", "statement": opt, "reason": canon[3]["reason"]}, canon[4]]),
-        ).is_correct
-    )
-    out_bad_r4 = _grade_bundle(
-        bundle,
-        json.dumps([*canon[:3], {"row_id": "r4", "statement": wrong_r4, "reason": canon[3]["reason"]}, canon[4]]),
-    )
-    assert out_bad_r4.is_correct is False and out_bad_r4.reason == "STATEMENT_MISMATCH"
-
-    # Missing degree symbol on Part 2 (r5) returns MISSING_DEGREE_SYMBOL
-    degreeless = [*canon[:4], {**canon[4], "statement": canon[4]["statement"].rstrip("°")}]
-    out_deg = _grade_bundle(bundle, json.dumps(degreeless, ensure_ascii=False))
-    assert out_deg.is_correct is False and out_deg.reason == "MISSING_DEGREE_SYMBOL"
-
-
 @pytest.mark.parametrize("sub_variant", ("linear_mx_c", "linear_x_plus_c"))
-def test_kp4b_algebraic_side_proportion_grading(sub_variant: str) -> None:
-    """Verify KP 4B algebraic linear side proportions pass Attempt 1 and multi-step Retry."""
+def test_kp4_algebraic_side_proportion_grading(sub_variant: str) -> None:
+    """Verify KP 4 algebraic linear side proportions pass Attempt 1 and multi-step Retry."""
     b = _find_bundle("similarity_algebraic_side_sr", sub_variant=sub_variant, kps=(4,))
     canon = parse_statement_reason_rows(b.canonical_expr_strings)
     assert canon is not None and len(canon) == 1
@@ -404,6 +478,53 @@ def test_kp4b_algebraic_side_proportion_grading(sub_variant: str) -> None:
     assert _grade_bundle(b, json.dumps(retry_payload, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY").is_correct is True
 
 
+@pytest.mark.parametrize("sub_variant", ("sides_in_prop_deduce_angle", "aaa_deduce_side"))
+def test_kp4_two_part_prove_and_deduce_permutations_and_units(sub_variant: str) -> None:
+    """KP 4 prove-and-deduce carries proof_header_latex, passes all 6 permutations, and enforces units."""
+    bundle = _find_bundle("similarity_prove_and_deduce_sr", sub_variant=sub_variant, kps=(4,))
+    assert bundle.statement_reason_spec is not None
+    assert bundle.statement_reason_spec.mode == "two_part_proof"
+    assert bundle.statement_reason_spec.proof_header_latex is not None
+    assert bundle.statement_reason_spec.proof_header_latex.startswith(r"In $\triangle ")
+    assert bundle.statement_reason_spec.unordered_proof_groups == [["r1", "r2", "r3"]]
+    assert 6 <= len(bundle.statement_reason_spec.reason_bank) <= 7
+    assert not has_competing_isosceles_reasons(bundle.statement_reason_spec.reason_bank)
+    assert all(is_valid_caps_reason(r) for r in bundle.statement_reason_spec.reason_bank)
+
+    canon = parse_statement_reason_rows(bundle.canonical_expr_strings)
+    assert canon is not None and len(canon) == 5
+    assert bundle.statement_reason_spec.rows[4].part == 2
+    assert bundle.statement_reason_spec.rows[4].statement_input_type == "math_input"
+
+    for perm in itertools.permutations(canon[:3]):
+        rows = [
+            {"row_id": "r1", "statement": perm[0]["statement"], "reason": perm[0]["reason"]},
+            {"row_id": "r2", "statement": perm[1]["statement"], "reason": perm[1]["reason"]},
+            {"row_id": "r3", "statement": perm[2]["statement"], "reason": perm[2]["reason"]},
+            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+            {"row_id": "r5", "statement": canon[4]["statement"], "reason": canon[4]["reason"]},
+        ]
+        for state in ("S0_ACTIVE", "S1_SOCRATIC_RETRY"):
+            out = _grade_bundle(bundle, json.dumps(rows, ensure_ascii=False), fsm_state=state)
+            assert out.is_correct is True, f"{sub_variant} perm failed on {state}: {out}"
+
+    if sub_variant == "sides_in_prop_deduce_angle":
+        degreeless = [*canon[:4], {**canon[4], "statement": canon[4]["statement"].rstrip("°")}]
+        out_deg = _grade_bundle(bundle, json.dumps(degreeless, ensure_ascii=False))
+        assert out_deg.is_correct is False and out_deg.reason == "MISSING_DEGREE_SYMBOL"
+    else:
+        # aaa_deduce_side: '3rd ∠ of △' accepted on r3 and side answer passes cleanly without °
+        alt_rows = [
+            {"row_id": "r1", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+            {"row_id": "r2", "statement": canon[1]["statement"], "reason": canon[1]["reason"]},
+            {"row_id": "r3", "statement": canon[2]["statement"], "reason": "3rd ∠ of △"},
+            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
+            {"row_id": "r5", "statement": canon[4]["statement"], "reason": canon[4]["reason"]},
+        ]
+        assert "°" not in canon[4]["statement"]
+        assert _grade_bundle(bundle, json.dumps(alt_rows, ensure_ascii=False)).is_correct is True
+
+
 # ---------------------------------------------------------------------------
 # 6. Trap Diagnostics Coverage (strict=True, Zero Canonical Collisions)
 # ---------------------------------------------------------------------------
@@ -412,7 +533,7 @@ def test_kp4b_algebraic_side_proportion_grading(sub_variant: str) -> None:
 def test_gr9_ssg_004_all_trap_diagnostics_fire_cleanly() -> None:
     """Every declared trap_id in gr9_ssg_004/spec.json triggers exact feedback and never grades CORRECT."""
     # Trap 1: direct angle wrong correspondence
-    b_ang = _find_bundle("similarity_direct_angle_sr", kps=(2,))
+    b_ang = _find_bundle("similarity_direct_angle_sr", kps=(4,))
     dist_ang = int(b_ang.seed_parameters["distractor_val"])
     assert _grade_bundle(b_ang, json.dumps([{"row_id": "r1", "statement": f"{dist_ang}°", "reason": "||| △s"}])).is_correct is False
     fb1 = evaluate_trap_diagnostics(
@@ -425,7 +546,7 @@ def test_gr9_ssg_004_all_trap_diagnostics_fire_cleanly() -> None:
     assert fb1 == _expected_trap_feedback("similarity_direct_angle_wrong_correspondence")
 
     # Trap 2: angle sum forgot subtract
-    b_sum = _find_bundle("similarity_angle_sum_deduction_sr", kps=(2,))
+    b_sum = _find_bundle("similarity_angle_sum_deduction_sr", kps=(4,))
     sum_val = int(b_sum.seed_parameters["alpha"]) + int(b_sum.seed_parameters["beta"])
     assert _grade_bundle(b_sum, json.dumps([{"row_id": "r1", "statement": f"{sum_val}°", "reason": "sum of ∠s in △"}])).is_correct is False
     fb2 = evaluate_trap_diagnostics(
@@ -439,7 +560,7 @@ def test_gr9_ssg_004_all_trap_diagnostics_fire_cleanly() -> None:
 
     # Trap 3 & Trap 4: inverted fraction & additive shift on numerator & denominator proportions
     for tid in ("similarity_side_numerator_sr", "similarity_side_denominator_sr"):
-        b_side = _find_bundle(tid, kps=(3,))
+        b_side = _find_bundle(tid, kps=(4,))
         inv_v = str(b_side.seed_parameters["inv_trap_val"]).replace(".", ",")
         add_v = str(b_side.seed_parameters["add_trap_val"]).replace(".", ",")
         assert _grade_bundle(b_side, json.dumps([{"row_id": "r1", "statement": inv_v, "reason": "||| △s"}])).is_correct is False
@@ -482,7 +603,7 @@ def test_gr9_ssg_004_all_trap_diagnostics_fire_cleanly() -> None:
 
 @pytest.mark.asyncio
 async def test_gr9_ssg_004_async_practice_roundtrip_and_client_stripping() -> None:
-    """Full async /v1/practice/next -> /v1/practice/submit round-trip for KP 4 two_part_proof."""
+    """Full async /v1/practice/next -> /v1/practice/submit round-trip for KP 2/KP 3 two_part_proof."""
     nodes, edges = load_and_validate_seed_files(_ROOT_DIR)
     graph = ImmutableCAPSGraph.from_records(nodes, edges)
 
@@ -515,13 +636,13 @@ async def test_gr9_ssg_004_async_practice_roundtrip_and_client_stripping() -> No
             app.dependency_overrides[get_db_session] = _override_db
 
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
-                # Seed 1 on KP 4 selects similarity_sides_in_prop_proof_sr (two_part_proof)
+                # Seed 1 on KP 3 selects similarity_sides_in_prop_proof_sr (two_part_proof)
                 next_resp = await client.get(
                     "/v1/practice/next",
                     params={
                         "learner_id": str(learner_id),
                         "node_id": NODE_ID,
-                        "cognitive_level": 4,
+                        "cognitive_level": 3,
                         "seed": 1,
                     },
                 )
@@ -533,6 +654,8 @@ async def test_gr9_ssg_004_async_practice_roundtrip_and_client_stripping() -> No
                 sr_client = payload["statement_reason_spec"]
                 assert sr_client is not None
                 assert sr_client["mode"] == "two_part_proof"
+                assert sr_client["proof_header_latex"] is not None
+                assert sr_client["proof_header_latex"].startswith(r"In $\triangle ")
                 assert sr_client["unordered_proof_groups"] is None
                 assert sr_client["retry_working_spec"] is None
                 assert sr_client["accepted_setups"] is None
@@ -543,14 +666,13 @@ async def test_gr9_ssg_004_async_practice_roundtrip_and_client_stripping() -> No
                 canon_rows = parse_statement_reason_rows(
                     active.canonical_solution_server_only["canonical_expr_strings"]
                 )
-                assert canon_rows is not None and len(canon_rows) == 5
+                assert canon_rows is not None and len(canon_rows) == 4
 
                 permuted_submit = [
                     {"row_id": "r1", "statement": canon_rows[2]["statement"], "reason": canon_rows[2]["reason"]},
                     {"row_id": "r2", "statement": canon_rows[0]["statement"], "reason": canon_rows[0]["reason"]},
                     {"row_id": "r3", "statement": canon_rows[1]["statement"], "reason": canon_rows[1]["reason"]},
                     {"row_id": "r4", "statement": canon_rows[3]["statement"], "reason": canon_rows[3]["reason"]},
-                    {"row_id": "r5", "statement": canon_rows[4]["statement"], "reason": canon_rows[4]["reason"]},
                 ]
                 sub_resp = await client.post(
                     "/v1/practice/submit",

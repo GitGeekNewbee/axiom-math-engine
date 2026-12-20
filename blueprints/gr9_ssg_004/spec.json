@@ -17,8 +17,8 @@
     {
       "kp_id": "kp_ssg_004_conditions",
       "cognitive_level": 1,
-      "title": "Testing Similarity (Equiangular vs Sides in Proportion) and Non-Similar Traps",
-      "rule_summary_sa_latex": "Two triangles are similar ($\\mid\\mid\\mid$) when they have the exact same shape (one is a scaled enlargement or reduction of the other). For triangles only, either condition alone is sufficient in SA CAPS: (1) all three pairs of corresponding angles are equal ($\\angle\\angle\\angle$), or (2) all three pairs of corresponding sides are in the same constant ratio $k$ ($\\text{sides in prop.}$). Congruent triangles are always similar ($k = 1$), whereas adding a fixed amount to every side breaks proportionality.",
+      "title": "Testing Similarity and Corresponding Vertex Order",
+      "rule_summary_sa_latex": "Two triangles are similar ($\\mid\\mid\\mid$) when they have the exact same shape (one is a scaled enlargement or reduction of the other). For triangles only, either condition alone is sufficient in SA CAPS: (1) all three pairs of corresponding angles are equal ($\\angle\\angle\\angle$), or (2) all three pairs of corresponding sides are in the same constant ratio $k$ ($\\text{sides in prop.}$). Congruent triangles are always similar ($k = 1$), whereas adding a fixed amount to every side breaks proportionality. Always write corresponding vertices in strict matching order (e.g. $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$).",
       "worked_example": {
         "example_prompt_sa_latex": "Triangles $\\triangle ABC$ and $\\triangle DEF$ have $\\angle A = 48^\\circ$, $\\angle B = 64^\\circ$, $\\angle D = 48^\\circ$, and $\\angle F = 68^\\circ$. Calculate the third angle $w = \\angle C$ in $\\triangle ABC$ to test $\\angle\\angle\\angle$.",
         "modelled_steps": [
@@ -43,7 +43,7 @@
           },
           {
             "step_latex": "$k = \\dfrac{10}{4}$",
-            "explanation_short": "Divide the longest matching pair or shortest matching pair to get the scale factor."
+            "explanation_short": "Divide the shortest matching pair to get the constant scale factor."
           }
         ],
         "faded_step_prompt_latex": "$k = \\square$",
@@ -51,93 +51,93 @@
       }
     },
     {
-      "kp_id": "kp_ssg_004_correspondence",
+      "kp_id": "kp_ssg_004_equiangular_proofs",
       "cognitive_level": 2,
-      "title": "Corresponding Vertex Order, Ratio Statements and Angle Deductions",
-      "rule_summary_sa_latex": "In $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$, the vertex order is strict: $A \\leftrightarrow E$, $B \\leftrightarrow F$, and $C \\leftrightarrow D$. Corresponding angles are equal ($\\mid\\mid\\mid \\triangle\\text{s}$) and corresponding sides form the exact three-way ratio $\\dfrac{AB}{EF} = \\dfrac{BC}{FD} = \\dfrac{AC}{ED}$ ($\\mid\\mid\\mid \\triangle\\text{s}$). Never match vertices alphabetically on rotated or reflected triangles.",
+      "title": "Proving Similar Triangles: Equiangular (∠∠∠) Proofs",
+      "rule_summary_sa_latex": "Open every SA CAPS similarity proof unnumbered by naming both triangles ($\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$). State the two given pairs of equal angles ($\\text{Given}$), state the third pair equal using $\\text{sum of }\\angle\\text{s in }\\triangle$ (also accepting $\\text{3rd }\\angle\\text{ of }\\triangle$), and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\angle\\angle\\angle)$ in exact corresponding vertex order.",
       "worked_example": {
-        "example_prompt_sa_latex": "Given $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$ with $\\angle A = 44^\\circ$, $\\angle B = 72^\\circ$, and $\\angle F = w + 4^\\circ$, calculate $w$ with reason.",
+        "example_prompt_sa_latex": "In $\\triangle ABC$ and $\\triangle EFD$, $\\angle A = \\angle E = 48^\\circ$, $\\angle B = \\angle F = 68^\\circ$, $\\angle C = 64^\\circ$, and $\\angle D = w + 4^\\circ$. Model the formal $\\angle\\angle\\angle$ proof and find $w$.",
         "modelled_steps": [
           {
-            "step_latex": "$w + 4^\\circ = 72^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
-            "explanation_short": "Match corresponding middle vertices F and B from the similarity statement."
+            "step_latex": "$\\text{In } \\triangle ABC \\text{ and } \\triangle EFD:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal angles or side ratios."
           },
           {
-            "step_latex": "$w = 72 - 4$",
-            "explanation_short": "Subtract 4° from 72° to isolate w."
+            "step_latex": "$\\angle A = \\angle E \\quad (\\text{Given})$",
+            "explanation_short": "State the first pair of equal given angles."
+          },
+          {
+            "step_latex": "$\\angle B = \\angle F \\quad (\\text{Given})$",
+            "explanation_short": "State the second pair of equal given angles."
+          },
+          {
+            "step_latex": "$\\angle C = \\angle D \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "The remaining third pair of angles must also be equal."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EFD \\quad (\\angle\\angle\\angle)$",
+            "explanation_short": "Conclude similarity in exact corresponding vertex order."
+          },
+          {
+            "step_latex": "$w + 4^\\circ = 64^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding angles D and C from the proven similarity."
+          },
+          {
+            "step_latex": "$w = 64 - 4$",
+            "explanation_short": "Subtract 4° from 64° to isolate w."
           }
         ],
         "faded_step_prompt_latex": "$w = \\square^\\circ$",
-        "faded_step_canonical_answer": "68"
+        "faded_step_canonical_answer": "60"
       },
       "twin_example": {
-        "example_prompt_sa_latex": "Given $\\triangle PQR \\mid\\mid\\mid \\triangle LMK$ with $\\angle P = 46^\\circ$ and $\\angle M = 62^\\circ$, calculate $w = \\angle K$ with reasons.",
+        "example_prompt_sa_latex": "In $\\triangle PQR$, $\\angle P = 46^\\circ$ and $\\angle Q = 65^\\circ$. In $\\triangle LMK$, $\\angle L = 46^\\circ$, $\\angle K = 69^\\circ$, and $\\angle M = t + 3^\\circ$. Model the formal $\\angle\\angle\\angle$ proof using $180^\\circ$ angle sum and find $t$.",
         "modelled_steps": [
           {
-            "step_latex": "$\\angle L = 46^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
-            "explanation_short": "Transfer corresponding angle P to angle L."
+            "step_latex": "$\\text{In } \\triangle PQR \\text{ and } \\triangle LMK:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal angles or side ratios."
           },
           {
-            "step_latex": "$w + 46^\\circ + 62^\\circ = 180^\\circ \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
-            "explanation_short": "Sum the three interior angles of triangle LMK to 180°."
+            "step_latex": "$\\angle P = \\angle L \\quad (\\text{Given})$",
+            "explanation_short": "State the given equal pair of 46° angles."
           },
           {
-            "step_latex": "$w = 180 - 108$",
-            "explanation_short": "Subtract 108° from 180° to find w."
+            "step_latex": "$\\angle R = \\angle K \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "Use 180° - 46° - 65° = 69° to match angle R with angle K."
+          },
+          {
+            "step_latex": "$\\angle Q = \\angle M \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "explanation_short": "The remaining third pair of angles must also be equal."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle PQR \\mid\\mid\\mid \\triangle LMK \\quad (\\angle\\angle\\angle)$",
+            "explanation_short": "Conclude similarity in exact corresponding vertex order."
+          },
+          {
+            "step_latex": "$t + 3^\\circ = 65^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding angles M and Q from the proven similarity."
+          },
+          {
+            "step_latex": "$t = 65 - 3$",
+            "explanation_short": "Subtract 3° from 65° to isolate t."
           }
         ],
-        "faded_step_prompt_latex": "$w = \\square^\\circ$",
-        "faded_step_canonical_answer": "72"
+        "faded_step_prompt_latex": "$t = \\square^\\circ$",
+        "faded_step_canonical_answer": "62"
       }
     },
     {
-      "kp_id": "kp_ssg_004_proportions",
+      "kp_id": "kp_ssg_004_sides_in_prop_proofs",
       "cognitive_level": 3,
-      "title": "Calculating Unknown Sides Using Numerator and Denominator Proportions",
-      "rule_summary_sa_latex": "To calculate an unknown side in similar triangles, write the matching ratio equation keeping the same triangle in every numerator and the second triangle in every denominator ($\\mid\\mid\\mid \\triangle\\text{s}$). Multiply across when the unknown sits in the numerator, or cross-multiply cleanly when the unknown sits in the denominator, rounding with SA decimal commas when required.",
-      "worked_example": {
-        "example_prompt_sa_latex": "Given $\\triangle ABC \\mid\\mid\\mid \\triangle DEF$ with $AB = w\\text{ cm}$, $DE = 10\\text{ cm}$, $BC = 9\\text{ cm}$, and $EF = 6\\text{ cm}$, calculate $w$ with reason.",
-        "modelled_steps": [
-          {
-            "step_latex": "$\\dfrac{w}{10} = \\dfrac{9}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
-            "explanation_short": "Set up equal ratios with triangle ABC in the numerators."
-          },
-          {
-            "step_latex": "$w = \\dfrac{9 \\times 10}{6}$",
-            "explanation_short": "Multiply both sides by 10 to isolate w."
-          }
-        ],
-        "faded_step_prompt_latex": "$w = \\square$",
-        "faded_step_canonical_answer": "15"
-      },
-      "twin_example": {
-        "example_prompt_sa_latex": "Given $\\triangle PQR \\mid\\mid\\mid \\triangle STU$ with $PQ = 12\\text{ cm}$, $ST = w\\text{ cm}$, $QR = 15\\text{ cm}$, and $TU = 10\\text{ cm}$, calculate $w$ with reason.",
-        "modelled_steps": [
-          {
-            "step_latex": "$\\dfrac{12}{w} = \\dfrac{15}{10} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
-            "explanation_short": "Write the corresponding side proportion with w in the denominator."
-          },
-          {
-            "step_latex": "$15w = 120$",
-            "explanation_short": "Cross-multiply to clear the denominators."
-          },
-          {
-            "step_latex": "$w = \\dfrac{120}{15}$",
-            "explanation_short": "Divide both sides by 15 to solve for w."
-          }
-        ],
-        "faded_step_prompt_latex": "$w = \\square$",
-        "faded_step_canonical_answer": "8"
-      }
-    },
-    {
-      "kp_id": "kp_ssg_004_proof_and_algebra",
-      "cognitive_level": 4,
-      "title": "Formal Sides-in-Proportion Proofs and Algebraic Paired Deductions",
-      "rule_summary_sa_latex": "To prove similarity from side lengths, pair shortest-to-shortest, middle-to-middle, and longest-to-longest sides, show all three ratios equal the same scale factor $k$ ($\\text{Given}$), and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\text{sides in prop.})$. Then transfer equal angles or solve algebraic linear proportions using same-line reason $\\mid\\mid\\mid \\triangle\\text{s}$.",
+      "title": "Proving Similar Triangles: Proportional Sides (sides in prop.) Proofs",
+      "rule_summary_sa_latex": "To prove similarity from all three side lengths, open unnumbered with $\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$, pair shortest-to-shortest, middle-to-middle, and longest-to-longest sides, show all three ratios equal the same constant scale factor $k$ ($\\text{Given}$), and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\text{sides in prop.})$ in exact corresponding vertex order.",
       "worked_example": {
         "example_prompt_sa_latex": "In $\\triangle KLM$ ($4\\text{ cm}, 6\\text{ cm}, 9\\text{ cm}$) and $\\triangle PQR$ ($8\\text{ cm}, 12\\text{ cm}, 18\\text{ cm}$), $\\angle K = 54^\\circ$ and $\\angle P = w + 4^\\circ$. Model the formal $\\text{sides in prop.}$ proof and find $w$.",
         "modelled_steps": [
+          {
+            "step_latex": "$\\text{In } \\triangle KLM \\text{ and } \\triangle PQR:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal angles or side ratios."
+          },
           {
             "step_latex": "$\\dfrac{PQ}{KL} = 2 \\quad (\\text{Given})$",
             "explanation_short": "Verify the ratio of the shortest corresponding side pair."
@@ -165,6 +165,62 @@
         ],
         "faded_step_prompt_latex": "$w = \\square^\\circ$",
         "faded_step_canonical_answer": "50"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In $\\triangle ABC$ ($4\\text{ cm}, 6\\text{ cm}, 8\\text{ cm}$) and $\\triangle DEF$ ($6\\text{ cm}, 9\\text{ cm}, 12\\text{ cm}$), $\\angle B = 63^\\circ$ and $\\angle E = t + 5^\\circ$. Model the formal $\\text{sides in prop.}$ proof with scale factor $1{,}5$ and find $t$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{In } \\triangle ABC \\text{ and } \\triangle DEF:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal angles or side ratios."
+          },
+          {
+            "step_latex": "$\\dfrac{DE}{AB} = 1{,}5 \\quad (\\text{Given})$",
+            "explanation_short": "Verify the ratio of the shortest corresponding side pair."
+          },
+          {
+            "step_latex": "$\\dfrac{EF}{BC} = 1{,}5 \\quad (\\text{Given})$",
+            "explanation_short": "Verify the ratio of the middle corresponding side pair."
+          },
+          {
+            "step_latex": "$\\dfrac{DF}{AC} = 1{,}5 \\quad (\\text{Given})$",
+            "explanation_short": "Verify the ratio of the longest corresponding side pair."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle DEF \\quad (\\text{sides in prop.})$",
+            "explanation_short": "Conclude similarity in exact corresponding vertex order."
+          },
+          {
+            "step_latex": "$t + 5^\\circ = 63^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding angles E and B after proving similarity."
+          },
+          {
+            "step_latex": "$t = 63 - 5$",
+            "explanation_short": "Subtract 5° from 63° to solve for t."
+          }
+        ],
+        "faded_step_prompt_latex": "$t = \\square^\\circ$",
+        "faded_step_canonical_answer": "58"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_004_deductions",
+      "cognitive_level": 4,
+      "title": "Finding Unknowns From Similarity (||| △s)",
+      "rule_summary_sa_latex": "Once two triangles are given or proved similar, corresponding angles are equal and corresponding sides form equal ratios keeping the same triangle in every numerator and the second triangle in every denominator ($\\mid\\mid\\mid \\triangle\\text{s}$). Combine $\\mid\\mid\\mid \\triangle\\text{s}$ with $\\text{sum of }\\angle\\text{s in }\\triangle$, numerator/denominator cross-multiplication, linear equations ($mx + c$), and two-part prove-and-deduce steps.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Given $\\triangle ABC \\mid\\mid\\mid \\triangle DEF$ with $AB = w\\text{ cm}$, $DE = 10\\text{ cm}$, $BC = 9\\text{ cm}$, and $EF = 6\\text{ cm}$, calculate $w$ with reason.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\dfrac{w}{10} = \\dfrac{9}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
+            "explanation_short": "Set up equal ratios with triangle ABC in both numerators."
+          },
+          {
+            "step_latex": "$w = \\dfrac{9 \\times 10}{6}$",
+            "explanation_short": "Multiply both sides by 10 to isolate w."
+          }
+        ],
+        "faded_step_prompt_latex": "$w = \\square$",
+        "faded_step_canonical_answer": "15"
       },
       "twin_example": {
         "example_prompt_sa_latex": "Given $\\triangle ABC \\mid\\mid\\mid \\triangle DEF$ with $AB = (2x + 3)\\text{ cm}$, $DE = 5\\text{ cm}$, $BC = 18\\text{ cm}$, and $EF = 6\\text{ cm}$, solve for $x$ with reason.",
@@ -232,7 +288,74 @@
           "solution_steps_template": [
             "Match equal angles or corresponding sorted sides to write the vertices in exact order."
           ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "similarity_equiangular_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "numeric_direct",
+                "equal_markings",
+                "angle_sum_calc"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, two pairs of angles are given on $\\triangle ABC$ and $\\triangle EFD$. Complete the formal 4-line SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$.",
+          "target_answer": [
+            "∠A = ∠E | Given",
+            "∠B = ∠F | Given",
+            "∠C = ∠D | sum of ∠s in △",
+            "△ABC ||| △EFD | ∠∠∠"
+          ],
+          "solution_steps_template": [
+            "$\\text{In } \\triangle ABC \\text{ and } \\triangle EFD:$",
+            "$\\angle A = \\angle E \\quad (\\text{Given})$",
+            "$\\angle B = \\angle F \\quad (\\text{Given})$",
+            "$\\angle C = \\angle D \\quad (\\text{sum of }\\angle\\text{s in }\\triangle)$",
+            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EFD \\quad (\\angle\\angle\\angle)$"
+          ]
         },
+        {
+          "task_id": "similarity_sides_in_prop_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "scale_int",
+                "scale_half"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, all three side lengths of both triangles are given. Complete the formal 4-line SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$.",
+          "target_answer": [
+            "EF/AB = 2 | Given",
+            "FD/BC = 2 | Given",
+            "ED/AC = 2 | Given",
+            "△ABC ||| △EFD | sides in prop."
+          ],
+          "solution_steps_template": [
+            "$\\text{In } \\triangle ABC \\text{ and } \\triangle EFD:$",
+            "$\\dfrac{EF}{AB} = 2 \\quad (\\text{Given})$",
+            "$\\dfrac{FD}{BC} = 2 \\quad (\\text{Given})$",
+            "$\\dfrac{ED}{AC} = 2 \\quad (\\text{Given})$",
+            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EFD \\quad (\\text{sides in prop.})$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
         {
           "task_id": "similarity_direct_angle_sr",
           "ui_input_type": "statement_reason_picker",
@@ -287,11 +410,7 @@
             "$k + [[sum_ab]]^\\circ = 180^\\circ$",
             "$k = [[x_val]]^\\circ$"
           ]
-        }
-      ]
-    },
-    "q3_q4_standard": {
-      "tasks": [
+        },
         {
           "task_id": "similarity_side_numerator_sr",
           "ui_input_type": "statement_reason_picker",
@@ -337,41 +456,6 @@
             "$9w = 72$",
             "$w = 8\\text{ cm}$"
           ]
-        }
-      ]
-    },
-    "q5_watch_out_trap": {
-      "tasks": [
-        {
-          "task_id": "similarity_sides_in_prop_proof_sr",
-          "ui_input_type": "statement_reason_picker",
-          "grading_mode": "geometry_statement_reason",
-          "rounding": null,
-          "parameters": {
-            "sub_variant": {
-              "choices": [
-                "scale_int",
-                "scale_half"
-              ]
-            },
-            "constraints": []
-          },
-          "prompt_template": "In the diagram, all three side lengths of both triangles are given. Part 1: Complete the formal SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$. Part 2: Hence deduce $w$ (include $^\\circ$) with its SA CAPS reason.",
-          "target_answer": [
-            "EF/AB = 2 | Given",
-            "FD/BC = 2 | Given",
-            "ED/AC = 2 | Given",
-            "△ABC ||| △EFD | sides in prop.",
-            "58° | ||| △s"
-          ],
-          "solution_steps_template": [
-            "$\\text{In }\\triangle ABC\\text{ and }\\triangle EFD\\text{:}$",
-            "$\\dfrac{EF}{AB} = 2 \\quad (\\text{Given})$",
-            "$\\dfrac{FD}{BC} = 2 \\quad (\\text{Given})$",
-            "$\\dfrac{ED}{AC} = 2 \\quad (\\text{Given})$",
-            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EFD \\quad (\\text{sides in prop.})$",
-            "$w = 58^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$"
-          ]
         },
         {
           "task_id": "similarity_algebraic_side_sr",
@@ -393,6 +477,37 @@
             "$\\dfrac{2x + 3}{5} = \\dfrac{18}{6} \\quad (\\mid\\mid\\mid \\triangle\\text{s})$",
             "$2x + 3 = 15$",
             "$x = 6$"
+          ]
+        },
+        {
+          "task_id": "similarity_prove_and_deduce_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "sides_in_prop_deduce_angle",
+                "aaa_deduce_side"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, Part 1: Complete the formal SA CAPS proof that $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$. Part 2: Hence deduce the unknown measurement with its SA CAPS reason.",
+          "target_answer": [
+            "EF/AB = 2 | Given",
+            "FD/BC = 2 | Given",
+            "ED/AC = 2 | Given",
+            "△ABC ||| △EFD | sides in prop.",
+            "58° | ||| △s"
+          ],
+          "solution_steps_template": [
+            "$\\text{In } \\triangle ABC \\text{ and } \\triangle EFD:$",
+            "$\\dfrac{EF}{AB} = 2 \\quad (\\text{Given})$",
+            "$\\dfrac{FD}{BC} = 2 \\quad (\\text{Given})$",
+            "$\\dfrac{ED}{AC} = 2 \\quad (\\text{Given})$",
+            "$\\therefore \\triangle ABC \\mid\\mid\\mid \\triangle EFD \\quad (\\text{sides in prop.})$",
+            "$w = 58^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{s})$"
           ]
         }
       ]

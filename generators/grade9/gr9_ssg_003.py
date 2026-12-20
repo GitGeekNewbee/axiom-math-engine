@@ -78,35 +78,41 @@ _RULE_SUMMARY = (
 _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     1: [
         ("congruence_condition_mcq", "sss"),
+        ("congruence_vertex_order_mcq", "sss"),
         ("congruence_condition_mcq", "sas"),
         ("congruence_condition_mcq", "aas"),
+        ("congruence_vertex_order_mcq", "sas"),
         ("congruence_condition_mcq", "rhs"),
         ("congruence_condition_mcq", "right_legs_sas"),
+        ("congruence_vertex_order_mcq", "aas"),
         ("congruence_condition_mcq", "invalid_aaa"),
         ("congruence_condition_mcq", "invalid_ass"),
     ],
     2: [
-        ("congruence_vertex_order_mcq", "sss"),
-        ("congruence_direct_side_sr", None),
-        ("congruence_direct_angle_sr", None),
-        ("congruence_vertex_order_mcq", "sas"),
-        ("congruence_direct_side_sr", None),
-        ("congruence_vertex_order_mcq", "aas"),
-        ("congruence_direct_angle_sr", None),
+        ("congruence_standard_proof_sr", "detached_rotated"),
+        ("congruence_standard_proof_sr", "shared_side_reflection"),
+        ("congruence_standard_proof_sr", "altitude_rhs"),
+        ("congruence_standard_proof_sr", "detached_rotated"),
+        ("congruence_standard_proof_sr", "shared_side_reflection"),
+        ("congruence_standard_proof_sr", "altitude_rhs"),
     ],
     3: [
-        ("congruence_formal_proof_sr", "shared_side_reflection"),
+        ("congruence_formal_proof_sr", "bowtie_hourglass"),
         ("congruence_formal_proof_sr", "parallelogram_diagonal"),
-        ("congruence_formal_proof_sr", "altitude_rhs"),
+        ("congruence_formal_proof_sr", "bowtie_hourglass"),
+        ("congruence_formal_proof_sr", "parallelogram_diagonal"),
+        ("congruence_formal_proof_sr", "parallelogram_diagonal"),
         ("congruence_formal_proof_sr", "bowtie_hourglass"),
     ],
     4: [
+        ("congruence_direct_side_sr", None),
         ("congruence_prove_and_deduce_sr", "shared_side_reflection"),
+        ("congruence_direct_angle_sr", None),
         ("congruence_algebraic_deduction_sr", "side_eq"),
-        ("congruence_angle_sum_deduction_sr", None),
         ("congruence_prove_and_deduce_sr", "bowtie_hourglass"),
-        ("congruence_algebraic_deduction_sr", "angle_eq"),
+        ("congruence_angle_sum_deduction_sr", None),
         ("congruence_prove_and_deduce_sr", "altitude_rhs"),
+        ("congruence_algebraic_deduction_sr", "angle_eq"),
     ],
 }
 
@@ -127,18 +133,27 @@ _SIX_VERTEX_POOLS: tuple[tuple[str, str, str, str, str, str], ...] = (
 _FOUR_VERTEX_POOLS: tuple[tuple[str, str, str, str], ...] = (
     ("A", "B", "C", "D"),
     ("M", "N", "T", "S"),
-    ("K", "L", "M", "N"),
     ("E", "F", "G", "H"),
     ("D", "E", "F", "G"),
     ("U", "V", "W", "T"),
+    ("G", "H", "J", "K"),
+    ("R", "S", "T", "U"),
+    ("B", "C", "D", "E"),
+    ("H", "J", "K", "L"),
+    ("C", "D", "F", "G"),
 )
 
 _FIVE_BOWTIE_POOLS: tuple[tuple[str, str, str, str, str], ...] = (
-    ("A", "B", "O", "C", "D"),
     ("P", "Q", "M", "R", "S"),
     ("K", "L", "T", "N", "H"),
     ("E", "F", "O", "G", "H"),
     ("A", "B", "E", "C", "D"),
+    ("G", "H", "M", "J", "K"),
+    ("U", "V", "O", "W", "T"),
+    ("D", "E", "M", "F", "G"),
+    ("R", "S", "T", "U", "V"),
+    ("L", "M", "O", "N", "P"),
+    ("F", "G", "O", "J", "K"),
 )
 
 # Non-alphabetical permutations of indices (0, 1, 2) -> second triangle vertices so A<->D never holds
@@ -482,32 +497,84 @@ def _sample_task_params(
             "answer_unit": "°",
         }
 
-    # --- KP 3: Formal 3-Statement SA CAPS Congruence Proofs ---
+    # --- KP 2: Standard Proofs (Paired & Shared-Side / Shared-Altitude RHS) ---
+    if task_id == "congruence_standard_proof_sr":
+        topo = sub_variant or (
+            "detached_rotated",
+            "shared_side_reflection",
+            "altitude_rhs",
+        )[occ % 3]
+        if topo == "detached_rotated":
+            proof_mode = occ % 4  # 0=sas, 1=aas, 2=sss, 3=rhs
+            six = _SIX_VERTEX_POOLS[occ % len(_SIX_VERTEX_POOLS)]
+            perm = _NON_ALPHA_PERMS[(occ // len(_SIX_VERTEX_POOLS) + s_val) % len(_NON_ALPHA_PERMS)]
+            a_l, b_l, c_l = six[0], six[1], six[2]
+            sec_raw = (six[3], six[4], six[5])
+            d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
+            if proof_mode == 3:
+                acute_rhs = int(
+                    pick_from_pool(
+                        (36, 38, 40, 42, 48, 52, 54, 56), NODE_ID, seed, rng, salt=42, occ=occ
+                    )
+                )
+                ang_a, ang_b, ang_c = acute_rhs, 90, 90 - acute_rhs
+            else:
+                ang_a, ang_b, ang_c = pick_from_pool(
+                    _DISTINCT_SCALENE_ANGLES, NODE_ID, seed, rng, salt=44, occ=occ
+                )
+            we_side = int(pick_from_pool((7, 8, 9, 10, 11, 12, 14, 15), NODE_ID, seed, rng, salt=46, occ=occ))
+            return {
+                "sub_variant": topo,
+                "topology": topo,
+                "proof_mode": proof_mode,
+                "a_l": a_l,
+                "b_l": b_l,
+                "c_l": c_l,
+                "d_l": d_l,
+                "e_l": e_l,
+                "f_l": f_l,
+                "ang_a": ang_a,
+                "ang_b": ang_b,
+                "ang_c": ang_c,
+                "we_side": we_side,
+                "we_var": _pick_safe_variable(rng, six),
+            }
+
+        proof_mode = (occ % 2) if topo == "shared_side_reflection" else 0
+        four_idx = occ % len(_FOUR_VERTEX_POOLS)
+        a_l, b_l, c_l, d_l = _FOUR_VERTEX_POOLS[four_idx]
+        apex_deg = int(pick_from_pool((48, 52, 56, 62, 66, 70, 74), NODE_ID, seed, rng, salt=43, occ=occ))
+        rhs_base_deg = int(pick_from_pool((38, 42, 46, 50, 54, 58, 62), NODE_ID, seed, rng, salt=53, occ=occ))
+        we_side = int(pick_from_pool((7, 9, 10, 11, 12, 13, 14, 15), NODE_ID, seed, rng, salt=67, occ=occ))
+        return {
+            "sub_variant": topo,
+            "topology": topo,
+            "proof_mode": proof_mode,
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "apex_deg": apex_deg,
+            "rhs_base_deg": rhs_base_deg,
+            "we_side": we_side,
+            "we_var": _pick_safe_variable(rng, (a_l, b_l, c_l, d_l)),
+        }
+
+    # --- KP 3: Parallel-Line, Bowtie & Quadrilateral Formal Congruence Proofs ---
     if task_id == "congruence_formal_proof_sr":
         topo = sub_variant or (
-            "shared_side_reflection",
-            "parallelogram_diagonal",
-            "altitude_rhs",
             "bowtie_hourglass",
-        )[occ % 4]
-        proof_mode = occ % 2  # alternates SSS/SAS or AAS/SAS inside each topology
-        # Pick vertex pools excluding lesson.md exact letters for WE3 (K,L,M,N) and WE4 (A,B,O,C,D) when possible
-        four_idx = (s_val * 5 + occ * 3) % len(_FOUR_VERTEX_POOLS)
+            "parallelogram_diagonal",
+        )[occ % 2]
+        proof_mode = (occ % 3) if topo == "parallelogram_diagonal" else (occ % 2)
+        four_idx = occ % len(_FOUR_VERTEX_POOLS)
         a_l, b_l, c_l, d_l = _FOUR_VERTEX_POOLS[four_idx]
-        if topo == "shared_side_reflection" and proof_mode == 0 and (a_l, b_l, c_l, d_l) == ("K", "L", "M", "N"):
-            a_l, b_l, c_l, d_l = ("M", "N", "T", "S")
-        bow_idx = (s_val * 3 + occ * 5) % len(_FIVE_BOWTIE_POOLS)
+        bow_idx = occ % len(_FIVE_BOWTIE_POOLS)
         ba, bb, bo, bc, bd = _FIVE_BOWTIE_POOLS[bow_idx]
-        if topo == "bowtie_hourglass" and proof_mode == 0 and (ba, bb, bo, bc, bd) == ("A", "B", "O", "C", "D"):
-            ba, bb, bo, bc, bd = ("P", "Q", "M", "R", "S")
 
-        # Sample clean geometric dimensions + worked-example numeric check value
-        apex_deg = int(pick_from_pool((44, 48, 52, 56, 62, 66, 70, 74), NODE_ID, seed, rng, salt=43, occ=occ))
         corner_deg = int(pick_from_pool((54, 58, 62, 66, 70, 74), NODE_ID, seed, rng, salt=47, occ=occ))
-        rhs_base_deg = int(pick_from_pool((38, 42, 46, 50, 54, 58, 62), NODE_ID, seed, rng, salt=53, occ=occ))
         bow_a_deg = int(pick_from_pool((46, 50, 54, 58, 62, 66, 70), NODE_ID, seed, rng, salt=59, occ=occ))
         bow_o_deg = int(pick_from_pool((48, 52, 56, 60, 64), NODE_ID, seed, rng, salt=61, occ=occ))
-        we_side = int(pick_from_pool((7, 9, 10, 11, 12, 13, 14, 15), NODE_ID, seed, rng, salt=67, occ=occ))
         all_v = (a_l, b_l, c_l, d_l) if topo != "bowtie_hourglass" else (ba, bb, bo, bc, bd)
         return {
             "sub_variant": topo,
@@ -522,12 +589,9 @@ def _sample_task_params(
             "bo": bo,
             "bc": bc,
             "bd": bd,
-            "apex_deg": apex_deg,
             "corner_deg": corner_deg,
-            "rhs_base_deg": rhs_base_deg,
             "bow_a_deg": bow_a_deg,
             "bow_o_deg": bow_o_deg,
-            "we_side": we_side,
             "we_var": _pick_safe_variable(rng, all_v),
         }
 
@@ -1342,8 +1406,91 @@ def _build_formal_proof_payload(
     rng: random.Random,
     include_deduction: bool,
 ) -> dict[str, Any]:
-    """Build verified formal proof rows, select_statement options, reason_bank, steps, and hints."""
-    if topo == "shared_side_reflection":
+    """Build verified formal proof rows, proof_header_latex, options, reason_bank, steps, and hints."""
+    if topo == "detached_rotated":
+        a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
+        d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
+        tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{d_l}{e_l}{f_l}"
+        vmap = {a_l: d_l, b_l: e_l, c_l: f_l}
+        bad_tri2s = _verify_and_build_congruence_distractors(tri1, tri2, vmap)
+
+        if proof_mode == 0:
+            cond = "SAS"
+            given_desc = (
+                f"${a_l}{b_l} = {d_l}{e_l}$, included angle $\\angle {a_l} = \\angle {d_l}$, "
+                f"and ${a_l}{c_l} = {d_l}{f_l}$"
+            )
+            facts = [
+                (f"{a_l}{b_l} = {d_l}{e_l}", f"${a_l}{b_l} = {d_l}{e_l}$", "Given"),
+                (f"∠{a_l} = ∠{d_l}", f"$\\angle {a_l} = \\angle {d_l}$", "Given"),
+                (f"{a_l}{c_l} = {d_l}{f_l}", f"${a_l}{c_l} = {d_l}{f_l}$", "Given"),
+            ]
+            stmt_distractors = [
+                f"${b_l}{c_l} = {e_l}{f_l}$",
+                f"${a_l}{b_l} = {d_l}{f_l}$",
+                f"$\\angle {b_l} = \\angle {e_l}$",
+            ]
+            reason_distractors = ("SSS", "AAS", "RHS", "Common side", "vert. opp. ∠s", "≡ △s")
+        elif proof_mode == 1:
+            cond = "AAS"
+            given_desc = (
+                f"$\\angle {a_l} = \\angle {d_l}$, $\\angle {b_l} = \\angle {e_l}$, "
+                f"and ${b_l}{c_l} = {e_l}{f_l}$"
+            )
+            facts = [
+                (f"∠{a_l} = ∠{d_l}", f"$\\angle {a_l} = \\angle {d_l}$", "Given"),
+                (f"∠{b_l} = ∠{e_l}", f"$\\angle {b_l} = \\angle {e_l}$", "Given"),
+                (f"{b_l}{c_l} = {e_l}{f_l}", f"${b_l}{c_l} = {e_l}{f_l}$", "Given"),
+            ]
+            stmt_distractors = [
+                f"${a_l}{b_l} = {d_l}{e_l}$",
+                f"${a_l}{c_l} = {d_l}{f_l}$",
+                f"$\\angle {a_l} = \\angle {e_l}$",
+            ]
+            reason_distractors = ("SSS", "SAS", "RHS", "Common side", "vert. opp. ∠s", "≡ △s")
+        elif proof_mode == 2:
+            cond = "SSS"
+            given_desc = (
+                f"${a_l}{b_l} = {d_l}{e_l}$, ${b_l}{c_l} = {e_l}{f_l}$, "
+                f"and ${a_l}{c_l} = {d_l}{f_l}$"
+            )
+            facts = [
+                (f"{a_l}{b_l} = {d_l}{e_l}", f"${a_l}{b_l} = {d_l}{e_l}$", "Given"),
+                (f"{b_l}{c_l} = {e_l}{f_l}", f"${b_l}{c_l} = {e_l}{f_l}$", "Given"),
+                (f"{a_l}{c_l} = {d_l}{f_l}", f"${a_l}{c_l} = {d_l}{f_l}$", "Given"),
+            ]
+            stmt_distractors = [
+                f"${a_l}{b_l} = {e_l}{f_l}$",
+                f"$\\angle {a_l} = \\angle {d_l}$",
+                f"$\\angle {b_l} = \\angle {e_l}$",
+            ]
+            reason_distractors = ("SAS", "AAS", "RHS", "Common side", "vert. opp. ∠s", "≡ △s")
+        else:
+            cond = "RHS"
+            given_desc = (
+                f"$\\angle {b_l} = 90^\\circ$ and $\\angle {e_l} = 90^\\circ$, "
+                f"hypotenuses ${a_l}{c_l} = {d_l}{f_l}$, and legs ${a_l}{b_l} = {d_l}{e_l}$"
+            )
+            facts = [
+                (f"∠{b_l} = ∠{e_l}", f"$\\angle {b_l} = \\angle {e_l}$", "Given"),
+                (f"{a_l}{c_l} = {d_l}{f_l}", f"${a_l}{c_l} = {d_l}{f_l}$", "Given"),
+                (f"{a_l}{b_l} = {d_l}{e_l}", f"${a_l}{b_l} = {d_l}{e_l}$", "Given"),
+            ]
+            stmt_distractors = [
+                f"${b_l}{c_l} = {e_l}{f_l}$",
+                f"${a_l}{c_l} = {d_l}{e_l}$",
+                f"$\\angle {a_l} = \\angle {d_l}$",
+            ]
+            reason_distractors = ("SAS", "SSS", "AAS", "Common side", "vert. opp. ∠s", "≡ △s")
+
+        deduce_target_tex = f"{e_l}{f_l}"
+        deduce_source_tex = f"{b_l}{c_l}"
+        hint1 = (
+            f"Compare $\\triangle {tri1}$ and $\\triangle {tri2}$ carefully by matching the tick "
+            f"marks and angle markings (not alphabetical order), and pair each given equality with its reason."
+        )
+
+    elif topo == "shared_side_reflection":
         a_l, b_l, c_l, d_l = params["a_l"], params["b_l"], params["c_l"], params["d_l"]
         tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{a_l}{b_l}{d_l}"
         vmap = {a_l: a_l, b_l: b_l, c_l: d_l}
@@ -1417,7 +1564,11 @@ def _build_formal_proof_payload(
                 f"$\\angle {b_l} = \\angle {d_l}$",
             ]
             reason_distractors = ("Given", "SAS", "SSS", corr_ab_dc, "vert. opp. ∠s")
-        else:
+            hint1 = (
+                f"Use the parallel arrows on the diagram to spot Z-shaped alternate angles along "
+                f"the shared diagonal ${a_l}{c_l}$, and remember to state the common side."
+            )
+        elif proof_mode == 1:
             # SAS with AB // DC and AB = DC + solid diagonal AC
             cond = "SAS"
             given_desc = (
@@ -1435,13 +1586,35 @@ def _build_formal_proof_payload(
                 f"$\\angle {b_l} = \\angle {d_l}$",
             ]
             reason_distractors = ("AAS", "SSS", "RHS", corr_ab_dc, "vert. opp. ∠s")
+            hint1 = (
+                f"Use the parallel arrows on the diagram to spot Z-shaped alternate angles along "
+                f"the shared diagonal ${a_l}{c_l}$, and remember to state the common side."
+            )
+        else:
+            # SSS using opp. sides of ∥gram + Common side (zero angle/tick spoilers)
+            cond = "SSS"
+            given_desc = (
+                f"parallelogram ${a_l}{b_l}{c_l}{d_l}$ (${a_l}{b_l} \\parallel {d_l}{c_l}$ "
+                f"and ${a_l}{d_l} \\parallel {b_l}{c_l}$) with diagonal ${a_l}{c_l}$"
+            )
+            facts = [
+                (f"{a_l}{b_l} = {d_l}{c_l}", f"${a_l}{b_l} = {d_l}{c_l}$", "opp. sides of ∥gram"),
+                (f"{b_l}{c_l} = {d_l}{a_l}", f"${b_l}{c_l} = {d_l}{a_l}$", "opp. sides of ∥gram"),
+                (f"{a_l}{c_l} = {a_l}{c_l}", f"${a_l}{c_l} = {a_l}{c_l}$", "Common side"),
+            ]
+            stmt_distractors = [
+                f"${a_l}{b_l} = {b_l}{c_l}$",
+                f"$\\angle {b_l}{a_l}{c_l} = \\angle {b_l}{c_l}{a_l}$",
+                f"$\\angle {b_l} = \\angle {d_l}$",
+            ]
+            reason_distractors = ("Given", "SAS", "AAS", "opp. ∠s of ∥gram", alt_ab_dc, "vert. opp. ∠s")
+            hint1 = (
+                f"In parallelogram ${a_l}{b_l}{c_l}{d_l}$, opposite sides are equal "
+                f"and diagonal ${a_l}{c_l}$ is shared by both triangles."
+            )
 
         deduce_target_tex = f"\\angle {d_l}"
         deduce_source_tex = f"\\angle {b_l}"
-        hint1 = (
-            f"Use the parallel arrows on the diagram to spot Z-shaped alternate angles along "
-            f"the shared diagonal ${a_l}{c_l}$, and remember to state the common side."
-        )
 
     elif topo == "altitude_rhs":
         a_l, b_l, c_l, d_l = params["a_l"], params["b_l"], params["c_l"], params["d_l"]
@@ -1593,37 +1766,33 @@ def _build_formal_proof_payload(
         {"row_id": "r4", "statement": concl_canon, "reason": cond},
     ]
 
-    def _reason_tex(r_str: str) -> str:
-        t = r_str.replace("∠", r"\angle ").replace("△", r"\triangle ").replace(" // ", r" \parallel ")
-        return t
-
-    steps: list[str] = [
-        f"$\\text{{In }}\\triangle {tri1}\\text{{ and }}\\triangle {tri2}\\text{{:}}$",
-        f"${facts[0][1].strip('$')} \\quad (\\text{{{facts[0][2]}}})$"
-        if "∠" not in facts[0][2] and "//" not in facts[0][2]
-        else f"${facts[0][1].strip('$')} \\quad ({_reason_tex(facts[0][2])})$",
-        f"${facts[1][1].strip('$')} \\quad (\\text{{{facts[1][2]}}})$"
-        if "∠" not in facts[1][2] and "//" not in facts[1][2]
-        else f"${facts[1][1].strip('$')} \\quad ({_reason_tex(facts[1][2])})$",
-        f"${facts[2][1].strip('$')} \\quad (\\text{{{facts[2][2]}}})$"
-        if "∠" not in facts[2][2] and "//" not in facts[2][2]
-        else f"${facts[2][1].strip('$')} \\quad ({_reason_tex(facts[2][2])})$",
-        f"$\\therefore \\triangle {tri1} \\equiv \\triangle {tri2} \\quad (\\text{{{cond}}})$",
-    ]
-    # Clean reason LaTeX inside steps (ensure no raw Unicode ∠/△ inside math mode)
-    clean_steps: list[str] = []
-    for st in steps:
-        cs = (
-            st.replace("∠s", r"\angle\text{s}")
+    def _reason_to_math_latex(r_str: str) -> str:
+        if r_str == "opp. sides of ∥gram":
+            return r"\text{opp. sides of }\parallel\text{gram}"
+        if r_str == "≡ △s":
+            return r"\equiv \triangle\text{s}"
+        if "∠" not in r_str and "//" not in r_str and "∥" not in r_str and "△" not in r_str:
+            return rf"\text{{{r_str}}}"
+        return (
+            r_str.replace("∠s", r"\angle\text{s}")
             .replace("∠", r"\angle ")
             .replace("△s", r"\triangle\text{s}")
             .replace("△", r"\triangle ")
             .replace(" // ", r" \parallel ")
-            .replace("vert. opp.", r"\text{vert. opp. }")
+            .replace("∥gram", r"\parallel\text{gram}")
+            .replace("vert. opp. ", r"\text{vert. opp. }")
             .replace("alt. ", r"\text{alt. }")
             .replace("corr. ", r"\text{corr. }")
+            .replace("opp. sides of ", r"\text{opp. sides of }")
         )
-        clean_steps.append(cs)
+
+    clean_steps: list[str] = [
+        f"$\\text{{In }} \\triangle {tri1} \\text{{ and }} \\triangle {tri2}:$",
+        f"${facts[0][1].strip('$')} \\quad ({_reason_to_math_latex(facts[0][2])})$",
+        f"${facts[1][1].strip('$')} \\quad ({_reason_to_math_latex(facts[1][2])})$",
+        f"${facts[2][1].strip('$')} \\quad ({_reason_to_math_latex(facts[2][2])})$",
+        f"$\\therefore \\triangle {tri1} \\equiv \\triangle {tri2} \\quad (\\text{{{cond}}})$",
+    ]
 
     if include_deduction:
         var = params["unknown_var"]
@@ -1652,10 +1821,12 @@ def _build_formal_proof_payload(
                 f"${var} = {x_val}\\text{{ cm}} \\quad (\\equiv \\triangle\\text{{s}})$"
             )
 
+    proof_header_latex = f"In $\\triangle {tri1}$ and $\\triangle {tri2}$:"
     sr_spec = StatementReasonSpec(
         mode="two_part_proof",
         reason_bank=reason_bank,
         rows=rows_prompt,
+        proof_header_latex=proof_header_latex,
         unordered_proof_groups=[["r1", "r2", "r3"]],
     )
     return {
@@ -2187,14 +2358,28 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 3: Formal 3-Statement Proof (two_part_proof) ---
-    if task_id == "congruence_formal_proof_sr":
+    # --- KP 2 & KP 3: Formal 3-Statement Congruence Proofs (two_part_proof) ---
+    if task_id in ("congruence_standard_proof_sr", "congruence_formal_proof_sr"):
         topo = params["topology"]
         pm = int(params["proof_mode"])
         proof = _build_formal_proof_payload(
             topo=topo, proof_mode=pm, params=params, rng=rng, include_deduction=False
         )
-        if topo == "shared_side_reflection":
+        if topo == "detached_rotated":
+            cond_key = ("sas", "aas", "sss", "rhs")[pm % 4]
+            diagram = _build_detached_condition_diagram(
+                a_l=params["a_l"],
+                b_l=params["b_l"],
+                c_l=params["c_l"],
+                d_l=params["d_l"],
+                e_l=params["e_l"],
+                f_l=params["f_l"],
+                condition=cond_key,
+                ang_a=int(params["ang_a"]),
+                ang_b=int(params["ang_b"]),
+                seed=seed,
+            )
+        elif topo == "shared_side_reflection":
             diagram = _build_shared_side_diagram(
                 a_l=params["a_l"],
                 b_l=params["b_l"],
@@ -2211,7 +2396,7 @@ def _render_problem(
                 b_l=params["b_l"],
                 c_l=params["c_l"],
                 d_l=params["d_l"],
-                mode="aas" if pm == 0 else "sas",
+                mode="sas" if pm == 1 else "aas",
                 seed=seed,
                 corner_deg=int(params["corner_deg"]),
             )
@@ -2876,7 +3061,7 @@ def _build_worked_example(
             )
             if sv == "rhs":
                 cond_note = (
-                    f"Both triangles have $90^\\circ$ at ${b_l}$ and ${e_l}$, equal hypotenuses "
+                    f"$90^\\circ$ at ${b_l}, {e_l}$, equal hypotenuses "
                     f"${a_l}{c_l} = {d_l}{f_l}$, and one equal leg ($\\text{{RHS}}$)."
                 )
                 ex_prompt = (
@@ -2888,7 +3073,7 @@ def _build_worked_example(
                 hl1 = ["ang_right_1", "ang_right_2", "seg_ac", "seg_df"]
             else:
                 cond_note = (
-                    "Both legs around the $90^\\circ$ angle are equal while the hypotenuses are unmarked ($\\text{SAS}$, not $\\text{RHS}$)."
+                    "Two equal legs meet at $90^\\circ$; hypotenuses are unmarked ($\\text{SAS}$, not $\\text{RHS}$)."
                 )
                 ex_prompt = (
                     f"Verify why these right-angled triangles satisfy $\\text{{SAS}}$ (not $\\text{{RHS}}$), "
@@ -2986,7 +3171,7 @@ def _build_worked_example(
                 f"and if $\\angle {a_l} = {ang_a}^\\circ$ and $\\angle {b_l} = {ang_b}^\\circ$, find corresponding angle ${w_var} = \\angle {f_l}$."
             ),
             solution_steps=[
-                f"Tracing matching sides gives $\\triangle {a_l}{b_l}{c_l} \\equiv \\triangle {d_l}{e_l}{f_l}$, so $\\angle {f_l} = \\angle {c_l}$.",
+                f"Matching marks give $\\triangle {a_l}{b_l}{c_l} \\equiv \\triangle {d_l}{e_l}{f_l}$, so $\\angle {f_l} = \\angle {c_l}$.",
                 f"${w_var} = 180 - {ang_a + ang_b}$",
             ],
             step_labels=[
@@ -3100,8 +3285,8 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 3: Formal 3-Statement Proof ---
-    if task_id == "congruence_formal_proof_sr":
+    # --- KP 2 & KP 3: Standard & Formal 3-Statement Proofs ---
+    if task_id in ("congruence_standard_proof_sr", "congruence_formal_proof_sr"):
         topo = we_params["topology"]
         pm = int(we_params["proof_mode"])
         w_var = we_params["we_var"]
@@ -3109,13 +3294,77 @@ def _build_worked_example(
         proof = _build_formal_proof_payload(
             topo=topo, proof_mode=pm, params=we_params, rng=rng_we, include_deduction=False
         )
-        if topo == "shared_side_reflection":
+        if topo == "detached_rotated":
+            cond_key = ("sas", "aas", "sss", "rhs")[pm % 4]
+            a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
+            d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
+            hl_intro = [a_l, b_l, c_l, d_l, e_l, f_l]
+            if cond_key == "sss":
+                ang_c_val = int(we_params["ang_c"])
+                off = 4
+                diagram = _build_detached_condition_diagram(
+                    a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                    condition="sss", ang_a=int(we_params["ang_a"]), ang_b=int(we_params["ang_b"]),
+                    seed=seed,
+                    show_values={
+                        "ang_c": format_sa_angle_label(ang_c_val, 0),
+                        "ang_f": f"{w_var} + {off}°",
+                    },
+                )
+                hl_steps = [
+                    ["seg_ab", "seg_de"],
+                    ["seg_bc", "seg_ef"],
+                    ["seg_ac", "seg_df"],
+                    ["ang_c", "ang_f"],
+                ]
+                faded_prompt = f"${w_var} = \\square^\\circ$"
+                faded_ans = str(ang_c_val - off)
+                extra_prompt = (
+                    f"Then find ${w_var}$ given $\\angle {c_l} = {ang_c_val}^\\circ$ "
+                    f"and $\\angle {f_l} = {w_var} + {off}^\\circ$."
+                )
+                ded_step1 = f"${w_var} + {off}^\\circ = {ang_c_val}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
+                ded_step2 = f"${w_var} = {ang_c_val} - {off}$"
+            else:
+                side_v = int(we_params["we_side"])
+                off = 3
+                if cond_key in ("sas", "rhs"):
+                    seg_src, seg_dst = "seg_bc", "seg_ef"
+                    s_name, d_name = f"{b_l}{c_l}", f"{e_l}{f_l}"
+                else:
+                    seg_src, seg_dst = "seg_ab", "seg_de"
+                    s_name, d_name = f"{a_l}{b_l}", f"{d_l}{e_l}"
+                diagram = _build_detached_condition_diagram(
+                    a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                    condition=cond_key, ang_a=int(we_params["ang_a"]), ang_b=int(we_params["ang_b"]),
+                    seed=seed,
+                    show_values={
+                        seg_src: format_sa_length_label(side_v + off, decimal_places=0),
+                        seg_dst: f"{w_var} + {off} cm",
+                    },
+                )
+                if cond_key == "sas":
+                    hl_steps = [["seg_ab", "seg_de"], ["ang_a", "ang_d"], ["seg_ac", "seg_df"], [seg_src, seg_dst]]
+                elif cond_key == "aas":
+                    hl_steps = [["ang_a", "ang_d"], ["ang_b", "ang_e"], ["seg_bc", "seg_ef"], [seg_src, seg_dst]]
+                else:
+                    hl_steps = [["ang_right_1", "ang_right_2"], ["seg_ac", "seg_df"], ["seg_ab", "seg_de"], [seg_src, seg_dst]]
+                faded_prompt = f"${w_var} = \\square$"
+                faded_ans = str(side_v)
+                extra_prompt = (
+                    f"Then find ${w_var}$ given ${s_name} = {side_v + off}\\text{{ cm}}$ "
+                    f"and ${d_name} = ({w_var} + {off})\\text{{ cm}}$."
+                )
+                ded_step1 = f"${w_var} + {off} = {side_v + off} \\quad (\\equiv \\triangle\\text{{s}})$"
+                ded_step2 = f"${w_var} = {side_v + off} - {off}$"
+        elif topo == "shared_side_reflection":
             apex = int(we_params["apex_deg"])
             off = 4
+            hl_intro = [we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"]]
             diagram = _build_shared_side_diagram(
                 a_l=we_params["a_l"], b_l=we_params["b_l"], c_l=we_params["c_l"], d_l=we_params["d_l"],
                 mode="sss" if pm == 0 else "sas", seed=seed, apex_deg=apex,
-                ang_c_lbl=format_sa_angle_label(apex + off, 0), ang_d_lbl=f"{w_var} + {off}°", mark_sub_a=(pm == 1),
+                ang_c_lbl=format_sa_angle_label(apex, 0), ang_d_lbl=f"{w_var} + {off}°", mark_sub_a=(pm == 1),
             )
             hl_steps = [
                 ["seg_ac", "seg_ad"],
@@ -3124,33 +3373,35 @@ def _build_worked_example(
                 ["ang_c", "ang_d"],
             ]
             faded_prompt = f"${w_var} = \\square^\\circ$"
-            faded_ans = str(apex)
-            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['c_l']} = {apex + off}^\\circ$ and $\\angle {we_params['d_l']} = {w_var} + {off}^\\circ$."
-            ded_step1 = f"${w_var} + {off}^\\circ = {apex + off}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
-            ded_step2 = f"${w_var} = {apex + off} - {off}$"
+            faded_ans = str(apex - off)
+            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['c_l']} = {apex}^\\circ$ and $\\angle {we_params['d_l']} = {w_var} + {off}^\\circ$."
+            ded_step1 = f"${w_var} + {off}^\\circ = {apex}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
+            ded_step2 = f"${w_var} = {apex} - {off}$"
         elif topo == "parallelogram_diagonal":
             c_deg = int(we_params["corner_deg"])
             off = 4
+            hl_intro = [we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"]]
             diagram = _build_parallelogram_diagonal_diagram(
                 a_l=we_params["a_l"], b_l=we_params["b_l"], c_l=we_params["c_l"], d_l=we_params["d_l"],
-                mode="aas" if pm == 0 else "sas", seed=seed, corner_deg=c_deg,
-                ang_b_lbl=format_sa_angle_label(c_deg + off, 0), ang_d_lbl=f"{w_var} + {off}°",
+                mode="sas" if pm == 1 else "aas", seed=seed, corner_deg=c_deg,
+                ang_b_lbl=format_sa_angle_label(c_deg, 0), ang_d_lbl=f"{w_var} + {off}°",
             )
             hl_steps = [
                 ["seg_ab", "seg_dc"],
-                ["seg_da", "seg_cb"] if pm == 0 else ["seg_ab", "seg_dc"],
+                ["seg_da", "seg_cb"] if pm != 1 else ["seg_ab", "seg_dc"],
                 ["seg_common"],
                 ["ang_b", "ang_d"],
             ]
             faded_prompt = f"${w_var} = \\square^\\circ$"
-            faded_ans = str(c_deg)
-            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['b_l']} = {c_deg + off}^\\circ$ and $\\angle {we_params['d_l']} = {w_var} + {off}^\\circ$."
-            ded_step1 = f"${w_var} + {off}^\\circ = {c_deg + off}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
-            ded_step2 = f"${w_var} = {c_deg + off} - {off}$"
+            faded_ans = str(c_deg - off)
+            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['b_l']} = {c_deg}^\\circ$ and $\\angle {we_params['d_l']} = {w_var} + {off}^\\circ$."
+            ded_step1 = f"${w_var} + {off}^\\circ = {c_deg}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
+            ded_step2 = f"${w_var} = {c_deg} - {off}$"
         elif topo == "altitude_rhs":
             b_deg = int(we_params["rhs_base_deg"])
             side_v = int(we_params["we_side"])
             off = 3
+            hl_intro = [we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"]]
             diagram = _build_altitude_rhs_diagram(
                 a_l=we_params["a_l"], b_l=we_params["b_l"], c_l=we_params["c_l"], d_l=we_params["d_l"],
                 seed=seed, rhs_base_deg=b_deg,
@@ -3165,12 +3416,13 @@ def _build_worked_example(
         else:  # bowtie_hourglass
             ang_a = int(we_params["bow_a_deg"])
             off = 4
+            hl_intro = [we_params["ba"], we_params["bb"], we_params["bo"], we_params["bc"], we_params["bd"]]
             diagram = _build_bowtie_diagram(
                 a_l=we_params["ba"], b_l=we_params["bb"], o_l=we_params["bo"],
                 c_l=we_params["bc"], d_l=we_params["bd"],
                 mode="aas" if pm == 0 else "sas", seed=seed,
                 ang_o=int(we_params["bow_o_deg"]), ang_a=ang_a,
-                ang_a_lbl=format_sa_angle_label(ang_a + off, 0), ang_c_lbl=f"{w_var} + {off}°",
+                ang_a_lbl=format_sa_angle_label(ang_a, 0), ang_c_lbl=f"{w_var} + {off}°",
             )
             hl_steps = [
                 [we_params["bo"], "seg_oa", "seg_oc"],
@@ -3179,18 +3431,19 @@ def _build_worked_example(
                 ["ang_a", "ang_c"],
             ]
             faded_prompt = f"${w_var} = \\square^\\circ$"
-            faded_ans = str(ang_a)
-            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['ba']} = {ang_a + off}^\\circ$ and $\\angle {we_params['bc']} = {w_var} + {off}^\\circ$."
-            ded_step1 = f"${w_var} + {off}^\\circ = {ang_a + off}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
-            ded_step2 = f"${w_var} = {ang_a + off} - {off}$"
+            faded_ans = str(ang_a - off)
+            extra_prompt = f"Then find ${w_var}$ given $\\angle {we_params['ba']} = {ang_a}^\\circ$ and $\\angle {we_params['bc']} = {w_var} + {off}^\\circ$."
+            ded_step1 = f"${w_var} + {off}^\\circ = {ang_a}^\\circ \\quad (\\equiv \\triangle\\text{{s}})$"
+            ded_step2 = f"${w_var} = {ang_a} - {off}$"
 
         return build_geometry_worked_example(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=(
-                f"Model a 4-line SA CAPS congruence proof for $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$ "
+                f"Model a formal SA CAPS congruence proof for $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$ "
                 f"given {proof['given_desc']}. {extra_prompt}"
             ),
             solution_steps=[
+                proof["steps"][0],
                 proof["steps"][1],
                 proof["steps"][2],
                 proof["steps"][3],
@@ -3199,6 +3452,7 @@ def _build_worked_example(
                 ded_step2,
             ],
             step_labels=[
+                "Name the two triangles you are comparing before listing equal parts.",
                 "State first equal pair with same-line SA CAPS reason",
                 "State second equal pair with same-line SA CAPS reason",
                 "State third equal pair with same-line SA CAPS reason",
@@ -3206,7 +3460,7 @@ def _build_worked_example(
                 "Equate corresponding parts from the proven congruence",
                 f"Subtract to isolate {w_var}",
             ],
-            step_highlight_ids=[hl_steps[0], hl_steps[1], hl_steps[2], hl_steps[2], hl_steps[3], hl_steps[3]],
+            step_highlight_ids=[hl_intro, hl_steps[0], hl_steps[1], hl_steps[2], hl_steps[2], hl_steps[3], hl_steps[3]],
             faded_step_prompt_latex=faded_prompt,
             faded_step_canonical_answer=faded_ans,
             notebook_title=spec_title,
@@ -3221,16 +3475,18 @@ def _build_worked_example(
         x_val = int(we_params["x_val"])
         is_ang = we_params["deduce_kind"] == "angle"
         off = 4 if is_ang else 3
-        given_tot = x_val + off
+        given_tot = x_val if is_ang else (x_val + off)
+        faded_num = (x_val - off) if is_ang else x_val
         rng_we = random.Random(seed * 37 + 11)
         proof = _build_formal_proof_payload(
             topo=topo, proof_mode=pm, params=we_params, rng=rng_we, include_deduction=True
         )
         if topo == "shared_side_reflection":
+            hl_intro = [we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"]]
             if is_ang:
                 diagram = _build_shared_side_diagram(
                     a_l=we_params["a_l"], b_l=we_params["b_l"], c_l=we_params["c_l"], d_l=we_params["d_l"],
-                    mode="sss", seed=seed, apex_deg=x_val,
+                    mode="sss", seed=seed, apex_deg=given_tot,
                     ang_c_lbl=format_sa_angle_label(given_tot, 0), ang_d_lbl=f"{var} + {off}°",
                 )
                 extra_g = f"$\\angle {we_params['c_l']} = {given_tot}^\\circ$, and $\\angle {we_params['d_l']} = {var} + {off}^\\circ$"
@@ -3245,6 +3501,7 @@ def _build_worked_example(
                 hl_end = ["seg_bc", "seg_bd"]
             hl_proof = [["seg_ac", "seg_ad"], ["seg_common"]]
         elif topo == "altitude_rhs":
+            hl_intro = [we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"]]
             diagram = _build_altitude_rhs_diagram(
                 a_l=we_params["a_l"], b_l=we_params["b_l"], c_l=we_params["c_l"], d_l=we_params["d_l"],
                 seed=seed, rhs_base_deg=int(we_params["rhs_base_deg"]),
@@ -3254,11 +3511,12 @@ def _build_worked_example(
             hl_proof = [["ang_right", "seg_hyp_1", "seg_hyp_2"], ["seg_common"]]
             hl_end = ["seg_base_1", "seg_base_2"]
         else:  # bowtie_hourglass
+            hl_intro = [we_params["ba"], we_params["bb"], we_params["bo"], we_params["bc"], we_params["bd"]]
             if is_ang:
                 diagram = _build_bowtie_diagram(
                     a_l=we_params["ba"], b_l=we_params["bb"], o_l=we_params["bo"],
                     c_l=we_params["bc"], d_l=we_params["bd"],
-                    mode="sas", seed=seed, ang_o=int(we_params["bow_o_deg"]), ang_a=x_val,
+                    mode="sas", seed=seed, ang_o=int(we_params["bow_o_deg"]), ang_a=given_tot,
                     ang_a_lbl=format_sa_angle_label(given_tot, 0), ang_c_lbl=f"{var} + {off}°",
                 )
                 extra_g = f"$\\angle {we_params['ba']} = {given_tot}^\\circ$, and $\\angle {we_params['bc']} = {var} + {off}^\\circ$"
@@ -3288,6 +3546,7 @@ def _build_worked_example(
                 f"{extra_g}, and hence deduce ${var}$."
             ),
             solution_steps=[
+                proof["steps"][0],
                 proof["steps"][1],
                 proof["steps"][2],
                 proof["steps"][3],
@@ -3296,6 +3555,7 @@ def _build_worked_example(
                 ded_eq2,
             ],
             step_labels=[
+                "Name the two triangles you are comparing before listing equal parts.",
                 "Part 1 — First congruence fact with reason",
                 "Part 1 — Second congruence fact with reason",
                 "Part 1 — Third congruence fact with reason",
@@ -3303,9 +3563,9 @@ def _build_worked_example(
                 "Part 2 — Transfer corresponding part using congruent triangles",
                 f"Part 2 — Subtract {off} to find {var}",
             ],
-            step_highlight_ids=[hl_proof[0], hl_proof[1], hl_proof[0], hl_proof[1], hl_end, hl_end],
+            step_highlight_ids=[hl_intro, hl_proof[0], hl_proof[1], hl_proof[0], hl_proof[1], hl_end, hl_end],
             faded_step_prompt_latex=f"${var} = \\square^\\circ$" if is_ang else f"${var} = \\square$",
-            faded_step_canonical_answer=str(x_val),
+            faded_step_canonical_answer=str(faded_num),
             notebook_title=spec_title,
             diagram_spec=diagram,
         )
@@ -3432,15 +3692,19 @@ def _example_answer_key(task_id: str, params: dict[str, Any]) -> str:
         return str(int(params["base2"]) - int(params["base1"]))
     if task_id == "congruence_vertex_order_mcq":
         return str(int(params["ang_c"]))
-    if task_id == "congruence_formal_proof_sr":
+    if task_id in ("congruence_standard_proof_sr", "congruence_formal_proof_sr"):
         topo = params["topology"]
+        if topo == "detached_rotated":
+            if int(params["proof_mode"]) % 4 == 2:
+                return str(int(params["ang_c"]) - 4)
+            return str(int(params["we_side"]))
         if topo == "shared_side_reflection":
-            return str(int(params["apex_deg"]))
+            return str(int(params["apex_deg"]) - 4)
         if topo == "parallelogram_diagonal":
-            return str(int(params["corner_deg"]))
+            return str(int(params["corner_deg"]) - 4)
         if topo == "altitude_rhs":
             return str(int(params["we_side"]))
-        return str(int(params["bow_a_deg"]))
+        return str(int(params["bow_a_deg"]) - 4)
     return str(params.get("x_val", ""))
 
 

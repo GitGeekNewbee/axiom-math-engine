@@ -116,6 +116,7 @@ def _make_valid_two_part_proof_bundle(
         mode="two_part_proof",
         reason_bank=reason_bank,
         rows=rows,
+        proof_header_latex=r"In $\triangle ABC$ and $\triangle DBF$:",
         unordered_proof_groups=unordered_groups if unordered_groups is not None else [["r1", "r2", "r3"]],
     )
     canonical = canonical_override if canonical_override is not None else [
@@ -440,6 +441,7 @@ def test_two_part_proof_retry_behaviour_and_client_stripping() -> None:
     )
     assert isinstance(resp, PracticeNextResponse)
     client_sr = resp.model_dump(mode="json")["statement_reason_spec"]
+    assert client_sr["proof_header_latex"] == r"In $\triangle ABC$ and $\triangle DBF$:"
     assert client_sr["unordered_proof_groups"] is None
     assert client_sr["accepted_setups"] is None
     assert client_sr["accepted_reasons"] is None
@@ -609,3 +611,66 @@ def test_200_seed_wave5b_triangle_builders_zero_aabb_errors() -> None:
         "shadow_right_pair",
         "bowtie_similar",
     }
+
+
+def test_zero_floating_angle_labels_in_small_triangles_and_validator_guard() -> None:
+    """Small triangles never leave angle labels floating near the centroid; validator catches floating labels."""
+    from generators.grade9._geometry import make_polygon
+    from generators.grade9._geometry_layout import compute_angle_label_position, vec_len, vec_sub
+
+    # 1. Small scaled triangle with arcCount=0 degree label: resolver must keep it tight or use exterior leaderTo
+    a_pt, b_pt, c_pt = solve_triangle_aas((160.0, 175.0), 0.0, 82.0, 46.0, 62.0)
+    raw = build_diagram_spec(
+        alt_text="Small scaled triangle with acute angle label.",
+        points={
+            "A": make_point(*a_pt, "A"),
+            "B": make_point(*b_pt, "B"),
+            "C": make_point(*c_pt, "C"),
+        },
+        segments=[
+            make_segment("A", "B"),
+            make_segment("B", "C"),
+            make_segment("C", "A"),
+        ],
+        polygons=[make_polygon(["A", "B", "C"])],
+        angles=[
+            make_angle("A", "B", "C", arc_count=0, radius=20.0, label="46°", angle_id="ang_a"),
+        ],
+    )
+    resolved = transform_diagram_spec(raw, rotation_deg=0.0)
+    assert validate_diagram_spec(resolved) == []
+    ang_a = resolved["angles"][0]
+    pts = resolved["points"]
+    v_a = (pts["A"]["x"], pts["A"]["y"])
+    v_b = (pts["B"]["x"], pts["B"]["y"])
+    v_c = (pts["C"]["x"], pts["C"]["y"])
+    if not ang_a.get("leaderTo"):
+        lbl_pt = compute_angle_label_position(pts, ang_a)
+        d_own = vec_len(vec_sub(lbl_pt, v_a))
+        min_edge = min(vec_len(vec_sub(v_b, v_a)), vec_len(vec_sub(v_c, v_a)))
+        assert d_own <= 0.36 * min_edge + 0.5
+        assert d_own < vec_len(vec_sub(lbl_pt, v_b))
+        assert d_own < vec_len(vec_sub(lbl_pt, v_c))
+    else:
+        assert "labelAnchor" in ang_a and "leaderTo" in ang_a
+
+    # 2. Negative test: floating angle label without leaderTo closer to another vertex MUST be flagged
+    floating_spec = build_diagram_spec(
+        alt_text="Floating angle label negative test.",
+        points={
+            "A": make_point(80.0, 190.0, "A", dx=-16.0, dy=12.0),
+            "B": make_point(180.0, 190.0, "B", dx=16.0, dy=12.0),
+            "C": make_point(130.0, 105.0, "C", dx=0.0, dy=-16.0),
+        },
+        segments=[
+            make_segment("A", "B"),
+            make_segment("B", "C"),
+            make_segment("C", "A"),
+        ],
+        polygons=[make_polygon(["A", "B", "C"])],
+        angles=[
+            make_angle("A", "B", "C", arc_count=0, radius=20.0, label="60°", label_radius=62.0),
+        ],
+    )
+    errs = validate_diagram_spec(floating_spec)
+    assert any("Floating angle label violation" in e for e in errs), f"Expected floating violation, got: {errs}"

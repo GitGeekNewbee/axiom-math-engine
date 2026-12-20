@@ -900,6 +900,7 @@ def _client_safe_statement_reason_spec(
     return spec.model_copy(
         update={
             "rows": safe_rows,
+            "proof_header_latex": spec.proof_header_latex,
             "accepted_reasons": None,
             "accepted_setups": None,
             "accepted_paths": None,

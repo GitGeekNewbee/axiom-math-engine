@@ -54,6 +54,8 @@ NARROW_ANGLE_LEADER_THRESHOLD_DEG = 42.0
 NARROW_SUBLABEL_COMBINED_THRESHOLD_DEG = 55.0
 MARK_T_VALID_MIN = 0.15
 MARK_T_VALID_MAX = 0.85
+MAX_INTERIOR_ANGLE_LABEL_EDGE_RATIO = 0.36
+MAX_INTERIOR_CALLOUT_EDGE_RATIO = 0.42
 
 AABB = tuple[float, float, float, float]  # (x_min, y_min, x_max, y_max)
 
@@ -1193,17 +1195,114 @@ def auto_place_segment_label_offset(
     return offset
 
 
+def _collect_angle_owning_polygons(
+    points: Mapping[str, Mapping[str, Any]],
+    polygons: list[dict[str, Any]],
+    v_id: str,
+    r1_id: str,
+    r2_id: str,
+    v_pt: Point2D,
+    r1_pt: Point2D,
+    r2_pt: Point2D,
+    bx: float,
+    by: float,
+    *,
+    segments: list[dict[str, Any]] | None = None,
+) -> list[tuple[list[str], list[Point2D], Point2D]]:
+    """Return ``(verts, poly_pts, centroid)`` for each closed polygon owning interior angle ``r1-v-r2``."""
+    min_inc = min(vec_len(vec_sub(r1_pt, v_pt)), vec_len(vec_sub(r2_pt, v_pt)))
+    probe_r = min(8.0, max(2.0, 0.2 * min_inc))
+    probe_pt: Point2D = (v_pt[0] + bx * probe_r, v_pt[1] + by * probe_r)
+
+    owning: list[tuple[list[str], list[Point2D], Point2D]] = []
+    for poly in polygons:
+        if not isinstance(poly, Mapping):
+            continue
+        verts_raw = poly.get("vertices")
+        if not isinstance(verts_raw, list) or len(verts_raw) < 3:
+            continue
+        verts = [str(vid) for vid in verts_raw]
+        if v_id not in verts or not all(vid in points for vid in verts):
+            continue
+        poly_pts = [(float(points[vid]["x"]), float(points[vid]["y"])) for vid in verts]
+        is_owner = (r1_id in verts and r2_id in verts) or _point_in_polygon(probe_pt, poly_pts)
+        if not is_owner:
+            continue
+        n = len(poly_pts)
+        cent = (sum(p[0] for p in poly_pts) / n, sum(p[1] for p in poly_pts) / n)
+        owning.append((verts, poly_pts, cent))
+
+    # Also recognise an implicit triangle when segments close r1-r2 directly without a polygons entry.
+    if not owning and segments:
+        target_edge = frozenset((r1_id, r2_id))
+        for seg in segments:
+            if not isinstance(seg, Mapping):
+                continue
+            if frozenset((str(seg.get("from")), str(seg.get("to")))) == target_edge:
+                verts = [v_id, r1_id, r2_id]
+                poly_pts = [v_pt, r1_pt, r2_pt]
+                cent = (
+                    (v_pt[0] + r1_pt[0] + r2_pt[0]) / 3.0,
+                    (v_pt[1] + r1_pt[1] + r2_pt[1]) / 3.0,
+                )
+                owning.append((verts, poly_pts, cent))
+                break
+
+    return owning
+
+
+def _angle_label_anchored_in_corner(
+    label_pt: Point2D,
+    v_id: str,
+    v_pt: Point2D,
+    r1_pt: Point2D,
+    r2_pt: Point2D,
+    owning_polys: list[tuple[list[str], list[Point2D], Point2D]],
+    *,
+    max_edge_ratio: float = MAX_INTERIOR_ANGLE_LABEL_EDGE_RATIO,
+    vertex_margin: float = 4.0,
+    check_centroid: bool = True,
+) -> bool:
+    """Return True iff ``label_pt`` stays tightly anchored in its own polygon corner.
+
+    Open ray wedges (``owning_polys == []``, such as intersecting straight lines or parallel
+    transversals with no enclosing polygon) are unbounded and exempt from polygon-corner caps.
+    """
+    if not owning_polys:
+        return True
+    dist_own = vec_len(vec_sub(label_pt, v_pt))
+    min_inc = min(vec_len(vec_sub(r1_pt, v_pt)), vec_len(vec_sub(r2_pt, v_pt)))
+    if dist_own > max_edge_ratio * min_inc:
+        return False
+    if dist_own >= vec_len(vec_sub(label_pt, r1_pt)) - vertex_margin:
+        return False
+    if dist_own >= vec_len(vec_sub(label_pt, r2_pt)) - vertex_margin:
+        return False
+    for verts, poly_pts, poly_cent in owning_polys:
+        for oid, opt in zip(verts, poly_pts, strict=True):
+            if oid == v_id:
+                continue
+            if dist_own >= vec_len(vec_sub(label_pt, opt)) - vertex_margin:
+                return False
+        if check_centroid:
+            d_v_cent = vec_len(vec_sub(v_pt, poly_cent))
+            d_lbl_cent = vec_len(vec_sub(label_pt, poly_cent))
+            if d_v_cent > 20.0 and d_lbl_cent < dist_own and dist_own > 0.28 * min_inc:
+                return False
+    return True
+
+
 def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
     """Resolve angle labels with a 3-priority Jordan-curve-safe hierarchy.
 
-    - Priority 1 (Wide/obtuse angles ``>= 42°``): Standard interior bisector placement,
-      testing tighter arc radii (down to ``14 px``) if needed to keep labels cleanly inside.
-    - Priority 2 (Narrow acute angles ``< 45°`` or Priority 1 collision): Deeper interior
-      bisector callout (``radius + 22`` to ``radius + 54``, ``±12°``) with ``leaderTo`` at
-      ``0.68 * radius`` and ZERO segment crossings.
-    - Priority 3 (Last-resort exterior callout): Exterior whitespace with ZERO non-incident
-      or internal-diagonal crossings, at most ONE incident-ray crossing (only when no
-      zero-crossing candidate exists), and never inside an adjacent sub-triangle.
+    - Priority 1 (Wide/obtuse angles ``>= 42°``): Tight interior bisector placement anchored
+      strictly inside its own vertex corner (``<= 0.36 * min_incident_len``, closer to its own
+      vertex than to any other polygon vertex, and never drifting into the centroid).
+    - Priority 2 (Large acute sectors): Deeper interior bisector callout with ``leaderTo``
+      only when still tightly anchored near its own corner (``<= 0.42 * min_incident_len``).
+    - Priority 3 (Exterior callout fallback): Exterior whitespace with a clear ``leaderTo``
+      pointing directly into the angle's interior corner, ZERO non-incident or internal-diagonal
+      crossings, at most ONE incident-ray crossing, and never inside an adjacent sub-triangle.
     """
     out = copy.deepcopy(spec)
     points: dict[str, dict[str, Any]] = out.get("points", {})
@@ -1279,12 +1378,26 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
         v_pt = (float(points[v_id]["x"]), float(points[v_id]["y"]))
         r1_pt = (float(points[r1_id]["x"]), float(points[r1_id]["y"]))
         r2_pt = (float(points[r2_id]["x"]), float(points[r2_id]["y"]))
+        min_inc_len = min(vec_len(vec_sub(r1_pt, v_pt)), vec_len(vec_sub(r2_pt, v_pt)))
         deg = compute_angle_degrees(v_pt, r1_pt, r2_pt)
         bx, by = bisector_unit_vector(v_pt, r1_pt, r2_pt)
         radius = float(ang.get("radius", 24.0))
+        owning_polys = _collect_angle_owning_polygons(
+            points,
+            polygons,
+            str(v_id),
+            str(r1_id),
+            str(r2_id),
+            v_pt,
+            r1_pt,
+            r2_pt,
+            bx,
+            by,
+            segments=segments,
+        )
 
         # ------------------------------------------------------------------
-        # Priority 1: Standard Interior Placement (wide/obtuse angles >= 42°)
+        # Priority 1: Tight Corner Interior Placement (wide/obtuse angles >= 42°)
         # ------------------------------------------------------------------
         interior_placed = False
         kind = str(ang.get("kind") or "arc").strip().lower()
@@ -1295,28 +1408,41 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
         if deg >= NARROW_ANGLE_LEADER_THRESHOLD_DEG:
             raw_lr = ang.get("labelRadius")
             if is_plain_no_arc:
-                # Option B plain angle label (arcCount=0): no arc stroke to clear, so tuck cleanly
-                # along the interior bisector while clearing the vertex dot, rays, and other labels.
+                # Option B plain angle label (arcCount=0): no arc stroke to clear, so tuck tightly
+                # inside the vertex corner without ever drifting toward the triangle centroid.
                 plain_lrs: list[float] = []
                 if raw_lr is not None:
                     plain_lrs.append(float(raw_lr))
                 for cand_lr in (
-                    max(18.0, radius * 0.85),
-                    max(21.0, radius),
+                    max(16.0, radius * 0.78),
+                    max(18.0, radius * 0.90),
+                    max(20.0, radius),
                     radius + 4.0,
                     radius + 8.0,
-                    radius + 13.0,
-                    radius + 18.0,
+                    radius + 12.0,
+                    radius + 16.0,
+                    radius + 20.0,
                     radius + 24.0,
-                    radius + 30.0,
                 ):
                     if cand_lr not in plain_lrs:
                         plain_lrs.append(cand_lr)
 
                 for lr in plain_lrs:
                     lx, ly = v_pt[0] + bx * lr, v_pt[1] + by * lr
+                    if not _angle_label_anchored_in_corner(
+                        (lx, ly),
+                        str(v_id),
+                        v_pt,
+                        r1_pt,
+                        r2_pt,
+                        owning_polys,
+                        max_edge_ratio=MAX_INTERIOR_ANGLE_LABEL_EDGE_RATIO,
+                        vertex_margin=4.0,
+                        check_centroid=True,
+                    ):
+                        continue
                     box = estimate_label_aabb(ang_lbl, lx, ly, font_size=LABEL_FONT_SIZE)
-                    vertex_clear = (lr >= 16.0) and (
+                    vertex_clear = (lr >= 15.0) and (
                         not (
                             box[0] - 3.0 <= v_pt[0] <= box[2] + 3.0
                             and box[1] - 3.0 <= v_pt[1] <= box[3] + 3.0
@@ -1350,6 +1476,18 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
 
                     for lr in lr_list:
                         lx, ly = v_pt[0] + bx * lr, v_pt[1] + by * lr
+                        if not _angle_label_anchored_in_corner(
+                            (lx, ly),
+                            str(v_id),
+                            v_pt,
+                            r1_pt,
+                            r2_pt,
+                            owning_polys,
+                            max_edge_ratio=MAX_INTERIOR_ANGLE_LABEL_EDGE_RATIO,
+                            vertex_margin=4.0,
+                            check_centroid=True,
+                        ):
+                            continue
                         box = estimate_label_aabb(ang_lbl, lx, ly, font_size=LABEL_FONT_SIZE)
                         arc_region_clear = (lr >= r_try + 9.5) and (
                             not (box[0] <= v_pt[0] <= box[2] and box[1] <= v_pt[1] <= box[3])
@@ -1373,16 +1511,17 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
         if interior_placed:
             continue
 
-        # Prepare leader target and Jordan-curve segment partition for Priorities 2 & 3.
+        # Prepare leader target directly inside the angle's interior corner and Jordan-curve partition.
+        leader_target_r = max(10.0, min(0.68 * radius, 0.24 * min_inc_len))
         leader_target = (
-            v_pt[0] + bx * (0.68 * radius),
-            v_pt[1] + by * (0.68 * radius),
+            v_pt[0] + bx * leader_target_r,
+            v_pt[1] + by * leader_target_r,
         )
         bisector_deg = rad_to_deg(math.atan2(by, bx))
         forbidden_segs, incident_segs = _classify_segments_for_angle(points, segments, polygons, ang)
 
         # ------------------------------------------------------------------
-        # Priority 2: Deeper Interior Bisector Callout (zero segment crossings)
+        # Priority 2: Deeper Interior Bisector Callout (large corners only)
         # ------------------------------------------------------------------
         best_p2_score = -1e18
         best_p2_anchor: Point2D | None = None
@@ -1406,6 +1545,18 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
                 ay = v_pt[1] + uy * cand_r
                 anchor_pt = (ax, ay)
                 if not _point_in_angle_sector(anchor_pt, v_pt, r1_pt, r2_pt, deg):
+                    continue
+                if not _angle_label_anchored_in_corner(
+                    anchor_pt,
+                    str(v_id),
+                    v_pt,
+                    r1_pt,
+                    r2_pt,
+                    owning_polys,
+                    max_edge_ratio=MAX_INTERIOR_CALLOUT_EDGE_RATIO,
+                    vertex_margin=4.0,
+                    check_centroid=True,
+                ):
                     continue
                 cbox = estimate_label_aabb(ang_lbl, ax, ay, font_size=LABEL_FONT_SIZE)
                 if not _box_in_bounds(cbox, vb_w, vb_h, margin):
@@ -1457,11 +1608,16 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
             continue
 
         # ------------------------------------------------------------------
-        # Priority 3: Last-Resort Exterior Callout (strict crossing rules)
+        # Priority 3: Exterior Callout Fallback (strict crossing rules)
         # ------------------------------------------------------------------
-        out_vec = vec_sub(v_pt, (cx, cy))
+        if owning_polys:
+            local_cx = sum(cent[0] for _, _, cent in owning_polys) / len(owning_polys)
+            local_cy = sum(cent[1] for _, _, cent in owning_polys) / len(owning_polys)
+        else:
+            local_cx, local_cy = cx, cy
+        out_vec = vec_sub(v_pt, (local_cx, local_cy))
         out_len = vec_len(out_vec)
-        out_unit = (out_vec[0] / out_len, out_vec[1] / out_len) if out_len > 1e-6 else (bx, by)
+        out_unit = (out_vec[0] / out_len, out_vec[1] / out_len) if out_len > 1e-6 else (-bx, -by)
 
         angle_offsets = (
             0.0,
@@ -1485,6 +1641,7 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
             180.0,
         )
         radii = (
+            radius + 14.0,
             radius + 18.0,
             radius + 24.0,
             radius + 31.0,
@@ -1518,6 +1675,22 @@ def resolve_angle_label_placement(spec: dict[str, Any]) -> dict[str, Any]:
                     continue
                 if _in_other_subtriangle(anchor_pt, leader_target):
                     continue
+                # Never dump a Priority 3 fallback label deep inside its own polygon's centroid.
+                if owning_polys and any(
+                    _point_in_polygon(anchor_pt, ppts) for _, ppts, _ in owning_polys
+                ):
+                    if not _angle_label_anchored_in_corner(
+                        anchor_pt,
+                        str(v_id),
+                        v_pt,
+                        r1_pt,
+                        r2_pt,
+                        owning_polys,
+                        max_edge_ratio=MAX_INTERIOR_CALLOUT_EDGE_RATIO,
+                        vertex_margin=4.0,
+                        check_centroid=True,
+                    ):
+                        continue
                 if point_to_segment_distance(v_pt, leader_target, anchor_pt) < 4.0:
                     continue
 
@@ -2346,6 +2519,39 @@ def validate_diagram_spec(
                         f"angle label at '{v_id}' ({ang_label!r})",
                         errors,
                     )
+                if not has_valid_leader_to:
+                    bx_chk, by_chk = bisector_unit_vector(v_pt, r1_pt, r2_pt)
+                    owning_polys_chk = _collect_angle_owning_polygons(
+                        valid_points,
+                        [p for p in polygons if isinstance(p, dict)],
+                        str(v_id),
+                        str(r1_id),
+                        str(r2_id),
+                        v_pt,
+                        r1_pt,
+                        r2_pt,
+                        bx_chk,
+                        by_chk,
+                        segments=[s for s in segments if isinstance(s, dict)],
+                    )
+                    dist_own = vec_len(vec_sub((lx, ly), v_pt))
+                    flagged_floating = False
+                    for verts_chk, poly_pts_chk, _ in owning_polys_chk:
+                        for oid, opt in zip(verts_chk, poly_pts_chk, strict=True):
+                            if oid == v_id:
+                                continue
+                            dist_other = vec_len(vec_sub((lx, ly), opt))
+                            if dist_other < dist_own - 1e-6:
+                                errors.append(
+                                    f"Floating angle label violation at '{v_id}' ({ang_label!r}): "
+                                    f"label centre ({lx:.1f}, {ly:.1f}) without leaderTo is closer to "
+                                    f"polygon vertex '{oid}' ({dist_other:.1f} px) than to its own "
+                                    f"vertex '{v_id}' ({dist_own:.1f} px)."
+                                )
+                                flagged_floating = True
+                                break
+                        if flagged_floating:
+                            break
                 all_label_boxes.append((idx, tag, box))
                 segment_clear_boxes.append((tag, box, None))
 

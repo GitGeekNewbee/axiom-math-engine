@@ -103,6 +103,7 @@ class StatementReasonSpec(BaseModel):
     )
     reason_bank: list[str]
     rows: list[StatementReasonRowPrompt]
+    proof_header_latex: str | None = None
     accepted_reasons: list[str] | None = None
     accepted_setups: list[dict[str, Any]] | None = None
     accepted_paths: list[dict[str, Any]] | None = None

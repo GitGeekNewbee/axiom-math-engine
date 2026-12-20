@@ -18,7 +18,7 @@ Architects, mapmakers, and photographers use **similar triangles** every time th
 
 ---
 
-## Core Rules: Testing Similarity in SA CAPS
+## Core Rules: Testing and Proving Similarity in SA CAPS
 
 For **triangles only**, you do **not** need to check both angles and sides. Either one of these two conditions is enough to prove two triangles similar:
 
@@ -27,16 +27,18 @@ For **triangles only**, you do **not** need to check both angles and sides. Eith
 
 > **Congruent vs Similar:** Every pair of **congruent** triangles ($\equiv$) is automatically **similar** ($\mid\mid\mid$) with scale factor $k = 1$. However, similar triangles are **not** necessarily congruent because their sizes can differ ($k \neq 1$).
 
-> **Formal SA CAPS Format:** Always write the statement and its bracketed reason on the **exact same line**:
+> **Formal SA CAPS Proof Format:** Always write the statement and its bracketed reason on the **exact same line** (never in a two-column table):
 >
-> - Similarity condition: $\therefore \triangle PQR \mid\mid\mid \triangle XYZ \quad (\angle\angle\angle)$ or $\therefore \triangle PQR \mid\mid\mid \triangle XYZ \quad (\text{sides in prop.})$
-> - Equal angles or proportional sides from similarity: $\angle P = \angle X \quad (\mid\mid\mid \triangle\text{s})$ or $\dfrac{PQ}{XY} = \dfrac{QR}{YZ} = \dfrac{PR}{XZ} \quad (\mid\mid\mid \triangle\text{s})$
+> - Always open unnumbered by naming both triangles: $\text{In } \triangle\dots \text{ and } \triangle\dots:$
+> - Write **3 numbered statement lines**, each with its same-line reason: $\text{Statement} \quad (\text{Reason})$
+> - Conclude on Line 4 with exact matching vertex order: $\therefore \triangle\dots \mid\mid\mid \triangle\dots \quad (\angle\angle\angle)$ or $\therefore \triangle\dots \mid\mid\mid \triangle\dots \quad (\text{sides in prop.})$
+> - Equal angles or proportional sides deduced from similarity: $\angle P = \angle X \quad (\mid\mid\mid \triangle\text{s})$ or $\dfrac{PQ}{XY} = \dfrac{QR}{YZ} = \dfrac{PR}{XZ} \quad (\mid\mid\mid \triangle\text{s})$
 
 ---
 
-## Worked Example 1: Testing Similarity via Equiangular Triangles (KP 1)
+## Worked Example 1: Testing Similarity via Equiangular Triangles and Vertex Order (KP 1)
 
-In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triangle XYZ$, $\angle X = 45^\circ$ and $\angle Z = 70^\circ$. Test whether $\triangle PQR$ and $\triangle XYZ$ are similar, and state the SA CAPS reason.
+In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triangle XYZ$, $\angle X = 45^\circ$ and $\angle Z = 70^\circ$. Test whether $\triangle PQR$ and $\triangle XYZ$ are similar, state the exact vertex order, and write the three-way proportional side ratio statement.
 
 ```geometry-diagram
 {
@@ -50,62 +52,62 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
   "altText": "Triangles PQR and XYZ with P=45 degrees, Q=65 degrees, X=45 degrees, and Z=70 degrees.",
   "points": {
     "P": {
-      "x": 239.86,
-      "y": 140.84,
+      "x": 88.13,
+      "y": 70.39,
       "label": "P",
       "labelOffset": {
-        "dx": -17.55,
-        "dy": 3.98
+        "dx": -2.94,
+        "dy": -17.76
       },
       "showDot": true
     },
     "Q": {
-      "x": 348.5,
-      "y": 159.45,
+      "x": 62.57,
+      "y": 180.23,
       "label": "Q",
       "labelOffset": {
-        "dx": 13.33,
-        "dy": 12.1
+        "dx": -12.86,
+        "dy": 12.59
       },
       "showDot": true
     },
     "R": {
-      "x": 326.65,
-      "y": 79.45,
+      "x": 145.6,
+      "y": 162.72,
       "label": "R",
       "labelOffset": {
-        "dx": 6.08,
-        "dy": -16.94
+        "dx": 16.56,
+        "dy": 7.06
       },
       "showDot": true
     },
     "X": {
-      "x": 56.18,
-      "y": 181.59,
+      "x": 354.89,
+      "y": 170.95,
       "label": "X",
       "labelOffset": {
-        "dx": -8.44,
-        "dy": 15.9
+        "dx": 15.4,
+        "dy": 9.32
       },
       "showDot": true
     },
     "Y": {
-      "x": 64.35,
-      "y": 96.01,
+      "x": 267.95,
+      "y": 157.69,
       "label": "Y",
       "labelOffset": {
-        "dx": -8.19,
-        "dy": -16.03
+        "dx": -16.47,
+        "dy": 7.27
       },
       "showDot": true
     },
     "Z": {
-      "x": 120.12,
-      "y": 128.79,
+      "x": 304.64,
+      "y": 102.61,
       "label": "Z",
       "labelOffset": {
-        "dx": 17.94,
-        "dy": -1.43
+        "dx": -0.42,
+        "dy": -18.0
       },
       "showDot": true
     }
@@ -215,11 +217,20 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "45°",
-      "labelRadius": 54.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_a"
+      "id": "ang_a",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 114.4,
+        "y": 48.81
+      },
+      "leaderTo": {
+        "x": 90.35,
+        "y": 83.81
+      }
     },
     {
       "vertex": "Q",
@@ -227,18 +238,19 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "65°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_b",
+      "marker": "none",
       "labelAnchor": {
-        "x": 364.38,
-        "y": 120.57
+        "x": 76.62,
+        "y": 211.19
       },
       "leaderTo": {
-        "x": 336.41,
-        "y": 148.48
+        "x": 72.29,
+        "y": 170.71
       }
     },
     {
@@ -247,11 +259,20 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
       "ray2": "Z",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "45°",
-      "labelRadius": 54.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_d"
+      "id": "ang_d",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 360.11,
+        "y": 204.55
+      },
+      "leaderTo": {
+        "x": 343.25,
+        "y": 163.91
+      }
     },
     {
       "vertex": "Z",
@@ -259,25 +280,24 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
       "ray2": "Y",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 20.7,
+      "radius": 20.0,
       "label": "70°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_f",
+      "marker": "none",
       "labelAnchor": {
-        "x": 104.04,
-        "y": 93.59
+        "x": 274.81,
+        "y": 86.3
       },
       "leaderTo": {
-        "x": 106.09,
-        "y": 129.91
+        "x": 304.96,
+        "y": 116.21
       }
     }
   ]
 }
 ```
-
-*Diagram not drawn to scale.*
 
 **Solution:**
 
@@ -285,12 +305,13 @@ In $\triangle PQR$, $\angle P = 45^\circ$ and $\angle Q = 65^\circ$. In $\triang
    $$\angle R + 45^\circ + 65^\circ = 180^\circ \quad (\text{sum of }\angle\text{s in }\triangle)$$
    $$\angle R + 110^\circ = 180^\circ$$
    $$\angle R = 70^\circ$$
-2. Compare all three angles between the two triangles:
-   - $\angle P = \angle X = 45^\circ$
-   - $\angle R = \angle Z = 70^\circ$
-   - Therefore the remaining angles also match: $\angle Q = \angle Y = 65^\circ$ ($\text{3rd }\angle\text{ of }\triangle$)
-3. All three corresponding angles are equal:
+2. Compare all three pairs of corresponding angles:
+   - $\angle P = 45^\circ$ matches $\angle X = 45^\circ$ ($P \leftrightarrow X$)
+   - $\angle R = 70^\circ$ matches $\angle Z = 70^\circ$ ($R \leftrightarrow Z$)
+   - Therefore the remaining angles also match: $\angle Q = \angle Y$ ($\text{sum of }\angle\text{s in }\triangle$, both $65^\circ$)
+3. Write the similarity statement and matching three-way side ratios in exact vertex order:
    $$\therefore \triangle PQR \mid\mid\mid \triangle XYZ \quad (\angle\angle\angle)$$
+   $$\dfrac{PQ}{XY} = \dfrac{QR}{YZ} = \dfrac{PR}{XZ} \quad (\mid\mid\mid \triangle\text{s})$$
 
 ---
 
@@ -310,62 +331,62 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
   "altText": "Triangles PQR with sides 4, 6, 8 cm and XYZ with proportional sides 6, 9, 12 cm.",
   "points": {
     "P": {
-      "x": 252.98,
-      "y": 100.64,
+      "x": 351.52,
+      "y": 83.62,
       "label": "P",
       "labelOffset": {
-        "dx": -14.11,
-        "dy": -11.18
+        "dx": 9.12,
+        "dy": -15.52
       },
       "showDot": true
     },
     "Q": {
-      "x": 278.8,
-      "y": 148.52,
+      "x": 300.56,
+      "y": 120.99,
       "label": "Q",
       "labelOffset": {
-        "dx": -7.29,
-        "dy": 16.46
+        "dx": -17.3,
+        "dy": -4.96
       },
       "showDot": true
     },
     "R": {
-      "x": 358.02,
-      "y": 128.98,
+      "x": 335.73,
+      "y": 209.04,
       "label": "R",
       "labelOffset": {
-        "dx": 18.0,
-        "dy": 0.2
+        "dx": 2.29,
+        "dy": 17.85
       },
       "showDot": true
     },
     "X": {
-      "x": 99.52,
-      "y": 68.99,
+      "x": 66.53,
+      "y": 196.05,
       "label": "X",
       "labelOffset": {
-        "dx": 2.66,
-        "dy": -17.8
+        "dx": -10.82,
+        "dy": 14.38
       },
       "showDot": true
     },
     "Y": {
-      "x": 65.7,
-      "y": 123.55,
+      "x": 131.28,
+      "y": 159.04,
       "label": "Y",
       "labelOffset": {
-        "dx": -17.9,
-        "dy": 1.87
+        "dx": 16.63,
+        "dy": 6.88
       },
       "showDot": true
     },
     "Z": {
-      "x": 132.26,
-      "y": 193.11,
+      "x": 101.78,
+      "y": 51.11,
       "label": "Z",
       "labelOffset": {
-        "dx": 8.8,
-        "dy": 15.7
+        "dx": -0.25,
+        "dy": -18.0
       },
       "showDot": true
     }
@@ -382,8 +403,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "4 cm",
       "labelOffset": {
-        "dx": -25.74,
-        "dy": 13.88
+        "dx": -15.68,
+        "dy": -21.38
       },
       "id": "seg_ab"
     },
@@ -398,8 +419,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": 4.86,
-        "dy": 19.69
+        "dx": -27.05,
+        "dy": 10.81
       },
       "id": "seg_bc"
     },
@@ -414,8 +435,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 5.39,
-        "dy": -19.99
+        "dx": 27.43,
+        "dy": 3.45
       },
       "id": "seg_ac"
     },
@@ -430,8 +451,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -24.79,
-        "dy": -15.37
+        "dx": 12.43,
+        "dy": 21.73
       },
       "id": "seg_de"
     },
@@ -446,8 +467,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": -20.36,
-        "dy": 19.48
+        "dx": 27.66,
+        "dy": -7.56
       },
       "id": "seg_ef"
     },
@@ -462,8 +483,8 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
       "extendEnd": 0.0,
       "label": "12 cm",
       "labelOffset": {
-        "dx": 31.29,
-        "dy": -8.25
+        "dx": -31.35,
+        "dy": -7.62
       },
       "id": "seg_df"
     }
@@ -489,8 +510,6 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
   "angles": []
 }
 ```
-
-*Diagram not drawn to scale.*
 
 **Solution:**
 
@@ -509,9 +528,9 @@ Triangle $\triangle PQR$ has sides $4\text{ cm}$, $6\text{ cm}$, and $8\text{ cm
 
 ---
 
-## Worked Example 3: Corresponding Vertex Order and Proportional Ratios (KP 2)
+## Worked Example 3: Formal 4-Line Equiangular ($\angle\angle\angle$) Similarity Proof (KP 2)
 
-The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \angle Z = 68^\circ$, and $\angle R = \angle X = 60^\circ$. Write the exact similarity statement starting with $\triangle PQR$ and the full three-way proportional side ratio statement.
+The rotated triangles below have $\angle P = 52^\circ$, $\angle Q = 68^\circ$, $\angle Y = 52^\circ$, and $\angle Z = 68^\circ$. Complete the formal 4-line SA CAPS proof that $\triangle PQR \mid\mid\mid \triangle YZX$.
 
 ```geometry-diagram
 {
@@ -522,65 +541,65 @@ The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \
     "height": 260
   },
   "notToScale": true,
-  "altText": "Rotated similar triangles PQR and YZX with matching angles 52, 68, and 60 degrees.",
+  "altText": "Rotated similar triangles PQR and YZX with matching given angles 52 degrees and 68 degrees.",
   "points": {
     "P": {
-      "x": 83.44,
-      "y": 76.6,
+      "x": 354.31,
+      "y": 85.84,
       "label": "P",
       "labelOffset": {
-        "dx": -4.71,
-        "dy": -17.37
+        "dx": 14.0,
+        "dy": -11.31
       },
       "showDot": true
     },
     "Q": {
-      "x": 62.13,
-      "y": 188.0,
+      "x": 247.37,
+      "y": 110.4,
       "label": "Q",
       "labelOffset": {
-        "dx": -12.69,
-        "dy": 12.77
+        "dx": -16.8,
+        "dy": -6.47
       },
       "showDot": true
     },
     "R": {
-      "x": 163.38,
-      "y": 168.0,
+      "x": 304.54,
+      "y": 192.26,
       "label": "R",
       "labelOffset": {
-        "dx": 17.04,
-        "dy": 5.81
+        "dx": 1.55,
+        "dy": 17.93
       },
       "showDot": true
     },
     "Y": {
-      "x": 310.86,
-      "y": 96.76,
+      "x": 69.74,
+      "y": 76.29,
       "label": "Y",
       "labelOffset": {
-        "dx": -1.11,
-        "dy": -17.97
+        "dx": -6.49,
+        "dy": -16.79
       },
       "showDot": true
     },
     "Z": {
-      "x": 354.45,
-      "y": 173.73,
+      "x": 132.49,
+      "y": 134.51,
       "label": "Z",
       "labelOffset": {
-        "dx": 16.11,
-        "dy": 8.02
+        "dx": 17.79,
+        "dy": 2.77
       },
       "showDot": true
     },
     "X": {
-      "x": 274.64,
-      "y": 184.27,
+      "x": 61.98,
+      "y": 167.59,
       "label": "X",
       "labelOffset": {
-        "dx": -14.28,
-        "dy": 10.96
+        "dx": -10.29,
+        "dy": 14.77
       },
       "showDot": true
     }
@@ -690,11 +709,20 @@ The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "52°",
-      "labelRadius": 48.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_a"
+      "id": "ang_a",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 337.85,
+        "y": 56.08
+      },
+      "leaderTo": {
+        "x": 343.72,
+        "y": 94.4
+      }
     },
     {
       "vertex": "Q",
@@ -702,30 +730,19 @@ The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "68°",
-      "labelRadius": 37.0,
-      "highlight": false,
-      "id": "ang_b"
-    },
-    {
-      "vertex": "R",
-      "ray1": "P",
-      "ray2": "Q",
-      "kind": "arc",
-      "arcCount": 0,
-      "radius": 24.0,
-      "label": "60°",
       "labelRadius": null,
       "highlight": false,
-      "id": "ang_c",
+      "id": "ang_b",
+      "marker": "none",
       "labelAnchor": {
-        "x": 131.77,
-        "y": 195.65
+        "x": 220.92,
+        "y": 131.76
       },
       "leaderTo": {
-        "x": 147.93,
-        "y": 162.73
+        "x": 260.07,
+        "y": 115.29
       }
     },
     {
@@ -734,11 +751,20 @@ The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \
       "ray2": "X",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "52°",
-      "labelRadius": 54.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_d"
+      "id": "ang_d",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 91.07,
+        "y": 49.81
+      },
+      "leaderTo": {
+        "x": 74.65,
+        "y": 88.98
+      }
     },
     {
       "vertex": "Z",
@@ -746,60 +772,246 @@ The rotated triangles below have $\angle P = \angle Y = 52^\circ$, $\angle Q = \
       "ray2": "X",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "68°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_e",
+      "marker": "none",
       "labelAnchor": {
-        "x": 359.19,
-        "y": 132.0
+        "x": 150.08,
+        "y": 163.61
       },
       "leaderTo": {
-        "x": 339.84,
-        "y": 166.45
-      }
-    },
-    {
-      "vertex": "X",
-      "ray1": "Y",
-      "ray2": "Z",
-      "kind": "arc",
-      "arcCount": 0,
-      "radius": 24.0,
-      "label": "60°",
-      "labelRadius": null,
-      "highlight": false,
-      "id": "ang_f",
-      "labelAnchor": {
-        "x": 313.45,
-        "y": 200.33
-      },
-      "leaderTo": {
-        "x": 287.58,
-        "y": 174.33
+        "x": 119.05,
+        "y": 132.41
       }
     }
   ]
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
-1. Match each vertex of $\triangle PQR$ to the vertex with the **exact same angle size**:
-   - $P \leftrightarrow Y$ ($52^\circ$)
-   - $Q \leftrightarrow Z$ ($68^\circ$)
-   - $R \leftrightarrow X$ ($60^\circ$)
-2. Write the similarity statement in exact matching order:
-   $$\triangle PQR \mid\mid\mid \triangle YZX \quad (\angle\angle\angle)$$
-3. Read matching side pairs directly from the letter positions (1st–2nd, 2nd–3rd, 1st–3rd), keeping $\triangle PQR$ in every numerator:
-   $$\dfrac{PQ}{YZ} = \dfrac{QR}{ZX} = \dfrac{PR}{YX} \quad (\mid\mid\mid \triangle\text{s})$$
+$\text{In } \triangle PQR \text{ and } \triangle YZX:$
+
+1. $\angle P = \angle Y \quad (\text{Given})$
+2. $\angle Q = \angle Z \quad (\text{Given})$
+3. $\angle R = \angle X \quad (\text{sum of }\angle\text{s in }\triangle)$
+4. $\therefore \triangle PQR \mid\mid\mid \triangle YZX \quad (\angle\angle\angle)$
+
+*(Note: For Line 3, SA CAPS also accepts $\text{3rd }\angle\text{ of }\triangle$. If the second triangle gives a different pair of angles, first subtract from $180^\circ$ using $\text{sum of }\angle\text{s in }\triangle$ to match all three pairs.)*
 
 ---
 
-## Worked Example 4: Deducing Unknown Angles from Given Similarity (KP 2)
+## Worked Example 4: Formal 4-Line Proportional Sides ($\text{sides in prop.}$) Similarity Proof (KP 3)
+
+In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, and $PR = 6\text{ cm}$. In $\triangle XYZ$, $XY = 6\text{ cm}$, $YZ = 10\text{ cm}$, and $XZ = 12\text{ cm}$. Complete the formal 4-line SA CAPS proof that $\triangle PQR \mid\mid\mid \triangle XYZ$.
+
+```geometry-diagram
+{
+  "version": "1.0",
+  "kind": "euclidean",
+  "viewBox": {
+    "width": 420,
+    "height": 260
+  },
+  "notToScale": true,
+  "altText": "Triangles PQR with sides 3, 5, 6 cm and XYZ with proportional sides 6, 10, 12 cm.",
+  "points": {
+    "P": {
+      "x": 154.58,
+      "y": 130.2,
+      "label": "P",
+      "labelOffset": {
+        "dx": 17.73,
+        "dy": 3.09
+      },
+      "showDot": true
+    },
+    "Q": {
+      "x": 116.35,
+      "y": 100.33,
+      "label": "Q",
+      "labelOffset": {
+        "dx": -1.59,
+        "dy": -17.93
+      },
+      "showDot": true
+    },
+    "R": {
+      "x": 62.41,
+      "y": 160.58,
+      "label": "R",
+      "labelOffset": {
+        "dx": -15.06,
+        "dy": 9.86
+      },
+      "showDot": true
+    },
+    "X": {
+      "x": 241.95,
+      "y": 108.64,
+      "label": "X",
+      "labelOffset": {
+        "dx": -14.16,
+        "dy": -11.12
+      },
+      "showDot": true
+    },
+    "Y": {
+      "x": 265.0,
+      "y": 161.05,
+      "label": "Y",
+      "labelOffset": {
+        "dx": -7.09,
+        "dy": 16.55
+      },
+      "showDot": true
+    },
+    "Z": {
+      "x": 354.73,
+      "y": 128.56,
+      "label": "Z",
+      "labelOffset": {
+        "dx": 17.93,
+        "dy": -1.55
+      },
+      "showDot": true
+    }
+  },
+  "segments": [
+    {
+      "from": "P",
+      "to": "Q",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "3 cm",
+      "labelOffset": {
+        "dx": 16.53,
+        "dy": -21.16
+      },
+      "id": "seg_ab"
+    },
+    {
+      "from": "Q",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "5 cm",
+      "labelOffset": {
+        "dx": -21.17,
+        "dy": -18.95
+      },
+      "id": "seg_bc"
+    },
+    {
+      "from": "P",
+      "to": "R",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "6 cm",
+      "labelOffset": {
+        "dx": 6.81,
+        "dy": 20.65
+      },
+      "id": "seg_ac"
+    },
+    {
+      "from": "X",
+      "to": "Y",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "6 cm",
+      "labelOffset": {
+        "dx": -26.73,
+        "dy": 11.75
+      },
+      "id": "seg_de"
+    },
+    {
+      "from": "Y",
+      "to": "Z",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "10 cm",
+      "labelOffset": {
+        "dx": 8.03,
+        "dy": 22.18
+      },
+      "id": "seg_ef"
+    },
+    {
+      "from": "X",
+      "to": "Z",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "12 cm",
+      "labelOffset": {
+        "dx": 3.41,
+        "dy": -19.3
+      },
+      "id": "seg_df"
+    }
+  ],
+  "polygons": [
+    {
+      "vertices": [
+        "P",
+        "Q",
+        "R"
+      ],
+      "fill": "rgba(14, 165, 233, 0.08)"
+    },
+    {
+      "vertices": [
+        "X",
+        "Y",
+        "Z"
+      ],
+      "fill": "rgba(245, 158, 11, 0.08)"
+    }
+  ],
+  "angles": []
+}
+```
+
+**Solution:**
+
+$\text{In } \triangle PQR \text{ and } \triangle XYZ:$
+
+1. $\dfrac{XY}{PQ} = 2 \quad (\text{Given})$
+2. $\dfrac{YZ}{QR} = 2 \quad (\text{Given})$
+3. $\dfrac{XZ}{PR} = 2 \quad (\text{Given})$
+4. $\therefore \triangle PQR \mid\mid\mid \triangle XYZ \quad (\text{sides in prop.})$
+
+---
+
+## Worked Example 5: Deducing Unknown Angles from Given Similarity (KP 4)
 
 You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 51^\circ$ and $\angle Z = 63^\circ$. Calculate (a) $\angle Y$ in one step, and (b) $w = \angle X$ using the triangle angle sum.
 
@@ -815,62 +1027,62 @@ You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 
   "altText": "Similar triangles PQR and YZX with angle P=51 degrees, angle Z=63 degrees, and unknown angle X=w.",
   "points": {
     "P": {
-      "x": 152.3,
-      "y": 80.68,
+      "x": 163.36,
+      "y": 174.83,
       "label": "P",
       "labelOffset": {
-        "dx": 10.26,
-        "dy": -14.79
+        "dx": 12.19,
+        "dy": 13.24
       },
       "showDot": true
     },
     "Q": {
-      "x": 64.87,
-      "y": 130.69,
+      "x": 131.81,
+      "y": 72.43,
       "label": "Q",
       "labelOffset": {
-        "dx": -17.99,
-        "dy": -0.54
+        "dx": 4.47,
+        "dy": -17.44
       },
       "showDot": true
     },
     "R": {
-      "x": 136.54,
-      "y": 177.64,
+      "x": 66.39,
+      "y": 135.89,
       "label": "R",
       "labelOffset": {
-        "dx": 7.26,
-        "dy": 16.47
+        "dx": -17.66,
+        "dy": 3.47
       },
       "showDot": true
     },
     "Y": {
-      "x": 282.84,
-      "y": 100.39,
+      "x": 342.79,
+      "y": 173.2,
       "label": "Y",
       "labelOffset": {
-        "dx": -15.48,
-        "dy": -9.19
+        "dx": 4.43,
+        "dy": 17.45
       },
       "showDot": true
     },
     "Z": {
-      "x": 325.46,
-      "y": 163.99,
+      "x": 289.36,
+      "y": 108.93,
       "label": "Z",
       "labelOffset": {
-        "dx": 0.73,
-        "dy": 17.99
+        "dx": -17.04,
+        "dy": -5.79
       },
       "showDot": true
     },
     "X": {
-      "x": 357.2,
-      "y": 107.14,
+      "x": 358.71,
+      "y": 93.27,
       "label": "X",
       "labelOffset": {
-        "dx": 15.92,
-        "dy": -8.4
+        "dx": 12.56,
+        "dy": -12.89
       },
       "showDot": true
     }
@@ -980,11 +1192,20 @@ You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "51°",
-      "labelRadius": 48.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_a"
+      "id": "ang_a",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 147.73,
+        "y": 205.02
+      },
+      "leaderTo": {
+        "x": 154.15,
+        "y": 164.82
+      }
     },
     {
       "vertex": "Z",
@@ -992,11 +1213,20 @@ You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 
       "ray2": "X",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 20.84,
+      "radius": 20.0,
       "label": "63°",
-      "labelRadius": 44.84,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_e"
+      "id": "ang_e",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 277.05,
+        "y": 77.24
+      },
+      "leaderTo": {
+        "x": 302.24,
+        "y": 113.31
+      }
     },
     {
       "vertex": "X",
@@ -1004,25 +1234,24 @@ You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 
       "ray2": "Z",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 20.84,
+      "radius": 20.0,
       "label": "w",
       "labelRadius": null,
       "highlight": true,
       "id": "ang_f",
+      "marker": "none",
       "labelAnchor": {
-        "x": 369.09,
-        "y": 144.12
+        "x": 349.49,
+        "y": 60.54
       },
       "leaderTo": {
-        "x": 344.66,
-        "y": 113.75
+        "x": 349.22,
+        "y": 103.01
       }
     }
   ]
 }
 ```
-
-*Diagram not drawn to scale.*
 
 **Solution:**
 
@@ -1036,7 +1265,7 @@ You are given that $\triangle PQR \mid\mid\mid \triangle YZX$, with $\angle P = 
 
 ---
 
-## Worked Example 5: Calculating an Unknown Side in the Numerator (KP 3)
+## Worked Example 6: Calculating an Unknown Side in the Numerator (KP 4)
 
 Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 8\text{ cm}$, $QR = 9\text{ cm}$, and $YZ = 6\text{ cm}$, calculate $w$ with its SA CAPS reason.
 
@@ -1052,62 +1281,62 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
   "altText": "Similar triangles PQR and XYZ with PQ=w cm, QR=9 cm, XY=8 cm, and YZ=6 cm.",
   "points": {
     "P": {
-      "x": 358.22,
-      "y": 123.58,
+      "x": 315.54,
+      "y": 185.95,
       "label": "P",
       "labelOffset": {
-        "dx": 17.82,
-        "dy": -2.53
+        "dx": 1.6,
+        "dy": 17.93
       },
       "showDot": true
     },
     "Q": {
-      "x": 262.76,
-      "y": 96.34,
+      "x": 351.83,
+      "y": 79.99,
       "label": "Q",
       "labelOffset": {
-        "dx": -12.06,
-        "dy": -13.36
+        "dx": 13.97,
+        "dy": -11.35
       },
       "showDot": true
     },
     "R": {
-      "x": 276.68,
-      "y": 174.67,
+      "x": 262.75,
+      "y": 91.07,
       "label": "R",
       "labelOffset": {
-        "dx": -7.3,
-        "dy": 16.45
+        "dx": -16.05,
+        "dy": -8.15
       },
       "showDot": true
     },
     "X": {
-      "x": 65.9,
-      "y": 155.51,
+      "x": 59.51,
+      "y": 147.88,
       "label": "X",
       "labelOffset": {
-        "dx": -14.08,
-        "dy": 11.21
+        "dx": -14.44,
+        "dy": 10.75
       },
       "showDot": true
     },
     "Y": {
-      "x": 101.63,
-      "y": 86.82,
+      "x": 144.73,
+      "y": 128.75,
       "label": "Y",
       "labelOffset": {
-        "dx": -1.42,
-        "dy": -17.94
+        "dx": 16.98,
+        "dy": 5.96
       },
       "showDot": true
     },
     "Z": {
-      "x": 138.56,
-      "y": 136.69,
+      "x": 101.0,
+      "y": 74.07,
       "label": "Z",
       "labelOffset": {
-        "dx": 16.97,
-        "dy": 6.0
+        "dx": -1.46,
+        "dy": -17.94
       },
       "showDot": true
     }
@@ -1124,8 +1353,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": 5.76,
-        "dy": -20.18
+        "dx": 27.4,
+        "dy": 9.39
       },
       "id": "seg_ab"
     },
@@ -1140,8 +1369,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": -27.64,
-        "dy": 4.91
+        "dx": -2.2,
+        "dy": -17.7
       },
       "id": "seg_bc"
     },
@@ -1169,8 +1398,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": -25.95,
-        "dy": -13.5
+        "dx": 4.35,
+        "dy": 19.38
       },
       "id": "seg_de"
     },
@@ -1185,8 +1414,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": 23.23,
-        "dy": -17.21
+        "dx": 22.44,
+        "dy": -17.95
       },
       "id": "seg_ef"
     },
@@ -1226,8 +1455,6 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Pair corresponding sides keeping $\triangle PQR$ in both numerators and $\triangle XYZ$ in both denominators:
@@ -1241,7 +1468,7 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = w\text{ cm}$, $XY = 
 
 ---
 
-## Worked Example 6: Calculating an Unknown Side in the Denominator (KP 3)
+## Worked Example 7: Calculating an Unknown Side in the Denominator (KP 4)
 
 Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = w\text{ cm}$, $QR = 9\text{ cm}$, and $YZ = 12\text{ cm}$, calculate $w$ with its SA CAPS reason.
 
@@ -1257,62 +1484,62 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
   "altText": "Similar triangles PQR and XYZ with PQ=6 cm, QR=9 cm, XY=w cm, and YZ=12 cm.",
   "points": {
     "P": {
-      "x": 352.97,
-      "y": 169.52,
+      "x": 275.66,
+      "y": 171.68,
       "label": "P",
       "labelOffset": {
-        "dx": 12.85,
-        "dy": 12.61
+        "dx": -9.31,
+        "dy": 15.41
       },
       "showDot": true
     },
     "Q": {
-      "x": 313.69,
-      "y": 74.88,
+      "x": 366.91,
+      "y": 105.7,
       "label": "Q",
       "labelOffset": {
-        "dx": 2.65,
-        "dy": -17.8
+        "dx": 17.98,
+        "dy": -0.9
       },
       "showDot": true
     },
     "R": {
-      "x": 264.43,
-      "y": 134.71,
+      "x": 291.36,
+      "y": 61.84,
       "label": "R",
       "labelOffset": {
-        "dx": -17.42,
-        "dy": 4.52
+        "dx": -7.85,
+        "dy": -16.2
       },
       "showDot": true
     },
     "X": {
-      "x": 60.65,
-      "y": 82.4,
+      "x": 74.59,
+      "y": 197.88,
       "label": "X",
       "labelOffset": {
-        "dx": -14.75,
-        "dy": -10.32
+        "dx": -7.24,
+        "dy": 16.48
       },
       "showDot": true
     },
     "Y": {
-      "x": 124.76,
-      "y": 184.92,
+      "x": 76.26,
+      "y": 65.02,
       "label": "Y",
       "labelOffset": {
-        "dx": 0.32,
-        "dy": 18.0
+        "dx": -9.61,
+        "dy": -15.22
       },
       "showDot": true
     },
     "Z": {
-      "x": 170.45,
-      "y": 105.69,
+      "x": 169.89,
+      "y": 108.13,
       "label": "Z",
       "labelOffset": {
-        "dx": 16.44,
-        "dy": -7.33
+        "dx": 17.76,
+        "dy": -2.9
       },
       "showDot": true
     }
@@ -1329,8 +1556,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": 26.93,
-        "dy": -11.18
+        "dx": 15.49,
+        "dy": 21.42
       },
       "id": "seg_ab"
     },
@@ -1345,8 +1572,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": -22.13,
-        "dy": -18.22
+        "dx": 12.62,
+        "dy": -21.73
       },
       "id": "seg_bc"
     },
@@ -1374,8 +1601,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": -24.72,
-        "dy": 15.46
+        "dx": -26.47,
+        "dy": -0.33
       },
       "id": "seg_de"
     },
@@ -1390,8 +1617,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
       "extendEnd": 0.0,
       "label": "12 cm",
       "labelOffset": {
-        "dx": 28.21,
-        "dy": 16.27
+        "dx": 10.59,
+        "dy": -22.99
       },
       "id": "seg_ef"
     },
@@ -1431,8 +1658,6 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 1. Write the matching ratio equation with $\triangle PQR$ on top and $\triangle XYZ$ on the bottom:
@@ -1447,7 +1672,7 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = 6\text{ cm}$, $XY = 
 
 ---
 
-## Worked Example 7: Formal Sides-in-Proportion Proof and Angle Deduction (KP 4)
+## Worked Example 8: Formal Two-Part Proof and "Hence Deduce" (KP 4)
 
 In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, and $\angle P = 56^\circ$. In $\triangle XYZ$, $XY = 6\text{ cm}$, $YZ = 10\text{ cm}$, and $XZ = 12\text{ cm}$. Part 1: Prove formally that $\triangle PQR \mid\mid\mid \triangle XYZ$. Part 2: Hence deduce $w = \angle X$.
 
@@ -1463,62 +1688,62 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
   "altText": "Triangles PQR (3, 5, 6 cm, angle P=56 degrees) and XYZ (6, 10, 12 cm, unknown angle X=w).",
   "points": {
     "P": {
-      "x": 321.9,
-      "y": 176.15,
+      "x": 71.68,
+      "y": 177.49,
       "label": "P",
       "labelOffset": {
-        "dx": -5.06,
-        "dy": 17.27
+        "dx": -15.04,
+        "dy": 9.89
       },
       "showDot": true
     },
     "Q": {
-      "x": 361.74,
-      "y": 135.55,
+      "x": 123.89,
+      "y": 172.72,
       "label": "Q",
       "labelOffset": {
-        "dx": 17.99,
-        "dy": 0.43
+        "dx": 13.44,
+        "dy": 11.97
       },
       "showDot": true
     },
     "R": {
-      "x": 298.63,
-      "y": 64.8,
+      "x": 121.76,
+      "y": 85.35,
       "label": "R",
       "labelOffset": {
-        "dx": -8.11,
-        "dy": -16.07
+        "dx": 4.22,
+        "dy": -17.5
       },
       "showDot": true
     },
     "X": {
-      "x": 69.41,
-      "y": 97.23,
+      "x": 262.86,
+      "y": 96.68,
       "label": "X",
       "labelOffset": {
-        "dx": -13.56,
-        "dy": -11.84
+        "dx": -8.09,
+        "dy": -16.08
       },
       "showDot": true
     },
     "Y": {
-      "x": 93.2,
-      "y": 160.02,
+      "x": 261.32,
+      "y": 158.53,
       "label": "Y",
       "labelOffset": {
-        "dx": -7.93,
-        "dy": 16.16
+        "dx": -13.45,
+        "dy": 11.97
       },
       "showDot": true
     },
     "Z": {
-      "x": 200.23,
-      "y": 127.43,
+      "x": 364.0,
+      "y": 167.94,
       "label": "Z",
       "labelOffset": {
-        "dx": 17.99,
-        "dy": -0.62
+        "dx": 16.89,
+        "dy": 6.22
       },
       "showDot": true
     }
@@ -1535,8 +1760,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "3 cm",
       "labelOffset": {
-        "dx": 20.05,
-        "dy": 19.67
+        "dx": 1.56,
+        "dy": 17.05
       },
       "id": "seg_ab"
     },
@@ -1551,8 +1776,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "5 cm",
       "labelOffset": {
-        "dx": 21.21,
-        "dy": -18.92
+        "dx": 26.6,
+        "dy": -0.65
       },
       "id": "seg_bc"
     },
@@ -1567,8 +1792,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -27.69,
-        "dy": 5.79
+        "dx": -25.69,
+        "dy": -13.97
       },
       "id": "seg_ac"
     },
@@ -1583,8 +1808,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -27.19,
-        "dy": 10.3
+        "dx": -26.6,
+        "dy": -0.66
       },
       "id": "seg_de"
     },
@@ -1599,8 +1824,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "10 cm",
       "labelOffset": {
-        "dx": 6.54,
-        "dy": 21.47
+        "dx": -1.6,
+        "dy": 17.41
       },
       "id": "seg_ef"
     },
@@ -1615,8 +1840,8 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "extendEnd": 0.0,
       "label": "12 cm",
       "labelOffset": {
-        "dx": 4.69,
-        "dy": -20.32
+        "dx": 16.42,
+        "dy": -23.3
       },
       "id": "seg_df"
     }
@@ -1646,18 +1871,19 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 18.2,
+      "radius": 16.78,
       "label": "56°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_a",
+      "marker": "none",
       "labelAnchor": {
-        "x": 345.3,
-        "y": 211.27
+        "x": 46.99,
+        "y": 159.12
       },
       "leaderTo": {
-        "x": 325.38,
-        "y": 164.27
+        "x": 81.21,
+        "y": 171.22
       }
     },
     {
@@ -1666,23 +1892,30 @@ In $\triangle PQR$, $PQ = 3\text{ cm}$, $QR = 5\text{ cm}$, $PR = 6\text{ cm}$, 
       "ray2": "Z",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 21.49,
+      "radius": 19.8,
       "label": "w",
-      "labelRadius": 29.49,
+      "labelRadius": null,
       "highlight": true,
-      "id": "ang_d"
+      "id": "ang_d",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 229.97,
+        "y": 88.91
+      },
+      "leaderTo": {
+        "x": 268.91,
+        "y": 108.71
+      }
     }
   ]
 }
 ```
 
-*Diagram not drawn to scale.*
-
 **Solution:**
 
 **Part 1 — Formal SA CAPS Proof:**
 
-$\text{In }\triangle PQR\text{ and }\triangle XYZ\text{:}$
+$\text{In } \triangle PQR \text{ and } \triangle XYZ:$
 
 1. $\dfrac{XY}{PQ} = 2 \quad (\text{Given})$
 2. $\dfrac{YZ}{QR} = 2 \quad (\text{Given})$
@@ -1695,7 +1928,7 @@ $\text{In }\triangle PQR\text{ and }\triangle XYZ\text{:}$
 
 ---
 
-## Worked Example 8: Solving an Algebraic Linear Side in Similar Triangles (KP 4)
+## Worked Example 9: Solving an Algebraic Linear Side in Similar Triangles (KP 4)
 
 Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$, $XY = 6\text{ cm}$, $QR = 15\text{ cm}$, and $YZ = 10\text{ cm}$, calculate $w$ with its SA CAPS reason.
 
@@ -1711,62 +1944,62 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
   "altText": "Similar triangles PQR and XYZ with PQ=(2w-1) cm, QR=15 cm, XY=6 cm, and YZ=10 cm.",
   "points": {
     "P": {
-      "x": 64.6,
-      "y": 179.67,
+      "x": 254.42,
+      "y": 87.78,
       "label": "P",
       "labelOffset": {
-        "dx": -13.57,
-        "dy": 11.83
+        "dx": -14.72,
+        "dy": -10.36
       },
       "showDot": true
     },
     "Q": {
-      "x": 172.11,
-      "y": 148.69,
+      "x": 306.44,
+      "y": 178.36,
       "label": "Q",
       "labelOffset": {
-        "dx": 17.47,
-        "dy": 4.33
+        "dx": -0.35,
+        "dy": 18.0
       },
       "showDot": true
     },
     "R": {
-      "x": 106.41,
-      "y": 85.41,
+      "x": 352.35,
+      "y": 105.27,
       "label": "R",
       "labelOffset": {
-        "dx": -3.46,
-        "dy": -17.66
+        "dx": 16.46,
+        "dy": -7.28
       },
       "showDot": true
     },
     "X": {
-      "x": 347.14,
-      "y": 99.04,
+      "x": 60.02,
+      "y": 149.34,
       "label": "X",
       "labelOffset": {
-        "dx": 5.56,
-        "dy": -17.12
+        "dx": -14.59,
+        "dy": 10.54
       },
       "showDot": true
     },
     "Y": {
-      "x": 287.6,
-      "y": 162.87,
+      "x": 140.05,
+      "y": 134.0,
       "label": "Y",
       "labelOffset": {
-        "dx": -17.21,
-        "dy": 5.26
+        "dx": 16.9,
+        "dy": 6.2
       },
       "showDot": true
     },
     "Z": {
-      "x": 356.93,
-      "y": 178.87,
+      "x": 97.81,
+      "y": 81.57,
       "label": "Z",
       "labelOffset": {
-        "dx": 12.04,
-        "dy": 13.38
+        "dx": -1.52,
+        "dy": -17.94
       },
       "showDot": true
     }
@@ -1783,8 +2016,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
       "extendEnd": 0.0,
       "label": "2w - 1 cm",
       "labelOffset": {
-        "dx": 7.19,
-        "dy": 24.97
+        "dx": -38.78,
+        "dy": 22.27
       },
       "id": "seg_ab"
     },
@@ -1799,8 +2032,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
       "extendEnd": 0.0,
       "label": "15 cm",
       "labelOffset": {
-        "dx": 21.18,
-        "dy": -21.99
+        "dx": 27.46,
+        "dy": 17.25
       },
       "id": "seg_bc"
     },
@@ -1828,8 +2061,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -20.68,
-        "dy": -19.28
+        "dx": 3.62,
+        "dy": 18.88
       },
       "id": "seg_de"
     },
@@ -1844,8 +2077,8 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
       "extendEnd": 0.0,
       "label": "10 cm",
       "labelOffset": {
-        "dx": -4.69,
-        "dy": 20.32
+        "dx": 24.71,
+        "dy": -19.9
       },
       "id": "seg_ef"
     },
@@ -1884,8 +2117,6 @@ Given $\triangle PQR \mid\mid\mid \triangle XYZ$ with $PQ = (2w - 1)\text{ cm}$,
   "angles": []
 }
 ```
-
-*Diagram not drawn to scale.*
 
 **Solution:**
 
@@ -1919,62 +2150,62 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
   "altText": "Non-similar triangles PQR (4, 5, 6 cm) and XYZ (7, 8, 9 cm) formed by adding 3 cm to every side.",
   "points": {
     "P": {
-      "x": 265.84,
-      "y": 75.7,
+      "x": 261.16,
+      "y": 97.19,
       "label": "P",
       "labelOffset": {
-        "dx": -10.52,
-        "dy": -14.6
+        "dx": -14.19,
+        "dy": -11.08
       },
       "showDot": true
     },
     "Q": {
-      "x": 274.98,
-      "y": 141.73,
+      "x": 287.42,
+      "y": 155.84,
       "label": "Q",
       "labelOffset": {
-        "dx": -9.94,
-        "dy": 15.01
+        "dx": -5.35,
+        "dy": 17.19
       },
       "showDot": true
     },
     "R": {
-      "x": 355.45,
-      "y": 120.06,
+      "x": 356.04,
+      "y": 114.11,
       "label": "R",
       "labelOffset": {
-        "dx": 17.91,
-        "dy": 1.77
+        "dx": 17.69,
+        "dy": -3.31
       },
       "showDot": true
     },
     "X": {
-      "x": 63.12,
-      "y": 87.27,
+      "x": 152.88,
+      "y": 172.12,
       "label": "X",
       "labelOffset": {
-        "dx": -16.48,
-        "dy": -7.23
+        "dx": 6.87,
+        "dy": 16.64
       },
       "showDot": true
     },
     "Y": {
-      "x": 154.45,
-      "y": 78.44,
+      "x": 163.33,
+      "y": 84.3,
       "label": "Y",
       "labelOffset": {
-        "dx": 13.33,
-        "dy": -12.1
+        "dx": 12.39,
+        "dy": -13.06
       },
       "showDot": true
     },
     "Z": {
-      "x": 134.31,
-      "y": 181.36,
+      "x": 63.72,
+      "y": 101.52,
       "label": "Z",
       "labelOffset": {
-        "dx": 4.06,
-        "dy": 17.54
+        "dx": -17.44,
+        "dy": -4.44
       },
       "showDot": true
     }
@@ -1991,8 +2222,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "4 cm",
       "labelOffset": {
-        "dx": -27.49,
-        "dy": 3.81
+        "dx": -26.66,
+        "dy": 11.94
       },
       "id": "seg_ab"
     },
@@ -2007,8 +2238,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "5 cm",
       "labelOffset": {
-        "dx": 5.38,
-        "dy": 19.99
+        "dx": 13.2,
+        "dy": 21.71
       },
       "id": "seg_bc"
     },
@@ -2023,8 +2254,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": 10.71,
-        "dy": -21.64
+        "dx": 3.33,
+        "dy": -18.66
       },
       "id": "seg_ac"
     },
@@ -2039,8 +2270,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "7 cm",
       "labelOffset": {
-        "dx": -1.66,
-        "dy": -17.16
+        "dx": 27.39,
+        "dy": 3.26
       },
       "id": "seg_de"
     },
@@ -2055,8 +2286,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 27.68,
-        "dy": 5.42
+        "dx": -3.21,
+        "dy": -18.57
       },
       "id": "seg_ef"
     },
@@ -2071,8 +2302,8 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": -23.02,
-        "dy": 17.42
+        "dx": -16.71,
+        "dy": 21.11
       },
       "id": "seg_df"
     }
@@ -2098,8 +2329,6 @@ Adding the same number (for example $+3\text{ cm}$) to every side of a triangle 
   "angles": []
 }
 ```
-
-*Diagram not drawn to scale.*
 
 - $\dfrac{7}{4} = 1{,}75$, while $\dfrac{8}{5} = 1{,}6$ and $\dfrac{9}{6} = 1{,}5$.
 - Because the three ratios are **not** equal, $\triangle PQR$ and $\triangle XYZ$ are **not** similar. Always **divide** corresponding sides to check for a constant multiplier $k$.
@@ -2391,8 +2620,6 @@ Having equal angles alone is sufficient **only for triangles**—never for quadr
 }
 ```
 
-*Diagram not drawn to scale.*
-
 - Every angle in both shapes is $90^\circ$, so the two quadrilaterals are equiangular.
 - Yet the side ratios do **not** match: $\dfrac{8}{4} = 2$ while $\dfrac{4}{4} = 1$. Therefore the square and rectangle are **not** similar.
 
@@ -2412,7 +2639,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
   "altText": "Rotated and reflected similar triangles PQR and YZX showing why alphabetical matching P to X is wrong.",
   "points": {
     "P": {
-      "x": 151.46,
+      "x": 161.73,
       "y": 80.82,
       "label": "P",
       "labelOffset": {
@@ -2422,7 +2649,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "showDot": true
     },
     "Q": {
-      "x": 61.26,
+      "x": 71.53,
       "y": 134.77,
       "label": "Q",
       "labelOffset": {
@@ -2432,7 +2659,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "showDot": true
     },
     "R": {
-      "x": 125.55,
+      "x": 135.82,
       "y": 176.71,
       "label": "R",
       "labelOffset": {
@@ -2442,7 +2669,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "showDot": true
     },
     "Y": {
-      "x": 320.61,
+      "x": 330.88,
       "y": 175.06,
       "label": "Y",
       "labelOffset": {
@@ -2452,7 +2679,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "showDot": true
     },
     "Z": {
-      "x": 353.58,
+      "x": 363.85,
       "y": 100.0,
       "label": "Z",
       "labelOffset": {
@@ -2462,7 +2689,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "showDot": true
     },
     "X": {
-      "x": 293.74,
+      "x": 304.01,
       "y": 102.38,
       "label": "X",
       "labelOffset": {
@@ -2577,11 +2804,20 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "44°",
-      "labelRadius": 54.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_a"
+      "id": "ang_a",
+      "marker": "none",
+      "labelAnchor": {
+        "x": 194.22,
+        "y": 90.83
+      },
+      "leaderTo": {
+        "x": 153.52,
+        "y": 91.66
+      }
     },
     {
       "vertex": "Q",
@@ -2589,18 +2825,19 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "ray2": "R",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "64°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_b",
+      "marker": "none",
       "labelAnchor": {
-        "x": 74.85,
-        "y": 174.51
+        "x": 49.17,
+        "y": 160.38
       },
       "leaderTo": {
-        "x": 77.58,
-        "y": 135.09
+        "x": 85.13,
+        "y": 135.04
       }
     },
     {
@@ -2609,18 +2846,19 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "ray2": "X",
       "kind": "arc",
       "arcCount": 0,
-      "radius": 24.0,
+      "radius": 20.0,
       "label": "44°",
       "labelRadius": null,
       "highlight": false,
       "id": "ang_d",
+      "marker": "none",
       "labelAnchor": {
-        "x": 322.28,
-        "y": 119.08
+        "x": 300.94,
+        "y": 191.17
       },
       "leaderTo": {
-        "x": 321.1,
-        "y": 158.75
+        "x": 331.29,
+        "y": 161.47
       }
     },
     {
@@ -2634,12 +2872,13 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
       "labelRadius": null,
       "highlight": false,
       "id": "ang_e",
+      "marker": "none",
       "labelAnchor": {
-        "x": 368.86,
-        "y": 133.87
+        "x": 350.21,
+        "y": 69.77
       },
       "leaderTo": {
-        "x": 342.81,
+        "x": 353.08,
         "y": 107.34
       }
     }
@@ -2647,9 +2886,7 @@ When the second triangle is rotated or flipped, matching letters alphabetically 
 }
 ```
 
-*Diagram not drawn to scale.*
-
-- Here $\angle P = \angle Y = 44^\circ$ and $\angle Q = \angle Z = 64^\circ$, so the true order is $\triangle PQR \mid\mid\mid \triangle YZX$ (not $\triangle XYZ$).
+- Here $\angle P = 44^\circ$ matches $\angle Y = 44^\circ$, and $\angle Q = 64^\circ$ matches $\angle Z = 64^\circ$, so the true order is $\triangle PQR \mid\mid\mid \triangle YZX$ (not $\triangle XYZ$).
 - Always read vertex correspondence directly from the given similarity statement or from equal angle/sorted side markings.
 
 ### Trap 4: The Inverted Fraction Trap
@@ -2668,62 +2905,62 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
   "altText": "Similar triangles PQR and XYZ illustrating how inverting one fraction in a proportion gives the wrong answer.",
   "points": {
     "P": {
-      "x": 363.45,
-      "y": 109.14,
+      "x": 175.72,
+      "y": 103.43,
       "label": "P",
       "labelOffset": {
-        "dx": 17.56,
-        "dy": -3.94
+        "dx": 17.09,
+        "dy": -5.65
       },
       "showDot": true
     },
     "Q": {
-      "x": 264.32,
-      "y": 89.22,
+      "x": 71.0,
+      "y": 92.94,
       "label": "Q",
       "labelOffset": {
-        "dx": -13.3,
-        "dy": -12.13
+        "dx": -14.43,
+        "dy": -10.76
       },
       "showDot": true
     },
     "R": {
-      "x": 287.21,
-      "y": 165.83,
+      "x": 102.56,
+      "y": 169.96,
       "label": "R",
       "labelOffset": {
-        "dx": -5.67,
-        "dy": 17.08
+        "dx": -3.96,
+        "dy": 17.56
       },
       "showDot": true
     },
     "X": {
-      "x": 145.15,
-      "y": 96.89,
+      "x": 363.32,
+      "y": 127.76,
       "label": "X",
       "labelOffset": {
-        "dx": 16.77,
-        "dy": -6.53
+        "dx": 17.89,
+        "dy": 1.98
       },
       "showDot": true
     },
     "Y": {
-      "x": 89.65,
-      "y": 152.92,
+      "x": 285.11,
+      "y": 152.7,
       "label": "Y",
       "labelOffset": {
-        "dx": -4.27,
-        "dy": 17.49
+        "dx": -11.88,
+        "dy": 13.52
       },
       "showDot": true
     },
     "Z": {
-      "x": 71.13,
-      "y": 93.36,
+      "x": 296.73,
+      "y": 88.82,
       "label": "Z",
       "labelOffset": {
-        "dx": -14.24,
-        "dy": -11.01
+        "dx": -7.52,
+        "dy": -16.35
       },
       "showDot": true
     }
@@ -2740,8 +2977,8 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
       "extendEnd": 0.0,
       "label": "w cm",
       "labelOffset": {
-        "dx": 3.82,
-        "dy": -19.03
+        "dx": 1.73,
+        "dy": -17.23
       },
       "id": "seg_ab"
     },
@@ -2756,8 +2993,8 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
       "extendEnd": 0.0,
       "label": "12 cm",
       "labelOffset": {
-        "dx": -31.14,
-        "dy": 9.3
+        "dx": -30.28,
+        "dy": 12.41
       },
       "id": "seg_bc"
     },
@@ -2785,8 +3022,8 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": 19.93,
-        "dy": 19.74
+        "dx": 6.55,
+        "dy": 20.55
       },
       "id": "seg_de"
     },
@@ -2801,8 +3038,8 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": -27.55,
-        "dy": 8.57
+        "dx": -27.65,
+        "dy": -5.03
       },
       "id": "seg_ef"
     },
@@ -2841,8 +3078,6 @@ When writing a proportion from $\triangle PQR \mid\mid\mid \triangle XYZ$, keep 
   "angles": []
 }
 ```
-
-*Diagram not drawn to scale.*
 
 - **Wrong:** $\dfrac{w}{6} = \dfrac{8}{12}$ (mixing $\triangle PQR$ on top of the left fraction with $\triangle XYZ$ on top of the right fraction gives $w = 4\text{ cm}$).
 - **Right:** $\dfrac{w}{6} = \dfrac{12}{8} \quad (\mid\mid\mid \triangle\text{s})$, which gives $8w = 72$ and $w = 9\text{ cm}$.

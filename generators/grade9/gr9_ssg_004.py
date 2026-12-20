@@ -62,14 +62,19 @@ from generators.grade9._geometry_preview import _outward_seg_offset, _pick_safe_
 
 NODE_ID = "gr9_ssg_004"
 
+_PROOF_HEADER_EXPLANATION = (
+    "Name the two triangles you are comparing before listing equal angles or side ratios."
+)
+
 _RULE_SUMMARY = (
     "**Similar Triangles (SA CAPS):**\n"
     "1. **Two Sufficient Conditions (Triangles Only):** Triangles are similar ($\\mid\\mid\\mid$) if either "
     "(a) all three pairs of corresponding angles are equal ($\\angle\\angle\\angle$), or "
     "(b) all three pairs of corresponding sides are in the same constant ratio $k$ ($\\text{sides in prop.}$). "
     "Congruent triangles are always similar ($k = 1$), whereas adding a fixed amount to every side breaks similarity.\n"
-    "2. **Corresponding Vertex Order:** Write $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$ strictly in matching vertex order "
-    "($A \\leftrightarrow E$, $B \\leftrightarrow F$, $C \\leftrightarrow D$), never alphabetically on rotated or reflected figures.\n"
+    "2. **Formal 4-Line SA CAPS Proof:** Always open unnumbered with $\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$, "
+    "write 3 $\\text{Statement (Reason)}$ lines on the same line, and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots$ "
+    "with reason $\\angle\\angle\\angle$ or $\\text{sides in prop.}$ in exact corresponding vertex order.\n"
     "3. **Equal Angles & Proportional Sides:** From $\\triangle ABC \\mid\\mid\\mid \\triangle EFD$, corresponding angles are equal "
     "and $\\dfrac{AB}{EF} = \\dfrac{BC}{FD} = \\dfrac{AC}{ED}$ with same-line SA CAPS reason $\\mid\\mid\\mid \\triangle\\text{s}$."
 )
@@ -78,29 +83,37 @@ _RULE_SUMMARY = (
 _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     1: [
         ("similarity_condition_mcq", "aaa_third_angle"),
+        ("similarity_vertex_order_mcq", "statement"),
         ("similarity_condition_mcq", "sides_in_prop"),
         ("similarity_condition_mcq", "trap_additive"),
+        ("similarity_vertex_order_mcq", "proportion"),
         ("similarity_condition_mcq", "trap_third_ratio"),
         ("similarity_condition_mcq", "congruent_and_similar"),
     ],
     2: [
-        ("similarity_vertex_order_mcq", "statement"),
-        ("similarity_direct_angle_sr", None),
-        ("similarity_vertex_order_mcq", "proportion"),
-        ("similarity_angle_sum_deduction_sr", None),
-        ("similarity_direct_angle_sr", None),
-        ("similarity_angle_sum_deduction_sr", None),
+        ("similarity_equiangular_proof_sr", "numeric_direct"),
+        ("similarity_equiangular_proof_sr", "equal_markings"),
+        ("similarity_equiangular_proof_sr", "angle_sum_calc"),
+        ("similarity_equiangular_proof_sr", "numeric_direct"),
+        ("similarity_equiangular_proof_sr", "equal_markings"),
+        ("similarity_equiangular_proof_sr", "angle_sum_calc"),
     ],
     3: [
-        ("similarity_side_numerator_sr", "exact_int"),
-        ("similarity_side_denominator_sr", "exact"),
-        ("similarity_side_numerator_sr", "decimal_half"),
-        ("similarity_side_denominator_sr", "rounded_2dp"),
+        ("similarity_sides_in_prop_proof_sr", "scale_int"),
+        ("similarity_sides_in_prop_proof_sr", "scale_half"),
+        ("similarity_sides_in_prop_proof_sr", "scale_int"),
+        ("similarity_sides_in_prop_proof_sr", "scale_half"),
     ],
     4: [
-        ("similarity_sides_in_prop_proof_sr", "scale_int"),
+        ("similarity_direct_angle_sr", None),
+        ("similarity_prove_and_deduce_sr", "sides_in_prop_deduce_angle"),
+        ("similarity_side_numerator_sr", "exact_int"),
+        ("similarity_angle_sum_deduction_sr", None),
+        ("similarity_side_denominator_sr", "exact"),
         ("similarity_algebraic_side_sr", "linear_mx_c"),
-        ("similarity_sides_in_prop_proof_sr", "scale_half"),
+        ("similarity_prove_and_deduce_sr", "aaa_deduce_side"),
+        ("similarity_side_numerator_sr", "decimal_half"),
+        ("similarity_side_denominator_sr", "rounded_2dp"),
         ("similarity_algebraic_side_sr", "linear_x_plus_c"),
     ],
 }
@@ -130,7 +143,7 @@ _NON_ALPHA_PERMS: tuple[tuple[int, int, int], ...] = (
     (1, 0, 2),  # (E, D, F)
 )
 
-# Distinct scalene angle triples >= 42° and well away from 90°, excluding lesson.md WE1/WE3/WE4
+# Distinct scalene angle triples >= 42° and well away from 90°, excluding lesson.md worked examples
 _DISTINCT_SCALENE_ANGLES: tuple[tuple[int, int, int], ...] = (
     (44, 62, 74),
     (46, 60, 74),
@@ -170,15 +183,6 @@ _KP1_OPTION_ADDITIVE = "Not similar — sides are not in the same ratio"
 _KP1_OPTION_THIRD_FAILS = "Not similar — third side ratio differs"
 _KP1_OPTION_CONG_SIM = "Both congruent and similar"
 _KP1_OPTION_ANGLES_FAIL = "Not similar — angles do not match"
-
-_KP1_ALL_OPTIONS: tuple[str, ...] = (
-    _KP1_OPTION_AAA,
-    _KP1_OPTION_PROP,
-    _KP1_OPTION_ADDITIVE,
-    _KP1_OPTION_THIRD_FAILS,
-    _KP1_OPTION_CONG_SIM,
-    _KP1_OPTION_ANGLES_FAIL,
-)
 
 
 def _rhu_dec(val: Decimal | int | float, dp: int) -> Decimal:
@@ -281,17 +285,17 @@ def _verify_and_build_similarity_distractors(
 
 
 # ---------------------------------------------------------------------------
-# Precomputed Validated Numeric Pools for KP 3 & KP 4B (Zero Trap Collisions)
+# Precomputed Validated Numeric Pools for KP 4 (Zero Trap Collisions)
 # ---------------------------------------------------------------------------
 
 
-def _build_kp3_numerator_pools() -> tuple[
+def _build_kp4_numerator_pools() -> tuple[
     tuple[tuple[int, int, int, Decimal, Decimal, Decimal], ...],
     tuple[tuple[int, int, int, Decimal, Decimal, Decimal], ...],
 ]:
     """Build (exact_int, decimal_half) pools for w/a = b/c -> w = a*b/c.
 
-    Excludes lesson.md Worked Example 5 (a=8, b=9, c=6, w=12) and guarantees
+    Excludes lesson.md Worked Example 6 (a=8, b=9, c=6, w=12) and guarantees
     zero collision between x_val, inverted-fraction trap, and additive-shift trap.
     """
     exact_int: list[tuple[int, int, int, Decimal, Decimal, Decimal]] = []
@@ -304,9 +308,9 @@ def _build_kp3_numerator_pools() -> tuple[
                 if b == c or b == a:
                     continue
                 if a == 8 and b == 9 and c == 6:
-                    continue  # Exclude lesson.md WE5
+                    continue  # Exclude lesson.md WE6
                 if a == 10 and b == 9 and c == 6:
-                    continue  # Exclude spec.json KP3 WE
+                    continue  # Exclude spec.json KP4 WE
                 num = a * b
                 if (num * 2) % c != 0:
                     continue
@@ -322,24 +326,22 @@ def _build_kp3_numerator_pools() -> tuple[
                 if abs(inv_dec - add_dec) < Decimal("0.2"):
                     continue
                 if num % c == 0:
-                    # Keep clean manageable scale ratios
                     if b <= 16 and c <= 10 and a <= 14:
                         exact_int.append((a, b, c, Decimal(num // c), inv_dec, add_dec))
                 else:
-                    # Terminating .5 decimal
                     x_clean = _rhu_dec(x_dec, 1)
                     if str(x_clean).endswith(".5") and b <= 16 and c <= 12 and a <= 12:
                         decimal_half.append((a, b, c, x_clean, inv_dec, add_dec))
     return tuple(exact_int), tuple(decimal_half)
 
 
-def _build_kp3_denominator_pools() -> tuple[
+def _build_kp4_denominator_pools() -> tuple[
     tuple[tuple[int, int, int, Decimal, Decimal, Decimal], ...],
     tuple[tuple[int, int, int, Decimal, Decimal, Decimal], ...],
 ]:
     """Build (exact, rounded_2dp) pools for a/w = b/c -> w = a*c/b.
 
-    Excludes lesson.md Worked Example 6 (a=6, b=9, c=12, w=8) and guarantees
+    Excludes lesson.md Worked Example 7 (a=6, b=9, c=12, w=8) and guarantees
     zero collision between x_val, inverted-fraction trap, and additive-shift trap.
     """
     exact: list[tuple[int, int, int, Decimal, Decimal, Decimal]] = []
@@ -352,9 +354,9 @@ def _build_kp3_denominator_pools() -> tuple[
                 if c == b or c == a:
                     continue
                 if a == 6 and b == 9 and c == 12:
-                    continue  # Exclude lesson.md WE6
+                    continue  # Exclude lesson.md WE7
                 if a == 12 and b == 15 and c == 10:
-                    continue  # Exclude spec.json KP3 Twin
+                    continue
                 prod = a * c
                 exact_dec = Decimal(prod) / Decimal(b)
                 if not (Decimal("5") <= exact_dec <= Decimal("22")):
@@ -373,7 +375,6 @@ def _build_kp3_denominator_pools() -> tuple[
                         exact.append((a, b, c, x_clean, inv_dec, add_dec))
                 elif b in (3, 6, 7, 9, 11, 12) and (prod * 100) % b != 0:
                     x_rnd = _rhu_dec(exact_dec, 2)
-                    # Avoid rounded value landing on .00 or colliding with traps
                     if str(x_rnd).endswith(".00"):
                         continue
                     if abs(inv_dec - x_rnd) < Decimal("0.5") or abs(add_dec - x_rnd) < Decimal("0.5"):
@@ -389,7 +390,7 @@ def _build_kp4_algebraic_pools() -> tuple[
     """Build (linear_mx_c, linear_x_plus_c) pools for (m*x + c)/a = b/c_s.
 
     Returns tuples: (m, c, a, b, c_s, target_len, x_val, sign_trap_val).
-    Excludes lesson.md WE8 (2x - 1, a=6, b=15, c_s=10) and spec.json KP4 Twin (2x + 3, a=5, b=18, c_s=6).
+    Excludes lesson.md WE9 (2x - 1, a=6, b=15, c_s=10) and spec.json KP4 Twin (2x + 3, a=5, b=18, c_s=6).
     """
     mx_c_pool: list[tuple[int, int, int, int, int, int, int, int]] = []
     x_c_pool: list[tuple[int, int, int, int, int, int, int, int]] = []
@@ -416,11 +417,10 @@ def _build_kp4_algebraic_pools() -> tuple[
             target_len = (a * b) // c_s
             if not (10 <= target_len <= 36):
                 continue
-            # linear_mx_c (m in 2, 3, 4)
             for m in (2, 3, 4):
                 for c in (-6, -4, -3, -2, 2, 3, 4, 6):
                     if (2 * c) % m != 0:
-                        continue  # Ensures sign_trap_val is an exact integer
+                        continue
                     rhs_sol = target_len - c
                     if rhs_sol <= 0 or rhs_sol % m != 0:
                         continue
@@ -435,7 +435,6 @@ def _build_kp4_algebraic_pools() -> tuple[
                     if m == 2 and c == 3 and a == 5 and b == 18 and c_s == 6:
                         continue
                     mx_c_pool.append((m, c, a, b, c_s, target_len, x_val, sign_trap))
-            # linear_x_plus_c (m == 1)
             for c in (-6, -5, -4, -3, 3, 4, 5, 6, 7):
                 x_val = target_len - c
                 if not (4 <= x_val <= 18):
@@ -447,9 +446,30 @@ def _build_kp4_algebraic_pools() -> tuple[
     return tuple(mx_c_pool), tuple(x_c_pool)
 
 
-_KP3_NUM_INT_POOL, _KP3_NUM_HALF_POOL = _build_kp3_numerator_pools()
-_KP3_DEN_EXACT_POOL, _KP3_DEN_ROUNDED_POOL = _build_kp3_denominator_pools()
+def _build_aaa_deduce_side_pool() -> tuple[tuple[int, int, Decimal, Decimal, Decimal], ...]:
+    """Build clean (s1, s2, t1, k_dec, w_dec) tuples for KP 4 AAA prove-and-deduce-side tasks."""
+    pool: list[tuple[int, int, Decimal, Decimal, Decimal]] = []
+    for s1 in (4, 5, 6, 7, 8):
+        for s2 in (5, 6, 7, 8, 9, 10):
+            if s1 == s2:
+                continue
+            for k_dec in (Decimal("1.5"), Decimal("2"), Decimal("2.5"), Decimal("3")):
+                t1 = Decimal(s1) * k_dec
+                w_dec = Decimal(s2) * k_dec
+                if (t1 * 2) % 1 != 0 or (w_dec * 2) % 1 != 0:
+                    continue
+                if t1 > Decimal("24") or w_dec > Decimal("28"):
+                    continue
+                if t1 == Decimal(s2) or w_dec == Decimal(s1):
+                    continue
+                pool.append((s1, s2, t1, k_dec, w_dec))
+    return tuple(pool)
+
+
+_KP4_NUM_INT_POOL, _KP4_NUM_HALF_POOL = _build_kp4_numerator_pools()
+_KP4_DEN_EXACT_POOL, _KP4_DEN_ROUNDED_POOL = _build_kp4_denominator_pools()
 _KP4_ALG_MX_POOL, _KP4_ALG_XC_POOL = _build_kp4_algebraic_pools()
+_AAA_DEDUCE_SIDE_POOL = _build_aaa_deduce_side_pool()
 
 
 # ---------------------------------------------------------------------------
@@ -473,7 +493,7 @@ def _build_paired_triangles_diagram(
     scale_second: float = 0.78,
     seg_labels: dict[str, str] | None = None,
     ang_labels: dict[str, str] | None = None,
-    ang_equal_groups: dict[str, tuple[int, str]] | None = None,
+    ang_equal_groups: dict[str, tuple[int, str] | tuple[int, str, str]] | None = None,
     hl_ang: str | None = None,
     alt_text: str | None = None,
 ) -> dict[str, Any]:
@@ -490,7 +510,6 @@ def _build_paired_triangles_diagram(
         flip_sides = bool(((s // 2) + attempt) % 2 == 1)
 
         if sides_t1 is not None:
-            # Construct Triangle 1 from SSS (|AB|=s1, |BC|=s2, |AC|=s3) scaled cleanly to SVG pixels
             s1, s2, s3 = sides_t1
             px_scale1 = 108.0 / max(s1, s2, s3)
             p_a, p_b, p_c = solve_triangle_sss(
@@ -513,7 +532,10 @@ def _build_paired_triangles_diagram(
                 cent2 = ((q_d[0] + q_e[0] + q_f[0]) / 3.0, (q_d[1] + q_e[1] + q_f[1]) / 3.0)
                 t2_raw = [vec_sub(pt, cent2) for pt in (q_d, q_e, q_f)]
             else:
-                t2_raw = [(vec_sub(pt, cent1)[0] * scale_second, vec_sub(pt, cent1)[1] * scale_second) for pt in (p_a, p_b, p_c)]
+                t2_raw = [
+                    (vec_sub(pt, cent1)[0] * scale_second, vec_sub(pt, cent1)[1] * scale_second)
+                    for pt in (p_a, p_b, p_c)
+                ]
         else:
             use_a = float(ang_a if ang_a is not None else 50.0)
             use_b = float(ang_b if ang_b is not None else 62.0)
@@ -522,7 +544,10 @@ def _build_paired_triangles_diagram(
             cent1 = ((p_a[0] + p_b[0] + p_c[0]) / 3.0, (p_a[1] + p_b[1] + p_c[1]) / 3.0)
             t1_local = [rotate_point(vec_sub(pt, cent1), (0.0, 0.0), rot1) for pt in (p_a, p_b, p_c)]
             vis_scale = max(0.74, min(1.18, scale_second))
-            t2_raw = [(vec_sub(pt, cent1)[0] * vis_scale, vec_sub(pt, cent1)[1] * vis_scale) for pt in (p_a, p_b, p_c)]
+            t2_raw = [
+                (vec_sub(pt, cent1)[0] * vis_scale, vec_sub(pt, cent1)[1] * vis_scale)
+                for pt in (p_a, p_b, p_c)
+            ]
 
         if mirror_second:
             t2_raw = [(-pt[0], pt[1]) for pt in t2_raw]
@@ -580,13 +605,21 @@ def _build_paired_triangles_diagram(
             eq_cfg = a_eq.get(aid)
             if lbl is None and eq_cfg is None:
                 continue
-            arc_c, eq_grp = eq_cfg if eq_cfg is not None else (0, None)
+            if eq_cfg is not None:
+                arc_c = eq_cfg[0]
+                eq_grp = eq_cfg[1]
+                marker = eq_cfg[2] if len(eq_cfg) >= 3 else "none"
+                rad = 18.0
+            else:
+                arc_c, eq_grp, marker, rad = 0, None, "none", 20.0
             angles.append(
                 make_angle(
                     v_n,
                     r1_n,
                     r2_n,
                     arc_count=arc_c,
+                    radius=rad,
+                    marker=marker,
                     equal_group=eq_grp,
                     label=lbl,
                     highlight=(hl_ang == aid),
@@ -618,13 +651,11 @@ def build_polygon_counterexample_diagram(seed: int = 101) -> dict[str, Any]:
 
     def _candidate(s: int, attempt: int) -> dict[str, Any]:
         _ = s, attempt
-        # Left: Square ABCD (side 80 px representing 4 cm)
         a_pt = (44.0, 92.0)
         b_pt = (124.0, 92.0)
         c_pt = (124.0, 172.0)
         d_pt = (44.0, 172.0)
         c_sq = (84.0, 132.0)
-        # Right: Non-square rectangle PQRS (width 156 px = 8 cm, height 80 px = 4 cm)
         p_pt = (204.0, 92.0)
         q_pt = (360.0, 92.0)
         r_pt = (360.0, 172.0)
@@ -688,7 +719,7 @@ def _sample_task_params(
 ) -> dict[str, Any]:
     s_val = seed if seed is not None else 1
 
-    # --- KP 1: Similarity Conditions & Non-Similar Traps MCQ ---
+    # --- KP 1A: Similarity Conditions & Non-Similar Traps MCQ ---
     if task_id == "similarity_condition_mcq":
         sv = sub_variant or (
             "aaa_third_angle",
@@ -705,16 +736,12 @@ def _sample_task_params(
 
         ang_a, ang_b, ang_c = pick_from_pool(_DISTINCT_SCALENE_ANGLES, NODE_ID, seed, rng, salt=11, occ=occ)
 
-        # Build side triples + scale factor excluding lesson.md WE2 (4,6,8, k=1.5) and Trap 1 (4,5,6, +3)
         k_choices = (Decimal("1.5"), Decimal("2"), Decimal("2.5"), Decimal("3"))
         prop_cands: list[tuple[int, int, int, Decimal]] = []
         for s1, s2, s3 in _CLEAN_SIDE_TRIPLES:
             for k_val in k_choices:
-                if (s1, s2, s3) == (4, 6, 8) and k_val == Decimal("1.5"):
-                    continue  # Exclude lesson.md WE2
-                if (s1, s2, s3) == (4, 6, 8) and k_val == Decimal("2.5"):
-                    continue  # Exclude spec.json KP1 Twin
-                # Ensure all scaled sides are clean integers or .5 decimals <= 36
+                if (s1, s2, s3) == (4, 6, 8) and k_val in (Decimal("1.5"), Decimal("2.5")):
+                    continue
                 if all((Decimal(x) * k_val * 2) % 1 == 0 and Decimal(x) * k_val <= 36 for x in (s1, s2, s3)):
                     prop_cands.append((s1, s2, s3, k_val))
         s1, s2, s3, k_dec = pick_from_pool(prop_cands, NODE_ID, seed, rng, salt=13, occ=occ)
@@ -727,7 +754,6 @@ def _sample_task_params(
         ]
         add_s1, add_s2, add_s3, add_d = pick_from_pool(add_cands, NODE_ID, seed, rng, salt=17, occ=occ)
 
-        # Third-ratio-fails candidates: first two scaled by k, third perturbed by delta while preserving triangle ineq
         third_cands: list[tuple[int, int, int, Decimal, Decimal]] = []
         for t1, t2, t3 in _CLEAN_SIDE_TRIPLES:
             for kv in (Decimal("1.5"), Decimal("2"), Decimal("2.5"), Decimal("3")):
@@ -767,7 +793,7 @@ def _sample_task_params(
             "we_var": _pick_safe_variable(rng, six),
         }
 
-    # --- KP 2A: Vertex Order & Proportional Ratio Statement MCQ ---
+    # --- KP 1B: Corresponding Vertex Order & Ratio Statement MCQ ---
     if task_id == "similarity_vertex_order_mcq":
         sv = sub_variant or ("statement" if occ % 2 == 0 else "proportion")
         six = _SIX_VERTEX_POOLS[(s_val * 7 + occ * 5 + 1) % len(_SIX_VERTEX_POOLS)]
@@ -790,7 +816,85 @@ def _sample_task_params(
             "we_var": _pick_safe_variable(rng, six),
         }
 
-    # --- KP 2B: Direct Angle Deduction (1-step ||| △s) ---
+    # --- KP 2: Formal Equiangular (∠∠∠) Similarity Proof ---
+    if task_id == "similarity_equiangular_proof_sr":
+        sv = sub_variant or ("numeric_direct", "equal_markings", "angle_sum_calc")[occ % 3]
+        six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 7 + 2) % len(_SIX_VERTEX_POOLS)]
+        perm = _NON_ALPHA_PERMS[(s_val * 3 + occ + 2) % len(_NON_ALPHA_PERMS)]
+        a_l, b_l, c_l = six[0], six[1], six[2]
+        sec_raw = (six[3], six[4], six[5])
+        d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
+        ang_a, ang_b, ang_c = pick_from_pool(
+            _DISTINCT_SCALENE_ANGLES,
+            NODE_ID,
+            seed,
+            rng,
+            salt=25 if sv == "numeric_direct" else (27 if sv == "equal_markings" else 28),
+            occ=occ,
+        )
+        return {
+            "sub_variant": sv,
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "e_l": e_l,
+            "f_l": f_l,
+            "ang_a": ang_a,
+            "ang_b": ang_b,
+            "ang_c": ang_c,
+            "we_var": _pick_safe_variable(rng, six),
+        }
+
+    # --- KP 3: Formal Proportional Sides (sides in prop.) Proof ---
+    if task_id == "similarity_sides_in_prop_proof_sr":
+        sv = sub_variant or ("scale_int" if occ % 2 == 0 else "scale_half")
+        six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 7 + 1) % len(_SIX_VERTEX_POOLS)]
+        perm = _NON_ALPHA_PERMS[(s_val * 3 + occ + 1) % len(_NON_ALPHA_PERMS)]
+        a_l, b_l, c_l = six[0], six[1], six[2]
+        sec_raw = (six[3], six[4], six[5])
+        d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
+        k_pool = (Decimal("2"), Decimal("3")) if sv == "scale_int" else (Decimal("1.5"), Decimal("2.5"))
+        cands: list[tuple[int, int, int, Decimal]] = []
+        for s1, s2, s3 in _CLEAN_SIDE_TRIPLES:
+            for kv in k_pool:
+                if (s1, s2, s3) == (3, 5, 6) and kv == Decimal("2"):
+                    continue
+                if (s1, s2, s3) == (4, 6, 9) and kv == Decimal("2"):
+                    continue
+                if (s1, s2, s3) == (4, 6, 8) and kv == Decimal("1.5"):
+                    continue
+                if all((Decimal(x) * kv * 2) % 1 == 0 and Decimal(x) * kv <= 36 for x in (s1, s2, s3)):
+                    cands.append((s1, s2, s3, kv))
+        s1, s2, s3, k_dec = pick_from_pool(
+            cands, NODE_ID, seed, rng, salt=61 if sv == "scale_int" else 67, occ=occ
+        )
+        p_a, p_b, p_c = solve_triangle_sss((0.0, 0.0), 0.0, float(s1) * 10.0, float(s3) * 10.0, float(s2) * 10.0)
+        cand_slots = [
+            (0, int(round_half_up(compute_angle_degrees(p_a, p_b, p_c), 0))),
+            (1, int(round_half_up(compute_angle_degrees(p_b, p_a, p_c), 0))),
+            (2, int(round_half_up(compute_angle_degrees(p_c, p_a, p_b), 0))),
+        ]
+        clean_slots = [(idx, deg) for idx, deg in cand_slots if deg <= 82 or deg >= 98]
+        ask_slot, ang_deg = clean_slots[(s_val + occ) % len(clean_slots)]
+        return {
+            "sub_variant": sv,
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "e_l": e_l,
+            "f_l": f_l,
+            "s1": s1,
+            "s2": s2,
+            "s3": s3,
+            "k_str": str(k_dec),
+            "ask_slot": ask_slot,
+            "we_ang_deg": ang_deg,
+            "we_var": _pick_safe_variable(rng, six),
+        }
+
+    # --- KP 4A: Direct Angle Deduction (1-step ||| △s) ---
     if task_id == "similarity_direct_angle_sr":
         six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 3 + 2) % len(_SIX_VERTEX_POOLS)]
         perm = _NON_ALPHA_PERMS[(s_val * 5 + occ + 1) % len(_NON_ALPHA_PERMS)]
@@ -799,7 +903,7 @@ def _sample_task_params(
         d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
         ang_a, ang_b, ang_c = pick_from_pool(_DISTINCT_SCALENE_ANGLES, NODE_ID, seed, rng, salt=29, occ=occ)
         var = _pick_safe_variable(rng, six)
-        ask_slot = (s_val + occ) % 2  # 0 -> ask ∠D matching ∠A; 1 -> ask ∠E matching ∠B
+        ask_slot = (s_val + occ) % 2
         x_val = ang_a if ask_slot == 0 else ang_b
         distractor_val = ang_b if ask_slot == 0 else ang_a
         return {
@@ -820,7 +924,7 @@ def _sample_task_params(
             "answer_unit": "°",
         }
 
-    # --- KP 2C: Multi-Step Angle-Sum Deduction (||| △s + sum of ∠s in △) ---
+    # --- KP 4B: Multi-Step Angle-Sum Deduction (||| △s + sum of ∠s in △) ---
     if task_id == "similarity_angle_sum_deduction_sr":
         six = _SIX_VERTEX_POOLS[(s_val * 3 + occ * 7 + 4) % len(_SIX_VERTEX_POOLS)]
         perm = _NON_ALPHA_PERMS[(s_val * 3 + occ + 2) % len(_NON_ALPHA_PERMS)]
@@ -850,7 +954,7 @@ def _sample_task_params(
             "answer_unit": "°",
         }
 
-    # --- KP 3A: Unknown Side in Numerator ---
+    # --- KP 4C: Unknown Side in Numerator ---
     if task_id == "similarity_side_numerator_sr":
         sv = sub_variant or ("exact_int" if occ % 2 == 0 else "decimal_half")
         six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 3 + 3) % len(_SIX_VERTEX_POOLS)]
@@ -858,13 +962,13 @@ def _sample_task_params(
         a_l, b_l, c_l = six[0], six[1], six[2]
         sec_raw = (six[3], six[4], six[5])
         d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
-        pool = _KP3_NUM_INT_POOL if sv == "exact_int" else _KP3_NUM_HALF_POOL
+        pool = _KP4_NUM_INT_POOL if sv == "exact_int" else _KP4_NUM_HALF_POOL
         a_val, b_val, c_val, x_dec, inv_dec, add_dec = pick_from_pool(
             pool, NODE_ID, seed, rng, salt=37 if sv == "exact_int" else 41, occ=occ
         )
         ang_a, ang_b, _ = pick_from_pool(_DISTINCT_SCALENE_ANGLES, NODE_ID, seed, rng, salt=43, occ=occ)
         var = _pick_safe_variable(rng, six)
-        ask_slot = (s_val + occ) % 2  # 0 -> AB/DE = BC/EF; 1 -> BC/EF = AC/DF
+        ask_slot = (s_val + occ) % 2
         return {
             "sub_variant": sv,
             "a_l": a_l,
@@ -888,7 +992,7 @@ def _sample_task_params(
             "answer_unit": "cm",
         }
 
-    # --- KP 3B: Unknown Side in Denominator ---
+    # --- KP 4D: Unknown Side in Denominator ---
     if task_id == "similarity_side_denominator_sr":
         sv = sub_variant or ("exact" if occ % 2 == 0 else "rounded_2dp")
         six = _SIX_VERTEX_POOLS[(s_val * 3 + occ * 5 + 6) % len(_SIX_VERTEX_POOLS)]
@@ -896,7 +1000,7 @@ def _sample_task_params(
         a_l, b_l, c_l = six[0], six[1], six[2]
         sec_raw = (six[3], six[4], six[5])
         d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
-        pool = _KP3_DEN_EXACT_POOL if sv == "exact" else _KP3_DEN_ROUNDED_POOL
+        pool = _KP4_DEN_EXACT_POOL if sv == "exact" else _KP4_DEN_ROUNDED_POOL
         a_val, b_val, c_val, x_dec, inv_dec, add_dec = pick_from_pool(
             pool, NODE_ID, seed, rng, salt=47 if sv == "exact" else 53, occ=occ
         )
@@ -926,53 +1030,7 @@ def _sample_task_params(
             "answer_unit": "cm",
         }
 
-    # --- KP 4A: Formal Two-Part 'sides in prop.' Proof + Hence Deduce Angle ---
-    if task_id == "similarity_sides_in_prop_proof_sr":
-        sv = sub_variant or ("scale_int" if occ % 2 == 0 else "scale_half")
-        six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 7 + 1) % len(_SIX_VERTEX_POOLS)]
-        perm = _NON_ALPHA_PERMS[(s_val * 3 + occ + 1) % len(_NON_ALPHA_PERMS)]
-        a_l, b_l, c_l = six[0], six[1], six[2]
-        sec_raw = (six[3], six[4], six[5])
-        d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
-        k_pool = (Decimal("2"), Decimal("3")) if sv == "scale_int" else (Decimal("1.5"), Decimal("2.5"))
-        cands: list[tuple[int, int, int, Decimal]] = []
-        for s1, s2, s3 in _CLEAN_SIDE_TRIPLES:
-            for kv in k_pool:
-                if (s1, s2, s3) == (3, 5, 6) and kv == Decimal("2"):
-                    continue
-                if (s1, s2, s3) == (4, 6, 9) and kv == Decimal("2"):
-                    continue
-                if all((Decimal(x) * kv * 2) % 1 == 0 and Decimal(x) * kv <= 36 for x in (s1, s2, s3)):
-                    cands.append((s1, s2, s3, kv))
-        s1, s2, s3, k_dec = pick_from_pool(cands, NODE_ID, seed, rng, salt=61 if sv == "scale_int" else 67, occ=occ)
-        # Compute exact interior angles via SSS and choose a clean acute/non-90° vertex
-        p_a, p_b, p_c = solve_triangle_sss((0.0, 0.0), 0.0, float(s1) * 10.0, float(s3) * 10.0, float(s2) * 10.0)
-        cand_slots = [
-            (0, int(round_half_up(compute_angle_degrees(p_a, p_b, p_c), 0))),
-            (1, int(round_half_up(compute_angle_degrees(p_b, p_a, p_c), 0))),
-            (2, int(round_half_up(compute_angle_degrees(p_c, p_a, p_b), 0))),
-        ]
-        clean_slots = [(idx, deg) for idx, deg in cand_slots if deg <= 82 or deg >= 98]
-        ask_slot, ang_deg = clean_slots[(s_val + occ) % len(clean_slots)]
-        var = _pick_safe_variable(rng, six)
-        return {
-            "sub_variant": sv,
-            "a_l": a_l,
-            "b_l": b_l,
-            "c_l": c_l,
-            "d_l": d_l,
-            "e_l": e_l,
-            "f_l": f_l,
-            "s1": s1,
-            "s2": s2,
-            "s3": s3,
-            "k_str": str(k_dec),
-            "ask_slot": ask_slot,
-            "x_val": ang_deg,
-            "unknown_var": var,
-        }
-
-    # --- KP 4B: Algebraic Linear Side Proportion ---
+    # --- KP 4E: Algebraic Linear Side Proportion ---
     if task_id == "similarity_algebraic_side_sr":
         sv = sub_variant or ("linear_mx_c" if occ % 2 == 0 else "linear_x_plus_c")
         six = _SIX_VERTEX_POOLS[(s_val * 7 + occ * 3 + 5) % len(_SIX_VERTEX_POOLS)]
@@ -1011,19 +1069,270 @@ def _sample_task_params(
             "answer_unit": "cm",
         }
 
+    # --- KP 4F: Two-Part Formal Proof + "Hence Deduce" Unknown Angle or Side ---
+    if task_id == "similarity_prove_and_deduce_sr":
+        sv = sub_variant or ("sides_in_prop_deduce_angle" if occ % 2 == 0 else "aaa_deduce_side")
+        six = _SIX_VERTEX_POOLS[(s_val * 5 + occ * 7 + 3) % len(_SIX_VERTEX_POOLS)]
+        perm = _NON_ALPHA_PERMS[(s_val * 3 + occ + 1) % len(_NON_ALPHA_PERMS)]
+        a_l, b_l, c_l = six[0], six[1], six[2]
+        sec_raw = (six[3], six[4], six[5])
+        d_l, e_l, f_l = sec_raw[perm[0]], sec_raw[perm[1]], sec_raw[perm[2]]
+        var = _pick_safe_variable(rng, six)
+
+        if sv == "sides_in_prop_deduce_angle":
+            k_pool = (Decimal("1.5"), Decimal("2"), Decimal("2.5"), Decimal("3"))
+            cands: list[tuple[int, int, int, Decimal]] = []
+            for s1, s2, s3 in _CLEAN_SIDE_TRIPLES:
+                for kv in k_pool:
+                    if (s1, s2, s3) == (3, 5, 6) and kv == Decimal("2"):
+                        continue
+                    if (s1, s2, s3) == (4, 6, 9) and kv == Decimal("2"):
+                        continue
+                    if all((Decimal(x) * kv * 2) % 1 == 0 and Decimal(x) * kv <= 36 for x in (s1, s2, s3)):
+                        cands.append((s1, s2, s3, kv))
+            s1, s2, s3, k_dec = pick_from_pool(cands, NODE_ID, seed, rng, salt=83, occ=occ)
+            p_a, p_b, p_c = solve_triangle_sss(
+                (0.0, 0.0), 0.0, float(s1) * 10.0, float(s3) * 10.0, float(s2) * 10.0
+            )
+            cand_slots = [
+                (0, int(round_half_up(compute_angle_degrees(p_a, p_b, p_c), 0))),
+                (1, int(round_half_up(compute_angle_degrees(p_b, p_a, p_c), 0))),
+                (2, int(round_half_up(compute_angle_degrees(p_c, p_a, p_b), 0))),
+            ]
+            clean_slots = [(idx, deg) for idx, deg in cand_slots if deg <= 82 or deg >= 98]
+            ask_slot, ang_deg = clean_slots[(s_val + occ) % len(clean_slots)]
+            return {
+                "sub_variant": sv,
+                "deduce_kind": "angle",
+                "a_l": a_l,
+                "b_l": b_l,
+                "c_l": c_l,
+                "d_l": d_l,
+                "e_l": e_l,
+                "f_l": f_l,
+                "s1": s1,
+                "s2": s2,
+                "s3": s3,
+                "k_str": str(k_dec),
+                "ask_slot": ask_slot,
+                "x_val": ang_deg,
+                "unknown_var": var,
+            }
+
+        # aaa_deduce_side
+        ang_a, ang_b, ang_c = pick_from_pool(_DISTINCT_SCALENE_ANGLES, NODE_ID, seed, rng, salt=89, occ=occ)
+        s1, s2, t1, k_dec, w_dec = pick_from_pool(_AAA_DEDUCE_SIDE_POOL, NODE_ID, seed, rng, salt=97, occ=occ)
+        return {
+            "sub_variant": sv,
+            "deduce_kind": "side",
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "e_l": e_l,
+            "f_l": f_l,
+            "ang_a": ang_a,
+            "ang_b": ang_b,
+            "ang_c": ang_c,
+            "s1": s1,
+            "s2": s2,
+            "t1_str": str(t1),
+            "k_str": str(k_dec),
+            "x_val_str": str(w_dec),
+            "x_val": float(w_dec),
+            "unknown_var": var,
+            "require_degree_symbol": False,
+            "answer_unit": "cm",
+        }
+
     raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
 
 
 # ---------------------------------------------------------------------------
-# Formal Sides-in-Proportion Two-Part Proof Payload Helper (KP 4A)
+# Formal Similarity Proof Payload Helpers (KP 2, KP 3, and KP 4F)
 # ---------------------------------------------------------------------------
+
+
+def _build_equiangular_proof_payload(
+    params: dict[str, Any],
+    rng: random.Random,
+    *,
+    include_side_deduction: bool = False,
+) -> dict[str, Any]:
+    """Build two_part_proof StatementReasonSpec for ∠∠∠ proofs (pure 4-row or 5-row with side deduction)."""
+    sv = params["sub_variant"]
+    a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
+    d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
+    tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{d_l}{e_l}{f_l}"
+    vmap = {a_l: d_l, b_l: e_l, c_l: f_l}
+    bad_tri2s = _verify_and_build_similarity_distractors(tri1, tri2, vmap)
+
+    if sv == "angle_sum_calc":
+        facts = [
+            (f"∠{a_l} = ∠{d_l}", f"$\\angle {a_l} = \\angle {d_l}$", "Given", None),
+            (
+                f"∠{c_l} = ∠{f_l}",
+                f"$\\angle {c_l} = \\angle {f_l}$",
+                "sum of ∠s in △",
+                ["sum of ∠s in △", "3rd ∠ of △"],
+            ),
+            (
+                f"∠{b_l} = ∠{e_l}",
+                f"$\\angle {b_l} = \\angle {e_l}$",
+                "sum of ∠s in △",
+                ["sum of ∠s in △", "3rd ∠ of △"],
+            ),
+        ]
+    else:
+        facts = [
+            (f"∠{a_l} = ∠{d_l}", f"$\\angle {a_l} = \\angle {d_l}$", "Given", None),
+            (f"∠{b_l} = ∠{e_l}", f"$\\angle {b_l} = \\angle {e_l}$", "Given", None),
+            (
+                f"∠{c_l} = ∠{f_l}",
+                f"$\\angle {c_l} = \\angle {f_l}$",
+                "sum of ∠s in △",
+                ["sum of ∠s in △", "3rd ∠ of △"],
+            ),
+        ]
+
+    stmt_distractors = [
+        f"$\\angle {a_l} = \\angle {e_l}$",
+        f"$\\angle {b_l} = \\angle {f_l}$",
+        f"$\\angle {c_l} = \\angle {d_l}$",
+    ]
+    fact_options = [f[1] for f in facts] + stmt_distractors
+    rng.shuffle(fact_options)
+
+    concl_canon = f"△{tri1} ||| △{tri2}"
+    concl_tex = f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2}$"
+    concl_opts = [concl_tex, *[f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {bt}$" for bt in bad_tri2s]]
+    rng.shuffle(concl_opts)
+
+    required_reasons = ["Given", "sum of ∠s in △", "∠∠∠"]
+    if include_side_deduction:
+        required_reasons.append("||| △s")
+        distractors = ("3rd ∠ of △", "sides in prop.", "AAS")
+    else:
+        distractors = ("3rd ∠ of △", "sides in prop.", "||| △s", "AAS")
+    reason_bank = _build_reason_bank(required_reasons, distractors, rng, min_size=6, max_size=7)
+
+    rows: list[StatementReasonRowPrompt] = [
+        StatementReasonRowPrompt(
+            row_id="r1",
+            part=1,
+            statement_prefix_latex=r"$\text{1.}$",
+            statement_input_type="select_statement",
+            statement_options=list(fact_options),
+            statement_placeholder="Select equal angle pair 1",
+            require_reason=True,
+            accepted_reasons=facts[0][3],
+        ),
+        StatementReasonRowPrompt(
+            row_id="r2",
+            part=1,
+            statement_prefix_latex=r"$\text{2.}$",
+            statement_input_type="select_statement",
+            statement_options=list(fact_options),
+            statement_placeholder="Select equal angle pair 2",
+            require_reason=True,
+            accepted_reasons=facts[1][3],
+        ),
+        StatementReasonRowPrompt(
+            row_id="r3",
+            part=1,
+            statement_prefix_latex=r"$\text{3.}$",
+            statement_input_type="select_statement",
+            statement_options=list(fact_options),
+            statement_placeholder="Select equal angle pair 3",
+            require_reason=True,
+            accepted_reasons=facts[2][3],
+        ),
+        StatementReasonRowPrompt(
+            row_id="r4",
+            part=1,
+            statement_prefix_latex=r"$\therefore$",
+            statement_input_type="select_statement",
+            statement_options=list(concl_opts),
+            statement_placeholder="Select similarity conclusion",
+            require_reason=True,
+        ),
+    ]
+
+    canon_rows: list[dict[str, str]] = [
+        {"row_id": "r1", "statement": facts[0][0], "reason": facts[0][2]},
+        {"row_id": "r2", "statement": facts[1][0], "reason": facts[1][2]},
+        {"row_id": "r3", "statement": facts[2][0], "reason": facts[2][2]},
+        {"row_id": "r4", "statement": concl_canon, "reason": "∠∠∠"},
+    ]
+
+    def _r_tex(r: str) -> str:
+        if r == "Given":
+            return r"\text{Given}"
+        return r"\text{sum of }\angle\text{s in }\triangle"
+
+    steps: list[str] = [
+        f"$\\text{{In }} \\triangle {tri1} \\text{{ and }} \\triangle {tri2}:$",
+        f"${facts[0][1].strip('$')} \\quad ({_r_tex(facts[0][2])})$",
+        f"${facts[1][1].strip('$')} \\quad ({_r_tex(facts[1][2])})$",
+        f"${facts[2][1].strip('$')} \\quad ({_r_tex(facts[2][2])})$",
+        f"$\\therefore \\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2} \\quad (\\angle\\angle\\angle)$",
+    ]
+
+    if include_side_deduction:
+        var = params["unknown_var"]
+        s1, s2 = int(params["s1"]), int(params["s2"])
+        t1 = Decimal(params["t1_str"])
+        w_dec = Decimal(params["x_val_str"])
+        w_plain = _fmt_sa_plain(w_dec, 1)
+        w_tex = _fmt_sa_latex(w_dec, 1)
+        t1_tex = _fmt_sa_latex(t1, 1)
+        rows.append(
+            StatementReasonRowPrompt(
+                row_id="r5",
+                part=2,
+                statement_prefix_latex=f"${var} =$",
+                statement_input_type="math_input",
+                statement_placeholder="Length in cm",
+                unit_suffix="cm",
+                require_reason=True,
+            )
+        )
+        canon_rows.append({"row_id": "r5", "statement": w_plain, "reason": "||| △s"})
+        steps.extend(
+            [
+                f"$\\dfrac{{{var}}}{{{s2}}} = \\dfrac{{{t1_tex}}}{{{s1}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                f"${var} = {w_tex}\\text{{ cm}}$",
+            ]
+        )
+
+    proof_header_latex = f"In $\\triangle {tri1}$ and $\\triangle {tri2}$:"
+    sr_spec = StatementReasonSpec(
+        mode="two_part_proof",
+        reason_bank=reason_bank,
+        rows=rows,
+        proof_header_latex=proof_header_latex,
+        unordered_proof_groups=[["r1", "r2", "r3"]],
+    )
+
+    return {
+        "tri1": tri1,
+        "tri2": tri2,
+        "facts": facts,
+        "concl_tex": concl_tex,
+        "concl_opts": concl_opts,
+        "sr_spec": sr_spec,
+        "canon_rows": canon_rows,
+        "steps": steps,
+    }
 
 
 def _build_sides_in_prop_proof_payload(
     params: dict[str, Any],
     rng: random.Random,
+    *,
+    include_angle_deduction: bool = False,
 ) -> dict[str, Any]:
-    """Build two_part_proof StatementReasonSpec, canonical rows, and solution steps for KP 4A."""
+    """Build two_part_proof StatementReasonSpec for sides in prop. proofs (4-row pure or 5-row with angle deduction)."""
     a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
     d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
     tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{d_l}{e_l}{f_l}"
@@ -1036,7 +1345,6 @@ def _build_sides_in_prop_proof_payload(
     k_plain = _fmt_sa_plain(k_dec, 1)
     t1, t2, t3 = Decimal(s1) * k_dec, Decimal(s2) * k_dec, Decimal(s3) * k_dec
 
-    # Three corresponding side-ratio statements (longest/middle/shortest pairs)
     stmt1 = f"$\\dfrac{{{d_l}{e_l}}}{{{a_l}{b_l}}} = {k_tex}$"
     stmt2 = f"$\\dfrac{{{e_l}{f_l}}}{{{b_l}{c_l}}} = {k_tex}$"
     stmt3 = f"$\\dfrac{{{d_l}{f_l}}}{{{a_l}{c_l}}} = {k_tex}$"
@@ -1057,87 +1365,97 @@ def _build_sides_in_prop_proof_payload(
     concl_opts = [concl_tex, *[f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {bt}$" for bt in bad_tri2s]]
     rng.shuffle(concl_opts)
 
-    ask_slot = int(params["ask_slot"])
-    src_v = (a_l, b_l, c_l)[ask_slot]
-    dst_v = (d_l, e_l, f_l)[ask_slot]
-    ang_deg = int(params["x_val"])
-    var = params["unknown_var"]
+    required_reasons = ["Given", "sides in prop."]
+    if include_angle_deduction:
+        required_reasons.append("||| △s")
+        distractors = ("∠∠∠", "SSS", "≡ △s", "sum of ∠s in △")
+    else:
+        distractors = ("∠∠∠", "||| △s", "SSS", "sum of ∠s in △", "≡ △s")
+    reason_bank = _build_reason_bank(required_reasons, distractors, rng, min_size=6, max_size=7)
 
-    reason_bank = _build_reason_bank(
-        ["Given", "sides in prop.", "||| △s"],
-        ("∠∠∠", "SSS", "≡ △s", "sum of ∠s in △"),
-        rng,
-        min_size=6,
-        max_size=7,
-    )
-
-    rows = [
+    rows: list[StatementReasonRowPrompt] = [
         StatementReasonRowPrompt(
             row_id="r1",
             part=1,
+            statement_prefix_latex=r"$\text{1.}$",
             statement_input_type="select_statement",
             statement_options=list(ratio_options),
-            statement_placeholder="Choose matching side ratio 1",
+            statement_placeholder="Select matching side ratio 1",
             require_reason=True,
         ),
         StatementReasonRowPrompt(
             row_id="r2",
             part=1,
+            statement_prefix_latex=r"$\text{2.}$",
             statement_input_type="select_statement",
             statement_options=list(ratio_options),
-            statement_placeholder="Choose matching side ratio 2",
+            statement_placeholder="Select matching side ratio 2",
             require_reason=True,
         ),
         StatementReasonRowPrompt(
             row_id="r3",
             part=1,
+            statement_prefix_latex=r"$\text{3.}$",
             statement_input_type="select_statement",
             statement_options=list(ratio_options),
-            statement_placeholder="Choose matching side ratio 3",
+            statement_placeholder="Select matching side ratio 3",
             require_reason=True,
         ),
         StatementReasonRowPrompt(
             row_id="r4",
             part=1,
+            statement_prefix_latex=r"$\therefore$",
             statement_input_type="select_statement",
             statement_options=list(concl_opts),
-            statement_placeholder="Choose similarity conclusion",
-            require_reason=True,
-        ),
-        StatementReasonRowPrompt(
-            row_id="r5",
-            part=2,
-            statement_input_type="math_input",
-            statement_prefix_latex=f"${var} =$",
-            statement_placeholder="Angle with °",
-            unit_suffix="°",
+            statement_placeholder="Select similarity conclusion",
             require_reason=True,
         ),
     ]
 
-    sr_spec = StatementReasonSpec(
-        mode="two_part_proof",
-        reason_bank=reason_bank,
-        rows=rows,
-        unordered_proof_groups=[["r1", "r2", "r3"]],
-    )
-
-    canon_rows = [
+    canon_rows: list[dict[str, str]] = [
         {"row_id": "r1", "statement": stmt1, "reason": "Given"},
         {"row_id": "r2", "statement": stmt2, "reason": "Given"},
         {"row_id": "r3", "statement": stmt3, "reason": "Given"},
         {"row_id": "r4", "statement": concl_tex, "reason": "sides in prop."},
-        {"row_id": "r5", "statement": f"{ang_deg}°", "reason": "||| △s"},
     ]
 
-    steps = [
-        f"$\\text{{In }}\\triangle {tri1}\\text{{ and }}\\triangle {tri2}\\text{{:}}$",
+    steps: list[str] = [
+        f"$\\text{{In }} \\triangle {tri1} \\text{{ and }} \\triangle {tri2}:$",
         f"$\\dfrac{{{d_l}{e_l}}}{{{a_l}{b_l}}} = {k_tex} \\quad (\\text{{Given}})$",
         f"$\\dfrac{{{e_l}{f_l}}}{{{b_l}{c_l}}} = {k_tex} \\quad (\\text{{Given}})$",
         f"$\\dfrac{{{d_l}{f_l}}}{{{a_l}{c_l}}} = {k_tex} \\quad (\\text{{Given}})$",
         f"$\\therefore \\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2} \\quad (\\text{{sides in prop.}})$",
-        f"${var} = {ang_deg}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
     ]
+
+    ask_slot = int(params["ask_slot"])
+    src_v = (a_l, b_l, c_l)[ask_slot]
+    dst_v = (d_l, e_l, f_l)[ask_slot]
+
+    if include_angle_deduction:
+        ang_deg = int(params["x_val"])
+        var = params["unknown_var"]
+        rows.append(
+            StatementReasonRowPrompt(
+                row_id="r5",
+                part=2,
+                statement_prefix_latex=f"${var} =$",
+                statement_input_type="math_input",
+                statement_placeholder="Angle with °",
+                unit_suffix="°",
+                require_reason=True,
+            )
+        )
+        canon_rows.append({"row_id": "r5", "statement": f"{ang_deg}°", "reason": "||| △s"})
+        steps.append(f"${var} = {ang_deg}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$")
+
+    proof_header_latex = f"In $\\triangle {tri1}$ and $\\triangle {tri2}$:"
+    sr_spec = StatementReasonSpec(
+        mode="two_part_proof",
+        reason_bank=reason_bank,
+        rows=rows,
+        proof_header_latex=proof_header_latex,
+        unordered_proof_groups=[["r1", "r2", "r3"]],
+    )
 
     return {
         "tri1": tri1,
@@ -1159,7 +1477,7 @@ def _build_sides_in_prop_proof_payload(
 
 
 # ---------------------------------------------------------------------------
-# Problem Renderer (All 8 Tasks)
+# Problem Renderer (All 10 Tasks Across KP 1 – KP 4)
 # ---------------------------------------------------------------------------
 
 
@@ -1170,7 +1488,7 @@ def _render_problem(
     *,
     seed: int,
 ) -> dict[str, Any]:
-    # --- KP 1: Testing Similarity & Non-Similar Traps MCQ ---
+    # --- KP 1A: Testing Similarity & Non-Similar Traps MCQ ---
     if task_id == "similarity_condition_mcq":
         sv = params["sub_variant"]
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
@@ -1199,7 +1517,7 @@ def _render_problem(
             steps = [
                 f"$\\angle {c_l} = 180^\\circ - {ang_a}^\\circ - {ang_b}^\\circ \\quad (\\text{{sum of }}\\angle\\text{{s in }}\\triangle)$",
                 f"$\\angle {c_l} = {ang_c}^\\circ$",
-                f"$\\angle {a_l} = \\angle {d_l}$ and $\\angle {c_l} = \\angle {f_l}$, so $\\angle {b_l} = \\angle {e_l} = {ang_b}^\\circ$.",
+                f"All three pairs of corresponding angles are equal (${ang_a}^\\circ$, ${ang_b}^\\circ$, ${ang_c}^\\circ$).",
                 f"$\\therefore \\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2} \\quad (\\angle\\angle\\angle)$",
             ]
             hint1 = (
@@ -1395,7 +1713,7 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 2A: Corresponding Vertex Order & Ratio Statement MCQ ---
+    # --- KP 1B: Corresponding Vertex Order & Ratio Statement MCQ ---
     if task_id == "similarity_vertex_order_mcq":
         sv = params["sub_variant"]
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
@@ -1485,7 +1803,188 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 2B: Direct Angle Deduction (1-step ||| △s) ---
+    # --- KP 2: Formal Equiangular (∠∠∠) Similarity Proof ---
+    if task_id == "similarity_equiangular_proof_sr":
+        sv = params["sub_variant"]
+        a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
+        d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
+        ang_a, ang_b, ang_c = int(params["ang_a"]), int(params["ang_b"]), int(params["ang_c"])
+        proof = _build_equiangular_proof_payload(params, rng, include_side_deduction=False)
+
+        if sv == "numeric_direct":
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_b": format_sa_angle_label(ang_b, 0),
+                    "ang_d": format_sa_angle_label(ang_a, 0),
+                    "ang_e": format_sa_angle_label(ang_b, 0),
+                },
+            )
+            prompt = (
+                f"In $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$, "
+                f"$\\angle {a_l} = {ang_a}^\\circ$, $\\angle {b_l} = {ang_b}^\\circ$, "
+                f"$\\angle {d_l} = {ang_a}^\\circ$, and $\\angle {e_l} = {ang_b}^\\circ$. "
+                f"Complete the formal 4-line SA CAPS proof that $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$."
+            )
+            hint1 = (
+                f"Compare $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$: state the two pairs of "
+                "equal given angles first, then state why the remaining third pair of angles must be equal."
+            )
+        elif sv == "equal_markings":
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_equal_groups={
+                    "ang_a": (1, "eq_a", "dot"),
+                    "ang_d": (1, "eq_a", "dot"),
+                    "ang_b": (2, "eq_b", "cross"),
+                    "ang_e": (2, "eq_b", "cross"),
+                },
+            )
+            prompt = (
+                f"In the diagram, $\\angle {a_l} = \\angle {d_l}$ (marked equal) and "
+                f"$\\angle {b_l} = \\angle {e_l}$ (marked equal). "
+                f"Complete the formal 4-line SA CAPS proof that $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$."
+            )
+            hint1 = (
+                f"Match the equal angle markings on $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$ "
+                "to state the two given equal pairs, then justify why the remaining third pair of angles is equal."
+            )
+        else:  # angle_sum_calc
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_b": format_sa_angle_label(ang_b, 0),
+                    "ang_d": format_sa_angle_label(ang_a, 0),
+                    "ang_f": format_sa_angle_label(ang_c, 0),
+                },
+            )
+            prompt = (
+                f"In $\\triangle {proof['tri1']}$, $\\angle {a_l} = {ang_a}^\\circ$ and $\\angle {b_l} = {ang_b}^\\circ$. "
+                f"In $\\triangle {proof['tri2']}$, $\\angle {d_l} = {ang_a}^\\circ$ and $\\angle {f_l} = {ang_c}^\\circ$. "
+                f"Use the $180^\\circ$ triangle angle sum to complete the formal 4-line SA CAPS proof that "
+                f"$\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$."
+            )
+            hint1 = (
+                f"First calculate the missing angle $\\angle {c_l} = 180^\\circ - {ang_a}^\\circ - {ang_b}^\\circ$ "
+                f"in $\\triangle {proof['tri1']}$ so you can match all three pairs of corresponding angles."
+            )
+
+        canon_json = json.dumps(proof["canon_rows"], ensure_ascii=False)
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=hint1,
+                expected_sub_answer_exprs=[f"{proof['facts'][0][0]} | {proof['facts'][0][2]}"],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    f"List all three pairs of equal corresponding angles (using $\\text{{sum of }}\\angle\\text{{s in }}\\triangle$ "
+                    f"for calculated or third angles), then conclude $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ "
+                    "with reason $\\angle\\angle\\angle$."
+                ),
+                expected_sub_answer_exprs=[canon_json],
+            ),
+        ]
+        concl_distractors = [opt for opt in proof["concl_opts"] if opt != proof["concl_tex"]]
+        mc_options, correct_opt = build_mc_options(proof["concl_tex"], concl_distractors, rng, wrap_math=False)
+        misconceptions = {
+            concl_distractors[0]: "Check the matching angle vertices carefully — do not swap corresponding letters.",
+            concl_distractors[1]: "Do not list vertices alphabetically when the second triangle is rotated or reflected.",
+        }
+        return {
+            "prompt": prompt,
+            "target_list": [canon_json],
+            "steps": proof["steps"],
+            "diagram": diagram,
+            "sr_spec": proof["sr_spec"],
+            "retry_spec": None,
+            "accepted_setups": None,
+            "accepted_reasons": None,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+        }
+
+    # --- KP 3: Formal Proportional Sides (sides in prop.) Proof ---
+    if task_id == "similarity_sides_in_prop_proof_sr":
+        a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
+        d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
+        s1, s2, s3 = int(params["s1"]), int(params["s2"]), int(params["s3"])
+        proof = _build_sides_in_prop_proof_payload(params, rng, include_angle_deduction=False)
+        t1, t2, t3 = proof["t1"], proof["t2"], proof["t3"]
+        diagram = _build_paired_triangles_diagram(
+            a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+            seed=seed,
+            sides_t1=(float(s1), float(s2), float(s3)),
+            sides_t2=(float(t1), float(t2), float(t3)),
+            seg_labels={
+                "seg_ab": format_sa_length_label(s1, decimal_places=0),
+                "seg_bc": format_sa_length_label(s2, decimal_places=0),
+                "seg_ac": format_sa_length_label(s3, decimal_places=0),
+                "seg_de": format_sa_length_label(t1, decimal_places=1),
+                "seg_ef": format_sa_length_label(t2, decimal_places=1),
+                "seg_df": format_sa_length_label(t3, decimal_places=1),
+            },
+        )
+        t1_tx, t2_tx, t3_tx = _fmt_sa_latex(t1, 1), _fmt_sa_latex(t2, 1), _fmt_sa_latex(t3, 1)
+        scale_desc = (
+            "an integer scale factor" if params["sub_variant"] == "scale_int" else "a terminating decimal scale factor"
+        )
+        prompt = (
+            f"In $\\triangle {proof['tri1']}$, ${a_l}{b_l} = {s1}\\text{{ cm}}$, ${b_l}{c_l} = {s2}\\text{{ cm}}$, "
+            f"and ${a_l}{c_l} = {s3}\\text{{ cm}}$. In $\\triangle {proof['tri2']}$, "
+            f"${d_l}{e_l} = {t1_tx}\\text{{ cm}}$, ${e_l}{f_l} = {t2_tx}\\text{{ cm}}$, "
+            f"and ${d_l}{f_l} = {t3_tx}\\text{{ cm}}$ (giving {scale_desc}). "
+            f"Complete the formal 4-line SA CAPS proof that $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$."
+        )
+        canon_json = json.dumps(proof["canon_rows"], ensure_ascii=False)
+        socratic = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Match shortest-to-shortest, middle-to-middle, and longest-to-longest sides to verify "
+                    "that all three ratios equal the same constant scale factor ($\\text{Given}$)."
+                ),
+                expected_sub_answer_exprs=[f"{proof['canon_rows'][0]['statement']} | Given"],
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    f"After listing all three equal side ratios ($\\text{{Given}}$), conclude "
+                    f"$\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ with reason $\\text{{sides in prop.}}$."
+                ),
+                expected_sub_answer_exprs=[canon_json],
+            ),
+        ]
+        concl_distractors = [opt for opt in proof["concl_opts"] if opt != proof["concl_tex"]]
+        mc_options, correct_opt = build_mc_options(proof["concl_tex"], concl_distractors, rng, wrap_math=False)
+        misconceptions = {
+            concl_distractors[0]: "Check the matching side order carefully — do not swap vertices in the similarity conclusion.",
+            concl_distractors[1]: "Do not list vertices alphabetically when the second triangle is rotated or reflected.",
+        }
+        return {
+            "prompt": prompt,
+            "target_list": [canon_json],
+            "steps": proof["steps"],
+            "diagram": diagram,
+            "sr_spec": proof["sr_spec"],
+            "retry_spec": None,
+            "accepted_setups": None,
+            "accepted_reasons": None,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+        }
+
+    # --- KP 4A: Direct Angle Deduction (1-step ||| △s) ---
     if task_id == "similarity_direct_angle_sr":
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
         d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
@@ -1615,7 +2114,7 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 2C: Multi-Step Angle-Sum Deduction (||| △s + sum of ∠s in △) ---
+    # --- KP 4B: Multi-Step Angle-Sum Deduction (||| △s + sum of ∠s in △) ---
     if task_id == "similarity_angle_sum_deduction_sr":
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
         d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
@@ -1757,7 +2256,7 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 3A: Unknown Side in Numerator ---
+    # --- KP 4C: Unknown Side in Numerator ---
     if task_id == "similarity_side_numerator_sr":
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
         d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
@@ -1920,7 +2419,7 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 3B: Unknown Side in Denominator ---
+    # --- KP 4D: Unknown Side in Denominator ---
     if task_id == "similarity_side_denominator_sr":
         sv = params["sub_variant"]
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
@@ -2091,82 +2590,168 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 4A: Formal Two-Part 'sides in prop.' Proof + Hence Deduce Angle ---
-    if task_id == "similarity_sides_in_prop_proof_sr":
+    # --- KP 4F: Two-Part Formal Proof + "Hence Deduce" Unknown Angle or Side ---
+    if task_id == "similarity_prove_and_deduce_sr":
+        sv = params["sub_variant"]
         a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
         d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
-        s1, s2, s3 = int(params["s1"]), int(params["s2"]), int(params["s3"])
-        ang_deg = int(params["x_val"])
-        ask_slot = int(params["ask_slot"])
         var = params["unknown_var"]
-        proof = _build_sides_in_prop_proof_payload(params, rng)
 
-        t1, t2, t3 = proof["t1"], proof["t2"], proof["t3"]
-        src_ang_key = ("ang_a", "ang_b", "ang_c")[ask_slot]
-        dst_ang_key = ("ang_d", "ang_e", "ang_f")[ask_slot]
+        if sv == "sides_in_prop_deduce_angle":
+            s1, s2, s3 = int(params["s1"]), int(params["s2"]), int(params["s3"])
+            ang_deg = int(params["x_val"])
+            ask_slot = int(params["ask_slot"])
+            proof = _build_sides_in_prop_proof_payload(params, rng, include_angle_deduction=True)
+            t1, t2, t3 = proof["t1"], proof["t2"], proof["t3"]
+            src_ang_key = ("ang_a", "ang_b", "ang_c")[ask_slot]
+            dst_ang_key = ("ang_d", "ang_e", "ang_f")[ask_slot]
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed,
+                sides_t1=(float(s1), float(s2), float(s3)),
+                sides_t2=(float(t1), float(t2), float(t3)),
+                seg_labels={
+                    "seg_ab": format_sa_length_label(s1, decimal_places=0),
+                    "seg_bc": format_sa_length_label(s2, decimal_places=0),
+                    "seg_ac": format_sa_length_label(s3, decimal_places=0),
+                    "seg_de": format_sa_length_label(t1, decimal_places=1),
+                    "seg_ef": format_sa_length_label(t2, decimal_places=1),
+                    "seg_df": format_sa_length_label(t3, decimal_places=1),
+                },
+                ang_labels={
+                    src_ang_key: format_sa_angle_label(ang_deg, 0),
+                    dst_ang_key: var,
+                },
+                hl_ang=dst_ang_key,
+            )
+            t1_tx, t2_tx, t3_tx = _fmt_sa_latex(t1, 1), _fmt_sa_latex(t2, 1), _fmt_sa_latex(t3, 1)
+            prompt = (
+                f"In $\\triangle {proof['tri1']}$, ${a_l}{b_l} = {s1}\\text{{ cm}}$, ${b_l}{c_l} = {s2}\\text{{ cm}}$, "
+                f"${a_l}{c_l} = {s3}\\text{{ cm}}$, and $\\angle {proof['src_v']} = {ang_deg}^\\circ$. "
+                f"In $\\triangle {proof['tri2']}$, ${d_l}{e_l} = {t1_tx}\\text{{ cm}}$, ${e_l}{f_l} = {t2_tx}\\text{{ cm}}$, "
+                f"and ${d_l}{f_l} = {t3_tx}\\text{{ cm}}$. "
+                f"Part 1: Prove $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$. "
+                f"Part 2: Hence deduce ${var} = \\angle {proof['dst_v']}$ (include $^\\circ$) with its SA CAPS reason."
+            )
+            canon_json = json.dumps(proof["canon_rows"], ensure_ascii=False)
+            socratic = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=(
+                        "Match shortest-to-shortest, middle-to-middle, and longest-to-longest sides to confirm "
+                        "all three ratios equal the same constant scale factor ($\\text{Given}$)."
+                    ),
+                    expected_sub_answer_exprs=[f"{proof['canon_rows'][0]['statement']} | Given"],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=(
+                        f"After concluding $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ "
+                        f"($\\text{{sides in prop.}}$), transfer corresponding angle $\\angle {proof['src_v']}$ to ${var}$ "
+                        f"($\\mid\\mid\\mid \\triangle\\text{{s}}$) and include $^\\circ$."
+                    ),
+                    expected_sub_answer_exprs=[canon_json],
+                ),
+            ]
+            mc_options, correct_opt = build_mc_options(
+                f"{ang_deg}^\\circ",
+                [
+                    f"{180 - ang_deg}^\\circ",
+                    f"{ang_deg + 10}^\\circ",
+                    f"{max(15, ang_deg - 10)}^\\circ",
+                    f"{ang_deg + 18}^\\circ",
+                    f"{max(12, ang_deg - 16)}^\\circ",
+                ],
+                rng,
+                wrap_math=True,
+            )
+            misconceptions = {
+                f"{180 - ang_deg}°": "Corresponding angles of similar triangles are equal, not supplementary.",
+                f"{ang_deg + 10}°": "Similar triangles keep corresponding angles equal — do not scale angles.",
+            }
+            return {
+                "prompt": prompt,
+                "target_list": [canon_json],
+                "steps": proof["steps"],
+                "diagram": diagram,
+                "sr_spec": proof["sr_spec"],
+                "retry_spec": None,
+                "accepted_setups": None,
+                "accepted_reasons": None,
+                "mc_options": mc_options,
+                "correct_opt": correct_opt,
+                "misconceptions": misconceptions,
+                "socratic": socratic,
+            }
+
+        # aaa_deduce_side
+        ang_a, ang_b = int(params["ang_a"]), int(params["ang_b"])
+        s1, s2 = int(params["s1"]), int(params["s2"])
+        t1 = Decimal(params["t1_str"])
+        w_dec = Decimal(params["x_val_str"])
+        t1_tx = _fmt_sa_latex(t1, 1)
+        w_tex = _fmt_sa_latex(w_dec, 1)
+        proof = _build_equiangular_proof_payload(params, rng, include_side_deduction=True)
         diagram = _build_paired_triangles_diagram(
             a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
-            seed=seed,
-            sides_t1=(float(s1), float(s2), float(s3)),
-            sides_t2=(float(t1), float(t2), float(t3)),
+            seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=1.18,
+            ang_equal_groups={
+                "ang_a": (1, "eq_a", "dot"),
+                "ang_d": (1, "eq_a", "dot"),
+                "ang_b": (2, "eq_b", "cross"),
+                "ang_e": (2, "eq_b", "cross"),
+            },
             seg_labels={
                 "seg_ab": format_sa_length_label(s1, decimal_places=0),
                 "seg_bc": format_sa_length_label(s2, decimal_places=0),
-                "seg_ac": format_sa_length_label(s3, decimal_places=0),
                 "seg_de": format_sa_length_label(t1, decimal_places=1),
-                "seg_ef": format_sa_length_label(t2, decimal_places=1),
-                "seg_df": format_sa_length_label(t3, decimal_places=1),
+                "seg_ef": f"{var} cm",
             },
-            ang_labels={
-                src_ang_key: format_sa_angle_label(ang_deg, 0),
-                dst_ang_key: var,
-            },
-            hl_ang=dst_ang_key,
         )
-        t1_tx, t2_tx, t3_tx = _fmt_sa_latex(t1, 1), _fmt_sa_latex(t2, 1), _fmt_sa_latex(t3, 1)
         prompt = (
-            f"In $\\triangle {proof['tri1']}$, ${a_l}{b_l} = {s1}\\text{{ cm}}$, ${b_l}{c_l} = {s2}\\text{{ cm}}$, "
-            f"${a_l}{c_l} = {s3}\\text{{ cm}}$, and $\\angle {proof['src_v']} = {ang_deg}^\\circ$. "
-            f"In $\\triangle {proof['tri2']}$, ${d_l}{e_l} = {t1_tx}\\text{{ cm}}$, ${e_l}{f_l} = {t2_tx}\\text{{ cm}}$, "
-            f"and ${d_l}{f_l} = {t3_tx}\\text{{ cm}}$. "
+            f"In $\\triangle {proof['tri1']}$ and $\\triangle {proof['tri2']}$, "
+            f"$\\angle {a_l} = \\angle {d_l}$ and $\\angle {b_l} = \\angle {e_l}$ (marked equal), with "
+            f"${a_l}{b_l} = {s1}\\text{{ cm}}$, ${b_l}{c_l} = {s2}\\text{{ cm}}$, "
+            f"${d_l}{e_l} = {t1_tx}\\text{{ cm}}$, and ${e_l}{f_l} = {var}\\text{{ cm}}$. "
             f"Part 1: Prove $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$. "
-            f"Part 2: Hence deduce ${var} = \\angle {proof['dst_v']}$ (include $^\\circ$) with its SA CAPS reason."
+            f"Part 2: Hence deduce ${var}$ (in cm) with its SA CAPS reason."
         )
         canon_json = json.dumps(proof["canon_rows"], ensure_ascii=False)
         socratic = [
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=(
-                    "Match shortest-to-shortest, middle-to-middle, and longest-to-longest sides to confirm "
-                    "all three ratios equal the same constant scale factor ($\\text{Given}$)."
+                    f"State the two equal marked angle pairs ($\\text{{Given}}$) and the equal third angle pair "
+                    f"($\\text{{sum of }}\\angle\\text{{s in }}\\triangle$) to prove $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$."
                 ),
-                expected_sub_answer_exprs=[f"{proof['canon_rows'][0]['statement']} | Given"],
+                expected_sub_answer_exprs=[f"{proof['facts'][0][0]} | Given"],
             ),
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=(
-                    f"After concluding $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ "
-                    f"($\\text{{sides in prop.}}$), transfer corresponding angle $\\angle {proof['src_v']}$ to ${var}$ "
-                    f"($\\mid\\mid\\mid \\triangle\\text{{s}}$) and include $^\\circ$."
+                    f"After proving similarity ($\\angle\\angle\\angle$), use $\\dfrac{{{var}}}{{{s2}}} = \\dfrac{{{t1_tx}}}{{{s1}}}$ "
+                    f"with reason $\\mid\\mid\\mid \\triangle\\text{{s}}$."
                 ),
                 expected_sub_answer_exprs=[canon_json],
             ),
         ]
+        add_d = _fmt_sa_latex(Decimal(s2) + (t1 - Decimal(s1)), 1)
+        d1 = _fmt_sa_latex(w_dec + Decimal("3"), 1)
+        d2 = _fmt_sa_latex(max(Decimal("2"), w_dec - Decimal("2")), 1)
+        d3 = _fmt_sa_latex(w_dec + Decimal("5"), 1)
         mc_options, correct_opt = build_mc_options(
-            f"{ang_deg}^\\circ",
-            [
-                f"{180 - ang_deg}^\\circ",
-                f"{ang_deg + 10}^\\circ",
-                f"{max(15, ang_deg - 10)}^\\circ",
-                f"{ang_deg + 18}^\\circ",
-                f"{max(12, ang_deg - 16)}^\\circ",
-            ],
+            f"{w_tex}\\text{{ cm}}",
+            [f"{add_d}\\text{{ cm}}", f"{d1}\\text{{ cm}}", f"{d2}\\text{{ cm}}", f"{d3}\\text{{ cm}}"],
             rng,
             wrap_math=True,
         )
         misconceptions = {
-            f"{180 - ang_deg}°": "Corresponding angles of similar triangles are equal, not supplementary.",
-            f"{ang_deg + 10}°": "Similar triangles keep corresponding angles equal — do not scale angles.",
+            _fmt_sa_plain(Decimal(s2) + (t1 - Decimal(s1)), 1): (
+                "Similar triangles scale by multiplying by the constant ratio, not by adding the side difference."
+            ),
+            _fmt_sa_plain(w_dec + Decimal("3"), 1): (
+                f"Use the ratio $\\dfrac{{{d_l}{e_l}}}{{{a_l}{b_l}}}$ to scale ${b_l}{c_l}$ cleanly."
+            ),
         }
         return {
             "prompt": prompt,
@@ -2183,7 +2768,7 @@ def _render_problem(
             "socratic": socratic,
         }
 
-    # --- KP 4B: Algebraic Linear Side Proportion ---
+    # --- KP 4E: Algebraic Linear Side Proportion ---
     a_l, b_l, c_l = params["a_l"], params["b_l"], params["c_l"]
     d_l, e_l, f_l = params["d_l"], params["e_l"], params["f_l"]
     tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{d_l}{e_l}{f_l}"
@@ -2342,7 +2927,7 @@ def _render_problem(
 
 
 # ---------------------------------------------------------------------------
-# Concept-Matched, Spoiler-Free Interactive Worked Examples (All 8 Tasks)
+# Concept-Matched, Spoiler-Free Interactive Worked Examples (All 10 Tasks)
 # ---------------------------------------------------------------------------
 
 
@@ -2353,7 +2938,7 @@ def _build_worked_example(
     spec_title: str,
 ) -> InteractiveWorkedExample:
     """Build a concept-matched, Rule 10 & Guard 4 compliant worked example with diagram_spec and highlight IDs."""
-    # --- KP 1 ---
+    # --- KP 1A ---
     if task_id == "similarity_condition_mcq":
         sv = we_params["sub_variant"]
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
@@ -2554,7 +3139,7 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 2A: Vertex Order & Ratio Statement MCQ ---
+    # --- KP 1B: Vertex Order & Ratio Statement MCQ ---
     if task_id == "similarity_vertex_order_mcq":
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
         d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
@@ -2595,7 +3180,232 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 2B: Direct Angle Deduction ---
+    # --- KP 2: Formal Equiangular (∠∠∠) Proof ---
+    if task_id == "similarity_equiangular_proof_sr":
+        sv = we_params["sub_variant"]
+        a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
+        d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
+        ang_a, ang_b, ang_c = int(we_params["ang_a"]), int(we_params["ang_b"]), int(we_params["ang_c"])
+        w_var = we_params["we_var"]
+        rng_we = random.Random(seed * 31 + 17)
+        proof = _build_equiangular_proof_payload(we_params, rng_we, include_side_deduction=False)
+        hl_intro = [a_l, b_l, c_l, d_l, e_l, f_l]
+
+        if sv == "equal_markings":
+            off = 4
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_equal_groups={
+                    "ang_a": (1, "eq_a", "dot"),
+                    "ang_d": (1, "eq_a", "dot"),
+                    "ang_b": (2, "eq_b", "cross"),
+                    "ang_e": (2, "eq_b", "cross"),
+                },
+                ang_labels={
+                    "ang_c": format_sa_angle_label(ang_c, 0),
+                    "ang_f": f"{w_var} + {off}°",
+                },
+                hl_ang="ang_f",
+            )
+            ex_prompt = (
+                f"Model a formal $\\angle\\angle\\angle$ proof that "
+                f"$\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ from the equal angle markings, "
+                f"then find ${w_var}$ given $\\angle {c_l} = {ang_c}^\\circ$ and $\\angle {f_l} = {w_var} + {off}^\\circ$."
+            )
+            ded_steps = [
+                f"${w_var} + {off}^\\circ = {ang_c}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                f"${w_var} = {ang_c} - {off}$",
+            ]
+            ded_labels = [
+                "Equate corresponding third angles from the proven similarity",
+                f"Subtract {off}° from {ang_c}° to find {w_var}",
+            ]
+            hl_steps = [
+                hl_intro,
+                ["ang_a", "ang_d"],
+                ["ang_b", "ang_e"],
+                ["ang_c", "ang_f"],
+                hl_intro,
+                ["ang_c", "ang_f"],
+                ["ang_f"],
+            ]
+            faded_ans = str(ang_c - off)
+        elif sv == "angle_sum_calc":
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_b": format_sa_angle_label(ang_b, 0),
+                    "ang_d": format_sa_angle_label(ang_a, 0),
+                    "ang_f": format_sa_angle_label(ang_c, 0),
+                    "ang_e": w_var,
+                },
+                hl_ang="ang_e",
+            )
+            ex_prompt = (
+                f"Model a formal $\\angle\\angle\\angle$ proof for $\\triangle {proof['tri1']}$ "
+                f"($\\angle {a_l} = {ang_a}^\\circ$, $\\angle {b_l} = {ang_b}^\\circ$) and $\\triangle {proof['tri2']}$ "
+                f"($\\angle {d_l} = {ang_a}^\\circ$, $\\angle {f_l} = {ang_c}^\\circ$), and find ${w_var} = \\angle {e_l}$."
+            )
+            ded_steps = [
+                f"${w_var} + {ang_a}^\\circ + {ang_c}^\\circ = 180^\\circ \\quad (\\text{{sum of }}\\angle\\text{{s in }}\\triangle)$",
+                f"${w_var} = 180 - {ang_a + ang_c}$",
+            ]
+            ded_labels = [
+                f"Sum the interior angles of triangle {proof['tri2']} to 180°",
+                f"Subtract {ang_a + ang_c}° from 180° to find {w_var}",
+            ]
+            hl_steps = [
+                hl_intro,
+                ["ang_a", "ang_d"],
+                ["ang_f", c_l],
+                ["ang_b", "ang_e"],
+                hl_intro,
+                ["ang_d", "ang_e", "ang_f"],
+                ["ang_e"],
+            ]
+            faded_ans = str(ang_b)
+        else:  # numeric_direct
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=0.78,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_b": format_sa_angle_label(ang_b, 0),
+                    "ang_d": format_sa_angle_label(ang_a, 0),
+                    "ang_e": format_sa_angle_label(ang_b, 0),
+                    "ang_f": w_var,
+                },
+                hl_ang="ang_f",
+            )
+            ex_prompt = (
+                f"Model a formal $\\angle\\angle\\angle$ proof for $\\triangle {proof['tri1']}$ and "
+                f"$\\triangle {proof['tri2']}$ ($\\angle {a_l} = \\angle {d_l} = {ang_a}^\\circ$, "
+                f"$\\angle {b_l} = \\angle {e_l} = {ang_b}^\\circ$), and find ${w_var} = \\angle {f_l}$."
+            )
+            ded_steps = [
+                f"${w_var} + {ang_a}^\\circ + {ang_b}^\\circ = 180^\\circ \\quad (\\text{{sum of }}\\angle\\text{{s in }}\\triangle)$",
+                f"${w_var} = 180 - {ang_a + ang_b}$",
+            ]
+            ded_labels = [
+                f"Sum the interior angles of triangle {proof['tri2']} to 180°",
+                f"Subtract {ang_a + ang_b}° from 180° to find {w_var}",
+            ]
+            hl_steps = [
+                hl_intro,
+                ["ang_a", "ang_d"],
+                ["ang_b", "ang_e"],
+                ["ang_f", c_l],
+                hl_intro,
+                ["ang_d", "ang_e", "ang_f"],
+                ["ang_f"],
+            ]
+            faded_ans = str(ang_c)
+
+        return build_geometry_worked_example(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=ex_prompt,
+            solution_steps=[
+                proof["steps"][0],
+                proof["steps"][1],
+                proof["steps"][2],
+                proof["steps"][3],
+                proof["steps"][4],
+                *ded_steps,
+            ],
+            step_labels=[
+                _PROOF_HEADER_EXPLANATION,
+                "State the first pair of equal corresponding angles with reason",
+                "State the second pair of equal corresponding angles with reason",
+                "State the third pair of equal angles using sum of angles in a triangle",
+                "Conclude similarity in exact corresponding vertex order (∠∠∠)",
+                *ded_labels,
+            ],
+            step_highlight_ids=hl_steps,
+            faded_step_prompt_latex=f"${w_var} = \\square^\\circ$",
+            faded_step_canonical_answer=faded_ans,
+            notebook_title=spec_title,
+            diagram_spec=diagram,
+        )
+
+    # --- KP 3: Formal Proportional Sides (sides in prop.) Proof ---
+    if task_id == "similarity_sides_in_prop_proof_sr":
+        a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
+        d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
+        s1, s2, s3 = int(we_params["s1"]), int(we_params["s2"]), int(we_params["s3"])
+        ang_deg = int(we_params["we_ang_deg"])
+        ask_slot = int(we_params["ask_slot"])
+        var = we_params["we_var"]
+        we_off = 4
+        given_tot = ang_deg + we_off
+        rng_we = random.Random(seed * 31 + 13)
+        proof = _build_sides_in_prop_proof_payload(we_params, rng_we, include_angle_deduction=False)
+        src_ang_key = ("ang_a", "ang_b", "ang_c")[ask_slot]
+        dst_ang_key = ("ang_d", "ang_e", "ang_f")[ask_slot]
+        hl_intro = [a_l, b_l, c_l, d_l, e_l, f_l]
+        diagram = _build_paired_triangles_diagram(
+            a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+            seed=seed,
+            sides_t1=(float(s1), float(s2), float(s3)),
+            sides_t2=(float(proof["t1"]), float(proof["t2"]), float(proof["t3"])),
+            seg_labels={
+                "seg_ab": format_sa_length_label(s1, decimal_places=0),
+                "seg_bc": format_sa_length_label(s2, decimal_places=0),
+                "seg_ac": format_sa_length_label(s3, decimal_places=0),
+                "seg_de": format_sa_length_label(proof["t1"], decimal_places=1),
+                "seg_ef": format_sa_length_label(proof["t2"], decimal_places=1),
+                "seg_df": format_sa_length_label(proof["t3"], decimal_places=1),
+            },
+            ang_labels={
+                src_ang_key: format_sa_angle_label(given_tot, 0),
+                dst_ang_key: f"{var} + {we_off}°",
+            },
+            hl_ang=dst_ang_key,
+        )
+        return build_geometry_worked_example(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=(
+                f"Model a formal $\\text{{sides in prop.}}$ proof that "
+                f"$\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$, "
+                f"then find ${var}$ given $\\angle {proof['src_v']} = {given_tot}^\\circ$ "
+                f"and $\\angle {proof['dst_v']} = {var} + {we_off}^\\circ$."
+            ),
+            solution_steps=[
+                proof["steps"][0],
+                proof["steps"][1],
+                proof["steps"][2],
+                proof["steps"][3],
+                proof["steps"][4],
+                f"${var} + {we_off}^\\circ = {given_tot}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                f"${var} = {given_tot} - {we_off}$",
+            ],
+            step_labels=[
+                _PROOF_HEADER_EXPLANATION,
+                "Verify the ratio of the shortest corresponding sides",
+                "Verify the ratio of the middle corresponding sides",
+                "Verify the ratio of the longest corresponding sides",
+                "Conclude similarity in exact corresponding vertex order",
+                "Equate corresponding angles of similar triangles",
+                f"Subtract {we_off}° from {given_tot}° to find {var}",
+            ],
+            step_highlight_ids=[
+                hl_intro,
+                ["seg_ab", "seg_de"],
+                ["seg_bc", "seg_ef"],
+                ["seg_ac", "seg_df"],
+                hl_intro,
+                [src_ang_key, dst_ang_key],
+                [dst_ang_key],
+            ],
+            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
+            faded_step_canonical_answer=str(ang_deg),
+            notebook_title=spec_title,
+            diagram_spec=diagram,
+        )
+
+    # --- KP 4A: Direct Angle Deduction ---
     if task_id == "similarity_direct_angle_sr":
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
         d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
@@ -2644,7 +3454,7 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 2C: Multi-Step Angle-Sum Deduction ---
+    # --- KP 4B: Multi-Step Angle-Sum Deduction ---
     if task_id == "similarity_angle_sum_deduction_sr":
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
         d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
@@ -2685,7 +3495,7 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 3A: Unknown Side in Numerator ---
+    # --- KP 4C: Unknown Side in Numerator ---
     if task_id == "similarity_side_numerator_sr":
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
         d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
@@ -2727,7 +3537,7 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 3B: Unknown Side in Denominator ---
+    # --- KP 4D: Unknown Side in Denominator ---
     if task_id == "similarity_side_denominator_sr":
         sv = we_params["sub_variant"]
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
@@ -2775,78 +3585,149 @@ def _build_worked_example(
             diagram_spec=diagram,
         )
 
-    # --- KP 4A: Formal Two-Part 'sides in prop.' Proof + Hence Deduce Angle ---
-    if task_id == "similarity_sides_in_prop_proof_sr":
+    # --- KP 4F: Two-Part Prove & Hence Deduce ---
+    if task_id == "similarity_prove_and_deduce_sr":
+        sv = we_params["sub_variant"]
         a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
         d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
-        s1, s2, s3 = int(we_params["s1"]), int(we_params["s2"]), int(we_params["s3"])
-        ang_deg = int(we_params["x_val"])
-        ask_slot = int(we_params["ask_slot"])
         var = we_params["unknown_var"]
-        we_off = 4
-        given_tot = ang_deg + we_off
-        rng_we = random.Random(seed * 31 + 13)
-        proof = _build_sides_in_prop_proof_payload(we_params, rng_we)
-        src_ang_key = ("ang_a", "ang_b", "ang_c")[ask_slot]
-        dst_ang_key = ("ang_d", "ang_e", "ang_f")[ask_slot]
+        hl_intro = [a_l, b_l, c_l, d_l, e_l, f_l]
+        rng_we = random.Random(seed * 37 + 19)
+
+        if sv == "sides_in_prop_deduce_angle":
+            s1, s2, s3 = int(we_params["s1"]), int(we_params["s2"]), int(we_params["s3"])
+            ang_deg = int(we_params["x_val"])
+            ask_slot = int(we_params["ask_slot"])
+            we_off = 4
+            given_tot = ang_deg + we_off
+            proof = _build_sides_in_prop_proof_payload(we_params, rng_we, include_angle_deduction=True)
+            src_ang_key = ("ang_a", "ang_b", "ang_c")[ask_slot]
+            dst_ang_key = ("ang_d", "ang_e", "ang_f")[ask_slot]
+            diagram = _build_paired_triangles_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
+                seed=seed,
+                sides_t1=(float(s1), float(s2), float(s3)),
+                sides_t2=(float(proof["t1"]), float(proof["t2"]), float(proof["t3"])),
+                seg_labels={
+                    "seg_ab": format_sa_length_label(s1, decimal_places=0),
+                    "seg_bc": format_sa_length_label(s2, decimal_places=0),
+                    "seg_ac": format_sa_length_label(s3, decimal_places=0),
+                    "seg_de": format_sa_length_label(proof["t1"], decimal_places=1),
+                    "seg_ef": format_sa_length_label(proof["t2"], decimal_places=1),
+                    "seg_df": format_sa_length_label(proof["t3"], decimal_places=1),
+                },
+                ang_labels={
+                    src_ang_key: format_sa_angle_label(given_tot, 0),
+                    dst_ang_key: f"{var} + {we_off}°",
+                },
+                hl_ang=dst_ang_key,
+            )
+            return build_geometry_worked_example(
+                rule_summary_sa_latex=_RULE_SUMMARY,
+                example_prompt_sa_latex=(
+                    f"Prove $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ via "
+                    f"$\\text{{sides in prop.}}$, then deduce ${var}$ given $\\angle {proof['src_v']} = {given_tot}^\\circ$ "
+                    f"and $\\angle {proof['dst_v']} = {var} + {we_off}^\\circ$."
+                ),
+                solution_steps=[
+                    proof["steps"][0],
+                    proof["steps"][1],
+                    proof["steps"][2],
+                    proof["steps"][3],
+                    proof["steps"][4],
+                    f"${var} + {we_off}^\\circ = {given_tot}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                    f"${var} = {given_tot} - {we_off}$",
+                ],
+                step_labels=[
+                    _PROOF_HEADER_EXPLANATION,
+                    "Part 1 — Verify ratio of shortest corresponding sides",
+                    "Part 1 — Verify ratio of middle corresponding sides",
+                    "Part 1 — Verify ratio of longest corresponding sides",
+                    "Part 1 — Conclude similarity in exact vertex order",
+                    "Part 2 — Equate corresponding angles of similar triangles",
+                    f"Part 2 — Subtract {we_off}° to find {var}",
+                ],
+                step_highlight_ids=[
+                    hl_intro,
+                    ["seg_ab", "seg_de"],
+                    ["seg_bc", "seg_ef"],
+                    ["seg_ac", "seg_df"],
+                    hl_intro,
+                    [src_ang_key, dst_ang_key],
+                    [dst_ang_key],
+                ],
+                faded_step_prompt_latex=f"${var} = \\square^\\circ$",
+                faded_step_canonical_answer=str(ang_deg),
+                notebook_title=spec_title,
+                diagram_spec=diagram,
+            )
+
+        # aaa_deduce_side
+        ang_a, ang_b = int(we_params["ang_a"]), int(we_params["ang_b"])
+        s1, s2 = int(we_params["s1"]), int(we_params["s2"])
+        t1 = Decimal(we_params["t1_str"])
+        w_dec = Decimal(we_params["x_val_str"])
+        t1_tx = _fmt_sa_latex(t1, 1)
+        w_plain = _fmt_sa_plain(w_dec, 1)
+        proof = _build_equiangular_proof_payload(we_params, rng_we, include_side_deduction=True)
         diagram = _build_paired_triangles_diagram(
             a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, f_l=f_l,
-            seed=seed,
-            sides_t1=(float(s1), float(s2), float(s3)),
-            sides_t2=(float(proof["t1"]), float(proof["t2"]), float(proof["t3"])),
+            seed=seed, ang_a=ang_a, ang_b=ang_b, scale_second=1.18,
+            ang_equal_groups={
+                "ang_a": (1, "eq_a", "dot"),
+                "ang_d": (1, "eq_a", "dot"),
+                "ang_b": (2, "eq_b", "cross"),
+                "ang_e": (2, "eq_b", "cross"),
+            },
             seg_labels={
                 "seg_ab": format_sa_length_label(s1, decimal_places=0),
                 "seg_bc": format_sa_length_label(s2, decimal_places=0),
-                "seg_ac": format_sa_length_label(s3, decimal_places=0),
-                "seg_de": format_sa_length_label(proof["t1"], decimal_places=1),
-                "seg_ef": format_sa_length_label(proof["t2"], decimal_places=1),
-                "seg_df": format_sa_length_label(proof["t3"], decimal_places=1),
+                "seg_de": format_sa_length_label(t1, decimal_places=1),
+                "seg_ef": f"{var} cm",
             },
-            ang_labels={
-                src_ang_key: format_sa_angle_label(given_tot, 0),
-                dst_ang_key: f"{var} + {we_off}°",
-            },
-            hl_ang=dst_ang_key,
         )
+        prod_tex = _fmt_sa_latex(Decimal(s2) * t1, 1)
         return build_geometry_worked_example(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=(
-                f"Model a formal $\\text{{sides in prop.}}$ proof that "
-                f"$\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$, "
-                f"then deduce ${var}$ given $\\angle {proof['src_v']} = {given_tot}^\\circ$ "
-                f"and $\\angle {proof['dst_v']} = {var} + {we_off}^\\circ$."
+                f"Prove $\\triangle {proof['tri1']} \\mid\\mid\\mid \\triangle {proof['tri2']}$ from the equal "
+                f"angle markings, then deduce ${var} = {e_l}{f_l}$ given ${a_l}{b_l} = {s1}\\text{{ cm}}$, "
+                f"${b_l}{c_l} = {s2}\\text{{ cm}}$, and ${d_l}{e_l} = {t1_tx}\\text{{ cm}}$."
             ),
             solution_steps=[
+                proof["steps"][0],
                 proof["steps"][1],
                 proof["steps"][2],
                 proof["steps"][3],
                 proof["steps"][4],
-                f"${var} + {we_off}^\\circ = {given_tot}^\\circ \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
-                f"${var} = {given_tot} - {we_off}$",
+                f"$\\dfrac{{{var}}}{{{s2}}} = \\dfrac{{{t1_tx}}}{{{s1}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                f"${var} = \\dfrac{{{prod_tex}}}{{{s1}}}$",
             ],
             step_labels=[
-                "Part 1 — Verify ratio of shortest corresponding sides",
-                "Part 1 — Verify ratio of middle corresponding sides",
-                "Part 1 — Verify ratio of longest corresponding sides",
-                "Part 1 — Conclude similarity in exact vertex order",
-                "Part 2 — Equate corresponding angles of similar triangles",
-                f"Part 2 — Subtract {we_off}° to find {var}",
+                _PROOF_HEADER_EXPLANATION,
+                "Part 1 — State first equal marked angle pair",
+                "Part 1 — State second equal marked angle pair",
+                "Part 1 — State equal third angle pair using sum of angles in a triangle",
+                "Part 1 — Conclude similarity in exact vertex order (∠∠∠)",
+                "Part 2 — Set up matching side ratios using similar triangles",
+                f"Part 2 — Multiply both sides by {s2} and simplify",
             ],
             step_highlight_ids=[
-                ["seg_ab", "seg_de"],
-                ["seg_bc", "seg_ef"],
-                ["seg_ac", "seg_df"],
-                [a_l, d_l, b_l, e_l, c_l, f_l],
-                [src_ang_key, dst_ang_key],
-                [dst_ang_key],
+                hl_intro,
+                ["ang_a", "ang_d"],
+                ["ang_b", "ang_e"],
+                [c_l, f_l],
+                hl_intro,
+                ["seg_ab", "seg_de", "seg_bc", "seg_ef"],
+                ["seg_ef"],
             ],
-            faded_step_prompt_latex=f"${var} = \\square^\\circ$",
-            faded_step_canonical_answer=str(ang_deg),
+            faded_step_prompt_latex=f"${var} = \\square$",
+            faded_step_canonical_answer=w_plain,
             notebook_title=spec_title,
             diagram_spec=diagram,
         )
 
-    # --- KP 4B: Algebraic Linear Side Proportion ---
+    # --- KP 4E: Algebraic Linear Side Proportion ---
     a_l, b_l, c_l = we_params["a_l"], we_params["b_l"], we_params["c_l"]
     d_l, e_l, f_l = we_params["d_l"], we_params["e_l"], we_params["f_l"]
     tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{d_l}{e_l}{f_l}"
@@ -2917,8 +3798,21 @@ def _example_answer_key(task_id: str, params: dict[str, Any]) -> str:
         return str(int(params["s1"]) + int(params["s2"]) + int(params["s3"]))
     if task_id == "similarity_vertex_order_mcq":
         return str(int(params["ang_c"]))
+    if task_id == "similarity_equiangular_proof_sr":
+        sv = params["sub_variant"]
+        if sv == "equal_markings":
+            return str(int(params["ang_c"]) - 4)
+        if sv == "angle_sum_calc":
+            return str(int(params["ang_b"]))
+        return str(int(params["ang_c"]))
+    if task_id == "similarity_sides_in_prop_proof_sr":
+        return str(int(params["we_ang_deg"]))
     if task_id in ("similarity_side_numerator_sr", "similarity_side_denominator_sr"):
         return str(params["x_val_str"])
+    if task_id == "similarity_prove_and_deduce_sr":
+        if params["sub_variant"] == "aaa_deduce_side":
+            return str(params["x_val_str"])
+        return str(int(params["x_val"]))
     return str(params.get("x_val", ""))
 
 

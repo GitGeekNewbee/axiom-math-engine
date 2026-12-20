@@ -63,46 +63,60 @@ from generators.grade9._geometry_preview import _outward_seg_offset, _pick_safe_
 
 NODE_ID = "gr9_ssg_015"
 
-_RULE_SUMMARY = (
-    "**Proving and Applying Similar Triangles (SA CAPS):**\n"
-    "1. **Formal 3-Statement $\\angle\\angle\\angle$ Proofs:** Open with $\\text{In }\\triangle\\dots\\text{ and }\\triangle\\dots\\text{:}$, "
-    "state three equal angle pairs with same-line reasons ($\\text{Common }\\angle$, $\\text{corr. }\\angle\\text{s}$, "
-    "$\\text{vert. opp. }\\angle\\text{s}$, $\\text{alt. }\\angle\\text{s}$, $\\text{Given}$, $\\text{3rd }\\angle\\text{ of }\\triangle$), "
-    "and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\angle\\angle\\angle)$ in strict vertex order.\n"
-    "2. **Nested Parallel Triangles ($DE \\parallel BC$):** Always use the full side $AB = AD + DB$ in "
-    "$\\dfrac{AD}{AB} = \\dfrac{DE}{BC}$ ($\\mid\\mid\\mid \\triangle\\text{s}$) — never the lower piece $DB$ alone.\n"
-    "3. **Bowtie, Flipped, Indirect Measurement & Pythagoras:** Pair sides along the same straight transversal on parallel bowties, "
-    "follow reversed vertex order on flipped triangles, match height-to-height and shadow-to-shadow in identical metric units, "
-    "and combine $\\text{Pythagoras}$ with $\\mid\\mid\\mid \\triangle\\text{s}$ on right-angled capstones."
+_PROOF_HEADER_EXPLANATION = (
+    "Name the two triangles you are comparing before listing equal angles."
 )
 
-# Deterministic slot rotation across all 4 Knowledge Points (10 tasks)
+_RULE_SUMMARY = (
+    "**Proving and Applying Similar Triangles (SA CAPS):**\n"
+    "1. **Complex Topologies & Corresponding Setup:** Identify the exact vertex order before computing ratios: "
+    "nested parallel ($DE \\parallel BC$) gives $\\triangle ADE \\mid\\mid\\mid \\triangle ABC$ with full side $AB = AD + DB$ "
+    "(never $\\dfrac{AD}{DB} = \\dfrac{DE}{BC}$); parallel bowties ($AB \\parallel DE$) give crossed order "
+    "$\\triangle ABC \\mid\\mid\\mid \\triangle EDC$; flipped non-parallel triangles give reversed order "
+    "$\\triangle ABC \\mid\\mid\\mid \\triangle AED$.\n"
+    "2. **Formal 3-Statement $\\angle\\angle\\angle$ Proofs:** Open unnumbered with $\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$, "
+    "state three equal angle pairs with same-line reasons ($\\text{Common }\\angle$, $\\text{corr. }\\angle\\text{s}$, "
+    "$\\text{vert. opp. }\\angle\\text{s}$, $\\text{alt. }\\angle\\text{s}$, $\\text{Given}$, $\\text{sum of }\\angle\\text{s in }\\triangle$ "
+    "or $\\text{3rd }\\angle\\text{ of }\\triangle$), and conclude $\\therefore \\triangle\\dots \\mid\\mid\\mid \\triangle\\dots\\ (\\angle\\angle\\angle)$.\n"
+    "3. **Finding Unknowns ($\\mid\\mid\\mid \\triangle\\text{s}$):** Use full sides and subtract for sub-segments on nested figures, "
+    "stay on the same transversal on bowties, follow reversed order on flipped triangles, match height-to-height and shadow-to-shadow "
+    "in identical metric units, and combine $\\text{Pythagoras}$ with $\\mid\\mid\\mid \\triangle\\text{s}$ on right-angled capstones."
+)
+
+# Deterministic slot rotation across all 4 Knowledge Points (12 tasks)
 _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     1: [
-        ("nested_parallel_proof_sr", "nested_parallel_aaa"),
-        ("bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
-        ("flipped_common_angle_proof_sr", "given_dot"),
-        ("nested_parallel_proof_sr", "nested_parallel_aaa"),
-        ("bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
-        ("flipped_common_angle_proof_sr", "right_angle"),
+        ("complex_similarity_setup_mcq", "nested_full_side_ratio"),
+        ("complex_similarity_setup_mcq", "bowtie_vertex_order"),
+        ("complex_similarity_setup_mcq", "flipped_vertex_order"),
+        ("complex_similarity_setup_mcq", "bowtie_transversal_ratio"),
+        ("complex_similarity_setup_mcq", "flipped_side_ratio"),
     ],
     2: [
-        ("nested_find_base_full_side_sr", "find_outer_base"),
-        ("nested_find_subsegment_sr", "exact_int"),
-        ("nested_find_base_full_side_sr", "find_inner_base"),
-        ("nested_find_subsegment_sr", "decimal_half"),
+        ("nested_parallel_proof_sr", "nested_parallel_aaa"),
+        ("bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
+        ("nested_parallel_proof_sr", "nested_parallel_aaa"),
+        ("bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
     ],
     3: [
-        ("bowtie_unknown_side_sr", "find_transversal_seg"),
-        ("flipped_unknown_side_sr", "flipped_dot_angle"),
-        ("bowtie_unknown_side_sr", "find_parallel_base"),
-        ("flipped_unknown_side_sr", "flipped_right_angle"),
+        ("flipped_common_angle_proof_sr", "given_dot"),
+        ("flipped_right_angle_proof_sr", "right_angle"),
+        ("flipped_common_angle_proof_sr", "given_dot"),
+        ("flipped_right_angle_proof_sr", "right_angle"),
     ],
     4: [
+        ("nested_find_base_full_side_sr", "find_outer_base"),
+        ("bowtie_unknown_side_sr", "find_transversal_seg"),
         ("indirect_measurement_shadow_sr", "shadow_exact"),
+        ("nested_find_subsegment_sr", "exact_int"),
+        ("flipped_unknown_side_sr", "flipped_dot_angle"),
         ("indirect_measurement_river_bowtie_sr", "river_exact"),
         ("similarity_pythagoras_capstone_sr", "find_hypotenuse"),
+        ("nested_find_base_full_side_sr", "find_inner_base"),
+        ("bowtie_unknown_side_sr", "find_parallel_base"),
         ("indirect_measurement_shadow_sr", "shadow_rounded_2dp"),
+        ("nested_find_subsegment_sr", "decimal_half"),
+        ("flipped_unknown_side_sr", "flipped_right_angle"),
         ("indirect_measurement_river_bowtie_sr", "river_decimal"),
         ("similarity_pythagoras_capstone_sr", "find_leg"),
     ],
@@ -1193,7 +1207,49 @@ def _sample_task_params(
 ) -> dict[str, Any]:
     s_val = seed if seed is not None else 1
 
-    # --- KP 1A: Nested Parallel Proof ---
+    # --- KP 1: Complex Topologies & Corresponding Ratio Setup MCQ ---
+    if task_id == "complex_similarity_setup_mcq":
+        sv = sub_variant or (
+            "nested_full_side_ratio",
+            "bowtie_vertex_order",
+            "flipped_vertex_order",
+            "bowtie_transversal_ratio",
+            "flipped_side_ratio",
+        )[occ % 5]
+        a_l, b_l, c_l, d_l, e_l = _FIVE_VERTEX_POOLS[(s_val * 5 + occ * 3 + 2) % len(_FIVE_VERTEX_POOLS)]
+        ang_a, ang_b, ang_c = pick_from_pool(_SCALENE_PROOF_ANGLES, NODE_ID, seed, rng, salt=83, occ=occ)
+        ad_v, db_v, de_v, bc_dec, _, ab_dec = pick_from_pool(_KP2_OUTER_POOL, NODE_ID, seed, rng, salt=89, occ=occ)
+        exact_bow = tuple(row for row in _KP3_BOW_TRANS_POOL if not row[5])
+        bow_ac, bow_bc, bow_ec, bow_dc, _, _ = pick_from_pool(exact_bow, NODE_ID, seed, rng, salt=97, occ=occ)
+        fl_ae, fl_ad, fl_ab, fl_ac, _ = pick_from_pool(_KP3_FLIPPED_POOL, NODE_ID, seed, rng, salt=101, occ=occ)
+        return {
+            "sub_variant": sv,
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "e_l": e_l,
+            "ang_a": ang_a,
+            "ang_b": ang_b,
+            "ang_c": ang_c,
+            "ad_val": ad_v,
+            "db_val": db_v,
+            "ab_val": int(ab_dec),
+            "de_val": de_v,
+            "bc_str": str(bc_dec),
+            "bow_ac": bow_ac,
+            "bow_bc": bow_bc,
+            "bow_ec": bow_ec,
+            "bow_dc_str": str(bow_dc),
+            "fl_ae": fl_ae,
+            "fl_ad": fl_ad,
+            "fl_ab": fl_ab,
+            "fl_db": fl_ab - fl_ad,
+            "fl_ac_str": str(fl_ac),
+            "we_var": _pick_safe_variable(rng, (a_l, b_l, c_l, d_l, e_l)),
+        }
+
+    # --- KP 2A: Nested Parallel Proof ---
     if task_id == "nested_parallel_proof_sr":
         a_l, b_l, c_l, d_l, e_l = _FIVE_VERTEX_POOLS[(s_val * 5 + occ * 3) % len(_FIVE_VERTEX_POOLS)]
         ang_a, ang_b, ang_c = pick_from_pool(_SCALENE_PROOF_ANGLES, NODE_ID, seed, rng, salt=11, occ=occ)
@@ -1210,7 +1266,7 @@ def _sample_task_params(
             "we_var": _pick_safe_variable(rng, (a_l, b_l, c_l, d_l, e_l)),
         }
 
-    # --- KP 1B: Bowtie Parallel Proof ---
+    # --- KP 2B: Bowtie Parallel Proof ---
     if task_id == "bowtie_parallel_proof_sr":
         a_l, b_l, c_l, d_l, e_l = _FIVE_VERTEX_POOLS[(s_val * 7 + occ * 5 + 1) % len(_FIVE_VERTEX_POOLS)]
         ang_a, ang_b, ang_c = pick_from_pool(_SCALENE_PROOF_ANGLES, NODE_ID, seed, rng, salt=13, occ=occ)
@@ -1227,18 +1283,31 @@ def _sample_task_params(
             "we_var": _pick_safe_variable(rng, (a_l, b_l, c_l, d_l, e_l)),
         }
 
-    # --- KP 1C: Flipped Non-Parallel / Right-Angled Proof ---
+    # --- KP 3A: Flipped Non-Parallel Proof (Given Dot Angles) ---
     if task_id == "flipped_common_angle_proof_sr":
-        sv = sub_variant or ("given_dot" if occ % 2 == 0 else "right_angle")
         a_l, b_l, c_l, d_l, e_l = _FIVE_VERTEX_POOLS[(s_val * 3 + occ * 7 + 2) % len(_FIVE_VERTEX_POOLS)]
-        if sv == "right_angle":
-            ang_a = int(pick_from_pool(_RIGHT_PROOF_ACUTE, NODE_ID, seed, rng, salt=17, occ=occ))
-            ang_b = 90
-            ang_c = 90 - ang_a
-        else:
-            ang_a, ang_b, ang_c = pick_from_pool(_SCALENE_PROOF_ANGLES, NODE_ID, seed, rng, salt=19, occ=occ)
+        ang_a, ang_b, ang_c = pick_from_pool(_SCALENE_PROOF_ANGLES, NODE_ID, seed, rng, salt=19, occ=occ)
         return {
-            "sub_variant": sv,
+            "sub_variant": sub_variant or "given_dot",
+            "a_l": a_l,
+            "b_l": b_l,
+            "c_l": c_l,
+            "d_l": d_l,
+            "e_l": e_l,
+            "ang_a": ang_a,
+            "ang_b": ang_b,
+            "ang_c": ang_c,
+            "we_var": _pick_safe_variable(rng, (a_l, b_l, c_l, d_l, e_l)),
+        }
+
+    # --- KP 3B: Flipped Right-Angled Proof (90° Given Right Angles) ---
+    if task_id == "flipped_right_angle_proof_sr":
+        a_l, b_l, c_l, d_l, e_l = _FIVE_VERTEX_POOLS[(s_val * 7 + occ * 3 + 5) % len(_FIVE_VERTEX_POOLS)]
+        ang_a = int(pick_from_pool(_RIGHT_PROOF_ACUTE, NODE_ID, seed, rng, salt=17, occ=occ))
+        ang_b = 90
+        ang_c = 90 - ang_a
+        return {
+            "sub_variant": sub_variant or "right_angle",
             "a_l": a_l,
             "b_l": b_l,
             "c_l": c_l,
@@ -1473,7 +1542,7 @@ def _sample_task_params(
 
 
 # ---------------------------------------------------------------------------
-# Formal 3-Statement ∠∠∠ Proof Payload Builder (KP 1)
+# Formal 3-Statement ∠∠∠ Proof Payload Builder (KP 2 & KP 3)
 # ---------------------------------------------------------------------------
 
 
@@ -1482,7 +1551,7 @@ def _build_aaa_proof_payload(
     params: dict[str, Any],
     rng: random.Random,
 ) -> dict[str, Any]:
-    """Build 4-row two_part_proof StatementReasonSpec, canonical rows, and steps for KP 1."""
+    """Build 4-row two_part_proof StatementReasonSpec, canonical rows, and steps for KP 2 & KP 3."""
     a_l, b_l, c_l, d_l, e_l = params["a_l"], params["b_l"], params["c_l"], params["d_l"], params["e_l"]
 
     if task_id == "nested_parallel_proof_sr":
@@ -1506,9 +1575,9 @@ def _build_aaa_proof_payload(
             f"$\\angle {b_l} = \\angle {c_l}$",
         ]
         r1_canon, r2_canon, r3_canon = "Common ∠", corr_r, corr_r
-        r3_accepted = [corr_r, "3rd ∠ of △", "sum of ∠s in △"]
+        r3_accepted = [corr_r, "sum of ∠s in △", "3rd ∠ of △"]
         bank = _build_reason_bank(
-            ["Common ∠", corr_r, "3rd ∠ of △", "sum of ∠s in △", "∠∠∠"],
+            ["Common ∠", corr_r, "sum of ∠s in △", "3rd ∠ of △", "∠∠∠"],
             (alt_r, co_r, "vert. opp. ∠s", "Given"),
             rng,
             min_size=7,
@@ -1537,9 +1606,9 @@ def _build_aaa_proof_payload(
             f"$\\angle {a_l} = \\angle {b_l}$",
         ]
         r1_canon, r2_canon, r3_canon = "vert. opp. ∠s", alt_r, alt_r
-        r3_accepted = [alt_r, "3rd ∠ of △", "sum of ∠s in △"]
+        r3_accepted = [alt_r, "sum of ∠s in △", "3rd ∠ of △"]
         bank = _build_reason_bank(
-            ["vert. opp. ∠s", alt_r, "3rd ∠ of △", "sum of ∠s in △", "∠∠∠"],
+            ["vert. opp. ∠s", alt_r, "sum of ∠s in △", "3rd ∠ of △", "∠∠∠"],
             (corr_r, co_r, "Common ∠", "Given"),
             rng,
             min_size=7,
@@ -1547,8 +1616,8 @@ def _build_aaa_proof_payload(
         )
         given_desc = f"straight lines ${a_l}{e_l}$ and ${b_l}{d_l}$ crossing at ${c_l}$ with ${a_l}{b_l} \\parallel {d_l}{e_l}$"
 
-    else:  # flipped_common_angle_proof_sr
-        sv = params["sub_variant"]
+    else:  # flipped_common_angle_proof_sr or flipped_right_angle_proof_sr
+        is_right = task_id == "flipped_right_angle_proof_sr"
         tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{a_l}{e_l}{d_l}"
         vmap = {a_l: a_l, b_l: e_l, c_l: d_l}
         bad_tri2s = _verify_and_build_similarity_distractors(tri1, tri2, vmap)
@@ -1564,17 +1633,20 @@ def _build_aaa_proof_payload(
             f"$\\angle {a_l}{c_l}{b_l} = \\angle {a_l}{e_l}{d_l}$",
             f"$\\angle {b_l} = \\angle {c_l}$",
         ]
-        r1_canon, r2_canon, r3_canon = "Common ∠", "Given", "3rd ∠ of △"
-        r3_accepted = ["3rd ∠ of △", "sum of ∠s in △"]
+        r1_canon, r2_canon, r3_canon = "Common ∠", "Given", "sum of ∠s in △"
+        r3_accepted = ["sum of ∠s in △", "3rd ∠ of △"]
         bank = _build_reason_bank(
-            ["Common ∠", "Given", "3rd ∠ of △", "sum of ∠s in △", "∠∠∠"],
+            ["Common ∠", "Given", "sum of ∠s in △", "3rd ∠ of △", "∠∠∠"],
             ("vert. opp. ∠s", "sides in prop.", "||| △s"),
             rng,
             min_size=7,
             max_size=7,
         )
-        if sv == "right_angle":
-            given_desc = f"${d_l}$ on ${a_l}{b_l}$, ${e_l}$ on ${a_l}{c_l}$, and $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l} = 90^\\circ$"
+        if is_right:
+            given_desc = (
+                f"${d_l}$ on ${a_l}{b_l}$ and ${e_l}$ on ${a_l}{c_l}$ with "
+                f"$\\angle {a_l}{b_l}{c_l} = 90^\\circ$ and $\\angle {a_l}{e_l}{d_l} = 90^\\circ$"
+            )
         else:
             given_desc = f"${d_l}$ on ${a_l}{b_l}$, ${e_l}$ on ${a_l}{c_l}$, and $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l}$ (not parallel)"
 
@@ -1587,6 +1659,7 @@ def _build_aaa_proof_payload(
         StatementReasonRowPrompt(
             row_id="r1",
             part=1,
+            statement_prefix_latex=r"$\text{1.}$",
             statement_input_type="select_statement",
             statement_options=list(stmt_opts),
             statement_placeholder="Choose equal angle statement 1",
@@ -1595,6 +1668,7 @@ def _build_aaa_proof_payload(
         StatementReasonRowPrompt(
             row_id="r2",
             part=1,
+            statement_prefix_latex=r"$\text{2.}$",
             statement_input_type="select_statement",
             statement_options=list(stmt_opts),
             statement_placeholder="Choose equal angle statement 2",
@@ -1603,6 +1677,7 @@ def _build_aaa_proof_payload(
         StatementReasonRowPrompt(
             row_id="r3",
             part=1,
+            statement_prefix_latex=r"$\text{3.}$",
             statement_input_type="select_statement",
             statement_options=list(stmt_opts),
             statement_placeholder="Choose equal angle statement 3",
@@ -1612,16 +1687,19 @@ def _build_aaa_proof_payload(
         StatementReasonRowPrompt(
             row_id="r4",
             part=1,
+            statement_prefix_latex=r"$\therefore$",
             statement_input_type="select_statement",
             statement_options=list(concl_opts),
             statement_placeholder="Choose similarity conclusion",
             require_reason=True,
         ),
     ]
+    proof_header_latex = f"In $\\triangle {tri1}$ and $\\triangle {tri2}$:"
     sr_spec = StatementReasonSpec(
         mode="two_part_proof",
         reason_bank=bank,
         rows=rows,
+        proof_header_latex=proof_header_latex,
         unordered_proof_groups=[["r1", "r2", "r3"]],
     )
     canon_rows = [
@@ -1631,7 +1709,7 @@ def _build_aaa_proof_payload(
         {"row_id": "r4", "statement": concl_tex, "reason": "∠∠∠"},
     ]
     steps = [
-        f"$\\text{{In }}\\triangle {tri1}\\text{{ and }}\\triangle {tri2}\\text{{:}}$",
+        f"$\\text{{In }} \\triangle {tri1} \\text{{ and }} \\triangle {tri2}:$",
         f"${s1.strip('$')} \\quad ({_reason_to_latex(r1_canon)})$",
         f"${s2.strip('$')} \\quad ({_reason_to_latex(r2_canon)})$",
         f"${s3.strip('$')} \\quad ({_reason_to_latex(r3_canon)})$",
@@ -1650,7 +1728,7 @@ def _build_aaa_proof_payload(
 
 
 # ---------------------------------------------------------------------------
-# Problem Renderer (All 10 Tasks Across KP 1 – KP 4)
+# Problem Renderer (All 12 Tasks Across KP 1 – KP 4)
 # ---------------------------------------------------------------------------
 
 
@@ -1661,11 +1739,191 @@ def _render_problem(
     *,
     seed: int,
 ) -> dict[str, Any]:
-    # --- KP 1: Formal 3-Statement ∠∠∠ Similarity Proofs ---
+    # --- KP 1: Complex Topologies & Corresponding Ratio Setup MCQ ---
+    if task_id == "complex_similarity_setup_mcq":
+        sv = params["sub_variant"]
+        a_l, b_l, c_l, d_l, e_l = params["a_l"], params["b_l"], params["c_l"], params["d_l"], params["e_l"]
+
+        if sv == "nested_full_side_ratio":
+            diagram = build_nested_parallel_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed, t_ratio=0.52,
+            )
+            correct_lbl = f"$\\dfrac{{{a_l}{d_l}}}{{{a_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$"
+            trap_split = f"$\\dfrac{{{a_l}{d_l}}}{{{d_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$"
+            trap_inv = f"$\\dfrac{{{a_l}{d_l}}}{{{a_l}{b_l}}} = \\dfrac{{{b_l}{c_l}}}{{{d_l}{e_l}}}$"
+            trap_lower = f"$\\dfrac{{{d_l}{b_l}}}{{{a_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$"
+            distractors = [trap_split, trap_inv, trap_lower]
+            prompt = (
+                f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$, ${e_l}$ lies on ${a_l}{c_l}$, "
+                f"and ${d_l}{e_l} \\parallel {b_l}{c_l}$. Which proportional side ratio is mathematically valid?"
+            )
+            steps = [
+                f"Since ${d_l}{e_l} \\parallel {b_l}{c_l}$, $\\triangle {a_l}{d_l}{e_l} \\mid\\mid\\mid \\triangle {a_l}{b_l}{c_l}$.",
+                f"Always use the full side ${a_l}{b_l} = {a_l}{d_l} + {d_l}{b_l}$, never ${d_l}{b_l}$ alone.",
+                f"$\\dfrac{{{a_l}{d_l}}}{{{a_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+            ]
+            hint1 = (
+                f"Since ${d_l}{e_l} \\parallel {b_l}{c_l}$, the small top triangle is similar to the full outer triangle. "
+                f"Compare full triangle sides (using ${a_l}{b_l} = {a_l}{d_l} + {d_l}{b_l}$), never the lower piece ${d_l}{b_l}$ alone."
+            )
+            hint2 = (
+                f"Keep sides of $\\triangle {a_l}{d_l}{e_l}$ in both numerators and matching full sides of "
+                f"$\\triangle {a_l}{b_l}{c_l}$ in both denominators."
+            )
+            misconceptions = {
+                trap_split: (
+                    f"Watch out for the split-segment trap: ${d_l}{b_l}$ is a trapezium piece, not a side of "
+                    f"$\\triangle {a_l}{b_l}{c_l}$. Use the full side ${a_l}{b_l} = {a_l}{d_l} + {d_l}{b_l}$."
+                ),
+                trap_inv: "Keep sides from the smaller triangle in both numerators and larger triangle in both denominators.",
+            }
+
+        elif sv == "bowtie_vertex_order":
+            tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{e_l}{d_l}{c_l}"
+            vmap = {a_l: e_l, b_l: d_l, c_l: c_l}
+            bad_tri2s = _verify_and_build_similarity_distractors(tri1, tri2, vmap)
+            diagram = build_bowtie_similar_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed, scale_k=1.42,
+            )
+            correct_lbl = f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2}$"
+            distractors = [f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {bt}$" for bt in bad_tri2s]
+            prompt = (
+                f"In the bowtie diagram, straight lines ${a_l}{e_l}$ and ${b_l}{d_l}$ intersect at ${c_l}$ "
+                f"with ${a_l}{b_l} \\parallel {d_l}{e_l}$. Which similarity statement gives the exact corresponding vertex order?"
+            )
+            steps = [
+                f"Alternate angles match ${a_l} \\leftrightarrow {e_l}$ and ${b_l} \\leftrightarrow {d_l}$.",
+                f"Vertically opposite angles at the crossing match ${c_l} \\leftrightarrow {c_l}$.",
+                f"$\\therefore \\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2} \\quad (\\angle\\angle\\angle)$",
+            ]
+            hint1 = (
+                f"Trace the Z-shapes formed by ${a_l}{b_l} \\parallel {d_l}{e_l}$ along straight lines "
+                f"${a_l}{e_l}$ and ${b_l}{d_l}$ to pair each angle with its equal alternate angle."
+            )
+            hint2 = f"Match ${a_l}$ with ${e_l}$, ${b_l}$ with ${d_l}$, and the shared crossing vertex ${c_l}$ with itself."
+            misconceptions = {
+                distractors[0]: "Alternate angles cross through the centre along each straight transversal — do not list vertices alphabetically.",
+                distractors[1]: f"Check each vertex position: the shared crossing vertex ${c_l}$ must sit in the same position in both triangles.",
+            }
+
+        elif sv == "flipped_vertex_order":
+            tri1, tri2 = f"{a_l}{b_l}{c_l}", f"{a_l}{e_l}{d_l}"
+            vmap = {a_l: a_l, b_l: e_l, c_l: d_l}
+            bad_tri2s = _verify_and_build_similarity_distractors(tri1, tri2, vmap)
+            diagram = build_flipped_nonparallel_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode="dot", seed=seed,
+            )
+            correct_lbl = f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2}$"
+            distractors = [f"$\\triangle {tri1} \\mid\\mid\\mid \\triangle {bt}$" for bt in bad_tri2s]
+            prompt = (
+                f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$ and ${e_l}$ lies on ${a_l}{c_l}$ "
+                f"with $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l}$ (not parallel). "
+                "Which similarity statement gives the exact corresponding vertex order?"
+            )
+            steps = [
+                f"Common ${a_l} \\leftrightarrow {a_l}$ and equal dot angles match ${b_l} \\leftrightarrow {e_l}$.",
+                f"The remaining third angle pair matches ${c_l} \\leftrightarrow {d_l}$.",
+                f"$\\therefore \\triangle {tri1} \\mid\\mid\\mid \\triangle {tri2} \\quad (\\angle\\angle\\angle)$",
+            ]
+            hint1 = (
+                f"The inner segment ${d_l}{e_l}$ is not parallel to ${b_l}{c_l}$: match common vertex ${a_l}$ to itself, "
+                "then match the two marked equal dot angles on opposite sides."
+            )
+            hint2 = f"Pair ${a_l} \\leftrightarrow {a_l}$, ${b_l} \\leftrightarrow {e_l}$, and ${c_l} \\leftrightarrow {d_l}$."
+            misconceptions = {
+                distractors[0]: "The inner line is not parallel to the base — follow the marked equal angles rather than pairing vertices on the same side.",
+                distractors[1]: f"Keep the shared apex vertex ${a_l}$ in the exact same position in both triangle names.",
+            }
+
+        elif sv == "bowtie_transversal_ratio":
+            diagram = build_bowtie_similar_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed, scale_k=1.42,
+            )
+            correct_lbl = f"$\\dfrac{{{a_l}{c_l}}}{{{e_l}{c_l}}} = \\dfrac{{{b_l}{c_l}}}{{{d_l}{c_l}}}$"
+            trap_cross = f"$\\dfrac{{{a_l}{c_l}}}{{{d_l}{c_l}}} = \\dfrac{{{b_l}{c_l}}}{{{e_l}{c_l}}}$"
+            trap_inv = f"$\\dfrac{{{a_l}{c_l}}}{{{e_l}{c_l}}} = \\dfrac{{{d_l}{c_l}}}{{{b_l}{c_l}}}$"
+            trap_mix = f"$\\dfrac{{{a_l}{b_l}}}{{{e_l}{c_l}}} = \\dfrac{{{a_l}{c_l}}}{{{d_l}{e_l}}}$"
+            distractors = [trap_cross, trap_inv, trap_mix]
+            prompt = (
+                f"In the bowtie diagram, straight lines ${a_l}{e_l}$ and ${b_l}{d_l}$ cross at ${c_l}$ "
+                f"with ${a_l}{b_l} \\parallel {d_l}{e_l}$. Which proportional side ratio is mathematically valid?"
+            )
+            steps = [
+                f"Because ${a_l}{b_l} \\parallel {d_l}{e_l}$, $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {e_l}{d_l}{c_l}$.",
+                f"Pair same-line segments: ${a_l}{c_l}$ with ${e_l}{c_l}$ and ${b_l}{c_l}$ with ${d_l}{c_l}$.",
+                f"$\\dfrac{{{a_l}{c_l}}}{{{e_l}{c_l}}} = \\dfrac{{{b_l}{c_l}}}{{{d_l}{c_l}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+            ]
+            hint1 = (
+                f"Use the crossed bowtie order $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {e_l}{d_l}{c_l}$: "
+                f"pair segments lying on the exact same straight transversal through ${c_l}$."
+            )
+            hint2 = (
+                f"Keep sides of $\\triangle {a_l}{b_l}{c_l}$ in both numerators and their same-line partners "
+                f"from $\\triangle {e_l}{d_l}{c_l}$ in both denominators."
+            )
+            misconceptions = {
+                trap_cross: f"Do not cross over to the other transversal — ${a_l}{c_l}$ lies on line ${a_l}{e_l}$, so it pairs with ${e_l}{c_l}$.",
+                trap_inv: "Keep sides from the same triangle in both numerators rather than inverting the second fraction.",
+            }
+
+        else:  # flipped_side_ratio
+            diagram = build_flipped_nonparallel_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode="dot", seed=seed,
+            )
+            correct_lbl = f"$\\dfrac{{{a_l}{b_l}}}{{{a_l}{e_l}}} = \\dfrac{{{a_l}{c_l}}}{{{a_l}{d_l}}}$"
+            trap_par = f"$\\dfrac{{{a_l}{b_l}}}{{{a_l}{d_l}}} = \\dfrac{{{a_l}{c_l}}}{{{a_l}{e_l}}}$"
+            trap_split = f"$\\dfrac{{{a_l}{d_l}}}{{{d_l}{b_l}}} = \\dfrac{{{a_l}{e_l}}}{{{e_l}{c_l}}}$"
+            trap_inv = f"$\\dfrac{{{a_l}{b_l}}}{{{a_l}{e_l}}} = \\dfrac{{{a_l}{d_l}}}{{{a_l}{c_l}}}$"
+            distractors = [trap_par, trap_split, trap_inv]
+            prompt = (
+                f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$ and ${e_l}$ lies on ${a_l}{c_l}$ "
+                f"with $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l}$ (not parallel). "
+                "Which proportional side ratio is mathematically valid?"
+            )
+            steps = [
+                f"Matching equal angles gives $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {a_l}{e_l}{d_l}$.",
+                f"Flipped pairs: ${a_l}{b_l}$ with ${a_l}{e_l}$, and ${a_l}{c_l}$ with ${a_l}{d_l}$.",
+                f"$\\dfrac{{{a_l}{b_l}}}{{{a_l}{e_l}}} = \\dfrac{{{a_l}{c_l}}}{{{a_l}{d_l}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+            ]
+            hint1 = (
+                f"Write the flipped vertex order $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {a_l}{e_l}{d_l}$ first, "
+                "then pair corresponding sides from matching vertex positions."
+            )
+            hint2 = (
+                f"Keep full sides of $\\triangle {a_l}{b_l}{c_l}$ in both numerators and their flipped partners "
+                f"from $\\triangle {a_l}{e_l}{d_l}$ in both denominators."
+            )
+            misconceptions = {
+                trap_par: f"Segment ${d_l}{e_l}$ is not parallel to ${b_l}{c_l}$ — follow the flipped vertex order instead.",
+                trap_split: "Compare full sides of both similar triangles rather than sub-segment pieces.",
+            }
+
+        mc_options, correct_opt = build_mc_options(correct_lbl, distractors, rng, wrap_math=False)
+        socratic = [
+            SocraticStepServerOnly(step_index=0, hint_sa_latex=hint1, expected_sub_answer_exprs=[correct_lbl]),
+            SocraticStepServerOnly(step_index=1, hint_sa_latex=hint2, expected_sub_answer_exprs=[correct_lbl]),
+        ]
+        return {
+            "prompt": prompt,
+            "target_list": [correct_lbl],
+            "steps": steps,
+            "diagram": diagram,
+            "sr_spec": None,
+            "retry_spec": None,
+            "accepted_setups": None,
+            "accepted_reasons": None,
+            "mc_options": mc_options,
+            "correct_opt": correct_opt,
+            "misconceptions": misconceptions,
+            "socratic": socratic,
+        }
+
+    # --- KP 2 & KP 3: Formal 3-Statement ∠∠∠ Similarity Proofs ---
     if task_id in (
         "nested_parallel_proof_sr",
         "bowtie_parallel_proof_sr",
         "flipped_common_angle_proof_sr",
+        "flipped_right_angle_proof_sr",
     ):
         a_l, b_l, c_l, d_l, e_l = params["a_l"], params["b_l"], params["c_l"], params["d_l"], params["e_l"]
         proof = _build_aaa_proof_payload(task_id, params, rng)
@@ -1695,7 +1953,7 @@ def _render_problem(
                 f"Z-shapes along ${a_l}{b_l} \\parallel {d_l}{e_l}$ to find equal alternate angles."
             )
         else:
-            mode = "right" if params["sub_variant"] == "right_angle" else "dot"
+            mode = "right" if task_id == "flipped_right_angle_proof_sr" else "dot"
             diagram = build_flipped_nonparallel_diagram(
                 a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode=mode, seed=seed,
             )
@@ -1705,7 +1963,7 @@ def _render_problem(
             )
             hint1 = (
                 f"Notice that ${d_l}{e_l}$ is not parallel to ${b_l}{c_l}$ — pair the shared angle at ${a_l}$, "
-                "the given equal angle pair, and the remaining third angle of each triangle."
+                "the given equal angle pair, and the remaining third angle using sum of angles in a triangle."
             )
 
         canon_json = json.dumps(proof["canon_rows"], ensure_ascii=False)
@@ -2873,7 +3131,7 @@ def _render_problem(
 
 
 # ---------------------------------------------------------------------------
-# Concept-Matched, Spoiler-Free Interactive Worked Examples (All 10 Tasks)
+# Concept-Matched, Spoiler-Free Interactive Worked Examples (All 12 Tasks)
 # ---------------------------------------------------------------------------
 
 
@@ -2884,17 +3142,200 @@ def _build_worked_example(
     spec_title: str,
 ) -> InteractiveWorkedExample:
     """Build a concept-matched, Rule 10 & Guard 4 compliant worked example with diagram_spec and highlight IDs."""
-    # --- KP 1: Formal 3-Statement ∠∠∠ Proofs ---
+    # --- KP 1: Complex Topologies & Corresponding Ratio Setup MCQ ---
+    if task_id == "complex_similarity_setup_mcq":
+        sv = we_params["sub_variant"]
+        a_l, b_l, c_l, d_l, e_l = we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"], we_params["e_l"]
+        w_var = we_params["we_var"]
+
+        if sv == "nested_full_side_ratio":
+            ad_v, db_v, ab_v = int(we_params["ad_val"]), int(we_params["db_val"]), int(we_params["ab_val"])
+            de_v = int(we_params["de_val"])
+            bc_plain = _fmt_sa_plain(Decimal(we_params["bc_str"]), 1)
+            diagram = build_nested_parallel_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed,
+                t_ratio=float(ad_v) / float(ab_v),
+                seg_labels={
+                    "seg_ad": format_sa_length_label(ad_v, decimal_places=0),
+                    "seg_db": format_sa_length_label(db_v, decimal_places=0),
+                    "seg_de": format_sa_length_label(de_v, decimal_places=0),
+                    "seg_bc": f"{w_var} cm",
+                },
+            )
+            return build_geometry_worked_example(
+                rule_summary_sa_latex=_RULE_SUMMARY,
+                example_prompt_sa_latex=(
+                    f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}{e_l} \\parallel {b_l}{c_l}$ with ${a_l}{d_l} = {ad_v}\\text{{ cm}}$, "
+                    f"${d_l}{b_l} = {db_v}\\text{{ cm}}$, and ${d_l}{e_l} = {de_v}\\text{{ cm}}$. "
+                    f"Use the full-side ratio $\\dfrac{{{a_l}{d_l}}}{{{a_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$ to find ${w_var} = {b_l}{c_l}$."
+                ),
+                solution_steps=[
+                    f"${a_l}{b_l} = {ad_v} + {db_v}$",
+                    f"$\\dfrac{{{w_var}}}{{{de_v}}} = \\dfrac{{{ab_v}}}{{{ad_v}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                    f"${w_var} = \\dfrac{{{de_v * ab_v}}}{{{ad_v}}}$",
+                ],
+                step_labels=[
+                    f"Add {a_l}{d_l} and {d_l}{b_l} to get the full triangle side {a_l}{b_l} = {ab_v} cm",
+                    f"Compare full sides {a_l}{b_l} and {a_l}{d_l} (never {d_l}{b_l} alone)",
+                    f"Multiply across by {de_v} and divide by {ad_v}",
+                ],
+                step_highlight_ids=[["seg_ad", "seg_db"], ["seg_ad", "seg_db", "seg_de", "seg_bc"], ["seg_bc"]],
+                faded_step_prompt_latex=f"${w_var} = \\square$",
+                faded_step_canonical_answer=bc_plain,
+                notebook_title=spec_title,
+                diagram_spec=diagram,
+            )
+
+        if sv == "bowtie_vertex_order":
+            ang_a, ang_b, ang_c = int(we_params["ang_a"]), int(we_params["ang_b"]), int(we_params["ang_c"])
+            diagram = build_bowtie_similar_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed, scale_k=1.42,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_c1": format_sa_angle_label(ang_c, 0),
+                    "ang_d": w_var,
+                },
+                hl_ang="ang_d",
+            )
+            return build_geometry_worked_example(
+                rule_summary_sa_latex=_RULE_SUMMARY,
+                example_prompt_sa_latex=(
+                    f"In parallel bowtie ${a_l}{b_l} \\parallel {d_l}{e_l}$ crossing at ${c_l}$, "
+                    f"$\\angle {a_l} = {ang_a}^\\circ$ and $\\angle {a_l}{c_l}{b_l} = {ang_c}^\\circ$. "
+                    f"Match the crossed vertex order $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {e_l}{d_l}{c_l}$ "
+                    f"to find ${w_var} = \\angle {d_l}$."
+                ),
+                solution_steps=[
+                    f"Alternate angles give $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {e_l}{d_l}{c_l}$ ($\\angle\\angle\\angle$).",
+                    f"${w_var} = 180 - {ang_a + ang_c}$",
+                ],
+                step_labels=[
+                    "Write the crossed bowtie vertex order by pairing alternate angles",
+                    "Subtract the two known angles from 180° to find angle B and equal angle D",
+                ],
+                step_highlight_ids=[["seg_ab", "seg_de", a_l, e_l, b_l, d_l], ["ang_a", "ang_c1", "ang_d"]],
+                faded_step_prompt_latex=f"${w_var} = \\square^\\circ$",
+                faded_step_canonical_answer=str(ang_b),
+                notebook_title=spec_title,
+                diagram_spec=diagram,
+            )
+
+        if sv == "flipped_vertex_order":
+            ang_a, ang_b, ang_c = int(we_params["ang_a"]), int(we_params["ang_b"]), int(we_params["ang_c"])
+            diagram = build_flipped_nonparallel_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode="dot", seed=seed,
+                ang_labels={
+                    "ang_a": format_sa_angle_label(ang_a, 0),
+                    "ang_c": w_var,
+                },
+                hl_ang="ang_c",
+            )
+            return build_geometry_worked_example(
+                rule_summary_sa_latex=_RULE_SUMMARY,
+                example_prompt_sa_latex=(
+                    f"In flipped overlapping triangles with $\\angle {a_l} = {ang_a}^\\circ$ and "
+                    f"$\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l} = {ang_b}^\\circ$ (not parallel), "
+                    f"match reversed order $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {a_l}{e_l}{d_l}$ "
+                    f"to find ${w_var} = \\angle {c_l}$."
+                ),
+                solution_steps=[
+                    f"Common ${a_l}$ and equal dots give $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {a_l}{e_l}{d_l}$.",
+                    f"${w_var} = 180 - {ang_a + ang_b}$",
+                ],
+                step_labels=[
+                    "Write the flipped vertex order from the shared angle and equal dot pair",
+                    "Subtract the two known angles from 180° to find the third angle",
+                ],
+                step_highlight_ids=[["ang_a", "ang_b_dot", "ang_e_dot"], ["ang_a", "ang_c"]],
+                faded_step_prompt_latex=f"${w_var} = \\square^\\circ$",
+                faded_step_canonical_answer=str(ang_c),
+                notebook_title=spec_title,
+                diagram_spec=diagram,
+            )
+
+        if sv == "bowtie_transversal_ratio":
+            ac_v, bc_v, ec_v = int(we_params["bow_ac"]), int(we_params["bow_bc"]), int(we_params["bow_ec"])
+            dc_plain = _fmt_sa_plain(Decimal(we_params["bow_dc_str"]), 1)
+            diagram = build_bowtie_similar_diagram(
+                a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, seed=seed,
+                scale_k=float(ec_v) / float(ac_v),
+                seg_labels={
+                    "seg_ac": format_sa_length_label(ac_v, decimal_places=0),
+                    "seg_bc": format_sa_length_label(bc_v, decimal_places=0),
+                    "seg_ec": format_sa_length_label(ec_v, decimal_places=0),
+                    "seg_dc": f"{w_var} cm",
+                },
+            )
+            return build_geometry_worked_example(
+                rule_summary_sa_latex=_RULE_SUMMARY,
+                example_prompt_sa_latex=(
+                    f"In parallel bowtie $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {e_l}{d_l}{c_l}$ "
+                    f"(${a_l}{b_l} \\parallel {d_l}{e_l}$), ${a_l}{c_l} = {ac_v}\\text{{ cm}}$, ${b_l}{c_l} = {bc_v}\\text{{ cm}}$, "
+                    f"and ${e_l}{c_l} = {ec_v}\\text{{ cm}}$. Set up the same-transversal ratio to find ${w_var} = {d_l}{c_l}$."
+                ),
+                solution_steps=[
+                    f"$\\dfrac{{{w_var}}}{{{bc_v}}} = \\dfrac{{{ec_v}}}{{{ac_v}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                    f"${w_var} = \\dfrac{{{bc_v * ec_v}}}{{{ac_v}}}$",
+                ],
+                step_labels=[
+                    "Pair segments lying on the exact same straight transversals",
+                    f"Multiply both sides by {bc_v} and divide by {ac_v}",
+                ],
+                step_highlight_ids=[["seg_ac", "seg_ec", "seg_bc", "seg_dc"], ["seg_dc"]],
+                faded_step_prompt_latex=f"${w_var} = \\square$",
+                faded_step_canonical_answer=dc_plain,
+                notebook_title=spec_title,
+                diagram_spec=diagram,
+            )
+
+        # flipped_side_ratio
+        ae_v, ad_v, ab_v, db_v = int(we_params["fl_ae"]), int(we_params["fl_ad"]), int(we_params["fl_ab"]), int(we_params["fl_db"])
+        ac_plain = _fmt_sa_plain(Decimal(we_params["fl_ac_str"]), 1)
+        diagram = build_flipped_nonparallel_diagram(
+            a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode="dot", seed=seed,
+            seg_labels={
+                "seg_ad": format_sa_length_label(ad_v, decimal_places=0),
+                "seg_db": format_sa_length_label(db_v, decimal_places=0),
+                "seg_ae": format_sa_length_label(ae_v, decimal_places=0),
+            },
+        )
+        return build_geometry_worked_example(
+            rule_summary_sa_latex=_RULE_SUMMARY,
+            example_prompt_sa_latex=(
+                f"In flipped similar triangles $\\triangle {a_l}{b_l}{c_l} \\mid\\mid\\mid \\triangle {a_l}{e_l}{d_l}$, "
+                f"${a_l}{d_l} = {ad_v}\\text{{ cm}}$, ${d_l}{b_l} = {db_v}\\text{{ cm}}$, and ${a_l}{e_l} = {ae_v}\\text{{ cm}}$. "
+                f"Use the flipped ratio $\\dfrac{{{a_l}{c_l}}}{{{a_l}{d_l}}} = \\dfrac{{{a_l}{b_l}}}{{{a_l}{e_l}}}$ to find ${w_var} = {a_l}{c_l}$."
+            ),
+            solution_steps=[
+                f"${a_l}{b_l} = {ad_v} + {db_v}$",
+                f"$\\dfrac{{{w_var}}}{{{ad_v}}} = \\dfrac{{{ab_v}}}{{{ae_v}}} \\quad (\\mid\\mid\\mid \\triangle\\text{{s}})$",
+                f"${w_var} = \\dfrac{{{ab_v * ad_v}}}{{{ae_v}}}$",
+            ],
+            step_labels=[
+                f"Add {a_l}{d_l} and {d_l}{b_l} to get full side {a_l}{b_l} = {ab_v} cm",
+                f"Read matching flipped sides from △{a_l}{b_l}{c_l} ||| △{a_l}{e_l}{d_l}",
+                f"Multiply by {ad_v} and divide by {ae_v}",
+            ],
+            step_highlight_ids=[["seg_ad", "seg_db"], ["seg_ad", "seg_ae", "seg_ec"], ["seg_ae", "seg_ec"]],
+            faded_step_prompt_latex=f"${w_var} = \\square$",
+            faded_step_canonical_answer=ac_plain,
+            notebook_title=spec_title,
+            diagram_spec=diagram,
+        )
+
+    # --- KP 2 & KP 3: Formal 3-Statement ∠∠∠ Proofs ---
     if task_id in (
         "nested_parallel_proof_sr",
         "bowtie_parallel_proof_sr",
         "flipped_common_angle_proof_sr",
+        "flipped_right_angle_proof_sr",
     ):
         a_l, b_l, c_l, d_l, e_l = we_params["a_l"], we_params["b_l"], we_params["c_l"], we_params["d_l"], we_params["e_l"]
         ang_a, ang_b, ang_c = int(we_params["ang_a"]), int(we_params["ang_b"]), int(we_params["ang_c"])
         w_var = we_params["we_var"]
         rng_we = random.Random(seed * 31 + 11)
         proof = _build_aaa_proof_payload(task_id, we_params, rng_we)
+        hl_intro = [a_l, b_l, c_l, d_l, e_l]
 
         if task_id == "nested_parallel_proof_sr":
             diagram = build_nested_parallel_diagram(
@@ -2912,16 +3353,18 @@ def _build_worked_example(
                 f"and find ${w_var} = \\angle {c_l}$."
             )
             hl_ids = [
+                hl_intro,
                 ["ang_a", a_l],
                 ["seg_de", "seg_bc", "ang_ade", b_l],
                 ["seg_de", "seg_bc", "ang_c", e_l],
-                [a_l, d_l, e_l, b_l, c_l],
+                hl_intro,
                 ["ang_a", "ang_ade", "ang_c"],
             ]
             step_labels = [
+                _PROOF_HEADER_EXPLANATION,
                 f"Identify common angle {a_l} shared by both nested triangles",
                 "Pair the left corresponding angles using the parallel lines",
-                "Pair the right corresponding angles (or 3rd angle of triangle)",
+                "Pair the right corresponding angles (or sum of angles in triangle)",
                 "Conclude similarity in exact corresponding vertex order",
                 "Use sum of angles in triangle to find the third angle",
             ]
@@ -2944,25 +3387,27 @@ def _build_worked_example(
                 f"Model the $\\angle\\angle\\angle$ proof and find ${w_var} = \\angle {d_l}$."
             )
             hl_ids = [
+                hl_intro,
                 [c_l, "ang_c1"],
                 ["seg_ab", "seg_de", "ang_a", e_l],
                 ["seg_ab", "seg_de", b_l, "ang_d"],
-                [a_l, b_l, c_l, d_l, e_l],
+                hl_intro,
                 ["ang_a", "ang_c1", "ang_d"],
             ]
             step_labels = [
+                _PROOF_HEADER_EXPLANATION,
                 f"Equate vertically opposite angles at intersection {c_l}",
                 "Equate first pair of alternate interior angles",
                 "Equate second pair of alternate interior angles",
-                "Conclude similarity in reversed bowtie vertex order",
+                "Conclude similarity in crossed bowtie vertex order",
                 "Subtract the two known angles from 180° to find the third angle",
             ]
             final_calc_step = f"${w_var} = 180 - {ang_a + ang_c}$"
             faded_ans = str(ang_b)
 
-        else:  # flipped_common_angle_proof_sr
-            sv = we_params["sub_variant"]
-            mode = "right" if sv == "right_angle" else "dot"
+        else:  # flipped_common_angle_proof_sr or flipped_right_angle_proof_sr
+            is_right = task_id == "flipped_right_angle_proof_sr"
+            mode = "right" if is_right else "dot"
             diagram = build_flipped_nonparallel_diagram(
                 a_l=a_l, b_l=b_l, c_l=c_l, d_l=d_l, e_l=e_l, mode=mode, seed=seed,
                 ang_labels={
@@ -2971,24 +3416,32 @@ def _build_worked_example(
                 },
                 hl_ang="ang_c",
             )
-            ang_b_str = "90^\\circ" if sv == "right_angle" else f"{ang_b}^\\circ"
-            ex_prompt = (
-                f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$ and ${e_l}$ lies on ${a_l}{c_l}$ with "
-                f"$\\angle {a_l} = {ang_a}^\\circ$ and $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l} = {ang_b_str}$. "
-                f"Model the $\\angle\\angle\\angle$ proof and find ${w_var} = \\angle {c_l}$."
-            )
-            mark_hl = ["ang_right_b", "ang_right_e"] if sv == "right_angle" else ["ang_b_dot", "ang_e_dot"]
+            if is_right:
+                ex_prompt = (
+                    f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$ and ${e_l}$ lies on ${a_l}{c_l}$ with "
+                    f"$\\angle {a_l} = {ang_a}^\\circ$, $\\angle {a_l}{b_l}{c_l} = 90^\\circ$, and $\\angle {a_l}{e_l}{d_l} = 90^\\circ$. "
+                    f"Model the $\\angle\\angle\\angle$ proof and find ${w_var} = \\angle {c_l}$."
+                )
+            else:
+                ex_prompt = (
+                    f"In $\\triangle {a_l}{b_l}{c_l}$, ${d_l}$ lies on ${a_l}{b_l}$ and ${e_l}$ lies on ${a_l}{c_l}$ with "
+                    f"$\\angle {a_l} = {ang_a}^\\circ$ and $\\angle {a_l}{b_l}{c_l} = \\angle {a_l}{e_l}{d_l} = {ang_b}^\\circ$. "
+                    f"Model the $\\angle\\angle\\angle$ proof and find ${w_var} = \\angle {c_l}$."
+                )
+            mark_hl = ["ang_right_b", "ang_right_e"] if is_right else ["ang_b_dot", "ang_e_dot"]
             hl_ids = [
+                hl_intro,
                 ["ang_a", a_l],
                 mark_hl,
                 ["ang_c", d_l],
-                [a_l, b_l, c_l, d_l, e_l],
+                hl_intro,
                 ["ang_a", "ang_c"],
             ]
             step_labels = [
+                _PROOF_HEADER_EXPLANATION,
                 f"Identify common angle {a_l} shared by both triangles",
-                "State the given equal angle pair from the diagram markings",
-                "Conclude the remaining third angles are equal",
+                "State the given equal right-angle pair from the diagram" if is_right else "State the given equal angle pair from the diagram markings",
+                "Conclude the remaining third angles are equal (sum of angles in triangle)",
                 "Write the similarity conclusion in flipped vertex order",
                 "Subtract the sum of the two known angles from 180°",
             ]
@@ -2999,6 +3452,7 @@ def _build_worked_example(
             rule_summary_sa_latex=_RULE_SUMMARY,
             example_prompt_sa_latex=ex_prompt,
             solution_steps=[
+                proof["steps"][0],
                 proof["steps"][1],
                 proof["steps"][2],
                 proof["steps"][3],
@@ -3382,11 +3836,22 @@ def _build_worked_example(
 
 def _example_answer_key(task_id: str, params: dict[str, Any]) -> str:
     """Return a canonical key representing the worked example's faded answer."""
+    if task_id == "complex_similarity_setup_mcq":
+        sv = params.get("sub_variant")
+        if sv == "nested_full_side_ratio":
+            return f"n:{params['a_l']}:{params['bc_str']}"
+        if sv == "bowtie_vertex_order":
+            return f"bv:{params['a_l']}:{params['ang_b']}"
+        if sv == "flipped_vertex_order":
+            return f"fv:{params['a_l']}:{params['ang_c']}"
+        if sv == "bowtie_transversal_ratio":
+            return f"br:{params['a_l']}:{params['bow_dc_str']}"
+        return f"fr:{params['a_l']}:{params['fl_ac_str']}"
     if task_id == "nested_parallel_proof_sr":
         return str(int(params["ang_c"]))
     if task_id == "bowtie_parallel_proof_sr":
         return str(int(params["ang_b"]))
-    if task_id == "flipped_common_angle_proof_sr":
+    if task_id in ("flipped_common_angle_proof_sr", "flipped_right_angle_proof_sr"):
         return str(int(params["ang_c"]))
     return str(params.get("x_val_str", params.get("x_val", "")))
 

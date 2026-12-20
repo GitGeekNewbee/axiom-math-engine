@@ -1,4 +1,4 @@
-"""Lean behavioural, geometry-contract, proof-grading, and async API tests for Wave 5B gr9_ssg_015."""
+"""Behavioural, geometry-contract, proof-grading, and async API tests for Wave 5B gr9_ssg_015."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from generators.grade9._caps_reasons import (
     is_valid_caps_reason,
     reasons_equivalent,
 )
-from generators.grade9._geometry import format_sa_diagram_number
+from generators.grade9._geometry import format_sa_diagram_number, verify_vertex_correspondence
 from generators.grade9._geometry_layout import (
     validate_diagram_spec,
     validate_unequal_angle_markings,
@@ -50,6 +50,7 @@ from verify_node import (
 
 NODE_ID = "gr9_ssg_015"
 _ROOT_DIR = Path(__file__).resolve().parent.parent
+_PROOF_HEADER_EXPL = "Name the two triangles you are comparing before listing equal angles."
 
 
 def _find_bundle(
@@ -57,7 +58,7 @@ def _find_bundle(
     *,
     sub_variant: str | None = None,
     kps: tuple[int, ...] = (1, 2, 3, 4),
-    max_seed: int = 30,
+    max_seed: int = 40,
 ) -> GeneratedProblemBundle:
     node = SimpleNamespace(id=NODE_ID)
     for kp in kps:
@@ -133,12 +134,14 @@ def test_gr9_ssg_015_compiled_graph_metadata_and_topological_order() -> None:
         assert ordered_ids.index(prereq) < pos_015
 
 
-def test_gr9_ssg_015_lesson_inline_diagrams_all_validate() -> None:
-    """Every fenced geometry-diagram block in gr9_ssg_015/lesson.md passes DiagramSpec & Option B checks."""
+def test_gr9_ssg_015_lesson_inline_diagrams_and_proof_headers_validate() -> None:
+    """Every inline diagram in gr9_ssg_015/lesson.md validates, captions are deduped, and proofs open cleanly."""
     lesson_path = _ROOT_DIR / "blueprints" / NODE_ID / "lesson.md"
     content = lesson_path.read_text(encoding="utf-8")
     blocks = re.findall(r"```geometry-diagram\s*\n(.*?)\n```", content, flags=re.DOTALL)
-    assert len(blocks) >= 14, f"Expected >= 14 Guard 1 lesson diagrams, found {len(blocks)}"
+    assert len(blocks) >= 16, f"Expected >= 16 Guard 1 lesson diagrams, found {len(blocks)}"
+    assert "*Diagram not drawn to scale.*" not in content
+    assert content.count(r"$\text{In } \triangle ") >= 4
     for idx, raw in enumerate(blocks, start=1):
         spec = json.loads(raw)
         assert validate_diagram_spec(spec) == [], f"Lesson diagram #{idx} failed validate_diagram_spec"
@@ -146,18 +149,19 @@ def test_gr9_ssg_015_lesson_inline_diagrams_all_validate() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 2. Compact Behavioural Sweep (All 10 Tasks, Diagrams, Worked/Twin, Guards)
+# 2. Compact Behavioural Sweep (All 12 Tasks, Proof Headers, Diagrams, Guards)
 # ---------------------------------------------------------------------------
 
 
-def test_gr9_ssg_015_compact_sweep_all_tasks_and_guards() -> None:
-    """Compact sweep (7 seeds per KP) confirms all 10 tasks pass diagrams, Rule 10, and Guards 1-7."""
+def test_gr9_ssg_015_compact_sweep_all_tasks_proof_headers_and_guards() -> None:
+    """Sweep across KP 1–KP 4 confirms all 12 tasks pass diagrams, proof headers, Rule 10, and Guards 1–7."""
     node = SimpleNamespace(id=NODE_ID)
     seen_tasks: set[str] = set()
+    kp1_variants: set[str] = set()
 
     for kp in (1, 2, 3, 4):
         prev_prompt: str | None = None
-        for seed in range(1, 8):
+        for seed in range(1, 17):
             bundle = generate_problem_for_node(
                 node, cognitive_level=kp, seed=seed, is_placement_mc=False
             )
@@ -187,6 +191,26 @@ def test_gr9_ssg_015_compact_sweep_all_tasks_and_guards() -> None:
             assert check_geometry_retry_and_multipath_contract(bundle, node_id=NODE_ID, tier=kp, seed=seed) == []
             assert check_geometry_mandatory_reason_contract(bundle, node_id=NODE_ID, tier=kp, seed=seed) == []
 
+            # Mandatory unnumbered "In △... and △...:" header on every two_part_proof
+            if (
+                bundle.statement_reason_spec is not None
+                and bundle.statement_reason_spec.mode == "two_part_proof"
+            ):
+                hdr = bundle.statement_reason_spec.proof_header_latex or ""
+                assert hdr.startswith(r"In $\triangle ") and hdr.endswith("$:")
+                assert bundle.solution_steps_sa_latex
+                assert bundle.solution_steps_sa_latex[0].startswith(r"$\text{In } \triangle ")
+                assert we.modelled_steps[0].step_latex.startswith(r"$\text{In } \triangle ")
+                assert we.modelled_steps[0].explanation_short == _PROOF_HEADER_EXPL
+                assert twin.modelled_steps[0].step_latex.startswith(r"$\text{In } \triangle ")
+                assert twin.modelled_steps[0].explanation_short == _PROOF_HEADER_EXPL
+
+            if kp == 1:
+                assert bundle.task_id == "complex_similarity_setup_mcq"
+                kp1_variants.add(str(bundle.seed_parameters.get("sub_variant")))
+                assert bundle.mc_options is not None and len(bundle.mc_options) == 4
+                assert bundle.correct_option_id is not None
+
     spec = load_node_spec(NODE_ID)
     expected_tasks = {
         task["task_id"]
@@ -194,44 +218,97 @@ def test_gr9_ssg_015_compact_sweep_all_tasks_and_guards() -> None:
         for task in tier["tasks"]
     }
     assert seen_tasks == expected_tasks
+    assert kp1_variants == {
+        "nested_full_side_ratio",
+        "bowtie_vertex_order",
+        "flipped_vertex_order",
+        "bowtie_transversal_ratio",
+        "flipped_side_ratio",
+    }
 
 
 # ---------------------------------------------------------------------------
-# 3. KP 1: Formal 3-Statement ∠∠∠ Proofs (Nested, Bowtie, Flipped)
+# 3. KP 1: Complex Topologies & Corresponding Ratio Setup MCQ
+# ---------------------------------------------------------------------------
+
+
+def test_kp1_complex_similarity_setup_mcq_vertex_order_and_full_side_trap() -> None:
+    """KP 1 MCQ verifies nested full-side rule vs split-segment trap and bowtie/flipped vertex order."""
+    # Nested full-side ratio tests AD/AB = DE/BC vs split-segment trap AD/DB = DE/BC
+    b_nested = _find_bundle("complex_similarity_setup_mcq", sub_variant="nested_full_side_ratio", kps=(1,))
+    p = b_nested.seed_parameters
+    a_l, b_l, c_l, d_l, e_l = p["a_l"], p["b_l"], p["c_l"], p["d_l"], p["e_l"]
+    assert b_nested.mc_options is not None and b_nested.correct_option_id is not None
+    opt_labels = {o.option_id: o.label_sa_latex for o in b_nested.mc_options}
+    expected_full = f"$\\dfrac{{{a_l}{d_l}}}{{{a_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$"
+    split_trap = f"$\\dfrac{{{a_l}{d_l}}}{{{d_l}{b_l}}} = \\dfrac{{{d_l}{e_l}}}{{{b_l}{c_l}}}$"
+    assert opt_labels[b_nested.correct_option_id] == expected_full
+    assert split_trap in opt_labels.values()
+    assert _grade_bundle(b_nested, b_nested.correct_option_id).is_correct is True
+    trap_opt_id = next(oid for oid, lbl in opt_labels.items() if lbl == split_trap)
+    assert _grade_bundle(b_nested, trap_opt_id).is_correct is False
+
+    # Bowtie and flipped vertex-order options pass verify_vertex_correspondence iff canonical
+    for sv, vmap_fn in (
+        ("bowtie_vertex_order", lambda sp: {sp["a_l"]: sp["e_l"], sp["b_l"]: sp["d_l"], sp["c_l"]: sp["c_l"]}),
+        ("flipped_vertex_order", lambda sp: {sp["a_l"]: sp["a_l"], sp["b_l"]: sp["e_l"], sp["c_l"]: sp["d_l"]}),
+    ):
+        b_vo = _find_bundle("complex_similarity_setup_mcq", sub_variant=sv, kps=(1,))
+        vmap = vmap_fn(b_vo.seed_parameters)
+        assert b_vo.mc_options is not None and b_vo.correct_option_id is not None
+        for opt in b_vo.mc_options:
+            m = re.search(
+                r"\\triangle\s+([A-Z]{3})\s*\\mid\\mid\\mid\s*\\triangle\s+([A-Z]{3})",
+                opt.label_sa_latex,
+            )
+            assert m is not None
+            ok = verify_vertex_correspondence(m.group(1), m.group(2), vmap)
+            assert ok is (opt.option_id == b_vo.correct_option_id)
+
+
+# ---------------------------------------------------------------------------
+# 4. KP 2 & KP 3: Formal 3-Statement ∠∠∠ Proofs (Nested, Bowtie, Flipped)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("task_id", "sub_variant"),
+    ("kp", "task_id", "sub_variant"),
     [
-        ("nested_parallel_proof_sr", "nested_parallel_aaa"),
-        ("bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
-        ("flipped_common_angle_proof_sr", "given_dot"),
-        ("flipped_common_angle_proof_sr", "right_angle"),
+        (2, "nested_parallel_proof_sr", "nested_parallel_aaa"),
+        (2, "bowtie_parallel_proof_sr", "bowtie_parallel_aaa"),
+        (3, "flipped_common_angle_proof_sr", "given_dot"),
+        (3, "flipped_right_angle_proof_sr", "right_angle"),
     ],
 )
-def test_kp1_formal_aaa_proofs_permutations_alt_reasons_and_zero_spoilers(
+def test_kp2_and_kp3_formal_aaa_proofs_headers_permutations_and_alt_reasons(
+    kp: int,
     task_id: str,
     sub_variant: str,
 ) -> None:
-    """All 6 permutations of r1..r3 pass, 3rd ∠ / sum of ∠s accepted on r3, duplicates & bad order fail."""
-    bundle = _find_bundle(task_id, sub_variant=sub_variant, kps=(1,))
+    """All 6 permutations of r1..r3 pass, proof_header_latex is set, 3rd ∠ / sum of ∠s accepted on r3."""
+    bundle = _find_bundle(task_id, sub_variant=sub_variant, kps=(kp,))
     sr = bundle.statement_reason_spec
     assert sr is not None
     assert sr.mode == "two_part_proof"
+    assert sr.proof_header_latex is not None
+    assert sr.proof_header_latex.startswith(r"In $\triangle ") and sr.proof_header_latex.endswith("$:")
     assert sr.unordered_proof_groups == [["r1", "r2", "r3"]]
     assert 6 <= len(sr.reason_bank) <= 8
     assert not has_competing_isosceles_reasons(sr.reason_bank)
     assert all(is_valid_caps_reason(r) for r in sr.reason_bank)
     assert all(r.statement_input_type == "select_statement" for r in sr.rows)
 
-    # Zero spoiler angle arcs on nested parallel and bowtie parallel proofs
-    if task_id in ("nested_parallel_proof_sr", "bowtie_parallel_proof_sr"):
+    # Zero spoiler angle arcs on KP 2 nested parallel and bowtie parallel proofs
+    if kp == 2:
         assert bundle.diagram_spec is not None
         assert bundle.diagram_spec.get("angles", []) == []
 
     canon = parse_statement_reason_rows(bundle.canonical_expr_strings)
     assert canon is not None and len(canon) == 4
+
+    # KP 3 flipped proofs use canonical 'sum of ∠s in △' on r3
+    if kp == 3:
+        assert canon[2]["reason"] == "sum of ∠s in △"
 
     # All 6 permutations of r1..r3 pass on S0 and S1
     for perm in itertools.permutations(canon[:3]):
@@ -245,13 +322,13 @@ def test_kp1_formal_aaa_proofs_permutations_alt_reasons_and_zero_spoilers(
             out = _grade_bundle(bundle, json.dumps(rows, ensure_ascii=False), fsm_state=state)
             assert out.is_correct is True, f"{task_id} perm failed on {state}: {out}"
 
-    # Alternative 3rd-angle reasons ('3rd ∠ of △' and 'sum of ∠s in △') both pass on r3
-    for alt_reason in ("3rd ∠ of △", "sum of ∠s in △"):
+    # Alternative 3rd-angle reasons ('sum of ∠s in △' and '3rd ∠ of △') both pass on r3 (even permuted)
+    for alt_reason in ("sum of ∠s in △", "3rd ∠ of △"):
         alt_rows = [
-            canon[0],
-            canon[1],
-            {**canon[2], "reason": alt_reason},
-            canon[3],
+            {"row_id": "r1", "statement": canon[2]["statement"], "reason": alt_reason},
+            {"row_id": "r2", "statement": canon[0]["statement"], "reason": canon[0]["reason"]},
+            {"row_id": "r3", "statement": canon[1]["statement"], "reason": canon[1]["reason"]},
+            {"row_id": "r4", "statement": canon[3]["statement"], "reason": canon[3]["reason"]},
         ]
         out_alt = _grade_bundle(bundle, json.dumps(alt_rows, ensure_ascii=False))
         assert out_alt.is_correct is True, f"{task_id} rejected valid r3 reason {alt_reason!r}: {out_alt}"
@@ -283,14 +360,14 @@ def test_kp1_formal_aaa_proofs_permutations_alt_reasons_and_zero_spoilers(
 
 
 # ---------------------------------------------------------------------------
-# 4. KP 2: Nested Parallel Full-Side & Multi-Path Split-Segment Retry
+# 5. KP 4: Finding Unknowns From Complex Similarity (||| △s)
 # ---------------------------------------------------------------------------
 
 
-def test_kp2_nested_base_and_multipath_subsegment_retry() -> None:
-    """Verify nested base calculations and both Retry paths for nested_find_subsegment_sr."""
+def test_kp4_nested_base_and_multipath_subsegment_retry() -> None:
+    """Verify KP 4 nested base calculations and both Retry paths for nested_find_subsegment_sr."""
     for sv in ("find_outer_base", "find_inner_base"):
-        b = _find_bundle("nested_find_base_full_side_sr", sub_variant=sv, kps=(2,))
+        b = _find_bundle("nested_find_base_full_side_sr", sub_variant=sv, kps=(4,))
         canon = parse_statement_reason_rows(b.canonical_expr_strings)
         assert canon is not None and len(canon) == 1
         assert _grade_bundle(b, json.dumps(canon, ensure_ascii=False)).is_correct is True
@@ -305,7 +382,7 @@ def test_kp2_nested_base_and_multipath_subsegment_retry() -> None:
     # Multi-path Retry on nested_find_subsegment_sr:
     # Path 1: find full side AB first, then subtract AD
     # Path 2: solve AD/(AD + w) = DE/BC directly
-    b_sub = _find_bundle("nested_find_subsegment_sr", sub_variant="exact_int", kps=(2,))
+    b_sub = _find_bundle("nested_find_subsegment_sr", sub_variant="exact_int", kps=(4,))
     p = b_sub.seed_parameters
     a_l, b_l = p["a_l"], p["b_l"]
     ad_v, de_v, bc_v = int(p["ad_val"]), int(p["de_val"]), int(p["bc_val"])
@@ -327,27 +404,22 @@ def test_kp2_nested_base_and_multipath_subsegment_retry() -> None:
     assert _grade_bundle(b_sub, json.dumps(path2, ensure_ascii=False), fsm_state="S1_SOCRATIC_RETRY").is_correct is True
 
 
-# ---------------------------------------------------------------------------
-# 5. KP 3 & KP 4: Bowtie, Flipped, Indirect Measurement & Pythagoras Capstone
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
-    ("kp", "task_id", "sub_variant"),
+    ("task_id", "sub_variant"),
     [
-        (3, "bowtie_unknown_side_sr", "find_transversal_seg"),
-        (3, "bowtie_unknown_side_sr", "find_parallel_base"),
-        (3, "flipped_unknown_side_sr", "flipped_dot_angle"),
-        (3, "flipped_unknown_side_sr", "flipped_right_angle"),
-        (4, "indirect_measurement_shadow_sr", "shadow_exact"),
-        (4, "indirect_measurement_shadow_sr", "shadow_rounded_2dp"),
-        (4, "indirect_measurement_river_bowtie_sr", "river_exact"),
-        (4, "indirect_measurement_river_bowtie_sr", "river_decimal"),
+        ("bowtie_unknown_side_sr", "find_transversal_seg"),
+        ("bowtie_unknown_side_sr", "find_parallel_base"),
+        ("flipped_unknown_side_sr", "flipped_dot_angle"),
+        ("flipped_unknown_side_sr", "flipped_right_angle"),
+        ("indirect_measurement_shadow_sr", "shadow_exact"),
+        ("indirect_measurement_shadow_sr", "shadow_rounded_2dp"),
+        ("indirect_measurement_river_bowtie_sr", "river_exact"),
+        ("indirect_measurement_river_bowtie_sr", "river_decimal"),
     ],
 )
-def test_kp3_and_kp4_attempt1_and_retry_working(kp: int, task_id: str, sub_variant: str) -> None:
-    """Verify Attempt 1 grading, bare-answer Retry rejection, and structured Retry pass across KP 3 & KP 4."""
-    b = _find_bundle(task_id, sub_variant=sub_variant, kps=(kp,))
+def test_kp4_bowtie_flipped_and_indirect_attempt1_and_retry(task_id: str, sub_variant: str) -> None:
+    """Verify Attempt 1 grading, bare-answer Retry rejection, and structured Retry pass across KP 4."""
+    b = _find_bundle(task_id, sub_variant=sub_variant, kps=(4,))
     canon = parse_statement_reason_rows(b.canonical_expr_strings)
     assert canon is not None and len(canon) == 1
     assert _grade_bundle(b, json.dumps(canon, ensure_ascii=False)).is_correct is True
@@ -398,11 +470,11 @@ def test_kp4_pythagoras_similarity_capstone_dual_reasons_and_multipath_retry(sub
 def test_gr9_ssg_015_all_trap_diagnostics_fire_cleanly() -> None:
     """Every declared trap_id in gr9_ssg_015/spec.json triggers exact feedback and never grades CORRECT."""
     cases = [
-        ("nested_find_base_full_side_sr", 2, "split_trap_val", "nested_split_segment_ratio_trap"),
-        ("nested_find_subsegment_sr", 2, "full_side_trap_val", "nested_forgot_subtract_top_segment"),
-        ("bowtie_unknown_side_sr", 3, "crossed_trap_val", "bowtie_crossed_transversal_trap"),
+        ("nested_find_base_full_side_sr", 4, "split_trap_val", "nested_split_segment_ratio_trap"),
+        ("nested_find_subsegment_sr", 4, "full_side_trap_val", "nested_forgot_subtract_top_segment"),
+        ("bowtie_unknown_side_sr", 4, "crossed_trap_val", "bowtie_crossed_transversal_trap"),
         ("indirect_measurement_river_bowtie_sr", 4, "crossed_trap_val", "bowtie_crossed_transversal_trap"),
-        ("flipped_unknown_side_sr", 3, "parallel_trap_val", "flipped_parallel_mismatch_trap"),
+        ("flipped_unknown_side_sr", 4, "parallel_trap_val", "flipped_parallel_mismatch_trap"),
         ("indirect_measurement_shadow_sr", 4, "swap_trap_val", "indirect_height_shadow_swap_trap"),
         ("similarity_pythagoras_capstone_sr", 4, "tri1_missing_side", "capstone_forgot_similarity_scale_trap"),
     ]
@@ -428,7 +500,7 @@ def test_gr9_ssg_015_all_trap_diagnostics_fire_cleanly() -> None:
 
 @pytest.mark.asyncio
 async def test_gr9_ssg_015_async_practice_roundtrip_and_client_stripping() -> None:
-    """Full async /v1/practice/next -> /v1/practice/submit round-trip for KP 1 two_part_proof."""
+    """Full async /v1/practice/next -> /v1/practice/submit round-trip for KP 2 two_part_proof with proof_header_latex."""
     nodes, edges = load_and_validate_seed_files(_ROOT_DIR)
     graph = ImmutableCAPSGraph.from_records(nodes, edges)
 
@@ -466,7 +538,7 @@ async def test_gr9_ssg_015_async_practice_roundtrip_and_client_stripping() -> No
                     params={
                         "learner_id": str(learner_id),
                         "node_id": NODE_ID,
-                        "cognitive_level": 1,
+                        "cognitive_level": 2,
                         "seed": 1,
                     },
                 )
@@ -478,6 +550,8 @@ async def test_gr9_ssg_015_async_practice_roundtrip_and_client_stripping() -> No
                 sr_client = payload["statement_reason_spec"]
                 assert sr_client is not None
                 assert sr_client["mode"] == "two_part_proof"
+                assert sr_client["proof_header_latex"] is not None
+                assert sr_client["proof_header_latex"].startswith(r"In $\triangle ")
                 assert sr_client["unordered_proof_groups"] is None
                 assert sr_client["retry_working_spec"] is None
                 assert sr_client["accepted_setups"] is None
@@ -491,7 +565,7 @@ async def test_gr9_ssg_015_async_practice_roundtrip_and_client_stripping() -> No
                 assert canon_rows is not None and len(canon_rows) == 4
 
                 permuted_submit = [
-                    {"row_id": "r1", "statement": canon_rows[2]["statement"], "reason": "3rd ∠ of △"},
+                    {"row_id": "r1", "statement": canon_rows[2]["statement"], "reason": "sum of ∠s in △"},
                     {"row_id": "r2", "statement": canon_rows[0]["statement"], "reason": canon_rows[0]["reason"]},
                     {"row_id": "r3", "statement": canon_rows[1]["statement"], "reason": canon_rows[1]["reason"]},
                     {"row_id": "r4", "statement": canon_rows[3]["statement"], "reason": canon_rows[3]["reason"]},

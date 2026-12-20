@@ -30,15 +30,15 @@ To prove two triangles congruent, you never need to check all six parts (3 sides
 
 > **Formal SA CAPS Proof Format:** Always write the statement and its bracketed reason on the **exact same line** (never in a two-column table):
 >
-> - Start with $\text{In }\triangle\dots\text{ and }\triangle\dots\text{:}$
+> - Always open unnumbered by naming both triangles: $\text{In } \triangle\dots \text{ and } \triangle\dots:$
 > - Write **3 numbered equal-part lines**, each with its same-line reason: $\text{Statement} \quad (\text{Reason})$
 > - Conclude on Line 4 with exact matching vertex order: $\therefore \triangle\dots \equiv \triangle\dots \quad (\text{SSS/SAS/AAS/RHS})$
 
 ---
 
-## Worked Example 1: Identifying a Valid Congruence Condition (KP 1)
+## Worked Example 1: Identifying a Valid Congruence Condition and Vertex Order (KP 1)
 
-Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR = 10\text{ cm}$, $\angle Q = 58^\circ$, $XY = 7\text{ cm}$, $YZ = 10\text{ cm}$, and $\angle Y = 58^\circ$. State the valid SA CAPS congruence condition.
+Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR = 10\text{ cm}$, $\angle Q = 58^\circ$, $XY = 7\text{ cm}$, $YZ = 10\text{ cm}$, and $\angle Y = 58^\circ$. State the valid SA CAPS congruence condition and exact corresponding vertex order.
 
 ```geometry-diagram
 {
@@ -52,62 +52,62 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
   "altText": "Two separate triangles PQR and XYZ, with the second rotated or reflected, displaying minimal side and angle markings.",
   "points": {
     "P": {
-      "x": 253.23,
-      "y": 104.9,
+      "x": 87.79,
+      "y": 181.45,
       "label": "P",
       "labelOffset": {
-        "dx": -17.08,
-        "dy": -5.69
+        "dx": -5.57,
+        "dy": 17.12
       },
       "showDot": true
     },
     "Q": {
-      "x": 352.76,
-      "y": 93.42,
+      "x": 63.3,
+      "y": 82.99,
       "label": "Q",
       "labelOffset": {
-        "dx": 14.64,
-        "dy": -10.47
+        "dx": -12.27,
+        "dy": -13.17
       },
       "showDot": true
     },
     "R": {
-      "x": 318.11,
-      "y": 166.3,
+      "x": 165.53,
+      "y": 116.28,
       "label": "R",
       "labelOffset": {
-        "dx": 3.3,
-        "dy": 17.69
+        "dx": 17.67,
+        "dy": -3.42
       },
       "showDot": true
     },
     "X": {
-      "x": 146.81,
-      "y": 81.47,
+      "x": 340.2,
+      "y": 77.97,
       "label": "X",
       "labelOffset": {
-        "dx": 13.84,
-        "dy": -11.51
+        "dx": 7.11,
+        "dy": -16.54
       },
       "showDot": true
     },
     "Y": {
-      "x": 104.08,
-      "y": 172.08,
+      "x": 355.63,
+      "y": 178.24,
       "label": "Y",
       "labelOffset": {
-        "dx": 1.18,
-        "dy": 17.96
+        "dx": 11.02,
+        "dy": 14.23
       },
       "showDot": true
     },
     "Z": {
-      "x": 60.44,
-      "y": 104.21,
+      "x": 256.85,
+      "y": 135.8,
       "label": "Z",
       "labelOffset": {
-        "dx": -16.78,
-        "dy": -6.52
+        "dx": -17.91,
+        "dy": 1.8
       },
       "showDot": true
     }
@@ -124,8 +124,8 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "extendEnd": 0.0,
       "label": "7 cm",
       "labelOffset": {
-        "dx": -2.02,
-        "dy": -17.53
+        "dx": -27.7,
+        "dy": 6.89
       },
       "id": "seg_ab"
     },
@@ -140,8 +140,8 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "extendEnd": 0.0,
       "label": "10 cm",
       "labelOffset": {
-        "dx": 29.55,
-        "dy": 14.05
+        "dx": 7.08,
+        "dy": -21.75
       },
       "id": "seg_bc"
     },
@@ -169,8 +169,8 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "extendEnd": 0.0,
       "label": "7 cm",
       "labelOffset": {
-        "dx": 26.44,
-        "dy": 12.47
+        "dx": 27.56,
+        "dy": -4.24
       },
       "id": "seg_de"
     },
@@ -185,8 +185,8 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "extendEnd": 0.0,
       "label": "10 cm",
       "labelOffset": {
-        "dx": -27.24,
-        "dy": 17.52
+        "dx": -9.79,
+        "dy": 22.79
       },
       "id": "seg_ef"
     },
@@ -231,9 +231,17 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "arcCount": 0,
       "radius": 20.0,
       "label": "58°",
-      "labelRadius": 44.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_b"
+      "id": "ang_b",
+      "labelAnchor": {
+        "x": 31.99,
+        "y": 96.26
+      },
+      "leaderTo": {
+        "x": 72.57,
+        "y": 92.94
+      }
     },
     {
       "vertex": "Y",
@@ -243,9 +251,17 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
       "arcCount": 0,
       "radius": 20.0,
       "label": "58°",
-      "labelRadius": 44.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_e"
+      "id": "ang_e",
+      "labelAnchor": {
+        "x": 388.01,
+        "y": 167.89
+      },
+      "leaderTo": {
+        "x": 347.29,
+        "y": 167.49
+      }
     }
   ]
 }
@@ -255,263 +271,10 @@ Inspect $\triangle PQR$ and $\triangle XYZ$ below, where $PQ = 7\text{ cm}$, $QR
 
 1. Compare the two marked pairs of sides: $PQ = XY$ ($7\text{ cm}$) and $QR = YZ$ ($10\text{ cm}$).
 2. Check where the equal $58^\circ$ angle sits: $\angle Q$ lies **directly between** $PQ$ and $QR$, and $\angle Y$ lies **directly between** $XY$ and $YZ$.
-3. Because we have two pairs of equal sides and the **included** angle between them:
+3. Trace matching vertices ($P \leftrightarrow X$, $Q \leftrightarrow Y$, $R \leftrightarrow Z$) and state the condition:
    $$\therefore \triangle PQR \equiv \triangle XYZ \quad (\text{SAS})$$
 
-## Worked Example 2: Corresponding Vertex Order and Direct Equality (KP 2)
-
-You are given that $\triangle ABC \equiv \triangle EFD$, with $AB = 9\text{ cm}$, $BC = 13\text{ cm}$, $\angle A = 47^\circ$, and $\angle B = 69^\circ$. Notice that the second triangle is rotated and flipped, so alphabetical matching ($A \leftrightarrow D$) is **wrong**. Find $k = EF$ and $w = \angle F$ with reasons.
-
-```geometry-diagram
-{
-  "version": "1.0",
-  "kind": "euclidean",
-  "viewBox": {
-    "width": 420,
-    "height": 260
-  },
-  "notToScale": true,
-  "altText": "Two separate triangles ABC and EFD, with the second rotated or reflected, displaying minimal side and angle markings.",
-  "points": {
-    "A": {
-      "x": 287.95,
-      "y": 191.28,
-      "label": "A",
-      "labelOffset": {
-        "dx": -4.23,
-        "dy": 17.5
-      },
-      "showDot": true
-    },
-    "B": {
-      "x": 270.49,
-      "y": 91.24,
-      "label": "B",
-      "labelOffset": {
-        "dx": -12.59,
-        "dy": -12.86
-      },
-      "showDot": true
-    },
-    "C": {
-      "x": 351.57,
-      "y": 107.15,
-      "label": "C",
-      "labelOffset": {
-        "dx": 16.82,
-        "dy": -6.42
-      },
-      "showDot": true
-    },
-    "E": {
-      "x": 59.25,
-      "y": 67.51,
-      "label": "E",
-      "labelOffset": {
-        "dx": -7.63,
-        "dy": -16.3
-      },
-      "showDot": true
-    },
-    "F": {
-      "x": 135.39,
-      "y": 134.7,
-      "label": "F",
-      "labelOffset": {
-        "dx": 17.87,
-        "dy": 2.17
-      },
-      "showDot": true
-    },
-    "D": {
-      "x": 62.16,
-      "y": 172.95,
-      "label": "D",
-      "labelOffset": {
-        "dx": -9.11,
-        "dy": 15.52
-      },
-      "showDot": true
-    }
-  },
-  "segments": [
-    {
-      "from": "A",
-      "to": "B",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": "9 cm",
-      "labelOffset": {
-        "dx": -27.63,
-        "dy": 4.82
-      },
-      "id": "seg_ab"
-    },
-    {
-      "from": "B",
-      "to": "C",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": "13 cm",
-      "labelOffset": {
-        "dx": 3.86,
-        "dy": -19.68
-      },
-      "id": "seg_bc"
-    },
-    {
-      "from": "A",
-      "to": "C",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": null,
-      "labelOffset": null,
-      "id": "seg_ac"
-    },
-    {
-      "from": "E",
-      "to": "F",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": "k cm",
-      "labelOffset": {
-        "dx": 18.17,
-        "dy": -20.59
-      },
-      "id": "seg_de"
-    },
-    {
-      "from": "F",
-      "to": "D",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": null,
-      "labelOffset": null,
-      "id": "seg_ef"
-    },
-    {
-      "from": "E",
-      "to": "D",
-      "style": "solid",
-      "arrows": "none",
-      "parallelMarks": 0,
-      "tickMarks": 0,
-      "extendStart": 0.0,
-      "extendEnd": 0.0,
-      "label": null,
-      "labelOffset": null,
-      "id": "seg_df"
-    }
-  ],
-  "polygons": [
-    {
-      "vertices": [
-        "A",
-        "B",
-        "C"
-      ],
-      "fill": "rgba(14, 165, 233, 0.08)"
-    },
-    {
-      "vertices": [
-        "E",
-        "F",
-        "D"
-      ],
-      "fill": "rgba(245, 158, 11, 0.08)"
-    }
-  ],
-  "angles": [
-    {
-      "vertex": "A",
-      "ray1": "B",
-      "ray2": "C",
-      "kind": "arc",
-      "arcCount": 0,
-      "radius": 20.0,
-      "label": "47°",
-      "labelRadius": null,
-      "highlight": false,
-      "id": "ang_a",
-      "labelAnchor": {
-        "x": 301.59,
-        "y": 134.92
-      },
-      "leaderTo": {
-        "x": 291.15,
-        "y": 178.06
-      }
-    },
-    {
-      "vertex": "B",
-      "ray1": "A",
-      "ray2": "C",
-      "kind": "arc",
-      "arcCount": 0,
-      "radius": 20.0,
-      "label": "69°",
-      "labelRadius": null,
-      "highlight": false,
-      "id": "ang_b",
-      "labelAnchor": {
-        "x": 289.5,
-        "y": 51.56
-      },
-      "leaderTo": {
-        "x": 280.01,
-        "y": 100.96
-      }
-    },
-    {
-      "vertex": "F",
-      "ray1": "E",
-      "ray2": "D",
-      "kind": "arc",
-      "arcCount": 0,
-      "radius": 20.0,
-      "label": "w",
-      "labelRadius": 28.0,
-      "highlight": true,
-      "id": "ang_e"
-    }
-  ]
-}
-```
-
-**Solution:**
-
-1. Read the vertex correspondence directly from $\triangle ABC \equiv \triangle EFD$:
-   - First letters match: $A \leftrightarrow E$
-   - Second letters match: $B \leftrightarrow F$
-   - Third letters match: $C \leftrightarrow D$
-2. Match side $EF$ (letters 1 and 2) to side $AB$ (letters 1 and 2):
-   $$EF = AB \quad (\equiv \triangle\text{s})$$
-   $$k = 9\text{ cm}$$
-3. Match $\angle F$ (middle letter) to $\angle B$ (middle letter):
-   $$\angle F = \angle B \quad (\equiv \triangle\text{s})$$
-   $$w = 69^\circ$$
-
-## Worked Example 3: Formal 4-Line SA CAPS Proof on a Shared-Side Diagram (KP 3)
+## Worked Example 2: Formal 4-Line SA CAPS Standard Proof on a Shared-Side Diagram (KP 2)
 
 In the figure below, triangles $\triangle KLM$ and $\triangle KLN$ share solid side $KL$, with $KM = KN$ (single tick) and $LM = LN$ (double tick). Prove that $\triangle KLM \equiv \triangle KLN$.
 
@@ -527,42 +290,42 @@ In the figure below, triangles $\triangle KLM$ and $\triangle KLN$ share solid s
   "altText": "Two triangles KLM and KLN sharing solid common side KL with minimal congruence markings.",
   "points": {
     "K": {
-      "x": 228.42,
-      "y": 207.1,
+      "x": 254.14,
+      "y": 154.39,
       "label": "K",
       "labelOffset": {
-        "dx": 6.96,
-        "dy": 16.6
+        "dx": 14.46,
+        "dy": 10.72
       },
       "showDot": true
     },
     "L": {
-      "x": 163.74,
-      "y": 52.91,
+      "x": 142.86,
+      "y": 71.91,
       "label": "L",
       "labelOffset": {
-        "dx": -6.96,
-        "dy": -16.6
+        "dx": -14.46,
+        "dy": -10.72
       },
       "showDot": true
     },
     "M": {
-      "x": 91.97,
-      "y": 210.83,
+      "x": 277.27,
+      "y": 49.2,
       "label": "M",
       "labelOffset": {
-        "dx": -15.0,
-        "dy": 9.95
+        "dx": 13.04,
+        "dy": -12.41
       },
       "showDot": true
     },
     "N": {
-      "x": 326.7,
-      "y": 112.36,
+      "x": 160.22,
+      "y": 207.13,
       "label": "N",
       "labelOffset": {
-        "dx": 17.61,
-        "dy": -3.73
+        "dx": -8.08,
+        "dy": 16.08
       },
       "showDot": true
     }
@@ -662,16 +425,16 @@ In the figure below, triangles $\triangle KLM$ and $\triangle KLN$ share solid s
 
 **Solution:**
 
-$\text{In }\triangle KLM\text{ and }\triangle KLN\text{:}$
+$\text{In } \triangle KLM \text{ and } \triangle KLN:$
 
 1. $KM = KN \quad (\text{Given})$
 2. $LM = LN \quad (\text{Given})$
 3. $KL = KL \quad (\text{Common side})$
 4. $\therefore \triangle KLM \equiv \triangle KLN \quad (\text{SSS})$
 
-## Worked Example 4: Formal 4-Line SA CAPS Proof on a Parallel-Line Bowtie Diagram (KP 3)
+## Worked Example 3: Parallel-Line Bowtie and Parallelogram-Diagonal Proofs (KP 3)
 
-Straight lines $AOC$ and $BOD$ intersect at $O$, with $AB \parallel DC$ (parallel arrows) and $OA = OC$ (single tick). Prove that $\triangle AOB \equiv \triangle COD$. Notice that the diagram gives **no** dot spoilers on vertically opposite or alternate angles—you must spot them from the geometry!
+**(a) Parallel-Line Bowtie Proof:** Straight lines $AOC$ and $BOD$ intersect at $O$, with $AB \parallel DC$ (parallel arrows) and $OA = OC$ (single tick). Prove that $\triangle AOB \equiv \triangle COD$. Notice that the diagram gives **no** dot spoilers on vertically opposite or alternate angles—you must spot them from the geometry!
 
 ```geometry-diagram
 {
@@ -685,22 +448,22 @@ Straight lines $AOC$ and $BOD$ intersect at $O$, with $AB \parallel DC$ (paralle
   "altText": "Two triangles AOB and COD meeting at central vertex O where straight lines AOC and BOD cross.",
   "points": {
     "A": {
-      "x": 231.64,
-      "y": 208.96,
+      "x": 298.96,
+      "y": 109.78,
       "label": "A",
       "labelOffset": {
-        "dx": 12.58,
-        "dy": 12.88
+        "dx": 17.29,
+        "dy": 5.02
       },
       "showDot": true
     },
     "B": {
-      "x": 163.21,
-      "y": 188.46,
+      "x": 240.62,
+      "y": 51.04,
       "label": "B",
       "labelOffset": {
-        "dx": -17.18,
-        "dy": 5.36
+        "dx": -3.68,
+        "dy": -17.62
       },
       "showDot": true
     },
@@ -709,28 +472,28 @@ Straight lines $AOC$ and $BOD$ intersect at $O$, with $AB \parallel DC$ (paralle
       "y": 130.0,
       "label": "O",
       "labelOffset": {
-        "dx": -17.63,
-        "dy": -3.64
+        "dx": -11.76,
+        "dy": -13.62
       },
       "showDot": true
     },
     "C": {
-      "x": 188.36,
-      "y": 51.04,
+      "x": 121.04,
+      "y": 150.22,
       "label": "C",
       "labelOffset": {
-        "dx": -12.58,
-        "dy": -12.88
+        "dx": -17.29,
+        "dy": -5.02
       },
       "showDot": true
     },
     "D": {
-      "x": 256.79,
-      "y": 71.54,
+      "x": 179.38,
+      "y": 208.96,
       "label": "D",
       "labelOffset": {
-        "dx": 17.18,
-        "dy": -5.36
+        "dx": 3.68,
+        "dy": 17.62
       },
       "showDot": true
     }
@@ -841,14 +604,431 @@ Straight lines $AOC$ and $BOD$ intersect at $O$, with $AB \parallel DC$ (paralle
 }
 ```
 
-**Solution:**
+**Solution (a):**
 
-$\text{In }\triangle AOB\text{ and }\triangle COD\text{:}$
+$\text{In } \triangle AOB \text{ and } \triangle COD:$
 
 1. $\angle AOB = \angle COD \quad (\text{vert. opp. }\angle\text{s})$
 2. $\angle BAO = \angle DCO \quad (\text{alt. }\angle\text{s; }AB \parallel DC)$
 3. $OA = OC \quad (\text{Given})$
 4. $\therefore \triangle AOB \equiv \triangle COD \quad (\text{AAS})$
+
+**(b) Parallelogram-Diagonal Proof:** In parallelogram $WXYZ$ ($WX \parallel ZY$ and $WZ \parallel XY$) split by diagonal $WY$, prove that $\triangle WXY \equiv \triangle YZW$.
+
+```geometry-diagram
+{
+  "version": "1.0",
+  "kind": "euclidean",
+  "viewBox": {
+    "width": 420,
+    "height": 260
+  },
+  "notToScale": true,
+  "altText": "Quadrilateral WXYZ split by solid diagonal WY into triangles WXY and YZW with aligned parallel chevrons.",
+  "points": {
+    "W": {
+      "x": 155.41,
+      "y": 129.68,
+      "label": "W",
+      "labelOffset": {
+        "dx": -17.28,
+        "dy": -5.03
+      },
+      "showDot": true
+    },
+    "X": {
+      "x": 243.5,
+      "y": 51.04,
+      "label": "X",
+      "labelOffset": {
+        "dx": 5.03,
+        "dy": -17.28
+      },
+      "showDot": true
+    },
+    "Y": {
+      "x": 265.87,
+      "y": 130.31,
+      "label": "Y",
+      "labelOffset": {
+        "dx": 17.28,
+        "dy": 5.03
+      },
+      "showDot": true
+    },
+    "Z": {
+      "x": 177.78,
+      "y": 208.96,
+      "label": "Z",
+      "labelOffset": {
+        "dx": -5.03,
+        "dy": 17.28
+      },
+      "showDot": true
+    }
+  },
+  "segments": [
+    {
+      "from": "W",
+      "to": "X",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 1,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ab",
+      "parallelMarkT": 0.5
+    },
+    {
+      "from": "Z",
+      "to": "Y",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 1,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_dc",
+      "parallelMarkT": 0.5
+    },
+    {
+      "from": "W",
+      "to": "Z",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 2,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_da",
+      "parallelMarkT": 0.5
+    },
+    {
+      "from": "X",
+      "to": "Y",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 2,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_cb",
+      "parallelMarkT": 0.5
+    },
+    {
+      "from": "W",
+      "to": "Y",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_common"
+    }
+  ],
+  "polygons": [
+    {
+      "vertices": [
+        "W",
+        "X",
+        "Y"
+      ],
+      "fill": "rgba(14, 165, 233, 0.08)"
+    },
+    {
+      "vertices": [
+        "W",
+        "Y",
+        "Z"
+      ],
+      "fill": "rgba(245, 158, 11, 0.08)"
+    }
+  ],
+  "angles": []
+}
+```
+
+**Solution (b):**
+
+$\text{In } \triangle WXY \text{ and } \triangle YZW:$
+
+1. $WX = ZY \quad (\text{opp. sides of }\parallel\text{gram})$
+2. $XY = ZW \quad (\text{opp. sides of }\parallel\text{gram})$
+3. $WY = WY \quad (\text{Common side})$
+4. $\therefore \triangle WXY \equiv \triangle YZW \quad (\text{SSS})$
+
+## Worked Example 4: Direct Equality From Given Congruence (KP 4)
+
+You are given that $\triangle ABC \equiv \triangle EFD$, with $AB = 9\text{ cm}$, $BC = 13\text{ cm}$, $\angle A = 47^\circ$, and $\angle B = 69^\circ$. Notice that the second triangle is rotated and flipped, so alphabetical matching ($A \leftrightarrow D$) is **wrong**. Find $k = EF$ and $w = \angle F$ with reasons.
+
+```geometry-diagram
+{
+  "version": "1.0",
+  "kind": "euclidean",
+  "viewBox": {
+    "width": 420,
+    "height": 260
+  },
+  "notToScale": true,
+  "altText": "Two separate triangles ABC and EFD, with the second rotated or reflected, displaying minimal side and angle markings.",
+  "points": {
+    "A": {
+      "x": 147.45,
+      "y": 87.5,
+      "label": "A",
+      "labelOffset": {
+        "dx": 10.06,
+        "dy": -14.93
+      },
+      "showDot": true
+    },
+    "B": {
+      "x": 68.42,
+      "y": 137.92,
+      "label": "B",
+      "labelOffset": {
+        "dx": -17.99,
+        "dy": -0.62
+      },
+      "showDot": true
+    },
+    "C": {
+      "x": 129.75,
+      "y": 183.26,
+      "label": "C",
+      "labelOffset": {
+        "dx": 6.6,
+        "dy": 16.74
+      },
+      "showDot": true
+    },
+    "E": {
+      "x": 287.48,
+      "y": 83.65,
+      "label": "E",
+      "labelOffset": {
+        "dx": -8.42,
+        "dy": -15.91
+      },
+      "showDot": true
+    },
+    "F": {
+      "x": 360.74,
+      "y": 142.15,
+      "label": "F",
+      "labelOffset": {
+        "dx": 17.95,
+        "dy": 1.29
+      },
+      "showDot": true
+    },
+    "D": {
+      "x": 294.93,
+      "y": 180.74,
+      "label": "D",
+      "labelOffset": {
+        "dx": -8.34,
+        "dy": 15.95
+      },
+      "showDot": true
+    }
+  },
+  "segments": [
+    {
+      "from": "A",
+      "to": "B",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "9 cm",
+      "labelOffset": {
+        "dx": -13.82,
+        "dy": -21.67
+      },
+      "id": "seg_ab"
+    },
+    {
+      "from": "B",
+      "to": "C",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "13 cm",
+      "labelOffset": {
+        "dx": -17.15,
+        "dy": 23.2
+      },
+      "id": "seg_bc"
+    },
+    {
+      "from": "A",
+      "to": "C",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ac"
+    },
+    {
+      "from": "E",
+      "to": "F",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": "k cm",
+      "labelOffset": {
+        "dx": 16.83,
+        "dy": -21.07
+      },
+      "id": "seg_de"
+    },
+    {
+      "from": "F",
+      "to": "D",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_ef"
+    },
+    {
+      "from": "E",
+      "to": "D",
+      "style": "solid",
+      "arrows": "none",
+      "parallelMarks": 0,
+      "tickMarks": 0,
+      "extendStart": 0.0,
+      "extendEnd": 0.0,
+      "label": null,
+      "labelOffset": null,
+      "id": "seg_df"
+    }
+  ],
+  "polygons": [
+    {
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "fill": "rgba(14, 165, 233, 0.08)"
+    },
+    {
+      "vertices": [
+        "E",
+        "F",
+        "D"
+      ],
+      "fill": "rgba(245, 158, 11, 0.08)"
+    }
+  ],
+  "angles": [
+    {
+      "vertex": "A",
+      "ray1": "B",
+      "ray2": "C",
+      "kind": "arc",
+      "arcCount": 0,
+      "radius": 20.0,
+      "label": "47°",
+      "labelRadius": null,
+      "highlight": false,
+      "id": "ang_a",
+      "labelAnchor": {
+        "x": 127.45,
+        "y": 60.0
+      },
+      "leaderTo": {
+        "x": 139.85,
+        "y": 98.78
+      }
+    },
+    {
+      "vertex": "B",
+      "ray1": "A",
+      "ray2": "C",
+      "kind": "arc",
+      "arcCount": 0,
+      "radius": 20.0,
+      "label": "69°",
+      "labelRadius": null,
+      "highlight": false,
+      "id": "ang_b",
+      "labelAnchor": {
+        "x": 47.47,
+        "y": 111.13
+      },
+      "leaderTo": {
+        "x": 82.01,
+        "y": 138.39
+      }
+    },
+    {
+      "vertex": "F",
+      "ray1": "E",
+      "ray2": "D",
+      "kind": "arc",
+      "arcCount": 0,
+      "radius": 20.0,
+      "label": "w",
+      "labelRadius": null,
+      "highlight": true,
+      "id": "ang_e",
+      "labelAnchor": {
+        "x": 380.67,
+        "y": 169.7
+      },
+      "leaderTo": {
+        "x": 347.17,
+        "y": 141.18
+      }
+    }
+  ]
+}
+```
+
+**Solution:**
+
+1. Read the vertex correspondence directly from $\triangle ABC \equiv \triangle EFD$:
+   - First letters match: $A \leftrightarrow E$
+   - Second letters match: $B \leftrightarrow F$
+   - Third letters match: $C \leftrightarrow D$
+2. Match side $EF$ (letters 1 and 2) to side $AB$ (letters 1 and 2):
+   $$EF = AB \quad (\equiv \triangle\text{s})$$
+   $$k = 9\text{ cm}$$
+3. Match $\angle F$ (middle letter) to $\angle B$ (middle letter):
+   $$\angle F = \angle B \quad (\equiv \triangle\text{s})$$
+   $$w = 69^\circ$$
 
 ## Worked Example 5: Prove and "Hence Deduce" an Unknown Side (KP 4)
 
@@ -868,42 +1048,42 @@ In $\triangle PQR$, altitude $PS \perp QR$ (so $\angle PSQ = 90^\circ$ and $\ang
   "altText": "Triangle PQR split by solid perpendicular altitude PS meeting QR at a 90° right angle at S.",
   "points": {
     "P": {
-      "x": 128.77,
-      "y": 48.9,
+      "x": 283.34,
+      "y": 180.32,
       "label": "P",
       "labelOffset": {
-        "dx": -14.36,
-        "dy": -10.86
+        "dx": 16.32,
+        "dy": 7.59
       },
       "showDot": true
     },
     "Q": {
-      "x": 170.1,
-      "y": 204.3,
+      "x": 218.98,
+      "y": 54.37,
       "label": "Q",
       "labelOffset": {
-        "dx": -3.47,
-        "dy": 17.66
+        "dx": -0.34,
+        "dy": -18.0
       },
       "showDot": true
     },
     "R": {
-      "x": 289.54,
-      "y": 46.38,
+      "x": 145.57,
+      "y": 212.29,
       "label": "R",
       "labelOffset": {
-        "dx": 16.05,
-        "dy": -8.14
+        "dx": -13.98,
+        "dy": 11.34
       },
       "showDot": true
     },
     "S": {
-      "x": 229.83,
-      "y": 125.34,
+      "x": 182.28,
+      "y": 133.33,
       "label": "S",
       "labelOffset": {
-        "dx": 14.36,
-        "dy": 10.86
+        "dx": -16.32,
+        "dy": -7.59
       },
       "showDot": true
     }
@@ -948,8 +1128,8 @@ In $\triangle PQR$, altitude $PS \perp QR$ (so $\angle PSQ = 90^\circ$ and $\ang
       "extendEnd": 0.0,
       "label": "8 cm",
       "labelOffset": {
-        "dx": 23.02,
-        "dy": 17.42
+        "dx": -26.5,
+        "dy": -12.32
       },
       "id": "seg_base_1"
     },
@@ -964,8 +1144,8 @@ In $\triangle PQR$, altitude $PS \perp QR$ (so $\angle PSQ = 90^\circ$ and $\ang
       "extendEnd": 0.0,
       "label": "m cm",
       "labelOffset": {
-        "dx": 24.15,
-        "dy": 18.27
+        "dx": -27.96,
+        "dy": -13.0
       },
       "id": "seg_base_2"
     },
@@ -1022,7 +1202,7 @@ In $\triangle PQR$, altitude $PS \perp QR$ (so $\angle PSQ = 90^\circ$ and $\ang
 
 **Part 1 (Formal Proof):**
 
-$\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
+$\text{In } \triangle PQS \text{ and } \triangle PRS:$
 
 1. $\angle PSQ = \angle PSR \quad (\text{Given, both }90^\circ)$
 2. $PQ = PR \quad (\text{Given})$
@@ -1050,42 +1230,42 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
   "altText": "Two triangles ABC and ABD sharing solid common side AB with minimal congruence markings.",
   "points": {
     "A": {
-      "x": 264.09,
-      "y": 139.0,
+      "x": 160.19,
+      "y": 114.34,
       "label": "A",
       "labelOffset": {
-        "dx": 16.63,
-        "dy": 6.9
+        "dx": -15.12,
+        "dy": -9.77
       },
       "showDot": true
     },
     "B": {
-      "x": 167.08,
-      "y": 98.77,
+      "x": 256.05,
+      "y": 176.32,
       "label": "B",
       "labelOffset": {
-        "dx": -16.63,
-        "dy": -6.9
+        "dx": 15.11,
+        "dy": 9.77
       },
       "showDot": true
     },
     "C": {
-      "x": 271.59,
-      "y": 49.57,
+      "x": 136.27,
+      "y": 210.83,
       "label": "C",
       "labelOffset": {
-        "dx": 10.27,
-        "dy": -14.78
+        "dx": -12.49,
+        "dy": 12.96
       },
       "showDot": true
     },
     "D": {
-      "x": 206.09,
-      "y": 207.5,
+      "x": 238.38,
+      "y": 52.92,
       "label": "D",
       "labelOffset": {
-        "dx": -3.21,
-        "dy": 17.71
+        "dx": 6.7,
+        "dy": -16.71
       },
       "showDot": true
     }
@@ -1143,8 +1323,8 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
       "extendEnd": 0.0,
       "label": "2x - 5 cm",
       "labelOffset": {
-        "dx": -13.6,
-        "dy": -28.88
+        "dx": 7.28,
+        "dy": 25.27
       },
       "id": "seg_bc",
       "tickMarkT": 0.5
@@ -1160,8 +1340,8 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
       "extendEnd": 0.0,
       "label": "13 cm",
       "labelOffset": {
-        "dx": -30.74,
-        "dy": 11.03
+        "dx": 31.3,
+        "dy": -4.48
       },
       "id": "seg_bd",
       "tickMarkT": 0.5
@@ -1212,62 +1392,62 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
   "altText": "Two separate triangles PQR and MNO, with the second rotated or reflected, displaying minimal side and angle markings.",
   "points": {
     "P": {
-      "x": 342.94,
-      "y": 175.96,
+      "x": 351.2,
+      "y": 133.39,
       "label": "P",
       "labelOffset": {
-        "dx": 5.42,
-        "dy": 17.16
+        "dx": 17.6,
+        "dy": 3.76
       },
       "showDot": true
     },
     "Q": {
-      "x": 358.2,
-      "y": 79.38,
+      "x": 258.13,
+      "y": 157.36,
       "label": "Q",
       "labelOffset": {
-        "dx": 11.8,
-        "dy": -13.59
+        "dx": -12.4,
+        "dy": 13.04
       },
       "showDot": true
     },
     "R": {
-      "x": 274.4,
-      "y": 105.04,
+      "x": 275.38,
+      "y": 72.96,
       "label": "R",
       "labelOffset": {
-        "dx": -17.43,
-        "dy": -4.5
+        "dx": -6.14,
+        "dy": -16.92
       },
       "showDot": true
     },
     "M": {
-      "x": 65.88,
-      "y": 89.67,
+      "x": 58.88,
+      "y": 81.33,
       "label": "M",
       "labelOffset": {
-        "dx": -14.59,
-        "dy": -10.54
+        "dx": -12.62,
+        "dy": -12.84
       },
       "showDot": true
     },
     "N": {
-      "x": 111.29,
-      "y": 176.26,
+      "x": 149.77,
+      "y": 112.59,
       "label": "N",
       "labelOffset": {
-        "dx": -1.36,
-        "dy": 17.95
+        "dx": 17.54,
+        "dy": -4.06
       },
       "showDot": true
     },
     "O": {
-      "x": 163.2,
-      "y": 105.65,
+      "x": 88.86,
+      "y": 173.54,
       "label": "O",
       "labelOffset": {
-        "dx": 16.67,
-        "dy": -6.79
+        "dx": -4.2,
+        "dy": 17.5
       },
       "showDot": true
     }
@@ -1379,9 +1559,17 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
       "arcCount": 0,
       "radius": 20.0,
       "label": "53°",
-      "labelRadius": 50.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_a"
+      "id": "ang_a",
+      "labelAnchor": {
+        "x": 367.13,
+        "y": 163.43
+      },
+      "leaderTo": {
+        "x": 337.9,
+        "y": 130.55
+      }
     },
     {
       "vertex": "N",
@@ -1391,9 +1579,17 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
       "arcCount": 0,
       "radius": 20.0,
       "label": "64°",
-      "labelRadius": 44.0,
+      "labelRadius": null,
       "highlight": false,
-      "id": "ang_e"
+      "id": "ang_e",
+      "labelAnchor": {
+        "x": 176.93,
+        "y": 133.04
+      },
+      "leaderTo": {
+        "x": 136.52,
+        "y": 115.65
+      }
     },
     {
       "vertex": "O",
@@ -1407,12 +1603,12 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
       "highlight": true,
       "id": "ang_f",
       "labelAnchor": {
-        "x": 137.69,
-        "y": 77.49
+        "x": 104.04,
+        "y": 203.96
       },
       "leaderTo": {
-        "x": 150.61,
-        "y": 110.78
+        "x": 92.03,
+        "y": 160.31
       }
     }
   ]
@@ -1433,7 +1629,7 @@ $\text{In }\triangle PQS\text{ and }\triangle PRS\text{:}$
 
 ## Watch Out! Common Grade 9 Traps
 
-### Trap 1: Confusing Valid SAS with Invalid $	ext{ASS}$ (Non-Included Angle)
+### Trap 1: Confusing Valid SAS with Invalid $\text{ASS}$ (Non-Included Angle)
 
 Always check whether the marked equal angle sits **directly between** the two marked equal sides. On $\triangle ABC$ below, $\angle A$ is included between $AB$ and $AC$ (**valid SAS**). On $\triangle DEF$, $\angle D$ sits **outside** the corner between $DE$ and $EF$ (**invalid $\text{ASS}$**—does **not** guarantee congruence!).
 
@@ -1449,62 +1645,62 @@ Always check whether the marked equal angle sits **directly between** the two ma
   "altText": "Comparison of valid SAS on triangle ABC (marked angle A lies strictly between ticked sides AB and AC) versus invalid ASS on triangle DEF (marked angle D is not between ticked sides DE and EF).",
   "points": {
     "A": {
-      "x": 65.48,
-      "y": 162.59,
+      "x": 65.42,
+      "y": 171.98,
       "label": "A",
       "labelOffset": {
-        "dx": -16.44,
-        "dy": 7.32
+        "dx": -15.89,
+        "dy": 8.45
       },
       "showDot": true
     },
     "B": {
-      "x": 163.46,
-      "y": 162.59,
+      "x": 163.51,
+      "y": 171.98,
       "label": "B",
       "labelOffset": {
-        "dx": 15.43,
-        "dy": 9.27
+        "dx": 15.1,
+        "dy": 9.8
       },
       "showDot": true
     },
     "C": {
-      "x": 127.09,
-      "y": 94.18,
+      "x": 124.51,
+      "y": 84.37,
       "label": "C",
       "labelOffset": {
-        "dx": 2.2,
-        "dy": -17.87
+        "dx": 1.57,
+        "dy": -17.93
       },
       "showDot": true
     },
     "D": {
-      "x": 261.95,
-      "y": 151.04,
+      "x": 261.79,
+      "y": 160.43,
       "label": "D",
       "labelOffset": {
-        "dx": -17.61,
-        "dy": 3.74
+        "dx": -17.3,
+        "dy": 4.96
       },
       "showDot": true
     },
     "E": {
-      "x": 357.8,
-      "y": 171.41,
+      "x": 357.74,
+      "y": 180.84,
       "label": "E",
       "labelOffset": {
-        "dx": 13.16,
-        "dy": 12.28
+        "dx": 12.73,
+        "dy": 12.73
       },
       "showDot": true
     },
     "F": {
-      "x": 336.44,
-      "y": 96.92,
+      "x": 337.8,
+      "y": 87.05,
       "label": "F",
       "labelOffset": {
-        "dx": 5.86,
-        "dy": -17.02
+        "dx": 5.26,
+        "dy": -17.21
       },
       "showDot": true
     }
@@ -1536,7 +1732,7 @@ Always check whether the marked equal angle sits **directly between** the two ma
       "label": null,
       "labelOffset": null,
       "id": "seg_ac",
-      "tickMarkT": 0.56
+      "tickMarkT": 0.54
     },
     {
       "from": "B",
@@ -1660,62 +1856,62 @@ Two triangles with all three pairs of angles equal ($\text{AAA}$) have the **sam
   "altText": "Two separate triangles ABC and DEF, with the second rotated or reflected, displaying minimal side and angle markings.",
   "points": {
     "A": {
-      "x": 284.28,
-      "y": 156.69,
+      "x": 62.01,
+      "y": 103.48,
       "label": "A",
       "labelOffset": {
-        "dx": -13.16,
-        "dy": 12.28
+        "dx": -12.17,
+        "dy": -13.26
       },
       "showDot": true
     },
     "B": {
-      "x": 316.02,
-      "y": 81.85,
+      "x": 140.66,
+      "y": 137.63,
       "label": "B",
       "labelOffset": {
-        "dx": -2.51,
-        "dy": -17.82
+        "dx": 17.8,
+        "dy": -2.67
       },
       "showDot": true
     },
     "C": {
-      "x": 356.5,
-      "y": 131.8,
+      "x": 88.43,
+      "y": 182.28,
       "label": "C",
       "labelOffset": {
-        "dx": 17.3,
-        "dy": 4.96
+        "dx": -4.8,
+        "dy": 17.35
       },
       "showDot": true
     },
     "D": {
-      "x": 153.56,
-      "y": 180.78,
+      "x": 303.66,
+      "y": 78.35,
       "label": "D",
       "labelOffset": {
-        "dx": 9.65,
-        "dy": 15.2
+        "dx": -1.1,
+        "dy": -17.97
       },
       "showDot": true
     },
     "E": {
-      "x": 64.18,
-      "y": 121.41,
+      "x": 264.05,
+      "y": 184.37,
       "label": "E",
       "labelOffset": {
-        "dx": -17.98,
-        "dy": -0.81
+        "dx": -14.28,
+        "dy": 10.96
       },
       "showDot": true
     },
     "F": {
-      "x": 138.82,
-      "y": 81.03,
+      "x": 354.34,
+      "y": 175.65,
       "label": "F",
       "labelOffset": {
-        "dx": 8.06,
-        "dy": -16.1
+        "dx": 15.82,
+        "dy": 8.58
       },
       "showDot": true
     }
@@ -1732,8 +1928,8 @@ Two triangles with all three pairs of angles equal ($\text{AAA}$) have the **sam
       "extendEnd": 0.0,
       "label": "6 cm",
       "labelOffset": {
-        "dx": -26.86,
-        "dy": -11.39
+        "dx": 9.3,
+        "dy": -21.41
       },
       "id": "seg_ab"
     },
@@ -1774,8 +1970,8 @@ Two triangles with all three pairs of angles equal ($\text{AAA}$) have the **sam
       "extendEnd": 0.0,
       "label": "9 cm",
       "labelOffset": {
-        "dx": -14.35,
-        "dy": 21.61
+        "dx": -27.22,
+        "dy": -10.17
       },
       "id": "seg_de"
     },
@@ -1927,62 +2123,62 @@ Do **not** write $\text{RHS}$ just because you see a $90^\circ$ square! Look at 
   "altText": "Two separate triangles ABC and PQR, with the second rotated or reflected, displaying minimal side and angle markings.",
   "points": {
     "A": {
-      "x": 252.41,
-      "y": 149.01,
+      "x": 105.99,
+      "y": 184.86,
       "label": "A",
       "labelOffset": {
-        "dx": -17.4,
-        "dy": 4.61
+        "dx": 2.48,
+        "dy": 17.83
       },
       "showDot": true
     },
     "B": {
-      "x": 354.81,
-      "y": 156.46,
+      "x": 64.83,
+      "y": 103.82,
       "label": "B",
       "labelOffset": {
-        "dx": 11.77,
-        "dy": 13.62
+        "dx": -17.11,
+        "dy": -5.58
       },
       "showDot": true
     },
     "C": {
-      "x": 360.62,
-      "y": 76.45,
+      "x": 128.15,
+      "y": 71.66,
       "label": "C",
       "labelOffset": {
-        "dx": 9.04,
-        "dy": -15.56
+        "dx": 10.85,
+        "dy": -14.36
       },
       "showDot": true
     },
     "P": {
-      "x": 145.29,
-      "y": 65.11,
+      "x": 357.16,
+      "y": 83.11,
       "label": "P",
       "labelOffset": {
-        "dx": 8.89,
-        "dy": -15.65
+        "dx": 15.12,
+        "dy": -9.76
       },
       "showDot": true
     },
     "Q": {
-      "x": 68.3,
-      "y": 133.04,
+      "x": 301.01,
+      "y": 154.6,
       "label": "Q",
       "labelOffset": {
-        "dx": -17.96,
-        "dy": -1.12
+        "dx": 2.15,
+        "dy": 17.87
       },
       "showDot": true
     },
     "R": {
-      "x": 121.36,
-      "y": 193.19,
+      "x": 245.16,
+      "y": 110.72,
       "label": "R",
       "labelOffset": {
-        "dx": 4.79,
-        "dy": 17.35
+        "dx": -17.6,
+        "dy": -3.79
       },
       "showDot": true
     }
@@ -2000,7 +2196,7 @@ Do **not** write $\text{RHS}$ just because you see a $90^\circ$ square! Look at 
       "label": null,
       "labelOffset": null,
       "id": "seg_ab",
-      "tickMarkT": 0.47
+      "tickMarkT": 0.46
     },
     {
       "from": "B",
@@ -2014,7 +2210,7 @@ Do **not** write $\text{RHS}$ just because you see a $90^\circ$ square! Look at 
       "label": null,
       "labelOffset": null,
       "id": "seg_bc",
-      "tickMarkT": 0.56
+      "tickMarkT": 0.57
     },
     {
       "from": "A",
@@ -2041,7 +2237,7 @@ Do **not** write $\text{RHS}$ just because you see a $90^\circ$ square! Look at 
       "label": null,
       "labelOffset": null,
       "id": "seg_de",
-      "tickMarkT": 0.47
+      "tickMarkT": 0.46
     },
     {
       "from": "Q",
@@ -2055,7 +2251,7 @@ Do **not** write $\text{RHS}$ just because you see a $90^\circ$ square! Look at 
       "label": null,
       "labelOffset": null,
       "id": "seg_ef",
-      "tickMarkT": 0.56
+      "tickMarkT": 0.57
     },
     {
       "from": "P",
@@ -2134,62 +2330,62 @@ When the second triangle is rotated or flipped, never guess $\triangle ABC \equi
   "altText": "Two separate triangles ABC and EFD, with the second rotated or reflected, displaying minimal side and angle markings.",
   "points": {
     "A": {
-      "x": 357.85,
-      "y": 183.2,
+      "x": 355.82,
+      "y": 178.94,
       "label": "A",
       "labelOffset": {
-        "dx": 12.85,
-        "dy": 12.6
+        "dx": 12.45,
+        "dy": 13.0
       },
       "showDot": true
     },
     "B": {
-      "x": 260.66,
-      "y": 145.02,
+      "x": 319.35,
+      "y": 82.66,
       "label": "B",
       "labelOffset": {
-        "dx": -17.7,
-        "dy": 3.3
+        "dx": 3.2,
+        "dy": -17.71
       },
       "showDot": true
     },
     "C": {
-      "x": 319.53,
-      "y": 90.96,
+      "x": 267.99,
+      "y": 141.21,
       "label": "C",
       "labelOffset": {
-        "dx": 3.88,
-        "dy": -17.58
+        "dx": -17.56,
+        "dy": 3.97
       },
       "showDot": true
     },
     "E": {
-      "x": 114.45,
-      "y": 82.09,
+      "x": 156.58,
+      "y": 123.04,
       "label": "E",
       "labelOffset": {
-        "dx": 1.99,
-        "dy": -17.89
+        "dx": 17.74,
+        "dy": -3.08
       },
       "showDot": true
     },
     "F": {
-      "x": 144.4,
-      "y": 182.13,
+      "x": 70.07,
+      "y": 178.89,
       "label": "F",
       "labelOffset": {
-        "dx": 13.52,
-        "dy": 11.89
+        "dx": -7.94,
+        "dy": 16.16
       },
       "showDot": true
     },
     "D": {
-      "x": 65.52,
-      "y": 169.17,
+      "x": 63.5,
+      "y": 101.28,
       "label": "D",
       "labelOffset": {
-        "dx": -16.22,
-        "dy": 7.8
+        "dx": -11.77,
+        "dy": -13.62
       },
       "showDot": true
     }
@@ -2318,22 +2514,22 @@ Never claim two unmarked segments are equal (for example, $GH = JK$ before provi
   "altText": "Two triangles GTH and JTK meeting at central vertex T where straight lines GTJ and HTK cross.",
   "points": {
     "G": {
-      "x": 252.44,
-      "y": 208.96,
+      "x": 322.22,
+      "y": 142.75,
       "label": "G",
       "labelOffset": {
-        "dx": -0.55,
-        "dy": 17.99
+        "dx": 14.47,
+        "dy": 10.7
       },
       "showDot": true
     },
     "H": {
-      "x": 292.52,
-      "y": 144.19,
+      "x": 282.31,
+      "y": 51.04,
       "label": "H",
       "labelOffset": {
-        "dx": 16.41,
-        "dy": -7.39
+        "dx": 2.97,
+        "dy": -17.75
       },
       "showDot": true
     },
@@ -2342,28 +2538,28 @@ Never claim two unmarked segments are equal (for example, $GH = JK$ before provi
       "y": 130.0,
       "label": "T",
       "labelOffset": {
-        "dx": 10.52,
-        "dy": -14.61
+        "dx": -6.31,
+        "dy": -16.86
       },
       "showDot": true
     },
     "J": {
-      "x": 167.56,
-      "y": 51.04,
+      "x": 97.78,
+      "y": 117.25,
       "label": "J",
       "labelOffset": {
-        "dx": 0.55,
-        "dy": -17.99
+        "dx": -14.47,
+        "dy": -10.7
       },
       "showDot": true
     },
     "K": {
-      "x": 127.48,
-      "y": 115.81,
+      "x": 137.69,
+      "y": 208.96,
       "label": "K",
       "labelOffset": {
-        "dx": -16.41,
-        "dy": 7.39
+        "dx": -2.97,
+        "dy": 17.75
       },
       "showDot": true
     }

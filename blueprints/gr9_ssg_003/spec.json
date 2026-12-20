@@ -17,8 +17,8 @@
     {
       "kp_id": "kp_ssg_003_conditions",
       "cognitive_level": 1,
-      "title": "Identifying Valid and Invalid Congruence Conditions (SSS, SAS, AAS, RHS vs AAA, ASS)",
-      "rule_summary_sa_latex": "Two triangles are congruent ($\\equiv$) when they have the exact same shape and size. The four valid SA CAPS conditions are $\\text{SSS}$ (three equal sides), $\\text{SAS}$ (two sides and the included angle), $\\text{AAS}$ (two angles and a corresponding side), and $\\text{RHS}$ ($90^\\circ$, equal hypotenuses, and one other equal side). Neither $\\text{AAA}$ nor $\\text{ASS}$ guarantees congruence.",
+      "title": "Identifying Congruence Conditions (SSS, SAS, AAS, RHS vs AAA, ASS) and Vertex Order",
+      "rule_summary_sa_latex": "Two triangles are congruent ($\\equiv$) when they have the exact same shape and size. The four valid SA CAPS conditions are $\\text{SSS}$, $\\text{SAS}$ (included angle), $\\text{AAS}$, and $\\text{RHS}$ ($90^\\circ$, equal hypotenuses, one other equal side). Neither $\\text{AAA}$ nor $\\text{ASS}$ guarantees congruence. Always write corresponding vertices in strict matching order (e.g. $\\triangle ABC \\equiv \\triangle EFD$).",
       "worked_example": {
         "example_prompt_sa_latex": "Triangles $\\triangle PQR$ and $\\triangle XYZ$ have $PQ = XY = 7\\text{ cm}$, included angle $\\angle Q = \\angle Y = 58^\\circ$, and $QR = YZ = 10\\text{ cm}$. Verify $\\text{SAS}$ and find the sum $S$ of the remaining two angles in $\\triangle PQR$.",
         "modelled_steps": [
@@ -38,7 +38,7 @@
         "example_prompt_sa_latex": "Right-angled triangles $\\triangle ABC$ and $\\triangle DEF$ have $\\angle B = \\angle E = 90^\\circ$, equal legs $AB = DE$ and $BC = EF$, and $\\angle A = 38^\\circ$. Confirm $\\text{SAS}$ (not $\\text{RHS}$) and find acute angle $t = \\angle C$.",
         "modelled_steps": [
           {
-            "step_latex": "Both legs around the $90^\\circ$ angle are equal while hypotenuses are unmarked ($\\text{SAS}$).",
+            "step_latex": "Two equal legs meet at $90^\\circ$; hypotenuses are unmarked ($\\text{SAS}$, not $\\text{RHS}$).",
             "explanation_short": "Two legs with an included $90^\\circ$ angle give $\\text{SAS}$, not $\\text{RHS}$."
           },
           {
@@ -51,49 +51,17 @@
       }
     },
     {
-      "kp_id": "kp_ssg_003_correspondence",
+      "kp_id": "kp_ssg_003_standard_proofs",
       "cognitive_level": 2,
-      "title": "Corresponding Vertex Order and Direct Equality",
-      "rule_summary_sa_latex": "When writing $\\triangle ABC \\equiv \\triangle EFD$, the vertex order is strict: $A \\leftrightarrow E$, $B \\leftrightarrow F$, and $C \\leftrightarrow D$. Every pair of matching sides or matching angles is equal in one step with same-line SA CAPS reason $\\equiv \\triangle\\text{s}$.",
+      "title": "Proving Congruent Triangles — Standard Proofs (Paired and Shared-Side)",
+      "rule_summary_sa_latex": "Open every SA CAPS congruence proof unnumbered by naming both triangles ($\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$), list three equal-part statements with same-line reasons (such as $\\text{Given}$, $\\text{Common side}$, and $90^\\circ$), and conclude $\\therefore \\triangle\\dots \\equiv \\triangle\\dots\\ (\\text{SSS/SAS/AAS/RHS})$ in exact corresponding vertex order.",
       "worked_example": {
-        "example_prompt_sa_latex": "Given $\\triangle ABC \\equiv \\triangle EFD$ with $AB = 12\\text{ cm}$, $BC = 15\\text{ cm}$, and $EF = (k + 3)\\text{ cm}$, find $k$ with reason.",
+        "example_prompt_sa_latex": "In $\\triangle KLM$ and $\\triangle KLN$ sharing solid side $KL$, $KM = KN$, $LM = LN$, $\\angle M = 68^\\circ$, and $\\angle N = w + 4^\\circ$. Model the formal $\\text{SSS}$ proof and find $w$.",
         "modelled_steps": [
           {
-            "step_latex": "$k + 3 = 12 \\quad (\\equiv \\triangle\\text{s})$",
-            "explanation_short": "Match corresponding sides $EF$ and $AB$ from $\\triangle ABC \\equiv \\triangle EFD$."
+            "step_latex": "$\\text{In } \\triangle KLM \\text{ and } \\triangle KLN:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal parts."
           },
-          {
-            "step_latex": "$k = 12 - 3$",
-            "explanation_short": "Subtract $3$ from $12$ to isolate $k$."
-          }
-        ],
-        "faded_step_prompt_latex": "$k = \\square$",
-        "faded_step_canonical_answer": "9"
-      },
-      "twin_example": {
-        "example_prompt_sa_latex": "Given $\\triangle PQR \\equiv \\triangle LMK$ with $\\angle P = 47^\\circ$, $\\angle Q = 73^\\circ$, and $\\angle M = w + 4^\\circ$, find $w$ with reason.",
-        "modelled_steps": [
-          {
-            "step_latex": "$w + 4^\\circ = 73^\\circ \\quad (\\equiv \\triangle\\text{s})$",
-            "explanation_short": "Match corresponding middle vertices $M$ and $Q$."
-          },
-          {
-            "step_latex": "$w = 73 - 4$",
-            "explanation_short": "Subtract $4^\\circ$ from $73^\\circ$ to find $w$."
-          }
-        ],
-        "faded_step_prompt_latex": "$w = \\square^\\circ$",
-        "faded_step_canonical_answer": "69"
-      }
-    },
-    {
-      "kp_id": "kp_ssg_003_formal_proof",
-      "cognitive_level": 3,
-      "title": "Formal Three-Statement SA CAPS Congruence Proofs",
-      "rule_summary_sa_latex": "Write every formal SA CAPS congruence proof in four clear lines: name both triangles ($\\text{In }\\triangle\\dots\\text{ and }\\triangle\\dots$), list three equal-part statements with same-line reasons (such as $\\text{Given}$, $\\text{Common side}$, $\\text{vert. opp. }\\angle\\text{s}$, or $\\text{alt. }\\angle\\text{s; }AB \\parallel DC$), and conclude $\\therefore \\triangle\\dots \\equiv \\triangle\\dots\\ (\\text{SSS/SAS/AAS/RHS})$ in exact vertex order.",
-      "worked_example": {
-        "example_prompt_sa_latex": "In $\\triangle KLM$ and $\\triangle KLN$ sharing solid side $KL$, $KM = KN$, $LM = LN$, $\\angle M = 68^\\circ$, and $\\angle N = w + 4^\\circ$. Model the 4-line $\\text{SSS}$ proof and find $w$.",
-        "modelled_steps": [
           {
             "step_latex": "$KM = KN \\quad (\\text{Given})$",
             "explanation_short": "State the first pair of equal sides marked on the diagram."
@@ -123,8 +91,53 @@
         "faded_step_canonical_answer": "64"
       },
       "twin_example": {
-        "example_prompt_sa_latex": "Straight lines $AOC$ and $BOD$ meet at $O$ with $AB \\parallel DC$, $OA = OC$, $\\angle A = 58^\\circ$, and $\\angle C = w + 4^\\circ$. Model the 4-line $\\text{AAS}$ proof and find $w$.",
+        "example_prompt_sa_latex": "In $\\triangle ABC$, altitude $AD \\perp BC$ ($\\angle ADB = 90^\\circ$ and $\\angle ADC = 90^\\circ$), $AB = AC$, $BD = 14\\text{ cm}$, and $DC = (m + 3)\\text{ cm}$. Model the $\\text{RHS}$ proof and find $m$.",
         "modelled_steps": [
+          {
+            "step_latex": "$\\text{In } \\triangle ABD \\text{ and } \\triangle ACD:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal parts."
+          },
+          {
+            "step_latex": "$\\angle ADB = \\angle ADC \\quad (\\text{Given})$",
+            "explanation_short": "State the equal $90^\\circ$ right angles formed by the altitude."
+          },
+          {
+            "step_latex": "$AB = AC \\quad (\\text{Given})$",
+            "explanation_short": "State the equal hypotenuses opposite the $90^\\circ$ angles."
+          },
+          {
+            "step_latex": "$AD = AD \\quad (\\text{Common side})$",
+            "explanation_short": "State the shared perpendicular altitude explicitly."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle ABD \\equiv \\triangle ACD \\quad (\\text{RHS})$",
+            "explanation_short": "Conclude congruence in exact matching vertex order."
+          },
+          {
+            "step_latex": "$m + 3 = 14 \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding base halves from the proven congruence."
+          },
+          {
+            "step_latex": "$m = 14 - 3$",
+            "explanation_short": "Subtract $3$ from $14$ to isolate $m$."
+          }
+        ],
+        "faded_step_prompt_latex": "$m = \\square$",
+        "faded_step_canonical_answer": "11"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_003_formal_proof",
+      "cognitive_level": 3,
+      "title": "Proving Congruent Triangles — Parallel-Line, Bowtie and Quadrilateral Proofs",
+      "rule_summary_sa_latex": "On crossing-line (bowtie) and quadrilateral-diagonal diagrams, open with $\\text{In } \\triangle\\dots \\text{ and } \\triangle\\dots:$ and deduce hidden equalities without angle spoilers using $\\text{vert. opp. }\\angle\\text{s}$, $\\text{alt. }\\angle\\text{s; }AB \\parallel DC$, $\\text{opp. sides of }\\parallel\\text{gram}$, and $\\text{Common side}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Straight lines $AOC$ and $BOD$ meet at $O$ with $AB \\parallel DC$, $OA = OC$, $\\angle A = 58^\\circ$, and $\\angle C = w + 4^\\circ$. Model the formal $\\text{AAS}$ proof and find $w$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{In } \\triangle AOB \\text{ and } \\triangle COD:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal parts."
+          },
           {
             "step_latex": "$\\angle AOB = \\angle COD \\quad (\\text{vert. opp. }\\angle\\text{s})$",
             "explanation_short": "Crossing straight lines form equal vertically opposite angles at $O$."
@@ -152,13 +165,48 @@
         ],
         "faded_step_prompt_latex": "$w = \\square^\\circ$",
         "faded_step_canonical_answer": "54"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "In parallelogram $ABCD$ ($AB \\parallel DC$ and $AD \\parallel BC$) with diagonal $AC$, $\\angle B = 72^\\circ$ and $\\angle D = t + 4^\\circ$. Model the $\\text{SSS}$ proof using parallelogram properties and find $t$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{In } \\triangle ABC \\text{ and } \\triangle CDA:$",
+            "explanation_short": "Name the two triangles you are comparing before listing equal parts."
+          },
+          {
+            "step_latex": "$AB = DC \\quad (\\text{opp. sides of }\\parallel\\text{gram})$",
+            "explanation_short": "Opposite sides of a parallelogram are equal."
+          },
+          {
+            "step_latex": "$BC = DA \\quad (\\text{opp. sides of }\\parallel\\text{gram})$",
+            "explanation_short": "State the second pair of equal opposite sides of the parallelogram."
+          },
+          {
+            "step_latex": "$AC = AC \\quad (\\text{Common side})$",
+            "explanation_short": "Diagonal $AC$ is shared by both triangles."
+          },
+          {
+            "step_latex": "$\\therefore \\triangle ABC \\equiv \\triangle CDA \\quad (\\text{SSS})$",
+            "explanation_short": "Conclude congruence in corresponding vertex order."
+          },
+          {
+            "step_latex": "$t + 4^\\circ = 72^\\circ \\quad (\\equiv \\triangle\\text{s})$",
+            "explanation_short": "Equate corresponding angles from the proven congruence."
+          },
+          {
+            "step_latex": "$t = 72 - 4$",
+            "explanation_short": "Subtract $4^\\circ$ from $72^\\circ$ to find $t$."
+          }
+        ],
+        "faded_step_prompt_latex": "$t = \\square^\\circ$",
+        "faded_step_canonical_answer": "68"
       }
     },
     {
       "kp_id": "kp_ssg_003_deductions",
       "cognitive_level": 4,
-      "title": "Prove and Deduce: Multi-Step Congruence Transfer",
-      "rule_summary_sa_latex": "Once two triangles are proved or given congruent, transfer equal corresponding sides or angles with reason $\\equiv \\triangle\\text{s}$. Combine $\\equiv \\triangle\\text{s}$ with linear equations or $\\text{sum of }\\angle\\text{s in }\\triangle$ ($180^\\circ$) to calculate unknown lengths, variables, or angles.",
+      "title": "Finding Unknowns From Congruence (≡ △s)",
+      "rule_summary_sa_latex": "Once two triangles are given or proved congruent, transfer equal corresponding sides or angles with reason $\\equiv \\triangle\\text{s}$. Combine $\\equiv \\triangle\\text{s}$ with direct matching, two-part prove-and-deduce steps, linear equations ($mx + c = L$), or $\\text{sum of }\\angle\\text{s in }\\triangle$ ($180^\\circ$) to calculate unknowns.",
       "worked_example": {
         "example_prompt_sa_latex": "In congruent triangles $\\triangle ABC \\equiv \\triangle ABD$, side $BC = (2x - 5)\\text{ cm}$ and corresponding side $BD = 13\\text{ cm}$. Solve for $x$ with reason.",
         "modelled_steps": [
@@ -243,7 +291,74 @@
           "solution_steps_template": [
             "Trace corresponding vertices from the side ticks and angle markers in exact matching order."
           ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "congruence_standard_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "detached_rotated",
+                "shared_side_reflection",
+                "altitude_rhs"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, you are given equal marked sides and angles. Complete the formal 4-line SA CAPS proof that $\\triangle ABC \\equiv \\triangle ABD$.",
+          "target_answer": [
+            "AC = AD | Given",
+            "BC = BD | Given",
+            "AB = AB | Common side",
+            "△ABC ≡ △ABD | SSS"
+          ],
+          "solution_steps_template": [
+            "$\\text{In } \\triangle ABC \\text{ and } \\triangle ABD:$",
+            "$AC = AD \\quad (\\text{Given})$",
+            "$BC = BD \\quad (\\text{Given})$",
+            "$AB = AB \\quad (\\text{Common side})$",
+            "$\\therefore \\triangle ABC \\equiv \\triangle ABD \\quad (\\text{SSS})$"
+          ]
         },
+        {
+          "task_id": "congruence_formal_proof_sr",
+          "ui_input_type": "statement_reason_picker",
+          "grading_mode": "geometry_statement_reason",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": [
+                "bowtie_hourglass",
+                "parallelogram_diagonal"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "In the diagram, use parallel-line, bowtie, or quadrilateral properties to complete the formal 4-line SA CAPS proof that $\\triangle ABC \\equiv \\triangle CDA$.",
+          "target_answer": [
+            "AB = DC | opp. sides of ∥gram",
+            "BC = DA | opp. sides of ∥gram",
+            "AC = AC | Common side",
+            "△ABC ≡ △CDA | SSS"
+          ],
+          "solution_steps_template": [
+            "$\\text{In } \\triangle ABC \\text{ and } \\triangle CDA:$",
+            "$AB = DC \\quad (\\text{opp. sides of }\\parallel\\text{gram})$",
+            "$BC = DA \\quad (\\text{opp. sides of }\\parallel\\text{gram})$",
+            "$AC = AC \\quad (\\text{Common side})$",
+            "$\\therefore \\triangle ABC \\equiv \\triangle CDA \\quad (\\text{SSS})$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
         {
           "task_id": "congruence_direct_side_sr",
           "ui_input_type": "statement_reason_picker",
@@ -291,46 +406,7 @@
             "$\\angle E = \\angle A \\quad (\\equiv \\triangle\\text{s})$",
             "$k = [[x_val]]^\\circ$"
           ]
-        }
-      ]
-    },
-    "q3_q4_standard": {
-      "tasks": [
-        {
-          "task_id": "congruence_formal_proof_sr",
-          "ui_input_type": "statement_reason_picker",
-          "grading_mode": "geometry_statement_reason",
-          "rounding": null,
-          "parameters": {
-            "sub_variant": {
-              "choices": [
-                "shared_side_reflection",
-                "parallelogram_diagonal",
-                "altitude_rhs",
-                "bowtie_hourglass"
-              ]
-            },
-            "constraints": []
-          },
-          "prompt_template": "In the diagram, you are given equal marked sides and angles. Complete the formal 4-line SA CAPS proof that $\\triangle ABC \\equiv \\triangle ABD$.",
-          "target_answer": [
-            "AC = AD | Given",
-            "BC = BD | Given",
-            "AB = AB | Common side",
-            "△ABC ≡ △ABD | SSS"
-          ],
-          "solution_steps_template": [
-            "$\\text{In }\\triangle ABC\\text{ and }\\triangle ABD\\text{:}$",
-            "$AC = AD \\quad (\\text{Given})$",
-            "$BC = BD \\quad (\\text{Given})$",
-            "$AB = AB \\quad (\\text{Common side})$",
-            "$\\therefore \\triangle ABC \\equiv \\triangle ABD \\quad (\\text{SSS})$"
-          ]
-        }
-      ]
-    },
-    "q5_watch_out_trap": {
-      "tasks": [
+        },
         {
           "task_id": "congruence_prove_and_deduce_sr",
           "ui_input_type": "statement_reason_picker",
@@ -360,7 +436,7 @@
             "[[x_val]] | ≡ △s"
           ],
           "solution_steps_template": [
-            "$\\text{In }\\triangle ABD\\text{ and }\\triangle ACD\\text{:}$",
+            "$\\text{In } \\triangle ABD \\text{ and } \\triangle ACD:$",
             "$\\angle ADB = \\angle ADC \\quad (\\text{Given})$",
             "$AB = AC \\quad (\\text{Given})$",
             "$AD = AD \\quad (\\text{Common side})$",
