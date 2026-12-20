@@ -127,6 +127,15 @@ class Profile(Base):
     enrolled_grade: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     total_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     placement_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    email: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, unique=True, index=True, default=None
+    )
+    google_sub: Mapped[str | None] = mapped_column(
+        String(255), nullable=True, unique=True, index=True, default=None
+    )
+    role: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="student", server_default="student"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

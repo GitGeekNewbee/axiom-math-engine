@@ -1,12 +1,13 @@
 """FastAPI application entrypoint and lifespan manager for the Axiom Mathematics Engine."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.auth import router as auth_router
 from app.api.curriculum import router as curriculum_router
 from app.api.dev import router as dev_router
 from app.api.placement import router as placement_router
@@ -23,6 +24,7 @@ from app.db.session import init_db_tables
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Load and validate the 605-node CAPS curriculum DAG and initialize DB tables at startup."""
     settings = get_settings()
+    settings.validate_runtime_security()
     nodes, edges = load_and_validate_seed_files(settings.curriculum_data_dir)
     app.state.caps_graph = ImmutableCAPSGraph.from_records(
         nodes, edges, data_dir=settings.curriculum_data_dir
@@ -61,6 +63,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @application.middleware("http")
+    async def add_robots_noindex_header(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        response = await call_next(request)
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+    application.include_router(auth_router)
     application.include_router(placement_router)
     application.include_router(practice_router)
     application.include_router(sync_router)

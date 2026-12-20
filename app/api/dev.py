@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from generators.grade9._geometry_preview import (
     PREVIEW_CONCEPT_IDS,
     UnknownConceptError,
@@ -13,7 +13,23 @@ from generators.grade9._geometry_preview import (
 )
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/v1/dev", tags=["dev"])
+from app.config import get_settings
+
+
+def require_dev_routes_enabled() -> None:
+    """Return 404 Not Found whenever developer preview routes are disabled."""
+    if not get_settings().effective_enable_dev_routes:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Not Found",
+        )
+
+
+router = APIRouter(
+    prefix="/v1/dev",
+    tags=["dev"],
+    dependencies=[Depends(require_dev_routes_enabled)],
+)
 
 
 class GeometryPreviewItem(BaseModel):

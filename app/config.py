@@ -5,6 +5,8 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_DEV_JWT_SECRET = "dev-secret-change-in-prod-minimum-32-bytes"
+
 
 class Settings(BaseSettings):
     """Centralized settings loaded from environment variables or .env file."""
@@ -15,14 +17,24 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # Environment & Fail-Closed Security Toggles
+    app_env: str = "development"  # "development" | "staging" | "production"
+    require_auth: bool | None = None
+    enable_inspector_endpoints: bool | None = None
+    enable_dev_routes: bool | None = None
+
     # Database
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:54322/postgres"
     db_pool_size: int = 10
     db_max_overflow: int = 20
 
-    # Authentication
-    jwt_secret_key: str = "dev-secret-change-in-prod-minimum-32-bytes"
+    # Authentication & Google Workspace OIDC
+    jwt_secret_key: str = DEFAULT_DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 720
+    google_oauth_client_id: str = ""
+    allowed_email_domain: str = "harvestschools.org.za"
+    teacher_emails: str = ""
 
     # SymPy Worker Pool & Input Complexity Guards
     sympy_worker_count: int = 2
@@ -49,6 +61,46 @@ class Settings(BaseSettings):
 
     # Comma-separated extra CORS origins for production/staging deployments
     cors_allowed_origins: str = ""
+
+    @property
+    def effective_require_auth(self) -> bool:
+        """Fail closed to True in production; default False in non-production unless overridden."""
+        if self.require_auth is not None:
+            return self.require_auth
+        return self.app_env.strip().lower() == "production"
+
+    @property
+    def effective_enable_inspector_endpoints(self) -> bool:
+        """Fail closed to False in production; default True in non-production unless overridden."""
+        if self.enable_inspector_endpoints is not None:
+            return self.enable_inspector_endpoints
+        return self.app_env.strip().lower() != "production"
+
+    @property
+    def effective_enable_dev_routes(self) -> bool:
+        """Fail closed to False in production; default True in non-production unless overridden."""
+        if self.enable_dev_routes is not None:
+            return self.enable_dev_routes
+        return self.app_env.strip().lower() != "production"
+
+    @property
+    def teacher_email_set(self) -> set[str]:
+        """Return normalized lowercase set of configured teacher emails."""
+        return {
+            email.strip().lower()
+            for email in self.teacher_emails.split(",")
+            if email.strip()
+        }
+
+    def validate_runtime_security(self) -> None:
+        """Enforce fail-closed startup secret requirements when running in production."""
+        if self.app_env.strip().lower() == "production":
+            secret = (self.jwt_secret_key or "").strip()
+            if not secret or len(secret) < 32 or secret == DEFAULT_DEV_JWT_SECRET:
+                raise RuntimeError(
+                    "JWT_SECRET_KEY must be set to a non-default secret of at least 32 characters "
+                    "when APP_ENV=production."
+                )
 
 
 @lru_cache(maxsize=1)

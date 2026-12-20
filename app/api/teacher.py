@@ -21,7 +21,7 @@ router = APIRouter(prefix="/v1/teacher", tags=["teacher"])
 class TeacherGradeOverrideRequest(BaseModel):
     macro_strand: MacroStrandEnum
     override_max_grade: int = Field(ge=4, le=12)
-    teacher_id: uuid.UUID
+    teacher_id: uuid.UUID | None = None
 
 
 class TeacherGradeOverrideResponse(BaseModel):
@@ -34,7 +34,7 @@ class TeacherGradeOverrideResponse(BaseModel):
 def require_teacher_role(
     authorization: str | None = Header(default=None),
 ) -> dict:
-    """Verify that the caller supplies a valid Bearer JWT with role == 'teacher'."""
+    """Verify that the caller supplies a valid Bearer JWT with role in {'teacher', 'admin'}."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -54,7 +54,7 @@ def require_teacher_role(
             detail=f"Invalid JWT token: {exc}",
         ) from exc
 
-    if claims.get("role") != "teacher":
+    if claims.get("role") not in {"teacher", "admin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Teacher role required to override learner grade ceiling",
@@ -70,7 +70,7 @@ async def set_teacher_grade_override(
     payload: TeacherGradeOverrideRequest,
     request: Request,
     learner_id: uuid.UUID = Path(...),
-    _claims: dict = Depends(require_teacher_role),
+    claims: dict = Depends(require_teacher_role),
     db: AsyncSession = Depends(get_db_session),
 ) -> TeacherGradeOverrideResponse:
     """Grant or update a teacher grade-ceiling override for a learner and macro-strand."""
@@ -82,11 +82,29 @@ async def set_teacher_grade_override(
             detail=f"Learner profile {learner_id} not found",
         )
 
+    sub_claim = claims.get("sub")
+    granted_by_teacher_id: uuid.UUID | None = None
+    if sub_claim is not None:
+        try:
+            granted_by_teacher_id = uuid.UUID(str(sub_claim))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid JWT subject claim",
+            ) from exc
+    if granted_by_teacher_id is None:
+        granted_by_teacher_id = payload.teacher_id
+    if granted_by_teacher_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Teacher identity missing from JWT sub claim",
+        )
+
     override_row = LearnerStrandOverride(
         learner_id=learner_id,
         macro_strand=payload.macro_strand.value,
         override_max_grade=payload.override_max_grade,
-        granted_by_teacher_id=payload.teacher_id,
+        granted_by_teacher_id=granted_by_teacher_id,
     )
     await db.merge(override_row)
     await db.flush()

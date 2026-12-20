@@ -27,6 +27,13 @@ from app.adaptive.router import (
     select_next_practice_node,
     unlock_eligible_successors,
 )
+from app.config import get_settings
+from app.core.auth import (
+    AuthenticatedUser,
+    enforce_learner_access,
+    get_optional_current_user,
+    require_inspector_access,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     ActiveProblemSession,
@@ -393,6 +400,8 @@ async def _resolve_spine_route(
 
 
 def _is_inspector_learner(learner_id: uuid.UUID) -> bool:
+    if not get_settings().effective_enable_inspector_endpoints:
+        return False
     return str(learner_id).startswith(INSPECTOR_UUID_PREFIX)
 
 
@@ -1079,13 +1088,19 @@ def match_student_misconception(
 async def get_learner_dashboard(
     request: Request,
     learner_id: uuid.UUID = Query(...),
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> LearnerDashboardResponse:
     """Return real-time XP velocity, rolling 7-day bar chart, league standings, and module prerequisite cards."""
+    enforce_learner_access(learner_id, current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     profile = await db.get(Profile, learner_id)
 
-    if profile is None and _is_inspector_learner(learner_id):
+    if (
+        profile is None
+        and not get_settings().effective_require_auth
+        and _is_inspector_learner(learner_id)
+    ):
         suffix = str(learner_id)[-1]
         label_map = {
             "1": "Learner 1 (Primary)",
@@ -1385,8 +1400,14 @@ async def get_practice_example(
     node_id: str = Query(...),
     cognitive_level: int = Query(..., ge=1, le=4),
     seed: int = Query(1),
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
 ) -> PracticeExampleResponse:
     """Read-only endpoint returning a KP's worked example and template-matched twin (no DB writes)."""
+    if get_settings().effective_require_auth and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     if not graph.has_node(node_id):
         raise HTTPException(
@@ -1420,13 +1441,23 @@ async def get_next_practice_problem(
     node_id: str | None = Query(None),
     cognitive_level: int | None = Query(None),
     seed: int = Query(1),
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> PracticeNextResponse:
     """Select the next adaptive practice node or serve a direct Inspector node override."""
+    enforce_learner_access(learner_id, current_user)
+    settings = get_settings()
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     profile = await db.get(Profile, learner_id)
 
-    if profile is None and (_is_inspector_learner(learner_id) or node_id is not None):
+    if (
+        profile is None
+        and not settings.effective_require_auth
+        and (
+            _is_inspector_learner(learner_id)
+            or (node_id is not None and settings.effective_enable_inspector_endpoints)
+        )
+    ):
         suffix = str(learner_id)[-1]
         label_map = {
             "1": "Learner 1 (Primary)",
@@ -1542,7 +1573,11 @@ async def submit_practice_attempt(
 ) -> tuple[PracticeSubmitResponse, bool]:
     """Server-authoritative grading, Misconception Diagnostics, Socratic Sub-Steps, and FIRe/FSRS."""
     profile = await db.get(Profile, payload.learner_id)
-    if profile is None and _is_inspector_learner(payload.learner_id):
+    if (
+        profile is None
+        and not get_settings().effective_require_auth
+        and _is_inspector_learner(payload.learner_id)
+    ):
         suffix = str(payload.learner_id)[-1]
         label_map = {
             "1": "Learner 1 (Primary)",
@@ -2248,9 +2283,11 @@ async def submit_practice_attempt(
 async def submit_practice(
     payload: PracticeSubmitRequest,
     request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> PracticeSubmitResponse:
     """Evaluate a learner submission via Stage 1/2 grading, Perseverance FSM, and 24h-gated FIRe."""
+    enforce_learner_access(payload.learner_id, current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     resp, _ = await submit_practice_attempt(payload, graph, db)
     return resp
@@ -2280,6 +2317,7 @@ class InspectorMasterResponse(BaseModel):
 @router.get("/inspector/answer", response_model=InspectorAnswerResponse)
 async def get_inspector_canonical_answer(
     problem_instance_id: uuid.UUID = Query(...),
+    _inspector: AuthenticatedUser | None = Depends(require_inspector_access),
     db: AsyncSession = Depends(get_db_session),
 ) -> InspectorAnswerResponse:
     """Inspector God Mode helper: fetch the canonical answer for an active problem session."""
@@ -2332,6 +2370,7 @@ async def get_inspector_canonical_answer(
 async def inspector_master_node(
     payload: InspectorMasterRequest,
     request: Request,
+    _inspector: AuthenticatedUser | None = Depends(require_inspector_access),
     db: AsyncSession = Depends(get_db_session),
 ) -> InspectorMasterResponse:
     """Inspector God Mode helper: instantly master a node and unlock eligible successors."""
@@ -2343,7 +2382,11 @@ async def inspector_master_node(
         )
 
     profile = await db.get(Profile, payload.learner_id)
-    if profile is None and _is_inspector_learner(payload.learner_id):
+    if (
+        profile is None
+        and not get_settings().effective_require_auth
+        and _is_inspector_learner(payload.learner_id)
+    ):
         suffix = str(payload.learner_id)[-1]
         label_map = {
             "1": "Learner 1 (Primary)",
