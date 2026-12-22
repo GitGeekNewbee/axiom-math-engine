@@ -161,6 +161,8 @@ def test_fsm_s1_guided_correction_unit(caps_graph: ImmutableCAPSGraph) -> None:
     assert r_s1_to_s2.next_fsm_state == FSMStateEnum.S2_SOCRATIC_GUIDED
     assert r_s1_to_s2.fsrs_rating is None
     assert r_s1_to_s2.spawn_remediation_rep is False
+    assert r_s1_to_s2.socratic_step_index == 0
+    assert sess_guided.socratic_step_index == 0
     assert sess_guided.error_count_in_state == 1
     assert state_guided.fsrs_stability == 10.0  # No lapse decay yet
 
@@ -204,6 +206,7 @@ def test_fsm_s1_guided_correction_unit(caps_graph: ImmutableCAPSGraph) -> None:
         allow_guided_correction=True,
     )
     assert sess_pass.fsm_state == FSMStateEnum.S2_SOCRATIC_GUIDED.value
+    assert sess_pass.socratic_step_index == 0
     r_s2_pass = advance_perseverance_fsm(
         sess_pass,
         state_guided,
@@ -286,6 +289,8 @@ async def test_api_multiline_s1_failure_grants_s2_guided_correction_and_second_m
     ]
     ev2_row = await db_session.get(FSRSReviewEvent, ev2)
     assert ev2_row is not None and ev2_row.fsrs_rating is None
+    await db_session.refresh(sess)
+    assert sess.socratic_step_index == 0
 
     # Attempt 3 (S2 miss -> S4_DOWNGRADE_L1 with rating=1, solution revealed, remediation spawned)
     ev3 = uuid.uuid4()
@@ -970,3 +975,191 @@ async def test_live_attempt1_inverse_swap_and_incomplete_distribution_trigger_so
     assert body2["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
     assert body2["error_category"] == "INCOMPLETE_DISTRIBUTION"
     assert "?" in body2["feedback_sa_latex"]
+
+
+# ---------------------------------------------------------------------------
+# 6. Pre-Beta Smoke-Test Polish Pass 1 Regressions (AX-014 & AX-017)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_ax014_dashboard_streak_when_today_has_genuine_xp_and_historical_xp_not_dumped(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """AX-014: Historical >7d XP is never dumped into today_xp, and genuine XP earned today yields streak_days >= 1."""
+    learner_id = await _create_unlocked_learner(db_session, ["gr9_equ_001"])
+    profile = await db_session.get(Profile, learner_id)
+    assert profile is not None
+
+    now_utc = utc_now()
+    old_ts = now_utc - timedelta(days=22)
+
+    # 1. Reproduce pre-smoke-test state: 855 XP logged > 7 days ago, 0 events today
+    profile.total_xp = 855
+    db_session.add(
+        FSRSReviewEvent(
+            event_id=uuid.uuid4(),
+            learner_id=learner_id,
+            node_id="gr9_equ_001",
+            problem_instance_id=uuid.uuid4(),
+            cognitive_level=1,
+            fsm_state=FSMStateEnum.COMPLETED.value,
+            raw_input="x = 4",
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            fsrs_rating=3,
+            xp_awarded=855,
+            hint_assisted=False,
+            response_time_ms=12000,
+            client_timestamp=old_ts,
+            server_received_at=old_ts,
+        )
+    )
+    await db_session.commit()
+
+    dash_hist = await async_client.get(
+        "/v1/practice/dashboard",
+        params={"learner_id": str(learner_id)},
+    )
+    assert dash_hist.status_code == 200
+    d_hist = dash_hist.json()
+    assert d_hist["total_xp"] == 855
+    assert d_hist["today_xp"] == 0
+    assert d_hist["week_total_xp"] == 0
+    assert d_hist["streak_days"] == 0
+
+    # 2. Genuine XP earned today (SAST) must immediately produce today_xp == 15 and streak_days >= 1
+    profile.total_xp = 870
+    db_session.add(
+        FSRSReviewEvent(
+            event_id=uuid.uuid4(),
+            learner_id=learner_id,
+            node_id="gr9_equ_001",
+            problem_instance_id=uuid.uuid4(),
+            cognitive_level=1,
+            fsm_state=FSMStateEnum.COMPLETED.value,
+            raw_input="x = 4",
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            fsrs_rating=3,
+            xp_awarded=15,
+            hint_assisted=False,
+            response_time_ms=2500,
+            client_timestamp=now_utc,
+            server_received_at=now_utc,
+        )
+    )
+    await db_session.commit()
+
+    dash_today = await async_client.get(
+        "/v1/practice/dashboard",
+        params={"learner_id": str(learner_id)},
+    )
+    assert dash_today.status_code == 200
+    d_today = dash_today.json()
+    assert d_today["total_xp"] == 870
+    assert d_today["today_xp"] == 15
+    assert d_today["week_total_xp"] == 15
+    assert d_today["streak_days"] >= 1
+    assert d_today["streak_days"] == 1
+
+    # 3. Truly unlogged XP in profile.total_xp attributed to today also keeps streak_days >= 1
+    unlogged_learner = await _create_unlocked_learner(db_session, ["gr9_equ_001"])
+    unlogged_prof = await db_session.get(Profile, unlogged_learner)
+    assert unlogged_prof is not None
+    unlogged_prof.total_xp = 45
+    await db_session.commit()
+
+    dash_unlogged = await async_client.get(
+        "/v1/practice/dashboard",
+        params={"learner_id": str(unlogged_learner)},
+    )
+    assert dash_unlogged.status_code == 200
+    d_unlogged = dash_unlogged.json()
+    assert d_unlogged["today_xp"] == 45
+    assert d_unlogged["streak_days"] == 1
+
+
+@pytest.mark.asyncio
+async def test_ax017_s1_to_s2_guided_correction_anti_spoiler_and_s2_pass_to_s3(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """AX-017: S1->S2 guided correction keeps socratic_step_index==0 (Hint 1, never spoiling Hint 2) and S2 pass -> S3 (+5 XP, rating=2)."""
+    learner_id = await _create_unlocked_learner(db_session, ["gr9_equ_001"])
+
+    nxt = await async_client.get(
+        "/v1/practice/next",
+        params={
+            "learner_id": str(learner_id),
+            "node_id": "gr9_equ_001",
+            "cognitive_level": 1,
+            "seed": 2,
+        },
+    )
+    assert nxt.status_code == 200
+    pid = nxt.json()["problem_instance_id"]
+    sess = await db_session.get(ActiveProblemSession, uuid.UUID(pid))
+    assert sess is not None
+    socratic_steps = list(sess.canonical_solution_server_only.get("socratic_steps") or [])
+    assert len(socratic_steps) >= 2
+    hint_1 = str(socratic_steps[0]["hint_sa_latex"])
+    hint_2 = str(socratic_steps[1]["hint_sa_latex"])
+    assert hint_1 != hint_2
+    canon_lines = list(sess.canonical_solution_server_only["canonical_expr_strings"])
+    final_val = str(sess.seed_parameters["x_sol"])
+
+    # Attempt 1 (S0 -> S1): wrong single-line answer
+    r1 = await async_client.post(
+        "/v1/practice/submit",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": pid,
+            "raw_input": "999",
+            "event_id": str(uuid.uuid4()),
+            "client_timestamp": utc_now().isoformat(),
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+
+    # Attempt 2 (S1 -> S2 via WORKING_STEPS_REQUIRED): submit final answer only without working steps
+    r2 = await async_client.post(
+        "/v1/practice/submit",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": pid,
+            "raw_input": final_val,
+            "event_id": str(uuid.uuid4()),
+            "client_timestamp": utc_now().isoformat(),
+        },
+    )
+    assert r2.status_code == 200
+    body2 = r2.json()
+    assert body2["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
+    assert body2["fsm_state"] == FSMStateEnum.S2_SOCRATIC_GUIDED.value
+    assert body2["socratic_prompt"] == hint_1
+    assert body2["socratic_prompt"] != hint_2
+
+    await db_session.refresh(sess)
+    assert sess.socratic_step_index == 0
+
+    # Attempt 3 (S2 -> S3): submit full valid working -> S3_TRANSFER_PROBLEM (+5 XP, rating=2)
+    ev3 = uuid.uuid4()
+    r3 = await async_client.post(
+        "/v1/practice/submit",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": pid,
+            "raw_input": "\n".join(canon_lines),
+            "event_id": str(ev3),
+            "client_timestamp": utc_now().isoformat(),
+        },
+    )
+    assert r3.status_code == 200
+    body3 = r3.json()
+    assert body3["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
+    assert body3["fsm_state"] == FSMStateEnum.S3_TRANSFER_PROBLEM.value
+    assert body3["xp_delta"] == 5
+    assert body3["next_problem"] is not None
+    ev3_row = await db_session.get(FSRSReviewEvent, ev3)
+    assert ev3_row is not None and ev3_row.fsrs_rating == 2

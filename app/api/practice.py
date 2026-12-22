@@ -1175,7 +1175,7 @@ async def get_learner_dashboard(
         if xp_val > 0 or ev.evaluation_status == EvaluationStatusEnum.CORRECT.value:
             active_dates.add(ev_date)
 
-        if ev_date >= start_7d_date:
+        if start_7d_date <= ev_date <= today_date:
             if latest_7d_event_date_iso is None or d_iso > latest_7d_event_date_iso:
                 latest_7d_event_date_iso = d_iso
 
@@ -1242,16 +1242,13 @@ async def get_learner_dashboard(
         "REVIEW" if next_decision.is_spaced_repetition_review else "LESSON"
     )
 
-    # Calculate 7-day sum and reconcile any unlogged profile.total_xp into the active 7-day date
-    raw_7d_xp = sum(
-        daily_xp_map.get((start_7d_date + timedelta(days=i)).isoformat(), 0)
-        for i in range(7)
-    )
-    if int(profile.total_xp) > raw_7d_xp:
+    # Reconcile only genuinely unlogged profile.total_xp (never historical XP older than 7 days)
+    raw_all_time_xp = sum(daily_xp_map.values())
+    unlogged_xp = int(profile.total_xp) - raw_all_time_xp
+    if unlogged_xp > 0:
         target_iso = latest_7d_event_date_iso or today_date.isoformat()
-        daily_xp_map[target_iso] = daily_xp_map.get(target_iso, 0) + (
-            int(profile.total_xp) - raw_7d_xp
-        )
+        daily_xp_map[target_iso] = daily_xp_map.get(target_iso, 0) + unlogged_xp
+        active_dates.add(date.fromisoformat(target_iso))
 
     weekly_series: list[DailyXPPoint] = []
     week_total_xp = 0

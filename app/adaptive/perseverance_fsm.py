@@ -329,33 +329,27 @@ def advance_perseverance_fsm(
         if allow_guided_correction:
             # Per-line diagnostic or step-working prompt: grant one guided correction
             # attempt on the same problem before lapsing to S4_DOWNGRADE_L1.
+            # Keep socratic_step_index = 0 (Hint 1 anti-spoiler) so Step 2 is never spoiled.
             session.fsm_state = FSMStateEnum.S2_SOCRATIC_GUIDED.value
             session.error_count_in_state = 1
-            session.socratic_step_index = max(0, total_socratic_steps - 1)
+            session.socratic_step_index = 0
             return FSMTransitionResult(
                 next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
                 xp_awarded=XP_PENALTY_OR_INTERCEPT,
                 fsrs_rating=None,
-                socratic_step_index=session.socratic_step_index,
+                socratic_step_index=0,
                 spawn_remediation_rep=False,
             )
 
         # Two failed attempts -> automatic fresh remediation rep at the same KP.
         return _remediation_result(session, node_state, review_time)
 
-    # State S2_SOCRATIC_GUIDED (entered only via a verified Socratic sub-step)
+    # State S2_SOCRATIC_GUIDED (entered via verified Socratic sub-step or guided correction)
     if current_state == FSMStateEnum.S2_SOCRATIC_GUIDED:
         _apply_streak_miss(repeat_in_same_problem=True)
         if is_correct:
-            if session.socratic_step_index + 1 < total_socratic_steps:
-                session.socratic_step_index += 1
-                session.error_count_in_state = 0
-                return FSMTransitionResult(
-                    next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
-                    xp_awarded=XP_PENALTY_OR_INTERCEPT,
-                    fsrs_rating=None,
-                    socratic_step_index=session.socratic_step_index,
-                )
+            # Full valid answer passed the grader (intermediate sub-steps return early on
+            # practice.py's sub_step_verified path) -> transition directly to S3_TRANSFER_PROBLEM.
             apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
             session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
             session.error_count_in_state = 0
