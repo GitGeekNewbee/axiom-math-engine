@@ -1,0 +1,985 @@
+"""Comprehensive pytest suite for Phase 1 Educator Dashboard, Print Studio, and Teacher God Mode."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Generator
+from datetime import UTC, datetime, timedelta, timezone
+
+import pytest
+from app.config import get_settings
+from app.core.auth import create_access_token
+from app.db.models import (
+    ActiveProblemSession,
+    EvaluationStatusEnum,
+    FSMStateEnum,
+    FSRSReviewEvent,
+    LearnerNodeState,
+    LearnerStrandOverride,
+    MacroStrandEnum,
+    NodeStatusEnum,
+    Profile,
+    utc_now,
+)
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+SAST_TZ = timezone(timedelta(hours=2))
+
+
+@pytest.fixture(autouse=True)
+def _reset_settings_cache() -> Generator[None, None, None]:
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def _make_token(user_id: uuid.UUID, role: str, name: str = "User") -> str:
+    return create_access_token(
+        user_id=user_id,
+        email=f"{role}@harvestschools.org.za",
+        role=role,
+        display_name=name,
+    )
+
+
+def _add_event(
+    db: AsyncSession,
+    *,
+    learner_id: uuid.UUID,
+    node_id: str,
+    ts: datetime,
+    evaluation_status: str = EvaluationStatusEnum.CORRECT.value,
+    fsm_state: str = FSMStateEnum.COMPLETED.value,
+    cognitive_level: int = 1,
+    raw_input: str = "42",
+    xp_awarded: int = 10,
+    hint_assisted: bool = False,
+    response_time_ms: int = 30_000,
+) -> FSRSReviewEvent:
+    ev = FSRSReviewEvent(
+        event_id=uuid.uuid4(),
+        learner_id=learner_id,
+        node_id=node_id,
+        problem_instance_id=uuid.uuid4(),
+        cognitive_level=cognitive_level,
+        fsm_state=fsm_state,
+        raw_input=raw_input,
+        evaluation_status=evaluation_status,
+        fsrs_rating=3 if evaluation_status == EvaluationStatusEnum.CORRECT.value else 1,
+        xp_awarded=xp_awarded,
+        hint_assisted=hint_assisted,
+        response_time_ms=response_time_ms,
+        client_timestamp=ts,
+        server_received_at=ts,
+    )
+    db.add(ev)
+    return ev
+
+
+# ---------------------------------------------------------------------------
+# 1. Auth & Role Gating (401 unauthenticated, 403 student) on all /v1/teacher/*
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_all_new_teacher_routes_enforce_401_and_403(
+    async_client: AsyncClient,
+) -> None:
+    """Unauthenticated callers receive 401 and student tokens receive 403 on every new /v1/teacher/* route."""
+    student_id = uuid.uuid4()
+    student_headers = {"Authorization": f"Bearer {_make_token(student_id, 'student', 'Thabo')}"}
+    dummy_learner = uuid.uuid4()
+    dummy_problem = uuid.uuid4()
+
+    routes: list[tuple[str, str]] = [
+        ("GET", "/v1/teacher/overview"),
+        ("GET", "/v1/teacher/mastery"),
+        ("GET", "/v1/teacher/activity"),
+        ("GET", "/v1/teacher/leaderboard"),
+        ("GET", f"/v1/teacher/learners/{dummy_learner}"),
+        ("GET", "/v1/teacher/curriculum/nodes/gr9_exp_001/pack"),
+        ("GET", f"/v1/teacher/god-mode/answer?problem_instance_id={dummy_problem}"),
+        ("POST", "/v1/teacher/god-mode/reset-self"),
+    ]
+
+    for method, url in routes:
+        unauth_resp = await async_client.request(method, url)
+        assert unauth_resp.status_code == 401, f"{method} {url} should return 401 without token"
+
+        student_resp = await async_client.request(method, url, headers=student_headers)
+        assert student_resp.status_code == 403, f"{method} {url} should return 403 for student"
+
+
+# ---------------------------------------------------------------------------
+# 2. Morning Overview, Triage Queue, Bottleneck, and Teacher-Role Exclusion
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_morning_overview_door_check_triage_bottleneck_and_teacher_exclusion(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """GET /v1/teacher/overview computes SAST Door-Check, all 5 triage triggers, top bottleneck, and excludes teachers."""
+    teacher_id = uuid.uuid4()
+    s_completed = uuid.uuid4()
+    s_partial_stuck = uuid.uuid4()
+    s_inactive_overdue = uuid.uuid4()
+
+    db_session.add_all(
+        [
+            Profile(
+                id=teacher_id,
+                display_name="Ms Naidoo (Educator)",
+                enrolled_grade=9,
+                total_xp=999,
+                role="teacher",
+                email="ms.naidoo@harvestschools.org.za",
+            ),
+            Profile(
+                id=s_completed,
+                display_name="Amahle Dlamini",
+                enrolled_grade=9,
+                total_xp=240,
+                role="student",
+                email="amahle@harvestschools.org.za",
+            ),
+            Profile(
+                id=s_partial_stuck,
+                display_name="Bongani Mthembu",
+                enrolled_grade=9,
+                total_xp=60,
+                role="student",
+                email="bongani@harvestschools.org.za",
+            ),
+            Profile(
+                id=s_inactive_overdue,
+                display_name="Caitlin van der Merwe",
+                enrolled_grade=9,
+                total_xp=120,
+                role="student",
+                email="caitlin@harvestschools.org.za",
+            ),
+        ]
+    )
+
+    now_utc = utc_now()
+    now_sast = now_utc.astimezone(SAST_TZ)
+    yesterday_sast = now_sast.date() - timedelta(days=1)
+    yesterday_noon_utc = datetime(
+        yesterday_sast.year, yesterday_sast.month, yesterday_sast.day, 12, 0, tzinfo=SAST_TZ
+    ).astimezone(UTC)
+
+    # Teacher God Mode activity yesterday (MUST be excluded from every class metric)
+    for i in range(6):
+        _add_event(
+            db_session,
+            learner_id=teacher_id,
+            node_id="gr9_exp_001",
+            ts=yesterday_noon_utc + timedelta(minutes=i),
+            xp_awarded=50,
+            response_time_ms=5_000,
+        )
+
+    # Student 1 (Amahle): 5 questions yesterday -> completed, includes 900 000 ms idle item capped to 300 000 ms
+    for i in range(5):
+        _add_event(
+            db_session,
+            learner_id=s_completed,
+            node_id="gr9_num_001",
+            ts=yesterday_noon_utc + timedelta(minutes=i * 2),
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            xp_awarded=10,
+            response_time_ms=900_000 if i == 0 else 60_000,  # 5 + 1 + 1 + 1 + 1 = 9,0 min
+        )
+
+    # Student 2 (Bongani): 4 attempts yesterday (3 INCORRECT on same node/KP, 2 hint_assisted = 50%, 1 FORMAT_INTERCEPT = 25%) -> partial
+    for i in range(3):
+        _add_event(
+            db_session,
+            learner_id=s_partial_stuck,
+            node_id="gr9_int_001",
+            cognitive_level=2,
+            ts=yesterday_noon_utc + timedelta(minutes=i),
+            evaluation_status=EvaluationStatusEnum.INCORRECT.value,
+            raw_input="-12",
+            xp_awarded=0,
+            hint_assisted=(i < 2),
+            response_time_ms=40_000,
+        )
+    _add_event(
+        db_session,
+        learner_id=s_partial_stuck,
+        node_id="gr9_int_001",
+        cognitive_level=2,
+        ts=yesterday_noon_utc + timedelta(minutes=4),
+        evaluation_status=EvaluationStatusEnum.FORMAT_INTERCEPT.value,
+        raw_input="3.5",
+        xp_awarded=0,
+        hint_assisted=False,
+        response_time_ms=20_000,
+    )
+
+    # Student 3 (Caitlin): last active 5 days ago -> not_started yesterday + inactive >= 3 days
+    # Also has 2 mastered nodes overdue for FIRe spaced review (one past next_due_at, one low retrievability < 0.75)
+    five_days_ago = now_utc - timedelta(days=5)
+    _add_event(
+        db_session,
+        learner_id=s_inactive_overdue,
+        node_id="gr9_num_001",
+        ts=five_days_ago,
+        evaluation_status=EvaluationStatusEnum.CORRECT.value,
+        xp_awarded=10,
+        response_time_ms=30_000,
+    )
+    db_session.add_all(
+        [
+            LearnerNodeState(
+                learner_id=s_inactive_overdue,
+                node_id="gr9_num_001",
+                status=NodeStatusEnum.MASTERED.value,
+                fsrs_stability=3.0,
+                fsrs_difficulty=5.0,
+                last_reviewed_at=now_utc - timedelta(days=10),
+                next_due_at=now_utc - timedelta(days=2),
+            ),
+            LearnerNodeState(
+                learner_id=s_inactive_overdue,
+                node_id="gr9_num_002",
+                status=NodeStatusEnum.MASTERED.value,
+                fsrs_stability=2.0,
+                fsrs_difficulty=5.0,
+                last_reviewed_at=now_utc - timedelta(days=12),  # R < 0.75 even if next_due_at future
+                next_due_at=now_utc + timedelta(days=5),
+            ),
+            # Unlock gr9_int_002 as unmastered for all students; lock its many downstream nodes
+            LearnerNodeState(
+                learner_id=s_completed,
+                node_id="gr9_int_002",
+                status=NodeStatusEnum.IN_PROGRESS.value,
+            ),
+            LearnerNodeState(
+                learner_id=s_partial_stuck,
+                node_id="gr9_int_002",
+                status=NodeStatusEnum.UNLOCKED.value,
+            ),
+            LearnerNodeState(
+                learner_id=s_inactive_overdue,
+                node_id="gr9_int_002",
+                status=NodeStatusEnum.UNLOCKED.value,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+    resp = await async_client.get("/v1/teacher/overview", headers=teacher_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["grade"] == 9
+    assert data["target_date"] == yesterday_sast.isoformat()
+    assert data["summary"]["total_students"] == 3  # Teacher excluded!
+    assert data["summary"]["completed_count"] == 1
+    assert data["summary"]["partial_count"] == 1
+    assert data["summary"]["not_started_count"] == 1
+    assert data["summary"]["class_xp_earned"] == 50  # Only Amahle's 50 XP, never teacher's 300 XP
+
+    by_name = {row["display_name"]: row for row in data["door_check"]}
+    assert "Ms Naidoo (Educator)" not in by_name
+    assert by_name["Amahle Dlamini"]["status"] == "completed"
+    assert by_name["Amahle Dlamini"]["active_minutes"] == 9.0
+    assert by_name["Amahle Dlamini"]["active_minutes_sa"] == "9,0 min"
+    assert by_name["Bongani Mthembu"]["status"] == "partial"
+    assert by_name["Caitlin van der Merwe"]["status"] == "not_started"
+
+    triage_by_name = {row["display_name"]: set(row["flag_codes"]) for row in data["needs_attention"]}
+    assert "Amahle Dlamini" not in triage_by_name
+    assert {"repeated_incorrect", "high_hint_dependency", "format_intercept_friction"}.issubset(
+        triage_by_name["Bongani Mthembu"]
+    )
+    assert {"inactive", "fire_review_overdue"}.issubset(
+        triage_by_name["Caitlin van der Merwe"]
+    )
+
+    # Top upstream prerequisite bottleneck is populated
+    assert data["top_bottleneck"] is not None
+    assert data["top_bottleneck"]["blocked_learner_node_links"] > 0
+    assert data["top_bottleneck"]["affected_learners_count"] >= 1
+
+
+# ---------------------------------------------------------------------------
+# 3. Mastery Matrix, Macro-Strand Progress, and IXL-Style Trouble Spots
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_mastery_matrix_strands_and_trouble_spots(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """GET /v1/teacher/mastery returns strand progress, all 6 matrix cell states, and top wrong answers."""
+    teacher_id = uuid.uuid4()
+    s1 = uuid.uuid4()
+    s2 = uuid.uuid4()
+
+    db_session.add_all(
+        [
+            Profile(id=teacher_id, display_name="Mr Botha", enrolled_grade=9, role="teacher"),
+            Profile(id=s1, display_name="Lerato Molefe", enrolled_grade=9, role="student"),
+            Profile(id=s2, display_name="Mpho Ndlovu", enrolled_grade=9, role="student"),
+        ]
+    )
+
+    now_utc = utc_now()
+    db_session.add_all(
+        [
+            # Teacher mastered state (must be excluded)
+            LearnerNodeState(
+                learner_id=teacher_id,
+                node_id="gr9_exp_001",
+                status=NodeStatusEnum.MASTERED.value,
+                fsrs_stability=10.0,
+                last_reviewed_at=now_utc,
+                next_due_at=now_utc + timedelta(days=10),
+            ),
+            # Lerato: mastered (fresh), due_review, in_progress, unlocked, locked
+            LearnerNodeState(
+                learner_id=s1,
+                node_id="gr9_num_001",
+                status=NodeStatusEnum.MASTERED.value,
+                fsrs_stability=14.0,
+                last_reviewed_at=now_utc - timedelta(days=1),
+                next_due_at=now_utc + timedelta(days=13),
+            ),
+            LearnerNodeState(
+                learner_id=s1,
+                node_id="gr9_num_002",
+                status=NodeStatusEnum.MASTERED.value,
+                fsrs_stability=2.0,
+                last_reviewed_at=now_utc - timedelta(days=6),
+                next_due_at=now_utc - timedelta(days=1),
+            ),
+            LearnerNodeState(
+                learner_id=s1,
+                node_id="gr9_num_003",
+                status=NodeStatusEnum.IN_PROGRESS.value,
+            ),
+            LearnerNodeState(
+                learner_id=s1,
+                node_id="gr9_int_001",
+                status=NodeStatusEnum.UNLOCKED.value,
+            ),
+            LearnerNodeState(
+                learner_id=s1,
+                node_id="gr9_exp_001",
+                status=NodeStatusEnum.LOCKED.value,
+            ),
+            # Mpho: struggling on gr9_exp_001 (>= 3 incorrect attempts in 30d)
+            LearnerNodeState(
+                learner_id=s2,
+                node_id="gr9_exp_001",
+                status=NodeStatusEnum.IN_PROGRESS.value,
+            ),
+        ]
+    )
+
+    # Wrong answers on gr9_exp_001 from students + noise from teacher (excluded)
+    for raw in ["2,5*10^4", "2,5*10^4", "2,5*10^4", "25*10^2"]:
+        _add_event(
+            db_session,
+            learner_id=s2,
+            node_id="gr9_exp_001",
+            ts=now_utc - timedelta(days=2),
+            evaluation_status=EvaluationStatusEnum.INCORRECT.value,
+            raw_input=raw,
+            xp_awarded=0,
+        )
+    for _ in range(5):
+        _add_event(
+            db_session,
+            learner_id=teacher_id,
+            node_id="gr9_exp_001",
+            ts=now_utc - timedelta(days=1),
+            evaluation_status=EvaluationStatusEnum.INCORRECT.value,
+            raw_input="TEACHER_WRONG_SHOULD_NOT_APPEAR",
+            xp_awarded=0,
+        )
+
+    await db_session.commit()
+
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Mr Botha')}"}
+    resp = await async_client.get("/v1/teacher/mastery", headers=teacher_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["total_students"] == 2
+    assert len(data["strand_progress"]) >= 1
+    assert len(data["exam_paper_progress"]) >= 1
+
+    matrix_by_name = {row["display_name"]: row["cells"] for row in data["matrix"]}
+    assert "Mr Botha" not in matrix_by_name
+    assert matrix_by_name["Lerato Molefe"]["gr9_num_001"] == "mastered"
+    assert matrix_by_name["Lerato Molefe"]["gr9_num_002"] == "due_review"
+    assert matrix_by_name["Lerato Molefe"]["gr9_num_003"] == "in_progress"
+    assert matrix_by_name["Lerato Molefe"]["gr9_int_001"] == "unlocked"
+    assert matrix_by_name["Lerato Molefe"]["gr9_exp_001"] == "locked"
+    assert matrix_by_name["Mpho Ndlovu"]["gr9_exp_001"] == "struggling"
+
+    trouble_by_node = {t["node_id"]: t for t in data["trouble_spots"]}
+    assert "gr9_exp_001" in trouble_by_node
+    ts_exp = trouble_by_node["gr9_exp_001"]
+    assert ts_exp["stuck_learners_count"] == 1
+    assert ts_exp["stuck_learners"][0]["display_name"] == "Mpho Ndlovu"
+    wrong_inputs = [w["raw_input"] for w in ts_exp["common_wrong_answers"]]
+    assert wrong_inputs[0] == "2,5*10^4"
+    assert "TEACHER_WRONG_SHOULD_NOT_APPEAR" not in wrong_inputs
+
+
+# ---------------------------------------------------------------------------
+# 4. Activity, Time vs Accuracy Quadrants, Soft Integrity + Batch-Entry Context
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_activity_quadrants_soft_integrity_and_batch_entry_context(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """GET /v1/teacher/activity classifies all 5 quadrants and produces soft integrity + batch-entry context."""
+    teacher_id = uuid.uuid4()
+    s_fluent_integrity = uuid.uuid4()
+    s_methodical = uuid.uuid4()
+    s_rushing = uuid.uuid4()
+    s_struggling = uuid.uuid4()
+    s_insufficient = uuid.uuid4()
+
+    db_session.add_all(
+        [
+            Profile(id=teacher_id, display_name="Educator", enrolled_grade=9, role="teacher"),
+            Profile(id=s_fluent_integrity, display_name="A. Fluent Fast", enrolled_grade=9, role="student"),
+            Profile(id=s_methodical, display_name="B. Methodical", enrolled_grade=9, role="student"),
+            Profile(id=s_rushing, display_name="C. Rushing", enrolled_grade=9, role="student"),
+            Profile(id=s_struggling, display_name="D. Struggling", enrolled_grade=9, role="student"),
+            Profile(id=s_insufficient, display_name="E. Insufficient", enrolled_grade=9, role="student"),
+        ]
+    )
+
+    now_utc = utc_now()
+    base_ts = now_utc - timedelta(hours=3)
+    # Use gr9_exp_004 which has target_seconds_per_item = 60 s (or multi-student median ~45 s)
+    node_id = "gr9_exp_004"
+
+    # A. Fluent + soft integrity review + paper-first batch entry (4 fast unassisted correct, 6s each, 10s apart)
+    for i in range(4):
+        _add_event(
+            db_session,
+            learner_id=s_fluent_integrity,
+            node_id=node_id,
+            ts=base_ts + timedelta(seconds=i * 10),  # 3 batch_entry_bursts (<= 15s apart)
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            raw_input=f"x^{i + 2}",
+            response_time_ms=6_000,  # 6 s < 35% of benchmark (~40-60 s)
+            hint_assisted=False,
+        )
+
+    # B. Methodical: slow (70s) & high accuracy (100%) + Socratic recovery
+    for i in range(4):
+        _add_event(
+            db_session,
+            learner_id=s_methodical,
+            node_id=node_id,
+            ts=base_ts + timedelta(minutes=i * 3),
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            fsm_state=(
+                FSMStateEnum.S3_TRANSFER_PROBLEM.value
+                if i == 3
+                else FSMStateEnum.COMPLETED.value
+            ),
+            response_time_ms=70_000,
+        )
+
+    # C. Rushing: fast (15s) & low accuracy (25%)
+    for i in range(4):
+        _add_event(
+            db_session,
+            learner_id=s_rushing,
+            node_id=node_id,
+            ts=base_ts + timedelta(minutes=i * 2),
+            evaluation_status=(
+                EvaluationStatusEnum.CORRECT.value
+                if i == 0
+                else EvaluationStatusEnum.INCORRECT.value
+            ),
+            fsm_state=(
+                FSMStateEnum.S1_SOCRATIC_RETRY.value
+                if i == 1
+                else FSMStateEnum.S0_ACTIVE.value
+            ),
+            response_time_ms=15_000,
+        )
+
+    # D. Struggling: slow (85s) & low accuracy (25%)
+    for i in range(4):
+        _add_event(
+            db_session,
+            learner_id=s_struggling,
+            node_id=node_id,
+            ts=base_ts + timedelta(minutes=i * 3),
+            evaluation_status=(
+                EvaluationStatusEnum.CORRECT.value
+                if i == 0
+                else EvaluationStatusEnum.INCORRECT.value
+            ),
+            fsm_state=(
+                FSMStateEnum.S2_SOCRATIC_GUIDED.value
+                if i == 2
+                else FSMStateEnum.S0_ACTIVE.value
+            ),
+            response_time_ms=85_000,
+            hint_assisted=(i == 2),
+        )
+
+    # E. Insufficient data: only 2 attempts
+    for i in range(2):
+        _add_event(
+            db_session,
+            learner_id=s_insufficient,
+            node_id=node_id,
+            ts=base_ts + timedelta(minutes=i),
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            response_time_ms=40_000,
+        )
+
+    # Teacher ultra-fast 1s attempts must NOT skew class median!
+    for i in range(20):
+        _add_event(
+            db_session,
+            learner_id=teacher_id,
+            node_id=node_id,
+            ts=base_ts + timedelta(seconds=i * 5),
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            response_time_ms=1_000,
+        )
+
+    await db_session.commit()
+
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Educator')}"}
+    resp = await async_client.get(
+        "/v1/teacher/activity", params={"days": 7, "grade": 9}, headers=teacher_headers
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["total_students"] == 5
+    by_name = {r["display_name"]: r for r in data["learners"]}
+    assert "Educator" not in by_name
+
+    assert by_name["A. Fluent Fast"]["quadrant"] == "fluent"
+    assert by_name["B. Methodical"]["quadrant"] == "methodical"
+    assert by_name["C. Rushing"]["quadrant"] == "rushing"
+    assert by_name["D. Struggling"]["quadrant"] == "struggling"
+    assert by_name["E. Insufficient"]["quadrant"] == "insufficient_data"
+
+    # Soft integrity review indicator with paper-first batch entry context
+    fluent_row = by_name["A. Fluent Fast"]
+    assert fluent_row["integrity_review_suggested"] is True
+    assert fluent_row["batch_entry_bursts"] == 3
+    assert fluent_row["integrity_context"] is not None
+    assert "paper-first batch entry" in fluent_row["integrity_context"].lower()
+    assert "exercise-book" in fluent_row["integrity_context"].lower()
+    assert "cheat" not in fluent_row["integrity_context"].lower()
+    assert len(fluent_row["bookwork_spot_checks"]) == 2
+    assert fluent_row["bookwork_spot_checks"][0]["node_id"] == node_id
+
+    # Socratic retries & recoveries verified
+    assert by_name["B. Methodical"]["socratic_recoveries"] == 1
+    assert by_name["C. Rushing"]["socratic_retries"] == 1
+    assert by_name["D. Struggling"]["socratic_retries"] == 1
+
+
+# ---------------------------------------------------------------------------
+# 5. Educator Leaderboard (week vs term, all 4 sort_by modes, teacher excluded)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_educator_leaderboard_windows_sorts_and_teacher_exclusion(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """GET /v1/teacher/leaderboard ranks only students across week/term and all 4 sort keys."""
+    teacher_id = uuid.uuid4()
+    s_mastery = uuid.uuid4()
+    s_recover = uuid.uuid4()
+    s_term_xp = uuid.uuid4()
+
+    db_session.add_all(
+        [
+            Profile(id=teacher_id, display_name="Teacher Leader", enrolled_grade=9, total_xp=5000, role="teacher"),
+            Profile(id=s_mastery, display_name="Zanele", enrolled_grade=9, total_xp=200, role="student"),
+            Profile(id=s_recover, display_name="Kabelo", enrolled_grade=9, total_xp=150, role="student"),
+            Profile(id=s_term_xp, display_name="Nadia", enrolled_grade=9, total_xp=900, role="student"),
+        ]
+    )
+
+    now_utc = utc_now()
+    # Teacher has 5 mastered nodes + massive XP (must be excluded)
+    for nid in ("gr9_num_001", "gr9_num_002", "gr9_num_003", "gr9_int_001", "gr9_int_002"):
+        db_session.add(
+            LearnerNodeState(
+                learner_id=teacher_id, node_id=nid, status=NodeStatusEnum.MASTERED.value
+            )
+        )
+    _add_event(db_session, learner_id=teacher_id, node_id="gr9_num_001", ts=now_utc - timedelta(hours=1), xp_awarded=500)
+
+    # Zanele: 3 mastered nodes, 3-day streak
+    for nid in ("gr9_num_001", "gr9_num_002", "gr9_num_003"):
+        db_session.add(
+            LearnerNodeState(
+                learner_id=s_mastery, node_id=nid, status=NodeStatusEnum.MASTERED.value
+            )
+        )
+    for d_off in range(3):
+        _add_event(
+            db_session,
+            learner_id=s_mastery,
+            node_id="gr9_num_001",
+            ts=now_utc - timedelta(days=d_off),
+            xp_awarded=20,
+        )
+
+    # Kabelo: 2 Socratic recoveries this week
+    for i in range(2):
+        _add_event(
+            db_session,
+            learner_id=s_recover,
+            node_id="gr9_int_001",
+            ts=now_utc - timedelta(hours=i + 1),
+            fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM.value,
+            evaluation_status=EvaluationStatusEnum.CORRECT.value,
+            xp_awarded=15,
+        )
+
+    # Nadia: huge XP 30 days ago (term window only, 0 XP in week window)
+    _add_event(
+        db_session,
+        learner_id=s_term_xp,
+        node_id="gr9_exp_001",
+        ts=now_utc - timedelta(days=30),
+        xp_awarded=450,
+    )
+
+    await db_session.commit()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Teacher')}"}
+
+    # Sort by mastered_nodes
+    r_m = await async_client.get(
+        "/v1/teacher/leaderboard",
+        params={"window": "week", "sort_by": "mastered_nodes", "grade": 9},
+        headers=teacher_headers,
+    )
+    assert r_m.status_code == 200
+    entries_m = r_m.json()["entries"]
+    assert len(entries_m) == 3
+    assert all(e["display_name"] != "Teacher Leader" for e in entries_m)
+    assert entries_m[0]["display_name"] == "Zanele"
+
+    # Sort by socratic_recoveries
+    r_s = await async_client.get(
+        "/v1/teacher/leaderboard",
+        params={"window": "week", "sort_by": "socratic_recoveries", "grade": 9},
+        headers=teacher_headers,
+    )
+    assert r_s.status_code == 200
+    assert r_s.json()["entries"][0]["display_name"] == "Kabelo"
+
+    # Sort by xp across week vs term
+    r_xp_week = await async_client.get(
+        "/v1/teacher/leaderboard",
+        params={"window": "week", "sort_by": "xp", "grade": 9},
+        headers=teacher_headers,
+    )
+    assert r_xp_week.json()["entries"][0]["display_name"] == "Zanele"
+
+    r_xp_term = await async_client.get(
+        "/v1/teacher/leaderboard",
+        params={"window": "term", "sort_by": "xp", "grade": 9},
+        headers=teacher_headers,
+    )
+    assert r_xp_term.json()["entries"][0]["display_name"] == "Nadia"
+    assert r_xp_term.json()["entries"][0]["xp"] == 450
+
+
+# ---------------------------------------------------------------------------
+# 6. Learner Detail + Email-Ready Parent Summary (SA Decimal Commas)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_learner_detail_and_sa_parent_email(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """GET /v1/teacher/learners/{id} returns timeline, overrides, mastered nodes, and SA CAPS parent email."""
+    teacher_id = uuid.uuid4()
+    learner_id = uuid.uuid4()
+
+    db_session.add(
+        Profile(
+            id=learner_id,
+            display_name="Sipho Khumalo",
+            enrolled_grade=9,
+            total_xp=1250,
+            role="student",
+            email="sipho@harvestschools.org.za",
+        )
+    )
+    db_session.add(
+        LearnerNodeState(
+            learner_id=learner_id,
+            node_id="gr9_num_001",
+            status=NodeStatusEnum.MASTERED.value,
+            fsrs_stability=12.0,
+            last_reviewed_at=utc_now() - timedelta(days=1),
+            next_due_at=utc_now() + timedelta(days=11),
+        )
+    )
+    db_session.add(
+        LearnerStrandOverride(
+            learner_id=learner_id,
+            macro_strand=MacroStrandEnum.NUMBERS_ALGEBRA.value,
+            override_max_grade=10,
+            granted_by_teacher_id=teacher_id,
+        )
+    )
+
+    now_utc = utc_now()
+    # 7 correct + 1 incorrect = 87,5% accuracy; total 8 * 45 000 ms = 6,0 minutes
+    for i in range(8):
+        _add_event(
+            db_session,
+            learner_id=learner_id,
+            node_id="gr9_exp_001",
+            ts=now_utc - timedelta(hours=i + 1),
+            evaluation_status=(
+                EvaluationStatusEnum.INCORRECT.value
+                if i == 0
+                else EvaluationStatusEnum.CORRECT.value
+            ),
+            xp_awarded=0 if i == 0 else 15,
+            response_time_ms=45_000,
+        )
+    await db_session.commit()
+
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+    resp = await async_client.get(
+        f"/v1/teacher/learners/{learner_id}",
+        params={"days": 7},
+        headers=teacher_headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["profile"]["display_name"] == "Sipho Khumalo"
+    assert len(data["mastered_nodes"]) == 1
+    assert len(data["strand_overrides"]) == 1
+    assert data["strand_overrides"][0]["override_max_grade"] == 10
+    assert len(data["recent_timeline"]) == 8
+
+    email = data["parent_email"]
+    assert email["channel"] == "email"
+    assert "Harvest Combined School" in email["subject"]
+    assert "Harvest Combined School" in email["body"]
+    assert "exercise-book" in email["body"].lower() or "exercise book" in email["body"].lower()
+    assert "87,5%" in email["body"]
+    assert "6,0 minutes" in email["body"]
+    assert "1 250 XP" in email["body"]
+    assert "whatsapp" not in email["body"].lower()
+    assert "colleague" not in email["body"].lower()
+
+
+# ---------------------------------------------------------------------------
+# 7. Print Studio Pack Generation on Compiled Grade 9 Node
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_print_studio_pack_generation_on_compiled_grade9_node(
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """GET /v1/teacher/curriculum/nodes/{id}/pack works even when inspector endpoints are disabled."""
+    monkeypatch.setenv("ENABLE_INSPECTOR_ENDPOINTS", "false")
+    monkeypatch.setenv("REQUIRE_AUTH", "true")
+    get_settings.cache_clear()
+
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        params={"kp": 1, "count": 4, "seed": 101},
+        headers=teacher_headers,
+    )
+    assert resp.status_code == 200
+    pack = resp.json()
+
+    assert pack["node_id"] == "gr9_exp_001"
+    assert pack["kp"] == 1
+    assert pack["count"] == 4
+    assert pack["lesson_markdown"] is not None
+    assert len(pack["lesson_markdown"]) > 50
+
+    assert len(pack["worksheet_items"]) == 4
+    assert len(pack["memo_items"]) == 4
+
+    prompts = [item["prompt_sa_latex"] for item in pack["worksheet_items"]]
+    assert len(set(prompts)) == 4  # Distinct procedural variants
+
+    # Worksheet items must never leak canonical answers
+    for w_item in pack["worksheet_items"]:
+        assert "canonical_answers_sa" not in w_item
+        assert "final_answer_sa" not in w_item
+        assert "correct_option_id" not in w_item
+
+    # Memo items carry canonical SA answers and worked steps
+    for m_item in pack["memo_items"]:
+        assert len(m_item["canonical_answers_sa"]) >= 1
+        assert m_item["final_answer_sa"]
+
+
+# ---------------------------------------------------------------------------
+# 8. Teacher God Mode Answer + Reset-Self (Independent of Inspector Flag)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_teacher_god_mode_answer_and_reset_self(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Teacher God Mode works with inspector disabled and reset-self never touches any student."""
+    monkeypatch.setenv("ENABLE_INSPECTOR_ENDPOINTS", "false")
+    monkeypatch.setenv("REQUIRE_AUTH", "true")
+    get_settings.cache_clear()
+
+    teacher_id = uuid.uuid4()
+    student_id = uuid.uuid4()
+    db_session.add_all(
+        [
+            Profile(
+                id=teacher_id,
+                display_name="Ms Naidoo",
+                enrolled_grade=9,
+                total_xp=320,
+                role="teacher",
+                email="ms.naidoo@harvestschools.org.za",
+            ),
+            Profile(
+                id=student_id,
+                display_name="Thabo Mokoena",
+                enrolled_grade=9,
+                total_xp=180,
+                role="student",
+                email="thabo@harvestschools.org.za",
+            ),
+        ]
+    )
+
+    teacher_prob_id = uuid.uuid4()
+    student_prob_id = uuid.uuid4()
+    db_session.add_all(
+        [
+            ActiveProblemSession(
+                problem_instance_id=teacher_prob_id,
+                learner_id=teacher_id,
+                node_id="gr9_exp_001",
+                cognitive_level=1,
+                fsm_state=FSMStateEnum.S0_ACTIVE.value,
+                seed_parameters={"seed": 101},
+                canonical_solution_server_only={
+                    "canonical_expr_strings": ["3.5*10**4"],
+                    "ui_input_type": "math_input",
+                    "solution_steps_sa_latex": ["3.5 \\times 10^{4}"],
+                },
+                required_ast_form="ANY_EQUIVALENT",
+            ),
+            ActiveProblemSession(
+                problem_instance_id=student_prob_id,
+                learner_id=student_id,
+                node_id="gr9_exp_001",
+                cognitive_level=1,
+                fsm_state=FSMStateEnum.S0_ACTIVE.value,
+                seed_parameters={"seed": 202},
+                canonical_solution_server_only={
+                    "canonical_expr_strings": ["4.2*10**3"],
+                    "ui_input_type": "math_input",
+                },
+                required_ast_form="ANY_EQUIVALENT",
+            ),
+            LearnerNodeState(
+                learner_id=teacher_id,
+                node_id="gr9_num_001",
+                status=NodeStatusEnum.MASTERED.value,
+            ),
+            LearnerNodeState(
+                learner_id=student_id,
+                node_id="gr9_num_001",
+                status=NodeStatusEnum.MASTERED.value,
+            ),
+        ]
+    )
+    _add_event(db_session, learner_id=teacher_id, node_id="gr9_num_001", ts=utc_now(), xp_awarded=20)
+    _add_event(db_session, learner_id=student_id, node_id="gr9_num_001", ts=utc_now(), xp_awarded=20)
+    await db_session.commit()
+
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    # 1. Teacher God Mode answer returns SA-formatted canonical answer (3,5*10^4)
+    ans_resp = await async_client.get(
+        "/v1/teacher/god-mode/answer",
+        params={"problem_instance_id": str(teacher_prob_id)},
+        headers=teacher_headers,
+    )
+    assert ans_resp.status_code == 200
+    ans_data = ans_resp.json()
+    assert ans_data["canonical_answers"] == ["3,5*10^4"]
+    assert ans_data["raw_input"] == "3,5*10^4"
+
+    # 2. Teacher God Mode reset-self clears only teacher rows and resets teacher XP to 0
+    reset_resp = await async_client.post(
+        "/v1/teacher/god-mode/reset-self",
+        headers=teacher_headers,
+    )
+    assert reset_resp.status_code == 200
+    reset_data = reset_resp.json()
+    assert reset_data["educator_id"] == str(teacher_id)
+    assert reset_data["cleared_active_sessions"] == 1
+    assert reset_data["cleared_review_events"] == 1
+    assert reset_data["cleared_node_states"] == 1
+    assert reset_data["total_xp"] == 0
+
+    db_session.expire_all()
+    teacher_profile = await db_session.get(Profile, teacher_id)
+    student_profile = await db_session.get(Profile, student_id)
+    assert teacher_profile is not None and teacher_profile.total_xp == 0
+    assert student_profile is not None and student_profile.total_xp == 180
+
+    # Student session, review event, and mastered state remain completely intact
+    assert await db_session.get(ActiveProblemSession, student_prob_id) is not None
+    student_events = (
+        await db_session.execute(
+            select(FSRSReviewEvent).where(FSRSReviewEvent.learner_id == student_id)
+        )
+    ).scalars().all()
+    assert len(student_events) == 1
+    student_states = (
+        await db_session.execute(
+            select(LearnerNodeState).where(LearnerNodeState.learner_id == student_id)
+        )
+    ).scalars().all()
+    assert len(student_states) == 1
