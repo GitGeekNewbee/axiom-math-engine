@@ -18,13 +18,13 @@ from app.generators.spec_engine import (
     is_perfect_square,
     load_node_spec,
 )
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
     make_rng,
     render_spec_templates,
-    select_tier_and_task,
 )
 
 NODE_ID = "gr9_num_001"
@@ -416,11 +416,28 @@ def _build_branched_solution_steps(
     return fallback_steps
 
 
+_NON_REAL_OR_UNDEFINED_FADED_CHOICES: list[str] = ["Real", "Non-Real", "Undefined"]
+_STANDARD_SET_FADED_CHOICES: list[str] = [
+    "N; N0; Z; Q; R",
+    "Z; Q; R",
+    "Q; R",
+    "Q'; R",
+]
+
+
+def _build_set_faded_choices(sets_label: str) -> list[str]:
+    """Return 4 plausible CAPS number-set options always containing ``sets_label``."""
+    choices = list(_STANDARD_SET_FADED_CHOICES)
+    if sets_label not in choices:
+        choices[-1] = sets_label
+    return choices
+
+
 def _build_worked_example_payload(
     task_id: str,
     params: dict[str, Any],
     canonical_sets: list[str],
-) -> tuple[list[str], list[str], str, str]:
+) -> tuple[list[str], list[str], str, str, list[str] | None]:
     """Return spoiler-free modelled steps, descriptive labels, faded prompt, and canonical answer.
 
     For computational simplification items, the faded step is a numeric evaluation step
@@ -443,7 +460,7 @@ def _build_worked_example_payload(
             "State resulting number sets",
             "Substitute simplified radicand",
         ]
-        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s)
+        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s), None
 
     if task_id == "classify_root_in_denominator":
         s, sq = params["s"], params["sq"]
@@ -457,7 +474,7 @@ def _build_worked_example_payload(
             "State resulting number sets",
             "Isolate denominator root",
         ]
-        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s)
+        return steps, labels, rf"$\sqrt{{{sq}}} = \square$", str(s), None
 
     if task_id == "classify_recurring_decimal_or_zero_numerator":
         if params["variant"] == "zero_over_den":
@@ -472,14 +489,20 @@ def _build_worked_example_payload(
                 "State resulting number sets",
                 "Rewrite fraction as division",
             ]
-            return steps, labels, rf"$\dfrac{{0}}{{{den}}} = \square$", "0"
+            return steps, labels, rf"$\dfrac{{0}}{{{den}}} = \square$", "0", None
         whole, rep = params["whole"], params["rep"]
         steps = [
             f"Expand the repeating bar on ${whole}{{,}}\\overline{{{rep}}}$: the digits ${rep}$ repeat forever (${whole}{{,}}{rep}{rep}{rep}\\dots$).",
             "Every recurring decimal can be written as a fraction of integers with a non-zero denominator and is not an integer, so it is a rational real number.",
         ]
         labels = ["Identify recurring decimal bar", "Apply rational real rule"]
-        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification sets}:\ \square$",
+            sets_label,
+            _build_set_faded_choices(sets_label),
+        )
 
     if task_id == "classify_non_real_vs_odd_root_negative":
         if params["root_type"] == "odd_cube_root":
@@ -494,14 +517,20 @@ def _build_worked_example_payload(
                 "State resulting number sets",
                 "Set up cube-root evaluation",
             ]
-            return steps, labels, rf"$\sqrt[3]{{-{rad_odd}}} = \square$", f"-{base}"
+            return steps, labels, rf"$\sqrt[3]{{-{rad_odd}}} = \square$", f"-{base}", None
         rad_even = params["rad_even"]
         steps = [
             f"Check the root index on $\\sqrt{{-{rad_even}}}$: this is an even root (square root) of a negative number.",
             "Because $(-) \\times (-) = +$ and $(+) \\times (+) = +$, no real number multiplied by itself can produce a negative value, so this expression has no real value.",
         ]
         labels = ["Check even root index", "Apply real-square rule"]
-        return steps, labels, r"$\text{Classification}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification}:\ \square$",
+            sets_label,
+            list(_NON_REAL_OR_UNDEFINED_FADED_CHOICES),
+        )
 
     if task_id == "classify_division_by_zero":
         num = params["num"]
@@ -510,7 +539,13 @@ def _build_worked_example_payload(
             "The denominator is $0$, and division by zero is not permitted in mathematics.",
         ]
         labels = ["Inspect denominator", "Apply division-by-zero rule"]
-        return steps, labels, r"$\text{Classification}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification}:\ \square$",
+            sets_label,
+            list(_NON_REAL_OR_UNDEFINED_FADED_CHOICES),
+        )
 
     if task_id == "classify_signed_integer":
         n = int(params["n"])
@@ -532,7 +567,13 @@ def _build_worked_example_payload(
                 f"Because ${n}$ is a negative integer that can be written as a fraction over $1$, it is an integer, a rational number, and a real number.",
             ]
             labels = ["Exclude counting and whole numbers", "Identify nested number families"]
-        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification sets}:\ \square$",
+            sets_label,
+            _build_set_faded_choices(sets_label),
+        )
 
     if task_id == "classify_fraction_or_terminating_decimal":
         num, den, expr_latex = params["num"], params["den"], params["expr_latex"]
@@ -562,7 +603,13 @@ def _build_worked_example_payload(
                 "Because it is a fraction of integers that does not simplify to an integer, it is a rational real number.",
             ]
             labels = ["Inspect fraction of integers", "Apply rational real rule"]
-        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification sets}:\ \square$",
+            sets_label,
+            _build_set_faded_choices(sets_label),
+        )
 
     if task_id == "classify_basic_irrational_surd":
         n = int(params["n"])
@@ -573,7 +620,13 @@ def _build_worked_example_payload(
             f"Because $\\sqrt{{{n}}}$ has a non-terminating, non-recurring decimal, it is an irrational real number.",
         ]
         labels = ["Test against consecutive squares", "Apply irrational real rule"]
-        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification sets}:\ \square$",
+            sets_label,
+            _build_set_faded_choices(sets_label),
+        )
 
     if task_id == "classify_terminating_pi_lookalike":
         decimal_str = params["decimal_str"]
@@ -589,7 +642,13 @@ def _build_worked_example_payload(
             "Express decimal as fraction",
             "Apply rational real rule",
         ]
-        return steps, labels, r"$\text{Classification sets}:\ \square$", sets_label
+        return (
+            steps,
+            labels,
+            r"$\text{Classification sets}:\ \square$",
+            sets_label,
+            _build_set_faded_choices(sets_label),
+        )
 
     raise ValueError(f"Unhandled worked example task_id '{task_id}' in {NODE_ID}")
 
@@ -782,9 +841,13 @@ class RealNumberClassificationGenerator(QuestionGenerator):
                 sub_variant=twin_sub_variant,
             )
             twin_prompt, twin_target, _, _ = render_spec_templates(twin_task, twin_params)
-        twin_we_steps, twin_we_labels, twin_faded_prompt, twin_faded_ans = (
-            _build_worked_example_payload(task_id, twin_params, twin_target)
-        )
+        (
+            twin_we_steps,
+            twin_we_labels,
+            twin_faded_prompt,
+            twin_faded_ans,
+            twin_faded_choices,
+        ) = _build_worked_example_payload(task_id, twin_params, twin_target)
 
         worked_example = build_worked_example_from_steps(
             rule_summary_sa_latex=_RULE_SUMMARY,
@@ -792,6 +855,7 @@ class RealNumberClassificationGenerator(QuestionGenerator):
             solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded_prompt,
             faded_step_canonical_answer=twin_faded_ans,
+            faded_step_choices=twin_faded_choices,
             notebook_title=spec["title"],
             step_labels=twin_we_labels,
         )

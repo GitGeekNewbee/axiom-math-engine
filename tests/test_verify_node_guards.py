@@ -6,7 +6,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
@@ -16,6 +15,8 @@ from app.generators.base import (
 )
 from scripts.lint_blueprint import (
     check_no_raw_python_round_in_source as lint_check_no_raw_round,
+)
+from scripts.lint_blueprint import (
     check_strict_utf8_no_bom_no_mojibake,
 )
 from scripts.validate_blueprint import validate_spec
@@ -33,7 +34,6 @@ from scripts.verify_node import (
     main,
     normalise_prompt_skeleton,
     normalise_set_notation_tokens,
-    render_audit_report,
     validate_worked_example_faded_step,
 )
 
@@ -78,6 +78,7 @@ def _make_worked_example(
     explanation_short: str = "Isolate the variable",
     example_prompt: str = r"Solve $x + 2 = 5$.",
     notebook_steps: list[NotebookStep] | None = None,
+    faded_step_choices: list[str] | None = None,
 ) -> InteractiveWorkedExample:
     return InteractiveWorkedExample(
         rule_summary_sa_latex="Test rule summary.",
@@ -87,6 +88,7 @@ def _make_worked_example(
         ],
         faded_step_prompt_latex=faded_prompt,
         faded_step_canonical_answer=canonical,
+        faded_step_choices=faded_step_choices,
         notebook_steps=notebook_steps,
     )
 
@@ -192,11 +194,25 @@ def test_faded_step_input_guard_allows_valid_algebraic_expressions_and_colon_pro
             f"Unexpected false positive for {prompt!r} -> {answer!r}"
         )
 
-    colon_we = _make_worked_example(
+    colon_we_with_choices = _make_worked_example(
+        faded_prompt=r"$\text{Classification sets}:\ \square$",
+        canonical="Z; Q; R",
+        faded_step_choices=["N; N0; Z; Q; R", "Z; Q; R", "Q; R", "Q'; R"],
+    )
+    assert (
+        check_faded_step_input_guard(colon_we_with_choices, node_id="gr9_num_001", tier=1, seed=1)
+        == []
+    )
+
+    colon_we_without_choices = _make_worked_example(
         faded_prompt=r"$\text{Classification sets}:\ \square$",
         canonical="Z; Q; R",
     )
-    assert check_faded_step_input_guard(colon_we, node_id="gr9_num_001", tier=1, seed=1) == []
+    errs_missing_choices = check_faded_step_input_guard(
+        colon_we_without_choices, node_id="gr9_num_001", tier=1, seed=1
+    )
+    assert len(errs_missing_choices) == 1
+    assert errs_missing_choices[0].guard == "faded_step_input_guard"
 
 
 # ---------------------------------------------------------------------------

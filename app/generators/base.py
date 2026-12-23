@@ -153,6 +153,7 @@ class InteractiveWorkedExample(BaseModel):
     modelled_steps: list[WorkedExampleStep] = Field(default_factory=list)
     faded_step_prompt_latex: str
     faded_step_canonical_answer: str
+    faded_step_choices: list[str] | None = None
     # Additive, optional notebook metadata (older clients/nodes simply omit it).
     notebook_title: str | None = None
     notebook_steps: list["NotebookStep"] | None = None

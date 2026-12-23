@@ -14,6 +14,7 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import interpolate_template, load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -197,6 +198,7 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
             twin_prompt, twin_target, twin_steps, _ = render_spec_templates(task, twin_params)
         twin_we_steps = twin_steps
         twin_step_labels: list[str] | None = None
+        twin_faded_choices: list[str] | None = None
 
         required_form = RequiredASTForm.ANY_EQUIVALENT
         expect_integer = False
@@ -252,6 +254,9 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
                 )
             twin_faded = r"$\text{Number property}:\ \square$"
             twin_ans = twin_target[0]
+            twin_faded_choices = list(choices)
+            if twin_ans not in twin_faded_choices:
+                twin_faded_choices.append(twin_ans)
             twin_step_labels = ["Compare both sides of the equation"]
             socratic_steps = [
                 SocraticStepServerOnly(
@@ -418,6 +423,7 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
                 twin_step_labels = ["Locate zero in the fraction", "Apply division-by-zero rule"]
                 twin_faded = rf"$\text{{Result for }} \dfrac{{{twin_params['a']}}}{{0}}:\ \square$"
                 twin_ans = "Undefined"
+                twin_faded_choices = ["0", "Undefined", "1", "Non-Real"]
             socratic_steps = [
                 SocraticStepServerOnly(
                     step_index=0,
@@ -485,6 +491,7 @@ class NumberPropertiesAndDistributionGenerator(QuestionGenerator):
             solution_steps=twin_we_steps,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_ans,
+            faded_step_choices=twin_faded_choices,
             notebook_title=spec["title"],
             step_labels=twin_step_labels,
         )

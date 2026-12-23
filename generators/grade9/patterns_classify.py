@@ -14,6 +14,7 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -393,7 +394,6 @@ class PatternsClassifyGenerator(QuestionGenerator):
         twin_slot = (task_id, sub_variant)
         twin_task = task
         is_mcq = task.get("ui_input_type") == "single_select_mcq"
-        twin_params = params
         twin_prompt = prompt_sa
         twin_target = target_list
         twin_steps = steps_sa
@@ -410,7 +410,6 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 and cand_prompt != prompt_sa
                 and (is_mcq or cand_target[0] != target_list[0])
             ):
-                twin_params = cand_params
                 twin_prompt = cand_prompt
                 twin_target = cand_target
                 twin_steps = cand_steps
@@ -599,9 +598,11 @@ class PatternsClassifyGenerator(QuestionGenerator):
                     if len(misconceptions) >= 2:
                         break
 
+        twin_faded_choices: list[str] | None = None
         if twin_slot[0] == "pat_classify_sequence_mcq":
             twin_faded = r"$\text{Classification}:\ \square$"
             twin_steps_for_we = [twin_steps[0]]
+            twin_faded_choices = ["Constant difference", "Constant ratio", "Neither"]
         elif twin_slot[0] == "pat_extend_fibonacci_style":
             twin_faded = r"$T_6 = \square$"
             twin_steps_for_we = twin_steps
@@ -615,6 +616,7 @@ class PatternsClassifyGenerator(QuestionGenerator):
             solution_steps=twin_steps_for_we,
             faded_step_prompt_latex=twin_faded,
             faded_step_canonical_answer=twin_target[0],
+            faded_step_choices=twin_faded_choices,
             notebook_title=spec["title"],
         )
 

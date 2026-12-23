@@ -277,6 +277,22 @@ def _contains_non_numeric_prose(canonical: str) -> bool:
     return False
 
 
+def _has_valid_faded_step_choices(
+    we: InteractiveWorkedExample,
+    canonical: str,
+) -> bool:
+    """Return True when ``faded_step_choices`` has >= 2 distinct non-empty options containing ``canonical``."""
+    choices = getattr(we, "faded_step_choices", None)
+    if not isinstance(choices, list) or not choices:
+        return False
+    cleaned = [c.strip() for c in choices if isinstance(c, str) and c.strip()]
+    if len(cleaned) != len(choices):
+        return False
+    if len(set(cleaned)) < 2:
+        return False
+    return canonical in choices
+
+
 def check_faded_step_input_guard(
     we: InteractiveWorkedExample | None,
     *,
@@ -285,20 +301,61 @@ def check_faded_step_input_guard(
     seed: int | None = None,
     label: str = "worked_example",
 ) -> list[AuditFinding]:
-    """Guard 2: Flag semicolon multi-token or prose canonical answers paired with '= \\square'."""
+    """Guard 2: Flag prose/set-list faded answers paired with '= \\square' or missing valid faded_step_choices."""
     if we is None:
         return []
     faded_prompt = (we.faded_step_prompt_latex or "").strip()
     canonical = (we.faded_step_canonical_answer or "").strip()
     if not faded_prompt or not canonical:
         return []
-    if not _EQ_SQUARE_RE.search(faded_prompt):
-        return []
 
     findings: list[AuditFinding] = []
     tier_label = f"KP{tier}" if tier else "KP?"
     semi_parts = [p.strip() for p in canonical.split(";") if p.strip()]
-    if ";" in canonical and len(semi_parts) >= 2:
+    is_semi_list = ";" in canonical and len(semi_parts) >= 2
+    is_set_answer = _is_set_classification_answer(canonical)
+    is_prose = _contains_non_numeric_prose(canonical)
+
+    if _EQ_SQUARE_RE.search(faded_prompt):
+        if is_semi_list:
+            findings.append(
+                AuditFinding(
+                    node_id=node_id,
+                    tier=tier_label,
+                    guard="faded_step_input_guard",
+                    seed=seed,
+                    detail=(
+                        f"{label}: semicolon-delimited multi-token answer {canonical!r} "
+                        f"paired with equation box {faded_prompt!r}"
+                    ),
+                    metric=f"{faded_prompt} -> {canonical!r}",
+                )
+            )
+        elif is_prose:
+            findings.append(
+                AuditFinding(
+                    node_id=node_id,
+                    tier=tier_label,
+                    guard="faded_step_input_guard",
+                    seed=seed,
+                    detail=(
+                        f"{label}: non-numeric prose answer {canonical!r} "
+                        f"paired with equation box {faded_prompt!r}"
+                    ),
+                    metric=f"{faded_prompt} -> {canonical!r}",
+                )
+            )
+        return findings
+
+    # Non-equation / colon prompts (e.g. ':\\ \\square$'):
+    # Allow quadratic two-root syntax ('x = a or x = b') used in gr9_equ_004.
+    if _parse_faded_quadratic_or_roots(canonical) is not None:
+        return findings
+
+    needs_choices = is_semi_list or is_set_answer or is_prose
+    choices = getattr(we, "faded_step_choices", None)
+    if needs_choices and not _has_valid_faded_step_choices(we, canonical):
+        kind = "set-list/multi-token" if (is_semi_list or is_set_answer) else "non-numeric prose"
         findings.append(
             AuditFinding(
                 node_id=node_id,
@@ -306,13 +363,14 @@ def check_faded_step_input_guard(
                 guard="faded_step_input_guard",
                 seed=seed,
                 detail=(
-                    f"{label}: semicolon-delimited multi-token answer {canonical!r} "
-                    f"paired with equation box {faded_prompt!r}"
+                    f"{label}: {kind} answer {canonical!r} on {faded_prompt!r} requires "
+                    f"faded_step_choices (>= 2 distinct options containing the exact canonical answer); "
+                    f"got {choices!r}"
                 ),
-                metric=f"{faded_prompt} -> {canonical!r}",
+                metric=f"{faded_prompt} -> {canonical!r} (choices={choices!r})",
             )
         )
-    elif _contains_non_numeric_prose(canonical):
+    elif choices is not None and not _has_valid_faded_step_choices(we, canonical):
         findings.append(
             AuditFinding(
                 node_id=node_id,
@@ -320,10 +378,9 @@ def check_faded_step_input_guard(
                 guard="faded_step_input_guard",
                 seed=seed,
                 detail=(
-                    f"{label}: non-numeric prose answer {canonical!r} "
-                    f"paired with equation box {faded_prompt!r}"
+                    f"{label}: invalid faded_step_choices {choices!r} for canonical answer {canonical!r}"
                 ),
-                metric=f"{faded_prompt} -> {canonical!r}",
+                metric=f"{faded_prompt} -> {canonical!r} (choices={choices!r})",
             )
         )
     return findings

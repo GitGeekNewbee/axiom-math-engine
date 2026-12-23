@@ -248,6 +248,7 @@ def build_worked_example_from_steps(
     solution_steps: list[str],
     faded_step_prompt_latex: str,
     faded_step_canonical_answer: str,
+    faded_step_choices: list[str] | None = None,
     notebook_title: str | None = None,
     step_labels: list[str] | None = None,
     diagram_spec: dict[str, Any] | None = None,
@@ -325,6 +326,7 @@ def build_worked_example_from_steps(
         modelled_steps=modelled,
         faded_step_prompt_latex=faded_prompt,
         faded_step_canonical_answer=faded_step_canonical_answer,
+        faded_step_choices=faded_step_choices,
         notebook_title=notebook_title,
         diagram_spec=diagram_spec,
     )
@@ -339,6 +341,7 @@ def build_geometry_worked_example(
     step_highlight_ids: list[list[str] | None],
     faded_step_prompt_latex: str,
     faded_step_canonical_answer: str,
+    faded_step_choices: list[str] | None = None,
     notebook_title: str | None = None,
     diagram_spec: dict[str, Any] | None = None,
 ) -> InteractiveWorkedExample:
@@ -366,6 +369,7 @@ def build_geometry_worked_example(
         modelled_steps=modelled,
         faded_step_prompt_latex=faded_prompt,
         faded_step_canonical_answer=faded_step_canonical_answer,
+        faded_step_choices=faded_step_choices,
         notebook_title=notebook_title,
         diagram_spec=diagram_spec,
     )
@@ -475,6 +479,7 @@ def build_spec_bundle(
                     final_worked_example.faded_step_prompt_latex
                 ),
                 faded_step_canonical_answer=final_worked_example.faded_step_canonical_answer,
+                faded_step_choices=final_worked_example.faded_step_choices,
                 notebook_title=final_worked_example.notebook_title,
                 notebook_steps=final_worked_example.notebook_steps,
                 diagram_spec=final_worked_example.diagram_spec,
