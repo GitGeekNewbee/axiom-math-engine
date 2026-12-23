@@ -1,4 +1,4 @@
-﻿"""Async SQLAlchemy 2.0 database engine and session management."""
+"""Async SQLAlchemy 2.0 database engine and session management."""
 
 from collections.abc import AsyncIterator
 
@@ -30,6 +30,8 @@ else:
         future=True,
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
+        pool_pre_ping=True,
+        pool_recycle=240,
         # Required when using Supabase PgBouncer transaction pooler on port 6543
         connect_args={"statement_cache_size": 0},
     )
