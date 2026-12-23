@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from datetime import date
@@ -59,6 +60,7 @@ class TeacherGradeOverrideResponse(BaseModel):
 
 class PrintStudioWorksheetItem(BaseModel):
     item_number: int
+    kp: int
     seed: int
     prompt_sa_latex: str
     ui_input_type: str
@@ -71,6 +73,7 @@ class PrintStudioWorksheetItem(BaseModel):
 
 class PrintStudioMemoItem(BaseModel):
     item_number: int
+    kp: int
     seed: int
     canonical_answers_sa: list[str]
     final_answer_sa: str
@@ -89,6 +92,7 @@ class PrintStudioPackResponse(BaseModel):
     grade: int
     macro_strand: MacroStrandEnum
     kp: int
+    kp_counts: dict[str, int]
     count: int
     seed: int
     working_mode: str | None = None
@@ -166,6 +170,24 @@ def _format_sa_thousands_in_text(text: str) -> str:
     return _SA_LARGE_INT_RE.sub(_space_digits, text)
 
 
+_LATEX_TEXT_CMD_RE = re.compile(r"\\(?:text|mathrm|operatorname|textbf|textit)\{([^{}]*)\}")
+_TRAILING_GEOMETRY_REASON_RE = re.compile(r"\s+(?:\([^()]+\)|\[[^\[\]]+\])\.?$")
+_COMMON_TWO_LETTER_PROSE_WORDS = frozenset(
+    {
+        "am", "an", "as", "at", "be", "by", "do", "go", "he", "if",
+        "in", "is", "it", "me", "my", "no", "of", "on", "or", "so",
+        "to", "up", "us", "we",
+    }
+)
+_MATH_TOKEN_WORDS = frozenset(
+    {
+        "sin", "cos", "tan", "cot", "sec", "csc", "log", "exp", "sqrt",
+        "abs", "mod", "lcm", "hcf", "gcd", "min", "max", "lhs", "rhs",
+        "cm", "mm", "km", "kg", "ml", "mg",
+    }
+)
+
+
 def _format_sa_canonical_answer(raw: str, ui_input_type: str) -> str:
     """Format a canonical answer string using SA CAPS conventions (decimal comma, ^ powers, triad spaces)."""
     if ui_input_type == "single_select_mcq":
@@ -174,21 +196,253 @@ def _format_sa_canonical_answer(raw: str, ui_input_type: str) -> str:
     return _format_sa_thousands_in_text(converted)
 
 
+def _is_proof_rows_json(raw: str) -> bool:
+    """Return True if raw is a JSON array of geometry proof-row dicts (statement/reason)."""
+    stripped = raw.strip()
+    if not stripped.startswith("["):
+        return False
+    try:
+        parsed = json.loads(stripped)
+    except (ValueError, TypeError):
+        return False
+    return (
+        isinstance(parsed, list)
+        and len(parsed) > 0
+        and all(isinstance(row, dict) for row in parsed)
+        and any("statement" in row or "reason" in row for row in parsed)
+    )
+
+
+def _format_sa_reason_part(raw_reason: str) -> str:
+    """Format a geometric reason token cleanly in SA CAPS notation with no raw '|' characters."""
+    reason = " ".join(raw_reason.strip().split())
+    reason = re.sub(r"(\d)\.(?=\d)", r"\1,", reason)
+    reason = _format_sa_thousands_in_text(reason)
+    if "|||" in reason:
+        if "$" in reason:
+            reason = reason.replace("|||", r"\mid\mid\mid")
+        else:
+            reason = reason.replace("|||", r"$\mid\mid\mid$")
+    if "|" in reason:
+        reason = " ".join(reason.replace("|", " ").split())
+    if "\\" in reason and "$" not in reason:
+        reason = f"${reason}$"
+    return reason
+
+
+def _split_and_format_pipe_answer(raw: str, ui_input_type: str) -> tuple[str, bool]:
+    """Split a pipe-delimited 'value|reason' canonical answer into clean SA CAPS same-line form."""
+    if "|" not in raw:
+        return _format_sa_canonical_answer(raw, ui_input_type), False
+
+    left, right = raw.split("|", 1)
+    value_part = left.strip()
+    reason_part = right.strip()
+    if value_part and reason_part:
+        formatted_value = _format_sa_canonical_answer(value_part, ui_input_type)
+        formatted_reason = _format_sa_reason_part(reason_part)
+        return f"{formatted_value}  ({formatted_reason})", True
+
+    cleaned = " ".join(raw.replace("|", " ").split())
+    return _format_sa_canonical_answer(cleaned, ui_input_type), False
+
+
+def _normalise_reason_for_dedup(text: str) -> str:
+    """Normalise an answer or reason string for duplicate-reason detection."""
+    s = text
+    for _ in range(4):
+        updated = _LATEX_TEXT_CMD_RE.sub(r"\1", s)
+        if updated == s:
+            break
+        s = updated
+    replacements = (
+        (r"\equiv", "≡"),
+        (r"\triangle", "△"),
+        (r"\angle", "∠"),
+        (r"\parallel", "∥"),
+        (r"\mid\mid\mid", "|||"),
+        (r"\perp", "⊥"),
+        (r"\quad", " "),
+        (r"^\circ", "°"),
+        (r"\circ", "°"),
+        ("$", ""),
+    )
+    for src, dst in replacements:
+        s = s.replace(src, dst)
+    return re.sub(r"[\s()\[\]{},;.:]+", "", s).lower()
+
+
+def _final_answer_has_reason(
+    final_answer: str,
+    reason_text: str | None,
+    expected_reason_code: str | None = None,
+) -> bool:
+    """Return True when final_answer already contains the geometric reason."""
+    norm_answer = _normalise_reason_for_dedup(final_answer)
+    candidates: list[str] = []
+    if reason_text:
+        candidates.append(reason_text)
+    if expected_reason_code:
+        candidates.append(expected_reason_code)
+        mapped = DBE_REASONS.get(expected_reason_code)
+        if mapped:
+            candidates.append(mapped)
+    for cand in candidates:
+        norm_cand = _normalise_reason_for_dedup(cand)
+        if norm_cand and norm_cand in norm_answer:
+            return True
+    return False
+
+
+def _unescaped_dollar_positions(text: str) -> list[int]:
+    """Return indices of all unescaped '$' delimiters in text."""
+    positions: list[int] = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == "$":
+            positions.append(i)
+        i += 1
+    return positions
+
+
+def _is_prose_explanation_line(text: str) -> bool:
+    """Return True if text has multiple natural-language words outside LaTeX commands and \\text{...}."""
+    stripped = text
+    for _ in range(4):
+        updated = _LATEX_TEXT_CMD_RE.sub(" ", stripped)
+        if updated == stripped:
+            break
+        stripped = updated
+    stripped = re.sub(r"\\[A-Za-z]+", " ", stripped)
+    tokens = re.findall(r"[A-Za-z]{2,}", stripped)
+    prose_words = 0
+    for tok in tokens:
+        if tok.isupper():
+            continue
+        lower = tok.lower()
+        if lower in _MATH_TOKEN_WORDS:
+            continue
+        if len(tok) >= 3 or lower in _COMMON_TWO_LETTER_PROSE_WORDS:
+            prose_words += 1
+    return prose_words >= 2
+
+
+def _split_top_level_equals(expr: str) -> list[str]:
+    """Split a purely mathematical expression on top-level '=' operators."""
+    split_indices: list[int] = []
+    paren_depth = 0
+    bracket_depth = 0
+    brace_depth = 0
+    n = len(expr)
+    i = 0
+    while i < n:
+        ch = expr[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth = max(0, paren_depth - 1)
+        elif ch == "[":
+            bracket_depth += 1
+        elif ch == "]":
+            bracket_depth = max(0, bracket_depth - 1)
+        elif ch == "{":
+            brace_depth += 1
+        elif ch == "}":
+            brace_depth = max(0, brace_depth - 1)
+        elif ch == "=" and paren_depth == 0 and bracket_depth == 0 and brace_depth == 0:
+            prev_ch = expr[i - 1] if i > 0 else ""
+            next_ch = expr[i + 1] if i + 1 < n else ""
+            if prev_ch not in {"<", ">", "!", ":", "="} and next_ch != "=":
+                split_indices.append(i)
+        i += 1
+
+    if len(split_indices) < 2:
+        return [expr]
+
+    parts: list[str] = []
+    start = 0
+    for idx in split_indices:
+        parts.append(expr[start:idx].strip())
+        start = idx + 1
+    parts.append(expr[start:].strip())
+    if any(not part for part in parts):
+        return [expr]
+    return parts
+
+
 def _format_single_equals_steps(raw_steps: list[str]) -> list[str]:
-    """Ensure worked memo lines use SA decimal commas and at most one equals sign per line."""
+    """Ensure worked memo lines use SA decimal commas and at most one equals sign per line.
+
+    Prose explanation sentences, geometry proof lines with same-line reasons, and inline
+    `$ ... $` math spans are kept intact so LaTeX delimiters never break.
+    """
     out: list[str] = []
     for step in raw_steps:
         cleaned = re.sub(r"(\d)\.(?=\d)", r"\1,", step.strip())
         if not cleaned:
             continue
-        # Only split chained equals outside LaTeX \text{...} / inequalities (<=, >=, !=, \neq)
-        if cleaned.count("=") > 1 and "\\text{" not in cleaned and "<=" not in cleaned and ">=" not in cleaned:
-            parts = [p.strip() for p in cleaned.split("=") if p.strip()]
-            if len(parts) >= 2:
+
+        dollar_positions = _unescaped_dollar_positions(cleaned)
+        if len(dollar_positions) % 2 != 0:
+            out.append(cleaned)
+            continue
+
+        if (
+            "\\text{" in cleaned
+            or "\\quad" in cleaned
+            or "<=" in cleaned
+            or ">=" in cleaned
+            or "!=" in cleaned
+            or "\\neq" in cleaned
+            or "\\le" in cleaned
+            or "\\ge" in cleaned
+        ):
+            out.append(cleaned)
+            continue
+
+        if _is_prose_explanation_line(cleaned) or _TRAILING_GEOMETRY_REASON_RE.search(cleaned):
+            out.append(cleaned)
+            continue
+
+        if len(dollar_positions) == 0:
+            wrapped_in_dollars = False
+            math_body = cleaned
+        elif (
+            len(dollar_positions) == 2
+            and dollar_positions[0] == 0
+            and dollar_positions[1] == len(cleaned) - 1
+        ):
+            wrapped_in_dollars = True
+            math_body = cleaned[1:-1].strip()
+            if _TRAILING_GEOMETRY_REASON_RE.search(math_body):
+                out.append(cleaned)
+                continue
+        else:
+            out.append(cleaned)
+            continue
+
+        if ", " in math_body or "; " in math_body or ":" in math_body:
+            out.append(cleaned)
+            continue
+
+        parts = _split_top_level_equals(math_body)
+        if len(parts) >= 3:
+            if wrapped_in_dollars:
+                out.append(f"${parts[0]} = {parts[1]}$")
+                for extra in parts[2:]:
+                    out.append(f"$= {extra}$")
+            else:
                 out.append(f"{parts[0]} = {parts[1]}")
                 for extra in parts[2:]:
                     out.append(f"= {extra}")
-                continue
+            continue
+
         out.append(cleaned)
     return out
 
@@ -353,8 +607,12 @@ async def generate_print_studio_pack(
     request: Request,
     node_id: str = Path(...),
     kp: int = Query(default=1, ge=1, le=4),
-    count: int = Query(default=6, ge=1, le=12),
+    count: int = Query(default=6, ge=1, le=20),
     seed: int = Query(default=101),
+    kp1: int | None = Query(default=None, ge=0, le=20),
+    kp2: int | None = Query(default=None, ge=0, le=20),
+    kp3: int | None = Query(default=None, ge=0, le=20),
+    kp4: int | None = Query(default=None, ge=0, le=20),
     _claims: dict = Depends(require_teacher_role),
 ) -> PrintStudioPackResponse:
     """Generate a printable lesson, worksheet (no answers), and SA CAPS memorandum pack for any node."""
@@ -365,51 +623,84 @@ async def generate_print_studio_pack(
             detail=f"Curriculum node '{node_id}' not found",
         )
 
+    if any(val is not None for val in (kp1, kp2, kp3, kp4)):
+        generation_plan: list[tuple[int, int]] = [
+            (1, kp1 or 0),
+            (2, kp2 or 0),
+            (3, kp3 or 0),
+            (4, kp4 or 0),
+        ]
+        total_requested = sum(target_count for _, target_count in generation_plan)
+        if total_requested < 1:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Select at least 1 question across KP 1 to KP 4.",
+            )
+        if total_requested > 40:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="A Print Studio pack can include at most 40 questions across KP 1 to KP 4.",
+            )
+    else:
+        generation_plan = [(kp, count)]
+
     bp = graph.get_blueprint_node(node_id) if graph.has_blueprint_node(node_id) else None
     node = bp.node if bp is not None else graph.get_node(node_id)
     lesson_markdown = graph.get_lesson_markdown(node_id)
 
-    selected_variants: list[tuple[int, Any]] = []
+    selected_variants: list[tuple[int, int, Any]] = []
     seen_prompt_keys: set[str] = set()
-    fallback_variants: list[tuple[int, Any]] = []
 
-    max_attempts = max(count * 25, 100)
-    for attempt in range(max_attempts):
-        if len(selected_variants) >= count:
-            break
-        cand_seed = seed + attempt
-        try:
-            bundle = generate_problem_for_node(
-                node,
-                cognitive_level=kp,
-                seed=cand_seed,
-                is_placement_mc=False,
-            )
-        except NotImplementedError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=str(exc),
-            ) from exc
+    for kp_level, target_count in generation_plan:
+        if target_count <= 0:
+            continue
+        kp_base_seed = seed + (kp_level - 1) * 1000
+        kp_selected: list[tuple[int, int, Any]] = []
+        kp_fallback: list[tuple[int, int, Any]] = []
 
-        prompt_key = re.sub(r"\s+", "", bundle.prompt_sa_latex or "")
-        if prompt_key not in seen_prompt_keys:
-            seen_prompt_keys.add(prompt_key)
-            selected_variants.append((cand_seed, bundle))
-        elif len(fallback_variants) < count:
-            fallback_variants.append((cand_seed, bundle))
+        max_attempts = max(target_count * 25, 100)
+        for attempt in range(max_attempts):
+            if len(kp_selected) >= target_count:
+                break
+            cand_seed = kp_base_seed + attempt
+            try:
+                bundle = generate_problem_for_node(
+                    node,
+                    cognitive_level=kp_level,
+                    seed=cand_seed,
+                    is_placement_mc=False,
+                )
+            except NotImplementedError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=str(exc),
+                ) from exc
 
-    while len(selected_variants) < count and fallback_variants:
-        selected_variants.append(fallback_variants.pop(0))
+            prompt_key = re.sub(r"\s+", "", bundle.prompt_sa_latex or "")
+            if prompt_key not in seen_prompt_keys:
+                seen_prompt_keys.add(prompt_key)
+                kp_selected.append((kp_level, cand_seed, bundle))
+            elif len(kp_fallback) < target_count:
+                kp_fallback.append((kp_level, cand_seed, bundle))
+
+        while len(kp_selected) < target_count and kp_fallback:
+            kp_selected.append(kp_fallback.pop(0))
+
+        selected_variants.extend(kp_selected)
 
     worksheet_items: list[PrintStudioWorksheetItem] = []
     memo_items: list[PrintStudioMemoItem] = []
+    kp_counts: dict[str, int] = {"1": 0, "2": 0, "3": 0, "4": 0}
 
-    for item_idx, (used_seed, bundle) in enumerate(selected_variants, start=1):
+    for item_idx, (kp_level, used_seed, bundle) in enumerate(selected_variants, start=1):
+        kp_counts[str(kp_level)] += 1
         ui_type = str(bundle.ui_input_type or "math_input")
+        is_mcq = ui_type == "single_select_mcq"
         safe_sr_spec = _client_safe_statement_reason_spec(bundle.statement_reason_spec)
         worksheet_items.append(
             PrintStudioWorksheetItem(
                 item_number=item_idx,
+                kp=kp_level,
                 seed=used_seed,
                 prompt_sa_latex=bundle.prompt_sa_latex,
                 ui_input_type=ui_type,
@@ -421,7 +712,7 @@ async def generate_print_studio_pack(
                 ),
                 mc_options=(
                     [opt.model_dump(mode="json") for opt in bundle.mc_options]
-                    if bundle.mc_options
+                    if is_mcq and bundle.mc_options
                     else None
                 ),
                 statement_reason_spec=(
@@ -435,13 +726,27 @@ async def generate_print_studio_pack(
             )
         )
 
-        canonical_sa = [
-            _format_sa_canonical_answer(str(ans), ui_type)
-            for ans in (bundle.canonical_expr_strings or [])
-        ]
-        correct_opt_id = bundle.correct_option_id
+        raw_steps = list(bundle.solution_steps_sa_latex or [])
+        worked_steps_sa = _format_single_equals_steps(raw_steps) if raw_steps else []
+
+        raw_canonical_list = [str(ans) for ans in (bundle.canonical_expr_strings or [])]
+        has_json_proof = False
+        has_embedded_reason = False
+        canonical_sa: list[str] = []
+        for raw_ans in raw_canonical_list:
+            if _is_proof_rows_json(raw_ans):
+                has_json_proof = True
+                continue
+            formatted_ans, embedded_reason = _split_and_format_pipe_answer(raw_ans, ui_type)
+            if embedded_reason:
+                has_embedded_reason = True
+            canonical_sa.append(formatted_ans)
+
+        is_json_proof_only = has_json_proof and not canonical_sa
+
+        correct_opt_id = bundle.correct_option_id if is_mcq else None
         correct_opt_label: str | None = None
-        if correct_opt_id and bundle.mc_options:
+        if is_mcq and correct_opt_id and bundle.mc_options:
             for opt in bundle.mc_options:
                 if opt.option_id.upper() == correct_opt_id.upper():
                     correct_opt_label = opt.label_sa_latex
@@ -449,29 +754,32 @@ async def generate_print_studio_pack(
 
         reason_sa = _resolve_reason_sa(bundle.expected_reason_code, bundle.accepted_reasons)
 
-        if ui_type == "single_select_mcq" and correct_opt_label:
+        if is_json_proof_only:
+            final_answer_sa = worked_steps_sa[-1] if worked_steps_sa else "See worked proof above."
+            canonical_sa = [final_answer_sa]
+        elif is_mcq and correct_opt_label:
             final_answer_sa = f"{correct_opt_id}: {correct_opt_label}"
         elif ui_type == "multi_line_steps" and canonical_sa:
             final_answer_sa = canonical_sa[-1]
         else:
             final_answer_sa = "; ".join(canonical_sa)
 
-        if bundle.expected_reason_code and final_answer_sa:
-            final_answer_sa = render_single_line_proof_step(
-                final_answer_sa, bundle.expected_reason_code
-            )
-        elif reason_sa and final_answer_sa and reason_sa not in final_answer_sa:
-            final_answer_sa = f"{final_answer_sa}  [{reason_sa}]"
+        if not is_json_proof_only and not has_embedded_reason and final_answer_sa:
+            if bundle.expected_reason_code and not _final_answer_has_reason(
+                final_answer_sa, reason_sa, bundle.expected_reason_code
+            ):
+                final_answer_sa = render_single_line_proof_step(
+                    final_answer_sa, bundle.expected_reason_code
+                )
+            elif reason_sa and not _final_answer_has_reason(final_answer_sa, reason_sa, None):
+                formatted_reason = _format_sa_reason_part(reason_sa)
+                final_answer_sa = f"{final_answer_sa}  ({formatted_reason})"
 
-        raw_steps = list(bundle.solution_steps_sa_latex or [])
-        if raw_steps:
-            worked_steps_sa = _format_single_equals_steps(raw_steps)
-        elif ui_type == "multi_line_steps" and canonical_sa:
-            worked_steps_sa = _format_single_equals_steps(canonical_sa)
-        elif final_answer_sa:
-            worked_steps_sa = [final_answer_sa]
-        else:
-            worked_steps_sa = []
+        if not worked_steps_sa:
+            if ui_type == "multi_line_steps" and canonical_sa:
+                worked_steps_sa = _format_single_equals_steps(canonical_sa)
+            elif final_answer_sa:
+                worked_steps_sa = [final_answer_sa]
 
         socratic_payload = [
             {
@@ -488,6 +796,7 @@ async def generate_print_studio_pack(
         memo_items.append(
             PrintStudioMemoItem(
                 item_number=item_idx,
+                kp=kp_level,
                 seed=used_seed,
                 canonical_answers_sa=canonical_sa,
                 final_answer_sa=final_answer_sa,
@@ -500,13 +809,16 @@ async def generate_print_studio_pack(
             )
         )
 
+    first_active_kp = next((lvl for lvl, cnt in generation_plan if cnt > 0), kp)
+
     return PrintStudioPackResponse(
         node_id=node.id,
         title=bp.title if bp is not None else (node.micro_concept or node.topic),
         topic=node.topic,
         grade=int(node.grade),
         macro_strand=node.macro_strand,
-        kp=kp,
+        kp=first_active_kp,
+        kp_counts=kp_counts,
         count=len(worksheet_items),
         seed=seed,
         working_mode=bp.working_mode if bp is not None else None,

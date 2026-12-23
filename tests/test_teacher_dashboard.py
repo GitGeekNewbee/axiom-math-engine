@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta, timezone
@@ -849,6 +850,190 @@ async def test_print_studio_pack_generation_on_compiled_grade9_node(
     for m_item in pack["memo_items"]:
         assert len(m_item["canonical_answers_sa"]) >= 1
         assert m_item["final_answer_sa"]
+
+
+@pytest.mark.asyncio
+async def test_print_studio_multi_kp_pack_and_validation(
+    async_client: AsyncClient,
+) -> None:
+    """Multi-KP packs combine KP 1..4 in order with matching item numbering and enforce 1..40 total bounds."""
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        params={"kp1": 2, "kp2": 1, "kp3": 3, "kp4": 1, "seed": 101},
+        headers=teacher_headers,
+    )
+    assert resp.status_code == 200
+    pack = resp.json()
+
+    assert pack["count"] == 7
+    assert pack["kp"] == 1
+    assert pack["kp_counts"] == {"1": 2, "2": 1, "3": 3, "4": 1}
+    assert [item["item_number"] for item in pack["worksheet_items"]] == [1, 2, 3, 4, 5, 6, 7]
+    assert [item["item_number"] for item in pack["memo_items"]] == [1, 2, 3, 4, 5, 6, 7]
+    assert [item["kp"] for item in pack["worksheet_items"]] == [1, 1, 2, 3, 3, 3, 4]
+    assert [item["kp"] for item in pack["memo_items"]] == [1, 1, 2, 3, 3, 3, 4]
+
+    # Validation: all-zero multi-KP request returns 422
+    zero_resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        params={"kp1": 0, "kp2": 0, "kp3": 0, "kp4": 0},
+        headers=teacher_headers,
+    )
+    assert zero_resp.status_code == 422
+
+    # Validation: total > 40 returns 422
+    too_many_resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        params={"kp1": 15, "kp2": 15, "kp3": 15},
+        headers=teacher_headers,
+    )
+    assert too_many_resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_print_studio_strict_mcq_gating_on_non_mcq_items(
+    async_client: AsyncClient,
+) -> None:
+    """Non-single_select_mcq items never expose mc_options, correct_option_id, or Option prefixes."""
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_004/pack",
+        params={"kp": 3, "count": 2, "seed": 1},
+        headers=teacher_headers,
+    )
+    assert resp.status_code == 200
+    pack = resp.json()
+    assert pack["count"] == 2
+
+    for w_item, m_item in zip(pack["worksheet_items"], pack["memo_items"], strict=True):
+        assert w_item["ui_input_type"] != "single_select_mcq"
+        assert w_item["mc_options"] is None
+        assert m_item["correct_option_id"] is None
+        assert m_item["correct_option_label"] is None
+        assert not re.match(r"^(?:Option\s+)?[A-D]:", m_item["final_answer_sa"])
+
+
+@pytest.mark.asyncio
+async def test_print_studio_balanced_prose_latex_and_genuine_mcq_retention(
+    async_client: AsyncClient,
+) -> None:
+    """Prose steps keep balanced '$' delimiters without breaking inline math, while true MCQs keep mc_options."""
+    from app.api.teacher import _format_single_equals_steps, _unescaped_dollar_positions
+
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    # Check gr9_num_001 KP 1 and KP 3 for balanced '$' delimiters in every worked step
+    for kp_val in (1, 3):
+        resp = await async_client.get(
+            "/v1/teacher/curriculum/nodes/gr9_num_001/pack",
+            params={"kp": kp_val, "count": 6, "seed": 1},
+            headers=teacher_headers,
+        )
+        assert resp.status_code == 200
+        pack = resp.json()
+        for w_item, m_item in zip(pack["worksheet_items"], pack["memo_items"], strict=True):
+            if w_item["ui_input_type"] == "single_select_mcq":
+                assert w_item["mc_options"] is not None
+                assert len(w_item["mc_options"]) >= 2
+            else:
+                assert w_item["mc_options"] is None
+                assert m_item["correct_option_id"] is None
+                assert m_item["correct_option_label"] is None
+            for step in m_item["worked_steps_sa"]:
+                assert len(_unescaped_dollar_positions(step)) % 2 == 0, f"Unbalanced $: {step!r}"
+                assert not step.startswith("= +$"), f"Broken inline math split: {step!r}"
+
+    # Verify genuine single_select_mcq items retain mc_options and correct option fields
+    mcq_resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_ssg_003/pack",
+        params={"kp": 1, "count": 4, "seed": 1},
+        headers=teacher_headers,
+    )
+    assert mcq_resp.status_code == 200
+    mcq_pack = mcq_resp.json()
+    assert any(item["ui_input_type"] == "single_select_mcq" for item in mcq_pack["worksheet_items"])
+    for w_item, m_item in zip(mcq_pack["worksheet_items"], mcq_pack["memo_items"], strict=True):
+        if w_item["ui_input_type"] == "single_select_mcq":
+            assert w_item["mc_options"] is not None and len(w_item["mc_options"]) >= 2
+            assert m_item["correct_option_id"] is not None
+            assert m_item["correct_option_label"] is not None
+
+    # Direct unit checks for _format_single_equals_steps
+    prose_line = (
+        "No real number multiplied by itself can give a negative value because "
+        "$(-) \\times (-) = +$ and $(+) \\times (+) = +$."
+    )
+    assert _format_single_equals_steps([prose_line]) == [prose_line]
+    assert _format_single_equals_steps(["MT = MS  (Given)"]) == ["MT = MS  (Given)"]
+    assert _format_single_equals_steps(["Unmatched $x = 1 = 2"]) == ["Unmatched $x = 1 = 2"]
+    assert _format_single_equals_steps(["a = b = c"]) == ["a = b", "= c"]
+    assert _format_single_equals_steps(["$2(x + 3) = 2x + 6 = 10$"]) == [
+        "$2(x + 3) = 2x + 6$",
+        "$= 10$",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_print_studio_geometry_proof_json_and_pipe_answers_cleaned(
+    async_client: AsyncClient,
+) -> None:
+    """Geometry proof JSON arrays and pipe-delimited value|reason answers render cleanly without raw JSON, pipes, or duplicate reasons."""
+    from app.api.teacher import _final_answer_has_reason, _split_and_format_pipe_answer
+
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    for node_id, kp_val in (
+        ("gr9_ssg_003", 2),
+        ("gr9_ssg_003", 3),
+        ("gr9_ssg_003", 4),
+        ("gr9_ssg_004", 4),
+    ):
+        resp = await async_client.get(
+            f"/v1/teacher/curriculum/nodes/{node_id}/pack",
+            params={"kp": kp_val, "count": 4, "seed": 1},
+            headers=teacher_headers,
+        )
+        assert resp.status_code == 200
+        pack = resp.json()
+        for m_item in pack["memo_items"]:
+            final_ans = m_item["final_answer_sa"]
+            assert "row_id" not in final_ans
+            assert not final_ans.lstrip().startswith("[{")
+            assert "|" not in final_ans
+            # Check no duplicated reason in parentheses or brackets
+            assert final_ans.count("≡ △s") <= 1
+            assert not re.search(r"\(([^()]+)\)\s*[\(\[]\1[\)\]]", final_ans)
+            for can_ans in m_item["canonical_answers_sa"]:
+                assert "row_id" not in can_ans
+                assert not can_ans.lstrip().startswith("[{")
+                assert "|" not in can_ans
+
+    # Direct unit checks for pipe formatting and reason deduplication
+    formatted_unicode, has_reason = _split_and_format_pipe_answer("11|≡ △s", "statement_reason_picker")
+    assert has_reason is True
+    assert "|" not in formatted_unicode
+    assert _final_answer_has_reason(formatted_unicode, "≡ △s") is True
+
+    formatted_latex, has_latex_reason = _split_and_format_pipe_answer(
+        r"11|\equiv \triangle s", "statement_reason_picker"
+    )
+    assert has_latex_reason is True
+    assert "|" not in formatted_latex
+    assert _final_answer_has_reason(formatted_latex, "≡ △s") is True
+
+    formatted_sim, has_sim_reason = _split_and_format_pipe_answer(
+        "62° | ||| △s", "statement_reason_picker"
+    )
+    assert has_sim_reason is True
+    assert "|" not in formatted_sim
+    assert _final_answer_has_reason(formatted_sim, "||| △s") is True
 
 
 # ---------------------------------------------------------------------------
