@@ -674,7 +674,7 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 f"You added $d = {d}$ twice instead of once to $T_4 = {t4}$."
             )
             misconceptions[str(w_off2)] = (
-                f"Recheck your addition carefully: $T_5 = {t4} + ({d}) = {t5}$."
+                f"You are very close — check the constant difference $d = T_2 - T_1$ and add it once to $T_4 = {t4}$. What do you get?"
             )
             socratic_steps = [
                 SocraticStepServerOnly(
@@ -709,7 +709,8 @@ class PatternsClassifyGenerator(QuestionGenerator):
                     f"Each new figure adds the constant difference $d = {d}$, not the full Figure 1 count (${t1}$)."
                 )
             misconceptions[str(w_add_twice)] = (
-                f"You added $d = {d}$ twice to Figure 3 (${t3}$). Figure 4 needs only one extra step: ${t3} + {d} = {t4}$."
+                f"You added the constant difference $d = {d}$ twice to Figure 3 (${t3}$). "
+                f"Figure 4 needs only one step from Figure 3 — what do you get when you add ${d}$ once to ${t3}$?"
             )
             misconceptions[str(w_off)] = (
                 f"Recount Figure 3 (${t3}$) and add the constant difference $d = {d}$."

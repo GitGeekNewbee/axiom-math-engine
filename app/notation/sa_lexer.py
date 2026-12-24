@@ -250,12 +250,12 @@ def parse_sa_input(
             ),
         )
 
-    # Stage 1 Format Intercept D: Comma used inside an integer-only answer
-    if expect_integer and "," in cleaned:
+    # Stage 1 Format Intercept D: Decimal comma or point used inside an integer-only answer
+    if expect_integer and ("," in cleaned or "." in cleaned):
         return SAParseResult(
             is_format_intercept=True,
             format_hint_message=(
-                "This question expects an integer (whole number) answer without a decimal comma."
+                "This question expects an integer (whole number) answer without a decimal comma or point."
             ),
         )
 

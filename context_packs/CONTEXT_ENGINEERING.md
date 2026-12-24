@@ -1,5 +1,5 @@
 # Axiom Context Pack — Engineering & Verification
-_Generated: 2026-12-20 15:45_
+_Generated: 2026-12-22 12:21_
 
 
 ---
@@ -15,24 +15,23 @@ The following files are verified and locked. Do **not** edit, overwrite, or refa
 - `C:\Users\Hagan\Desktop\axiom-frontend\lib\api.ts`
 - `C:\Users\Hagan\Desktop\axiom-frontend\components\SaLatexMath.tsx`
 
-*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `ast_forms.py`, `verify_node.py`, `qa_swarm.py`, `app/page.tsx`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
+*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `ast_forms.py`, `socratic_diagnostics.py`, `app/api/auth.py`, `app/core/auth.py`, `verify_node.py`, `qa_swarm.py`, `app/page.tsx`, `lib/auth.ts`, `GoogleSignInGate.tsx`, `CopyrightFooter.tsx`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
 
 ## 2. Server, Shell & Directory Discipline
 - **Never** start, stop, or restart `uvicorn` or `npm run dev`. Both servers run in dedicated user terminals.
 - **Windows Shell Rule:** Always prefix Windows shell commands with `cmd /c` in Antigravity so terminal processes exit cleanly without EOF hangs. In interactive PowerShell, prefix local executables with `.\` (e.g., `.\.venv\Scripts\python.exe`).
 - **Zero Stray Files & Commit Hygiene:** Delete any temporary scratch scripts, dump files, or panic logs before finishing. Never commit `axiom_local.db` test noise (always run `git checkout -- axiom_local.db` before committing), and ensure `uvicorn` is stopped in its terminal before running `pytest` so Windows SQLite file locks do not block tests.
 - **Strict Repo Separation:**
-  - **Pass 1 (Backend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-math-engine` (`blueprints/<node_id>/`, `generators/grade9/`, `app/generators/`, `app/notation/`, `tests/`). Never touch `axiom-frontend`.
-  - **Pass 2 (Frontend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-frontend` (`app/page.tsx`, `components/LearnerDashboard.tsx`, `components/LessonPlayer.tsx`, `components/TeachersNotebook.tsx`). Never touch `axiom-math-engine`.
+  - **Pass 1 (Backend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-math-engine` (`blueprints/<node_id>/`, `generators/grade9/`, `app/generators/`, `app/notation/`, `app/api/`, `app/core/`, `app/adaptive/`, `alembic/versions/`, `tests/`). Never touch `axiom-frontend`.
+  - **Pass 2 (Frontend Only):** Work exclusively inside `C:\Users\Hagan\Desktop\axiom-frontend` (`app/page.tsx`, `lib/auth.ts`, `components/GoogleSignInGate.tsx`, `components/CopyrightFooter.tsx`, `components/LearnerDashboard.tsx`, `components/LessonPlayer.tsx`, `components/TeachersNotebook.tsx`). Never touch `axiom-math-engine`.
 - **Antigravity CLI (`agy`) Repo Switching:** Always run `/exit` inside `agy` before running `cd` to switch repositories between Pass 1 (`axiom-math-engine`) and Pass 2 (`axiom-frontend`).
 - **Blueprint Directory Layout:** All compiled blueprints live flat under `blueprints/<node_id>/` (`lesson.md` + `spec.json`), never inside nested grade subfolders like `blueprints/grade9/`.
 
-## 3. Master Node Architecture Standard (Waves 1–5B Verified; Pre-Beta Hardening Ready)
-- **Current Verified Baseline (`v0.5b-wave5b-stable` Across Both Repos):** **Wave 5B** is complete (building on `v0.5a-wave5a-stable` and `v0.4a-wave4a-stable` / `878c075`): **53** compiled Grade 9 blueprints (`107` weighted edges, `0` cycles), **648** curriculum nodes in PostgreSQL, **10** Geometry nodes in topological order (`display_order` 1–10: `gr9_ssg_008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014 -> 003 -> 004 -> 015`), **320/320** passing backend `pytest` tests (sync + async), and **53/53** blueprints lint clean (`0` lint issues). Completed Wave 5B Geometry spine additions (`display_order` 8–10):
-  - `gr9_ssg_003` — Congruent Triangles (`display_order: 8`)
-  - `gr9_ssg_004` — Similar Triangles: Conditions, Order and Proportional Ratios (`display_order: 9`)
-  - `gr9_ssg_015` — Proving and Applying Similar Triangles: Nested, Bowtie, Flipped and Indirect Measurement (`display_order: 10`)
-  - Next transition: **Axiom Patching & Pre-Beta Hardening Workspace** (followed by remaining Wave 5C–5D nodes and the Pre-Beta Hardening Gate P0.1–P0.4).
+## 3. Master Node Architecture Standard (Waves 1–5B & Pre-Beta Hardening P0.1–P0.4 Complete)
+- **Current Verified Post-Hardening Baseline (Pending Final 4-Point Browser Smoke Test & `v0.6-prebeta-hardened` Tag):** **Pre-Beta Hardening (`P0.1`, `P0.2`, `P0.3`, and `P0.4`) is Complete** across both repositories (building on `v0.5b-wave5b-stable`, `v0.5a-wave5a-stable`, and `v0.4a-wave4a-stable` / `878c075`):
+  - **Verified Curriculum & Test Baselines:** **53** compiled Grade 9 blueprints (`0` lint issues, `107` weighted edges, `0` cycles), **648** curriculum nodes in PostgreSQL, **10** Geometry nodes in topological order (`display_order` 1–10: `gr9_ssg_008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014 -> 003 -> 004 -> 015`), **389/389** passing backend `pytest` tests (**336** sync + **53** async), and frontend passing `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack` (`package.json` build script pinned to `next build --webpack`).
+  - **Completed Wave 5B Geometry Spine (`display_order` 8–10):** `gr9_ssg_003` (Congruent Triangles), `gr9_ssg_004` (Similar Triangles: Conditions, Order and Proportional Ratios), and `gr9_ssg_015` (Proving and Applying Similar Triangles: Nested, Bowtie, Flipped and Indirect Measurement).
+  - **Pre-Launch Checkpoint:** Only the final 4-point browser smoke test and creating the `v0.6-prebeta-hardened` annotated tag across both repositories remain before beta launch.
 
 Every compiled node must follow the current `spec_engine.py` + `blueprints/<node_id>/` + `generators/grade9/` standard (reference examples: `gr9_alg_001`–`gr9_alg_009`, algebraic-fraction reference nodes `gr9_alg_010`–`gr9_alg_013`, algebraic-equation reference nodes `gr9_equ_001`–`gr9_equ_005`, `gr9_fnc_002`, `gr9_exp_004`):
 - **4 Knowledge Points (`cognitive_level` 1, 2, 3, 4)** with deterministic task rotation and strict occurrence-count incrementing across repeated tier slots (zero 5-streak duplicate collisions).
@@ -91,7 +90,7 @@ Every compiled node must follow the current `spec_engine.py` + `blueprints/<node
   7. **Grader–Lesson Step Alignment:** Every multi-line derivation taught in `lesson.md` Worked Examples must be accepted by `app/generators/grading.py` (never reject a valid intermediate step explicitly modelled in `lesson.md`).
   8. **Wave 5 Geometry Proof Rule (CAPS Paper 2 & Item #13 Opt-Out):** Formal Euclidean Geometry proofs write the mathematical statement and DBE reason code on the **exact same line** (never on the line below), and explicitly **opt out** of QA Item #13's single-line Attempt 1 policy because statement + reason are inseparable CAPS marks.
   9. **Behavioural `pytest` Assertions Only:** Never hardcode brittle RNG/seed output snapshots in `pytest`; assert mathematical invariants, task alignment, and Rule 10 compliance instead.
-  10. **Frontend Webpack, Mobile & Retry UI Rules (`LessonPlayer.tsx` & `StatementReasonPicker.tsx`):** Next.js `16.4.5` uses `--webpack` (**never** Turbopack) with `@tailwindcss/postcss` and `postcss.config.mjs`; maintain a `360 px` mobile-first layout with zero horizontal overflow; use Title Case headings with zero Tailwind `uppercase` classes; render the progressive `+ Add a Step` Retry UI when `steps.length >= 2` and the single-line Retry UI when `steps.length === 1`; never wrap `instructionLabel` inside outer parentheses (which causes `))` / `))))` artefacts when branch labels end in `)`); and preserve `StatementReasonPicker.tsx` support for `\equiv` / `\mid\mid\mid` KaTeX rendering, `splitStatementReasonPipe` (`|||`-safe pipe parsing), and unnumbered `proof_header_latex` headers + consolidated Same-Line Previews.
+  10. **Frontend Webpack, Mobile & Retry UI Rules (`LessonPlayer.tsx` & `StatementReasonPicker.tsx`):** Next.js `16.4.5` uses `--webpack` (**never** Turbopack, pinned in `package.json` as `next build --webpack`) with `@tailwindcss/postcss` and `postcss.config.mjs`; maintain a `360 px` mobile-first layout with zero horizontal overflow; use Title Case headings with zero Tailwind `uppercase` classes; render the progressive `+ Add a Step` Retry UI when `steps.length >= 2` and the single-line Retry UI when `steps.length === 1`; never wrap `instructionLabel` inside outer parentheses (which causes `))` / `))))` artefacts when branch labels end in `)`); and preserve `StatementReasonPicker.tsx` support for `\equiv` / `\mid\mid\mid` KaTeX rendering, `splitStatementReasonPipe` (`|||`-safe pipe parsing), and unnumbered `proof_header_latex` headers + consolidated Same-Line Previews.
   - **Additional Core Content Standards:**
     - **No Generic Step Labels:** Never use `Step 1`, `Step 2`, etc. as `explanation_short`; every modelled or worked step must carry a descriptive pedagogical label.
     - **No Prose or Semicolon-Delimited Answers in `= \square` Faded Steps:** Pair `= \square` only with a single clean numeric or algebraic expression (no multi-part semicolon strings or prose labels such as `"Undefined"` or `"Non-Real"`).
@@ -120,13 +119,42 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
 5. **PostgreSQL Seeding Gate:** `.\scripts\Invoke-AxiomGate.ps1 -Mode Seed` (interactive confirmation wrapper around `scripts\seed_curriculum.py`; requires exact uppercase `YES`).
 6. **Standalone Gate Commands (when running individual checks):**
    - **200-Seed Verification (All Gates & Layer 1 Guards):** `cmd /c ".venv\Scripts\python.exe verify_node.py <wave_ids> --seeds 200"`.
-   - **Full Backend Test Suite (Sync + Async):** Stop `uvicorn` first, then run `cmd /c ".venv\Scripts\python.exe -m pytest -q -m \"not asyncio\""` and `cmd /c ".venv\Scripts\python.exe -m pytest -q -m asyncio"` (`0` failures; `v0.5b-wave5b-stable` baseline: `320/320` passing tests).
+   - **Full Backend Test Suite (Sync + Async):** Stop `uvicorn` first, then run `cmd /c ".venv\Scripts\python.exe -m pytest -q -m \"not asyncio\""` and `cmd /c ".venv\Scripts\python.exe -m pytest -q -m asyncio"` (`0` failures; verified Post-Hardening baseline: **389/389** passing tests — **336** sync + **53** async).
    - **5-Agent QA Swarm (New Wave Nodes Only):** `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` (`0` `BLOCK`, `0` criticals, `100%` Blind Solver agreement; fall back to `--model gemini-3.6-flash` or `gemini-3.5-flash-lite` during `503`/`429` spikes, and manually verify any `flash-lite` Blind Solver `CRITICAL` flags against SymPy before editing generators).
-   - **Frontend Build Gates (Next.js `16.4.5` + `@tailwindcss/postcss` + `postcss.config.mjs`):** `cmd /c "npx tsc --noEmit"`, `cmd /c "npm run lint"`, and `cmd /c "npx next build --webpack"` (**never** Turbopack).
+   - **Frontend Build Gates (Next.js `16.4.5` + `@tailwindcss/postcss` + `postcss.config.mjs`):** `cmd /c "npx tsc --noEmit"`, `cmd /c "npm run lint"`, and `cmd /c "npx next build --webpack"` (`package.json` build script pinned to `next build --webpack`; **never** Turbopack).
+
+## 5. Pre-Beta Hardening Architecture Contracts & Tracked Backlog
+
+### 5.1 Shipped Pre-Beta Hardening Modules & Contracts (P0.1–P0.4 Complete)
+- **Backend Modules & Contracts:**
+  - **Schema Migration (`alembic/versions/002_pre_beta_hardening.py`):** Additive migration adding OIDC identity columns and unique indexes (`profiles.email`, `profiles.google_sub`, `profiles.role`) alongside review tracking columns (`fsrs_review_events.problem_instance_id` nullable + `fsrs_review_events.hint_assisted`).
+  - **Authentication & Fail-Closed Security (`app/api/auth.py`, `app/core/auth.py`, `app/config.py`):** `@harvestschools.org.za` Google Workspace OIDC via `POST /v1/auth/google` and `GET /v1/auth/me`, signed Axiom Bearer JWT issuance/validation, learner ownership and teacher/admin role guards across practice, placement, sync, curriculum, and teacher routes, plus fail-closed `APP_ENV=production` defaults (`REQUIRE_AUTH=true`, `ENABLE_INSPECTOR_ENDPOINTS=false`, `ENABLE_DEV_ROUTES=false`) and env-gated `/inspector/*` and `/dev/*` endpoints.
+  - **Tier 1 Socratic Diagnostics (`app/generators/socratic_diagnostics.py`):** 100% deterministic SymPy/AST error-diff Socratic engine (`AX-002`) and per-line multi-step diagnostics (`AX-003`) with zero LLM calls in the request path.
+  - **QA Item #13 (`allow_direct_final_answer`):** Flexible Attempt 1 direct final answer transitioning to strict Retry Diagnostic Breakdown on failure, explicitly opted out for `gr9_equ_003` (domain restrictions) and formal `two_part_proof` / Euclidean geometry proof tasks.
+  - **Guided Correction Anti-Spoiler (`AX-017`):** `S1_SOCRATIC_RETRY` → `S2_SOCRATIC_GUIDED` keeps `socratic_step_index = 0` (Hint 1 anti-spoiler) so Hint 2 / Step 2 is never prematurely revealed, and transitions directly to `S3_TRANSFER_PROBLEM` once a full valid answer passes grading.
+  - **Unified DAG Frontier & FSRS Review Engine (`app/adaptive/router.py`, `app/adaptive/fsrs_fire.py`, `app/api/practice.py`):** `compiled_only=True` unified DAG frontier routing over all **53** compiled blueprints (replacing the legacy 11-node spine), overdue FSRS `REVIEW` queue (`task_type`) wired into routing and dashboard delivery, and FSRS `rating=1` lapse decay.
+  - **Canonical FIRe Weight Reconciliation:** Reconciled `fire_credit_weights` with compiled graph encompassing weights and enabled FIRe implicit credit propagation on `S3` transfer passes.
+  - **Streak & Historical XP Integrity (`AX-008`, `AX-014`):** `AX-008` implements passive weekend grace plus 1 earned weekday grace day per 6 consecutive active days; `AX-014` reconciles only genuinely unlogged `profile.total_xp` (never dumping historical XP older than 7 days into the active 7-day dashboard window).
+- **Frontend Modules & Contracts (`axiom-frontend`):**
+  - `lib/auth.ts`: Client-side JWT session management and authenticated API header integration.
+  - `components/GoogleSignInGate.tsx`: `@harvestschools.org.za` Google Workspace sign-in gate.
+  - `components/CopyrightFooter.tsx`: South African Copyright Act 98 of 1978 attribution footer with zero watermark.
+  - **Env-Gated Dev Surfaces:** Inspector controls and `/dev/geometry-preview` are environment-gated so learner/beta builds render zero developer chrome.
+  - **Unified Learner Dashboard:** Driven by the unified compiled blueprint catalogue with the **Up Next / Spaced Review** queue; hardcoded fake peer/league leaderboard removed.
+  - **Build Tooling Pin:** `package.json` `build` script is pinned to `next build --webpack` (**never** Turbopack).
+
+### 5.2 Tracked Post-Beta & Term 1 Backlog
+- **`AX-007`:** Live Teacher Dashboard.
+- **`AX-009a`:** Visual Knowledge Graph + Heatmap.
+- **`AX-009b`:** Non-Interference & Timed Quizzes.
+- **`AX-011`:** Print Studio.
+- **`AX-012`:** Pre-existing `verify_node.py` flags on `gr9_equ_003` & `gr9_alg_002`.
+- **`AX-013`:** Wire `placement.py` to compiled blueprints.
+- **Curriculum Expansion:** Remaining Grade 9 Term 3–4 CAPS nodes.
 
 ---
 
-## 2. Hard Anti-Bug Rules (Caught in Waves 1–5B — Never Repeat)
+## 2. Hard Anti-Bug Rules (Caught in Waves 1–5B & Pre-Beta Hardening — Never Repeat)
 
 - **Deterministic Task Rotation & Slot Occurrence Indexing:** Generators must cycle deterministically across all task types and sub-variants within each tier, and repeated slots in `_TIER_SLOTS` must strictly increment occurrence counts in `_select_cycled_slot` to prevent `duplicate_prompt_streak` (`HIGH`) flags in `qa_swarm.py`.
 - **Branch `solution_steps_template` in Python:** Never put conditional `If x > 0 / If x = 0` prose into a single template string. Select the exact step list matching the generated seed.
@@ -206,12 +234,19 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
     5. **`StatementReasonPicker.tsx` Proof Rendering & Parsing Contract:** Supports `\equiv` / `\mid\mid\mid` KaTeX rendering, `splitStatementReasonPipe` (`|||`-safe pipe parsing), and unnumbered `proof_header_latex` headers + consolidated Same-Line Previews.
   - **Diagram-to-Prompt 1-to-1 Rule:** Never reference numbered angle subscripts (`\hat{M}_1`, `\hat{M}_2`, etc.) in prompt text or hints unless those exact subscripts are drawn on the `DiagramSpec`.
   - **Hint 1 Anti-Spoiler Rule:** `socratic_steps[0]` (Hint 1) must prompt the learner toward the geometric relationship or setup and must **never** reveal the final numerical or angle answer.
+- **Pre-Beta Hardening Guardrails (P0.1–P0.4 — Never Regress):**
+  - **QA Item #13 (`allow_direct_final_answer`) & Explicit Opt-Outs:** Flexible Attempt 1 direct final answer transitions to strict Retry Diagnostic Breakdown on error, with explicit opt-outs enforced for `gr9_equ_003` (domain restrictions) and formal `two_part_proof` / Euclidean geometry proofs.
+  - **Tier 1 SymPy/AST Error-Diff & Per-Line Diagnostics (`app/generators/socratic_diagnostics.py`):** Keep error-diff Socratic questioning (`AX-002`) and per-line multi-step feedback (`AX-003`) 100% deterministic with zero LLM calls in the request path.
+  - **`S1 -> S2` Guided Correction Anti-Spoiler (`AX-017`):** Keep `socratic_step_index = 0` when transitioning `S1_SOCRATIC_RETRY` → `S2_SOCRATIC_GUIDED` so Hint 2 / Step 2 is never spoiled prematurely, and transition directly to `S3_TRANSFER_PROBLEM` once a full valid answer passes grading.
+  - **Unified DAG Frontier (`compiled_only=True`) & FSRS Lapse Decay:** Route strictly over the unified compiled blueprint DAG (all 53 compiled blueprints), keep overdue FSRS `REVIEW` (`task_type`) items wired into active routing and the dashboard queue, and preserve `rating=1` lapse decay so forgotten skills resurface on shortened intervals.
+  - **Streak & Historical XP Integrity (`AX-008`, `AX-014`):** Preserve passive weekend grace plus 1 earned weekday grace day per 6 consecutive active days (`AX-008`), and reconcile only genuinely unlogged `profile.total_xp` rather than dumping historical XP older than 7 days into the active 7-day chart (`AX-014`).
+  - **Frontend Build Pin & Production Surface Hygiene:** Keep `package.json` pinned to `next build --webpack`, keep Inspector controls and `/dev/geometry-preview` env-gated, keep `GoogleSignInGate.tsx` restricted to `@harvestschools.org.za`, keep `CopyrightFooter.tsx` (SA Copyright Act 98 of 1978, zero watermark), and never reintroduce hardcoded fake peer/league placeholders.
 
 ---
 
 ## 4. Wave 3B+ Schema Additions (FIRe Edge Weights & Automaticity Telemetry)
 
-- **Weighted Prerequisite Edges (FIRe Encompassing Weights):** Set `prerequisite_weights` (e.g., `{"gr9_alg_006": 0.4}`) in `spec.json` for partial or cross-strand links. `build_graph.py` compiles weighted edges into `curriculum_graph.json`, and `app/adaptive/fsrs_fire.py` scales FIRe implicit credit across ancestor paths.
+- **Weighted Prerequisite Edges (FIRe Encompassing Weights):** Set `prerequisite_weights` (e.g., `{"gr9_alg_006": 0.4}`) in `spec.json` for partial or cross-strand links. `build_graph.py` compiles weighted edges into `curriculum_graph.json`, and `app/adaptive/fsrs_fire.py` scales FIRe implicit credit across ancestor paths using reconciled canonical `fire_credit_weights`.
 - **Automaticity Target (`target_seconds_per_item`):** Set realistic positive `int`/`float` targets per node (`25`–`45` s for `single_answer`, `45`–`85` s for `guided_steps`, `90`–`150` s for `multi_part_scenario`).
 - **Response-Time Telemetry (`response_time_ms`):** `POST /v1/practice/submit` persists optional `response_time_ms` to `fsrs_review_events` alongside `target_seconds_per_item`.
 
@@ -224,5 +259,5 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
 - **5-Agent Adaptive QA Swarm (`scripts/qa_swarm.py`):** Always run `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` after Backend Pass 1 and before Frontend Pass 2. *(Fall back to `--model gemini-3.6-flash` or `gemini-3.5-flash-lite` during `503`/`429` spikes.)* Agent 1 now supports `submitted_answer` (MCQ) and `submitted_part_1..4` (`multi_part_inputs`) trap synthesis.
 - **`503` / `429` Fallback Triage Rule (`gemini-3.5-flash-lite`):** When `qa_swarm.py` falls back to `gemini-3.5-flash-lite` during `503`/`429` spikes, manually verify any Blind Solver `CRITICAL` flags against deterministic SymPy targets before editing generators or blueprints.
 - **Triage Gate (`qa_reports/SUMMARY_DASHBOARD.md`):** `BLOCK` (deterministic failure, any `critical`, or Blind Solver `< 100%`) must be fixed before moving on. `INSPECT` (`high`/`medium` only, `0` criticals, `Det=PASS`) or `SHIP` may proceed to Frontend Pass 2.
-- **Windows Antigravity, Webpack & Commit Hygiene Rules:** Prefix Windows commands with `cmd /c`, build Next.js `16.4.5` with `cmd /c npx next build --webpack` (**never** Turbopack, using `@tailwindcss/postcss` and `postcss.config.mjs`), stop `uvicorn` before running `pytest`, never commit `axiom_local.db` (`git checkout -- axiom_local.db` before committing), and delete all temporary scratch files (`wave*_dump.txt`, `verify_preview.js`, `next-panic-*.log`) before committing.
+- **Windows Antigravity, Webpack & Commit Hygiene Rules:** Prefix Windows commands with `cmd /c`, build Next.js `16.4.5` with `cmd /c npx next build --webpack` (`package.json` build script pinned to `next build --webpack`; **never** Turbopack, using `@tailwindcss/postcss` and `postcss.config.mjs`), stop `uvicorn` before running `pytest`, never commit `axiom_local.db` (`git checkout -- axiom_local.db` before committing), and delete all temporary scratch files (`wave*_dump.txt`, `verify_preview.js`, `next-panic-*.log`) before committing.
 - **Principal Browser Smoke Test (Before Committing Frontend):** Verify in Inspector God Mode: Dashboard node count and Title Case headings, Example 1–4 tab switching + Check Step sync, SA decimal comma & inequality Live Math Preview (`<`, `>`, `≤`, `≥`), `Auto-Fill Answer`, dynamic `multi_line_steps` count, Stage 4 Question 5 mastery transition, `Instant Master Node`, and `response_time_ms` in `/v1/practice/submit`.

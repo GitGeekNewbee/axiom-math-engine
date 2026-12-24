@@ -71,6 +71,7 @@ from app.generators.grading import (
     _split_multi_line_steps,
     build_client_safe_retry_working_prompt,
     build_multiline_retry_working_prompt,
+    detect_off_grade_caps_probe,
     grade_submission,
     is_direct_final_answer_opted_out,
     is_geometry_angle_math_task,
@@ -168,6 +169,9 @@ def _friendly_parse_error(
     raw_input: str, exc: Exception, node_id: str | None = None
 ) -> str:
     """Return plain Grade 8 feedback instead of leaking raw SymPy/AST exceptions."""
+    scope_msg = detect_off_grade_caps_probe(raw_input)
+    if scope_msg is not None:
+        return scope_msg
     if "Exponent magnitude" in str(exc):
         if node_id in SCI_NOTATION_NODE_IDS:
             return "That exponent is too large — recount how many places the comma moved."
@@ -1859,7 +1863,11 @@ async def submit_practice_attempt(
                 raw_input=trap_raw_input,
                 seed_parameters=session_row.seed_parameters,
             )
-            if spec_trap_msg is not None:
+            scope_probe_msg = detect_off_grade_caps_probe(payload.raw_input)
+            if scope_probe_msg is not None:
+                has_specific_misconception = True
+                feedback_msg = scope_probe_msg
+            elif spec_trap_msg is not None:
                 has_specific_misconception = True
                 feedback_msg = spec_trap_msg
             else:
@@ -1875,7 +1883,7 @@ async def submit_practice_attempt(
 
             if ui_input_type_str == "multi_line_steps":
                 submitted_lines = _split_multi_line_steps(payload.raw_input)
-                if len(submitted_lines) >= 2:
+                if len(submitted_lines) >= 2 and scope_probe_msg is None:
                     diag_list = evaluate_multiline_diagnostics(
                         submitted_lines,
                         canonical_strs,
@@ -1889,7 +1897,23 @@ async def submit_practice_attempt(
                         (d for d in diag_list if d.status == "incorrect"), None
                     ) or next((d for d in diag_list if d.status == "incomplete"), None)
                     if first_bad is not None:
-                        if not has_specific_misconception:
+                        is_earlier_line_root_cause = (
+                            first_bad.line_index < len(submitted_lines) - 1
+                            and first_bad.error_category is not None
+                        )
+                        is_retry_targeted_socratic = (
+                            prior_fsm_state
+                            in {
+                                FSMStateEnum.S1_SOCRATIC_RETRY,
+                                FSMStateEnum.S2_SOCRATIC_GUIDED,
+                            }
+                            and first_bad.error_category is not None
+                        )
+                        if (
+                            not has_specific_misconception
+                            or is_earlier_line_root_cause
+                            or is_retry_targeted_socratic
+                        ):
                             feedback_msg = first_bad.feedback_sa_latex
                             error_category_out = first_bad.error_category
                             if first_bad.error_category is not None:
@@ -1985,7 +2009,6 @@ async def submit_practice_attempt(
                     outcome.detail_message or "Incorrect proof statement or reason."
                 )
     else:
-        is_spec_node = sol_data.get("task_id") is not None
         cleaned_input = payload.raw_input.strip()
         if expected_arity == 1:
             m_eq = _LEADING_VAR_EQ_RE.match(cleaned_input)
@@ -2003,7 +2026,7 @@ async def submit_practice_attempt(
                 cleaned_input,
                 expected_arity=expected_arity,
                 expect_integer=expect_integer,
-                allow_decimal_point=is_spec_node,
+                allow_decimal_point=False,
             )
         except ValueError as exc:
             parse_res = None

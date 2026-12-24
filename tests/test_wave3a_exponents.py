@@ -20,9 +20,6 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.adaptive.perseverance_fsm import MasteryPolicy, get_mastery_policy_for_node
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
@@ -39,6 +36,8 @@ from app.generators.spec_engine import (
     evaluate_trap_diagnostics,
     load_node_spec,
 )
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 WAVE3A_NODE_IDS = ("gr9_exp_001", "gr9_exp_002", "gr9_exp_003", "gr9_exp_004")
 
@@ -120,14 +119,16 @@ def test_gr9_exp_001_valid_variants_rejections_and_all_traps() -> None:
     d1, d2, exp_n, std_val = p["d1"], p["d2"], p["exp_n"], p["std_val"]
     for valid in (
         f"{d1},{d2} * 10^{exp_n}",
-        f"{d1}.{d2} * 10^{exp_n}",
         f"{d1},{d2} x 10^{exp_n}",
-        f"{d1}.{d2} x 10^{exp_n}",
         f"{d1},{d2} × 10^{exp_n}",
         rf"{d1}{{,}}{d2} \times 10^{{{exp_n}}}",
     ):
         res = _grade_bundle(b_large, valid)
         assert res.is_correct, f"Expected valid sci notation {valid!r} to pass: {res.detail_message}"
+    # Strict SA CAPS decimal comma: Anglo decimal point must trigger FORMAT_INTERCEPT
+    for dot_bad in (f"{d1}.{d2} * 10^{exp_n}", f"{d1}.{d2} x 10^{exp_n}"):
+        dot_res = _grade_bundle(b_large, dot_bad)
+        assert not dot_res.is_correct and dot_res.reason == "FORMAT_INTERCEPT"
     # Canonical never triggers any trap
     assert (
         evaluate_trap_diagnostics(
@@ -186,11 +187,13 @@ def test_gr9_exp_001_valid_variants_rejections_and_all_traps() -> None:
     sd1, sd2, neg_n = ps["d1"], ps["d2"], ps["neg_n"]
     for valid in (
         f"{sd1},{sd2} * 10^(-{neg_n})",
-        f"{sd1}.{sd2} x 10^-{neg_n}",
+        f"{sd1},{sd2} x 10^-{neg_n}",
         rf"{sd1}{{,}}{sd2} \times 10^{{-{neg_n}}}",
         f"{sd1},{sd2} × 10^(-{neg_n})",
     ):
         assert _grade_bundle(b_small, valid).is_correct
+    dot_sm = _grade_bundle(b_small, f"{sd1}.{sd2} x 10^-{neg_n}")
+    assert not dot_sm.is_correct and dot_sm.reason == "FORMAT_INTERCEPT"
     # Reject standard decimal echo and unnormalized mantissa
     assert not _grade_bundle(b_small, ps["std_sa"]).is_correct
     assert not _grade_bundle(b_small, f"{sd1}{sd2} * 10^(-{neg_n + 1})").is_correct
@@ -216,7 +219,7 @@ def test_gr9_exp_001_valid_variants_rejections_and_all_traps() -> None:
     )
     assert fb_off_sm == _expected_trap_feedback(node_id, "off_by_one_comma_shift")
 
-    # 4. sci_to_std_small_decimal
+    # 4. sci_to_std_small_decimal (uses numeric_rounded scalar grader)
     b_std_sm = _find_bundle(node_id, "sci_to_std_small_decimal")
     psm = b_std_sm.seed_parameters
     for valid in (psm["std_sa"], psm["std_sa"].replace(",", "."), psm["std_latex"]):
@@ -226,7 +229,9 @@ def test_gr9_exp_001_valid_variants_rejections_and_all_traps() -> None:
     # 5. std_to_sci_three_sig_figs_or_zero_exp
     b_3sf = _find_bundle(node_id, "std_to_sci_three_sig_figs_or_zero_exp")
     p3 = b_3sf.seed_parameters
-    assert _grade_bundle(b_3sf, f"{p3['d1']}.{p3['d2']}{p3['d3']} x 10^{p3['exp_n']}").is_correct
+    assert _grade_bundle(b_3sf, f"{p3['d1']},{p3['d2']}{p3['d3']} x 10^{p3['exp_n']}").is_correct
+    dot_3sf = _grade_bundle(b_3sf, f"{p3['d1']}.{p3['d2']}{p3['d3']} x 10^{p3['exp_n']}")
+    assert not dot_3sf.is_correct and dot_3sf.reason == "FORMAT_INTERCEPT"
     assert not _grade_bundle(b_3sf, f"{p3['d1']}{p3['d2']},{p3['d3']} * 10^{p3['exp_n'] - 1}").is_correct
     assert not _grade_bundle(b_3sf, str(p3["std_val"])).is_correct
 
@@ -737,9 +742,11 @@ def test_gr9_exp_004_valid_variants_rejections_and_all_traps() -> None:
     step1 = f"({p_prime}^2)^({b_lhs_exp}) = {p_prime}^{b_rhs_exp}"
     step2 = f"{p_prime}^({expanded_exp}) = {p_prime}^{b_rhs_exp}"
     step3 = f"{expanded_exp} = {b_rhs_exp}"
-    for final_variant in (f"{num}/2", f"x = {num}/2", rf"x = \dfrac{{{num}}}{{2}}", f"x = {dec_comma}", dec_dot):
+    for final_variant in (f"{num}/2", f"x = {num}/2", rf"x = \dfrac{{{num}}}{{2}}", f"x = {dec_comma}", dec_comma):
         res = _grade_bundle(b_both, "\n".join([step1, step2, step3, final_variant]))
         assert res.is_correct, f"Expected valid final variant {final_variant!r} to pass: {res.detail_message}"
+    dot_final = _grade_bundle(b_both, "\n".join([step1, step2, step3, dec_dot]))
+    assert not dot_final.is_correct and dot_final.reason == "FORMAT_INTERCEPT"
     # Reject repeating unexpanded nested power on step 2
     assert not _grade_bundle(b_both, "\n".join([step1, step1, step3, f"{num}/2"])).is_correct
     # Canonical never triggers any trap
@@ -879,7 +886,10 @@ async def test_wave3a_live_practice_submit_and_trap_feedback(
     assert trap1["trap_diagnostic_triggered"] is True
     assert trap1["feedback_sa_latex"] == _expected_trap_feedback("gr9_exp_001", "mantissa_outside_one_to_ten")
 
-    ok1 = await _submit(pid1, f"{sp1['d1']}.{sp1['d2']} x 10^{sp1['exp_n']}")
+    # Strict SA decimal comma: dot variant triggers FORMAT_INTERCEPT; comma+x variant passes
+    dot_intercept = await _submit(pid1, f"{sp1['d1']}.{sp1['d2']} x 10^{sp1['exp_n']}")
+    assert dot_intercept["evaluation_status"] == EvaluationStatusEnum.FORMAT_INTERCEPT.value
+    ok1 = await _submit(pid1, f"{sp1['d1']},{sp1['d2']} x 10^{sp1['exp_n']}")
     assert ok1["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
 
     # 2. gr9_exp_002: trigger applied_zero_exponent_to_coefficient on KP=3 seed=1 (no_brackets)

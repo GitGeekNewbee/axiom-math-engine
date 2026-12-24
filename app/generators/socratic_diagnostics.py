@@ -674,8 +674,8 @@ def diagnose_socratic_error_diff(
     if u_cmp is None and t_cmp is None and (
         _OR_CLAUSE_SPLIT_RE.search(submitted_raw) or _OR_CLAUSE_SPLIT_RE.search(target_raw)
     ):
-        u_qroots, _ = _parse_quad_roots_line(submitted_raw)
-        t_qroots, _ = _parse_quad_roots_line(target_raw)
+        u_qroots, _ = _parse_quad_roots_line(submitted_raw, allow_decimal_point=True)
+        t_qroots, _ = _parse_quad_roots_line(target_raw, allow_decimal_point=True)
         if u_qroots and t_qroots:
             u_set = {sympy.simplify(r.doit()) for r in u_qroots}
             t_set = {sympy.simplify(r.doit()) for r in t_qroots}
@@ -796,7 +796,7 @@ def _extract_quad_line_root_set(raw_line: str) -> set[sympy.Expr] | None:
         clauses = [c.strip() for c in _OR_CLAUSE_SPLIT_RE.split(cleaned) if c.strip()]
         roots: set[sympy.Expr] = set()
         for cl in clauses:
-            sides = _parse_equation_sides(cl)
+            sides = _parse_equation_sides(cl, allow_decimal_point=True)
             if sides is not None:
                 r = _linear_equation_unique_root(sides[0], sides[1])
                 if r is None:
@@ -810,7 +810,7 @@ def _extract_quad_line_root_set(raw_line: str) -> set[sympy.Expr] | None:
         return roots if roots else None
 
     if "=" in cleaned:
-        sides = _parse_equation_sides(cleaned)
+        sides = _parse_equation_sides(cleaned, allow_decimal_point=True)
         if sides is None:
             return None
         try:
@@ -824,10 +824,31 @@ def _extract_quad_line_root_set(raw_line: str) -> set[sympy.Expr] | None:
         except Exception:
             return None
 
-    q_roots, _ = _parse_quad_roots_line(cleaned)
+    q_roots, _ = _parse_quad_roots_line(cleaned, allow_decimal_point=True)
     if q_roots:
         return {sympy.simplify(r.doit()) for r in q_roots}
     return None
+
+
+def _has_quadratic_factor_structure(expr: sympy.Expr) -> bool:
+    """Return True if ``expr`` is structured as a factorised product involving ``x``."""
+    x_sym = sympy.Symbol("x")
+    if not isinstance(expr, sympy.Mul):
+        return False
+    factors = _flatten_mul_factors(expr)
+    x_factors = [f for f in factors if x_sym in f.free_symbols]
+    return len(x_factors) >= 2
+
+
+def _line_sets_rhs_or_lhs_to_zero(raw_line: str) -> bool:
+    """Return True if ``raw_line`` is an equation with 0 literally on one side."""
+    cleaned = _strip_math_decorations(raw_line)
+    if "=" not in cleaned or _OR_CLAUSE_SPLIT_RE.search(cleaned):
+        return False
+    sides = _parse_equation_sides(cleaned, allow_decimal_point=True)
+    if sides is None:
+        return False
+    return (sides[0] == 0 and sides[1] != 0) or (sides[1] == 0 and sides[0] != 0)
 
 
 def _check_alg_final_form(
@@ -956,7 +977,7 @@ def evaluate_multiline_diagnostics(
         elif is_equation_task:
             t_last = _strip_math_decorations(str(target_answers[-1]))
             if "=" in t_last:
-                t_sides = _parse_equation_sides(t_last)
+                t_sides = _parse_equation_sides(t_last, allow_decimal_point=True)
                 if t_sides is not None:
                     rp = _extract_single_var_linear_root_any(t_sides[0], t_sides[1])
                     if rp is not None:
@@ -977,6 +998,9 @@ def evaluate_multiline_diagnostics(
     prev_line_root: sympy.Expr | None = None
     prev_line_quad_roots: set[sympy.Expr] | None = None
     prev_line_expr: sympy.Expr | None = None
+    quad_requires_std_zero = is_quad and task_id != "quad_prefactored_roots"
+    quad_seen_std_zero = not quad_requires_std_zero
+    quad_seen_fact_zero = not quad_requires_std_zero
 
     total_lines = len(user_steps)
 
@@ -1049,7 +1073,7 @@ def evaluate_multiline_diagnostics(
             prev_line_raw = u_line
             continue
 
-        # Branch 1: Quadratic multi-line steps
+        # Branch 1: Quadratic multi-line steps (gr9_equ_004)
         if is_quad and target_quad_roots is not None:
             line_roots = _extract_quad_line_root_set(u_line)
             if line_roots is None:
@@ -1062,7 +1086,7 @@ def evaluate_multiline_diagnostics(
                         status="incorrect",
                         feedback_sa_latex=(
                             f"Check the mathematical notation on Line {step_num} — "
-                            f"did you write a complete equation or both roots separated by 'or'?"
+                            f"did you write a complete equation set equal to $0$ or both roots separated by 'or'?"
                         ),
                         error_category="SYNTAX_ERROR",
                     )
@@ -1071,7 +1095,124 @@ def evaluate_multiline_diagnostics(
                 prev_line_quad_roots = None
                 continue
 
+            cleaned_q = _strip_math_decorations(u_line)
+            is_or_line = bool(_OR_CLAUSE_SPLIT_RE.search(cleaned_q))
+            q_sides = (
+                _parse_equation_sides(cleaned_q, allow_decimal_point=True)
+                if ("=" in cleaned_q and not is_or_line)
+                else None
+            )
+
+            # Check Step 1 / missing standard form '= 0' (NON_ZERO_RHS) before accepting equivalent roots
+            if (
+                not quad_seen_std_zero
+                and not first_error_seen
+                and q_sides is not None
+                and q_sides[0] != 0
+                and q_sides[1] != 0
+            ):
+                # Allow an optional leading bracket-expansion line on quad_expand_non_zero_rhs
+                # when a subsequent line sets the equation to 0.
+                has_later_zero_line = any(
+                    _line_sets_rhs_or_lhs_to_zero(str(later))
+                    for later in user_steps[idx + 1 :]
+                )
+                lhs_expanded_ok, _ = validate_ast_form(
+                    q_sides[0], RequiredASTForm.EXPANDED_POLYNOMIAL
+                )
+                if (
+                    task_id == "quad_expand_non_zero_rhs"
+                    and idx == 0
+                    and lhs_expanded_ok
+                    and line_roots == target_quad_roots
+                    and has_later_zero_line
+                ):
+                    diagnostics.append(
+                        LineDiagnostic(
+                            line_index=idx,
+                            step_number=step_num,
+                            submitted_line=u_line,
+                            status="correct",
+                            feedback_sa_latex="Line 1 is correct — good bracket expansion.",
+                            error_category=None,
+                        )
+                    )
+                    prev_valid_raw = u_line
+                    prev_line_raw = u_line
+                    prev_line_quad_roots = line_roots
+                    continue
+
+                first_error_seen = True
+                diagnostics.append(
+                    LineDiagnostic(
+                        line_index=idx,
+                        step_number=step_num,
+                        submitted_line=u_line,
+                        status="incorrect",
+                        feedback_sa_latex=(
+                            f"Line {step_num} does not have $0$ on one side yet. "
+                            f"Before you factorise and use the Zero-Product Property, how should you move all terms to one side so the $\\text{{RHS}}$ equals $0$?"
+                        ),
+                        error_category="NON_ZERO_RHS",
+                    )
+                )
+                prev_line_raw = u_line
+                prev_line_quad_roots = line_roots
+                continue
+
             if line_roots == target_quad_roots:
+                if q_sides is not None and (q_sides[0] == 0 or q_sides[1] == 0):
+                    u_poly = q_sides[0] if q_sides[1] == 0 else q_sides[1]
+                    is_factored, _ = is_completely_factored_ast(u_poly)
+                    is_expanded, _ = validate_ast_form(
+                        u_poly, RequiredASTForm.EXPANDED_POLYNOMIAL
+                    )
+                    if not quad_seen_std_zero:
+                        if is_factored and not is_expanded:
+                            quad_seen_std_zero = True
+                            quad_seen_fact_zero = True
+                            first_error_seen = True
+                            diagnostics.append(
+                                LineDiagnostic(
+                                    line_index=idx,
+                                    step_number=step_num,
+                                    submitted_line=u_line,
+                                    status="incomplete",
+                                    feedback_sa_latex=(
+                                        f"Line {step_num} jumped straight to factorised form — "
+                                        f"what is the expanded standard form set equal to $0$ first?"
+                                    ),
+                                    error_category="NON_ZERO_RHS",
+                                )
+                            )
+                            prev_valid_raw = u_line
+                            prev_line_raw = u_line
+                            prev_line_quad_roots = line_roots
+                            continue
+                        quad_seen_std_zero = True
+                    elif not quad_seen_fact_zero:
+                        if is_factored:
+                            quad_seen_fact_zero = True
+                        else:
+                            first_error_seen = True
+                            diagnostics.append(
+                                LineDiagnostic(
+                                    line_index=idx,
+                                    step_number=step_num,
+                                    submitted_line=u_line,
+                                    status="incomplete",
+                                    feedback_sa_latex=(
+                                        f"Line {step_num} is still not completely factorised. "
+                                        f"How can you rewrite this quadratic as a product of factors equal to $0$?"
+                                    ),
+                                    error_category="UNFACTORED_QUADRATIC",
+                                )
+                            )
+                            prev_valid_raw = u_line
+                            prev_line_raw = u_line
+                            prev_line_quad_roots = line_roots
+                            continue
+
                 msg = (
                     "Line 1 is correct — good setup."
                     if idx == 0
@@ -1114,6 +1255,93 @@ def evaluate_multiline_diagnostics(
                 continue
 
             first_error_seen = True
+
+            # Targeted spoiler-free Socratic diagnostics for specific quadratic step breakdowns:
+            # 1) Dropped root (e.g. divided by x losing x = 0, or omitted negative DOTS root)
+            if (
+                len(target_quad_roots) == 2
+                and len(line_roots) == 1
+                and line_roots.issubset(target_quad_roots)
+            ):
+                diagnostics.append(
+                    LineDiagnostic(
+                        line_index=idx,
+                        step_number=step_num,
+                        submitted_line=u_line,
+                        status="incorrect",
+                        feedback_sa_latex=(
+                            f"Line {step_num} only shows one solution, but this quadratic equation has two distinct roots. "
+                            f"Check both factors in your factorised equation — what value of $x$ makes the other factor equal to $0$?"
+                        ),
+                        error_category="MISSING_ROOT",
+                    )
+                )
+                prev_line_raw = u_line
+                prev_line_quad_roots = line_roots
+                continue
+
+            # 2) Wrong sign(s) during factorisation (e.g. (x - 7)(x + 2) = 0 instead of (x + 7)(x - 2) = 0)
+            if q_sides is not None and (q_sides[0] == 0 or q_sides[1] == 0):
+                u_poly = q_sides[0] if q_sides[1] == 0 else q_sides[1]
+                if _has_quadratic_factor_structure(u_poly):
+                    diagnostics.append(
+                        LineDiagnostic(
+                            line_index=idx,
+                            step_number=step_num,
+                            submitted_line=u_line,
+                            status="incorrect",
+                            feedback_sa_latex=(
+                                f"Check the signs in your factorisation on Line {step_num} — "
+                                f"if you multiply your brackets back out, do the middle $x$-term and constant term match your standard equation?"
+                            ),
+                            error_category="FACTORISATION_SIGN_ERROR",
+                        )
+                    )
+                    prev_line_raw = u_line
+                    prev_line_quad_roots = line_roots
+                    continue
+
+                # Wrong sign when rearranging into standard form (e.g. x^2 + 5x + 14 = 0 instead of - 14 = 0)
+                diagnostics.append(
+                    LineDiagnostic(
+                        line_index=idx,
+                        step_number=step_num,
+                        submitted_line=u_line,
+                        status="incorrect",
+                        feedback_sa_latex=(
+                            f"Check the signs of your terms on Line {step_num} — "
+                            f"what happens to a term's sign when you move it across the equals sign to set the $\\text{{RHS}}$ to $0$?"
+                        ),
+                        error_category="SIGN_ERROR",
+                    )
+                )
+                prev_line_raw = u_line
+                prev_line_quad_roots = line_roots
+                continue
+
+            # 3) Forgot to flip one or both signs when solving x + a = 0 -> x = a (on 'or' / final roots line)
+            has_flipped_root_sign = any(
+                (-r in target_quad_roots and r not in target_quad_roots and r != 0)
+                for r in line_roots
+            )
+            if has_flipped_root_sign:
+                diagnostics.append(
+                    LineDiagnostic(
+                        line_index=idx,
+                        step_number=step_num,
+                        submitted_line=u_line,
+                        status="incorrect",
+                        feedback_sa_latex=(
+                            f"Check your signs on Line {step_num} — "
+                            f"when you solve a bracket like $x + a = 0$ by moving the constant across the equals sign, what happens to its sign?"
+                        ),
+                        error_category="SIGN_ERROR",
+                    )
+                )
+                prev_line_raw = u_line
+                prev_line_quad_roots = line_roots
+                continue
+
             ref_prev = prev_line_raw if prev_line_raw is not None else prev_valid_raw
             fb, err_cat = _classify_error_with_fallback(
                 u_line,

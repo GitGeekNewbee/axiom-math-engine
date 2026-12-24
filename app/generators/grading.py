@@ -37,6 +37,28 @@ from app.notation.ast_forms import (
 from app.notation.sa_lexer import parse_sa_input
 
 _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
+_SA_DECIMAL_COMMA_HINT = (
+    "In South African CAPS notation, use a decimal comma (,) instead of a decimal point (.)."
+)
+_OFF_GRADE_CAPS_METHOD_RE = re.compile(
+    r"\b(?:quadratic\s+formula|discriminant|sigma|derivative|derivatives|calculus|integral|integrals|l'?h[oô]pital)\b"
+    r"|b\s*\^\s*2\s*-\s*4\s*a\s*c|\\sum\b|\bd\s*/\s*d\s*[a-zA-Z]\b",
+    flags=re.IGNORECASE,
+)
+_GRADE9_CAPS_SCOPE_MSG = (
+    "That method is beyond South African CAPS Grade 9. "
+    "Use Grade 9 CAPS techniques (such as factorisation, balancing equations, or checking term differences and ratios) "
+    "and enter your mathematical working below."
+)
+
+
+def detect_off_grade_caps_probe(raw_text: str) -> str | None:
+    """Return a calm Grade 9 CAPS scope-boundary message if ``raw_text`` asks for off-grade FET methods."""
+    if not raw_text:
+        return None
+    if _OFF_GRADE_CAPS_METHOD_RE.search(raw_text):
+        return _GRADE9_CAPS_SCOPE_MSG
+    return None
 _RAW_NEGATIVE_EXPONENT_RE = re.compile(r"(?:\^|\*\*)\s*(?:\{\s*-|\(\s*-|-)")
 _LEADING_EQ_VAR_RE = re.compile(r"^(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])\s*=\s*(.+)$")
 _TRAILING_EQ_VAR_RE = re.compile(r"^(.+?)\s*=\s*(?:T_\{?[a-zA-Z0-9]+\}?|Tn|[a-zA-Z])$")
@@ -1330,15 +1352,23 @@ def _strip_math_decorations(raw: str) -> str:
     return s.strip()
 
 
-def _parse_equation_sides(raw_eq: str) -> tuple[sympy.Expr, sympy.Expr] | None:
+def _parse_equation_sides(
+    raw_eq: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> tuple[sympy.Expr, sympy.Expr] | None:
     """Parse an equation string containing strictly one '=' into ``(lhs_ast, rhs_ast)``."""
     cleaned = _strip_math_decorations(raw_eq)
     sides = [s.strip() for s in cleaned.split("=")]
     if len(sides) != 2 or not sides[0] or not sides[1]:
         return None
     try:
-        lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
-        rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
+        lhs_p = parse_sa_input(
+            sides[0], expected_arity=1, allow_decimal_point=allow_decimal_point
+        )
+        rhs_p = parse_sa_input(
+            sides[1], expected_arity=1, allow_decimal_point=allow_decimal_point
+        )
     except ValueError:
         return None
     if (
@@ -1485,6 +1515,11 @@ def _grade_linear_equation_steps(
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
     for b_idx, b_line in enumerate(user_steps, start=1):
+        scope_msg = detect_off_grade_caps_probe(b_line)
+        if scope_msg is not None:
+            return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+        if _DECIMAL_POINT_RE.search(b_line):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         bracket_err = _check_bracket_balance(b_line, b_idx)
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
@@ -1532,14 +1567,20 @@ def _grade_linear_equation_steps(
                     )
             else:
                 try:
-                    f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=True)
+                    f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=False)
                 except ValueError:
                     return GradingOutcome(
                         False,
                         "VALUE_MISMATCH",
                         "Could not parse your final value for x.",
                     )
-                if f_parse.is_format_intercept or not f_parse.parsed_items:
+                if f_parse.is_format_intercept:
+                    return GradingOutcome(
+                        False,
+                        "FORMAT_INTERCEPT",
+                        f_parse.format_hint_message or _SA_DECIMAL_COMMA_HINT,
+                    )
+                if not f_parse.parsed_items:
                     return GradingOutcome(
                         False,
                         "VALUE_MISMATCH",
@@ -1735,14 +1776,20 @@ def _grade_linear_equation_steps(
             )
     else:
         try:
-            f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=True)
+            f_parse = parse_sa_input(final_line, expected_arity=1, allow_decimal_point=False)
         except ValueError:
             return GradingOutcome(
                 False,
                 "VALUE_MISMATCH",
                 f"Step {final_step_num} (Final Answer): Could not parse your final value for x.",
             )
-        if f_parse.is_format_intercept or not f_parse.parsed_items:
+        if f_parse.is_format_intercept:
+            return GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                f_parse.format_hint_message or _SA_DECIMAL_COMMA_HINT,
+            )
+        if not f_parse.parsed_items:
             return GradingOutcome(
                 False,
                 "VALUE_MISMATCH",
@@ -1768,8 +1815,15 @@ def _grade_linear_equation_steps(
     return GradingOutcome(True, "MATCH")
 
 
-def _parse_single_root_expr(raw_part: str) -> tuple[sympy.Expr | None, str | None]:
+def _parse_single_root_expr(
+    raw_part: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> tuple[sympy.Expr | None, str | None]:
     """Parse a root or numeric part accepting bare ``r``, ``x = r``, ``r = x``, and optional trailing units."""
+    scope_msg = detect_off_grade_caps_probe(raw_part)
+    if scope_msg is not None:
+        return None, scope_msg
     s = re.sub(r"^\$+|\$+$", "", raw_part.strip()).strip()
     m_lead = _LEADING_EQ_VAR_RE.match(s)
     if m_lead:
@@ -1782,9 +1836,11 @@ def _parse_single_root_expr(raw_part: str) -> tuple[sympy.Expr | None, str | Non
     if not s:
         return None, "Please enter a numeric value."
     try:
-        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+        parsed = parse_sa_input(
+            s, expected_arity=1, allow_decimal_point=allow_decimal_point
+        )
     except ValueError:
-        return None, f"Could not parse '{raw_part}' as a valid number or fraction."
+        return None, "Check your symbols — enter a valid number or fraction (for example, -1/2 or 3)."
     if parsed.is_format_intercept or not parsed.parsed_items:
         return None, parsed.format_hint_message or "Enter a valid number or fraction."
     return parsed.parsed_items[0], None
@@ -1809,9 +1865,11 @@ def _grade_quadratic_multipart(
     for idx, (u_part, t_part, role) in enumerate(
         zip(parts, target_answers, roles, strict=True), start=1
     ):
+        if _DECIMAL_POINT_RE.search(u_part):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         if role in ("std_zero", "fact_zero"):
             u_sides = _parse_equation_sides(u_part)
-            t_sides = _parse_equation_sides(t_part)
+            t_sides = _parse_equation_sides(t_part, allow_decimal_point=True)
             if u_sides is None:
                 return GradingOutcome(
                     False,
@@ -1869,7 +1927,7 @@ def _grade_quadratic_multipart(
             simp_ok, simp_msg = _is_simplified_numeric_root(u_root)
             if not simp_ok:
                 return GradingOutcome(False, "FORM_MISMATCH", f"Part ({idx}): {simp_msg}")
-            t_root, t_err = _parse_single_root_expr(t_part)
+            t_root, t_err = _parse_single_root_expr(t_part, allow_decimal_point=True)
             if t_root is None:
                 return GradingOutcome(False, "VALUE_MISMATCH", f"Part ({idx}): Invalid target root ({t_err}).")
             if sympy.simplify(u_root.doit() - t_root.doit()) != 0:
@@ -1882,11 +1940,20 @@ def _grade_quadratic_multipart(
     return GradingOutcome(True, "MATCH")
 
 
-def _parse_quad_roots_line(raw_line: str) -> tuple[list[sympy.Expr] | None, str | None]:
+def _parse_quad_roots_line(
+    raw_line: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> tuple[list[sympy.Expr] | None, str | None]:
     """Parse a quadratic final roots line such as 'x = -1/2 or x = 3' (accepting 'or', ',', ';', optional '∴')."""
+    scope_msg = detect_off_grade_caps_probe(raw_line)
+    if scope_msg is not None:
+        return None, scope_msg
     cleaned = _strip_math_decorations(raw_line)
     if not cleaned:
         return None, "Write both roots (for example, x = -1/2 or x = 3)."
+    if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):
+        return None, _SA_DECIMAL_COMMA_HINT
     clauses = [c.strip() for c in _ROOTS_CLAUSE_SPLIT_RE.split(cleaned) if c.strip()]
     if not clauses or len(clauses) > 2:
         return None, "Write your final roots separated by 'or' (for example, x = -1/2 or x = 3)."
@@ -1895,7 +1962,9 @@ def _parse_quad_roots_line(raw_line: str) -> tuple[list[sympy.Expr] | None, str 
     for clause in clauses:
         c_clean = _strip_math_decorations(clause)
         if "=" in c_clean:
-            sides = _parse_equation_sides(c_clean)
+            sides = _parse_equation_sides(
+                c_clean, allow_decimal_point=allow_decimal_point
+            )
             if sides is None:
                 return None, "Write each root cleanly as x = <value>."
             lhs_e, rhs_e = sides
@@ -1906,7 +1975,9 @@ def _parse_quad_roots_line(raw_line: str) -> tuple[list[sympy.Expr] | None, str 
             else:
                 return None, "Isolate x completely for each root (for example, x = -1/2 or x = 3)."
         else:
-            r_expr, err = _parse_single_root_expr(c_clean)
+            r_expr, err = _parse_single_root_expr(
+                c_clean, allow_decimal_point=allow_decimal_point
+            )
             if r_expr is None:
                 return None, err or "Enter simplified numeric roots."
         simp_ok, simp_msg = _is_simplified_numeric_root(r_expr)
@@ -1947,13 +2018,20 @@ def _grade_quadratic_equation_steps(
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
     for b_idx, b_line in enumerate(user_steps, start=1):
+        scope_msg = detect_off_grade_caps_probe(b_line)
+        if scope_msg is not None:
+            return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+        if _DECIMAL_POINT_RE.search(b_line):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         bracket_err = _check_bracket_balance(b_line, b_idx)
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
 
     x_sym = sympy.Symbol("x")
     # 1. Extract expected roots and target polynomial from canonical target_answers
-    exp_roots_raw, t_root_err = _parse_quad_roots_line(target_answers[-1])
+    exp_roots_raw, t_root_err = _parse_quad_roots_line(
+        target_answers[-1], allow_decimal_point=True
+    )
     if exp_roots_raw is None:
         return GradingOutcome(False, "VALUE_MISMATCH", t_root_err or "Invalid target roots.")
     expected_root_set = {sympy.simplify(r.doit()) for r in exp_roots_raw}
@@ -1999,7 +2077,7 @@ def _grade_quadratic_equation_steps(
 
     target_poly: sympy.Expr | None = None
     if requires_std_zero:
-        t0_sides = _parse_equation_sides(target_answers[0])
+        t0_sides = _parse_equation_sides(target_answers[0], allow_decimal_point=True)
         if t0_sides is None:
             return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target standard equation.")
         target_poly = sympy.expand(t0_sides[0].doit() - t0_sides[1].doit())
@@ -2008,8 +2086,8 @@ def _grade_quadratic_equation_steps(
         t_zp_clauses = [c.strip() for c in _OR_CLAUSE_SPLIT_RE.split(target_answers[0]) if c.strip()]
         if len(t_zp_clauses) != 2:
             return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target zero-product step.")
-        f1 = _parse_equation_sides(t_zp_clauses[0])
-        f2 = _parse_equation_sides(t_zp_clauses[1])
+        f1 = _parse_equation_sides(t_zp_clauses[0], allow_decimal_point=True)
+        f2 = _parse_equation_sides(t_zp_clauses[1], allow_decimal_point=True)
         if f1 is None or f2 is None:
             return GradingOutcome(False, "VALUE_MISMATCH", "Invalid target zero-product factors.")
         target_poly = sympy.expand((f1[0].doit() - f1[1].doit()) * (f2[0].doit() - f2[1].doit()))
@@ -2493,6 +2571,11 @@ def grade_multi_line_steps(
     if not user_steps:
         return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your working steps.")
     for b_idx, b_line in enumerate(user_steps, start=1):
+        scope_msg = detect_off_grade_caps_probe(b_line)
+        if scope_msg is not None:
+            return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+        if _DECIMAL_POINT_RE.search(b_line):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         bracket_err = _check_bracket_balance(b_line, b_idx)
         if bracket_err is not None:
             return GradingOutcome(False, "FORMAT_INTERCEPT", bracket_err)
@@ -2531,10 +2614,10 @@ def grade_multi_line_steps(
             if mt_lead:
                 t_val_str = mt_lead.group(1).strip()
             try:
-                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=True)
+                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=False)
                 t_final_p = parse_sa_input(t_val_str, expected_arity=1, allow_decimal_point=True)
                 alg_lhs_p = (
-                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=True)
+                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=False)
                     if alg_identity_lhs_str is not None
                     else None
                 )
@@ -2548,11 +2631,15 @@ def grade_multi_line_steps(
                         else "Could not parse your final answer."
                     ),
                 )
-            if u_final_p.is_format_intercept:
+            if u_final_p.is_format_intercept or (
+                alg_lhs_p is not None and alg_lhs_p.is_format_intercept
+            ):
                 return GradingOutcome(
                     False,
                     "FORMAT_INTERCEPT",
-                    u_final_p.format_hint_message or "Use South African CAPS notation.",
+                    u_final_p.format_hint_message
+                    or (alg_lhs_p.format_hint_message if alg_lhs_p is not None else None)
+                    or _SA_DECIMAL_COMMA_HINT,
                 )
             if not u_final_p.parsed_items or not t_final_p.parsed_items:
                 return GradingOutcome(
@@ -2730,12 +2817,18 @@ def grade_multi_line_steps(
             is_simple_var_assignment = isinstance(t_lhs, sympy.Symbol) and not t_rhs.free_symbols
             if "=" not in u_line and is_simple_var_assignment:
                 try:
-                    u_val_p = parse_sa_input(u_line, expected_arity=1, allow_decimal_point=True)
+                    u_val_p = parse_sa_input(u_line, expected_arity=1, allow_decimal_point=False)
                 except ValueError:
                     return GradingOutcome(
                         False,
                         "VALUE_MISMATCH",
                         f"Step {step_num}: Enter a valid value for {t_sides[0]}.",
+                    )
+                if u_val_p.is_format_intercept:
+                    return GradingOutcome(
+                        False,
+                        "FORMAT_INTERCEPT",
+                        u_val_p.format_hint_message or _SA_DECIMAL_COMMA_HINT,
                     )
                 if not u_val_p.parsed_items:
                     return GradingOutcome(
@@ -2768,13 +2861,21 @@ def grade_multi_line_steps(
                     f"Step {step_num}: Write this step as an equation with one '=' sign (left side = right side).",
                 )
             try:
-                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=True)
-                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=True)
+                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=False)
+                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=False)
             except ValueError:
                 return GradingOutcome(
                     False,
                     "VALUE_MISMATCH",
                     f"Step {step_num}: Check your mathematical syntax on both sides of '='.",
+                )
+            if u_lhs_p.is_format_intercept or u_rhs_p.is_format_intercept:
+                return GradingOutcome(
+                    False,
+                    "FORMAT_INTERCEPT",
+                    u_lhs_p.format_hint_message
+                    or u_rhs_p.format_hint_message
+                    or _SA_DECIMAL_COMMA_HINT,
                 )
             if not u_lhs_p.parsed_items or not u_rhs_p.parsed_items:
                 return GradingOutcome(
@@ -2843,10 +2944,10 @@ def grade_multi_line_steps(
                 t_val_str = mt_lead.group(1).strip()
 
             try:
-                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=True)
+                u_final_p = parse_sa_input(u_val_str, expected_arity=1, allow_decimal_point=False)
                 t_final_p = parse_sa_input(t_val_str, expected_arity=1, allow_decimal_point=True)
                 alg_lhs_p = (
-                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=True)
+                    parse_sa_input(alg_identity_lhs_str, expected_arity=1, allow_decimal_point=False)
                     if alg_identity_lhs_str is not None
                     else None
                 )
@@ -2859,6 +2960,16 @@ def grade_multi_line_steps(
                         if is_alg_multiline
                         else f"Step {step_num} (Final Answer): Could not parse your final value for x."
                     ),
+                )
+            if u_final_p.is_format_intercept or (
+                alg_lhs_p is not None and alg_lhs_p.is_format_intercept
+            ):
+                return GradingOutcome(
+                    False,
+                    "FORMAT_INTERCEPT",
+                    u_final_p.format_hint_message
+                    or (alg_lhs_p.format_hint_message if alg_lhs_p is not None else None)
+                    or _SA_DECIMAL_COMMA_HINT,
                 )
             if not u_final_p.parsed_items or not t_final_p.parsed_items:
                 return GradingOutcome(
@@ -3510,17 +3621,14 @@ def grade_symbolic_exact(
     if required_form == RequiredASTForm.SCIENTIFIC_NOTATION or task_id in _SCI_NOTATION_TASKS:
         user_str = normalize_scientific_input(user_str)
 
-    # Run structural raw-input guards BEFORE SymPy equivalence
-    guard_err = validate_raw_symbolic_guards(
-        user_str,
-        required_form=required_form,
-        task_id=task_id,
-    )
-    if guard_err is not None:
-        return guard_err
+    scope_msg = detect_off_grade_caps_probe(user_str)
+    if scope_msg is not None:
+        return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+
+    # Strictly enforce SA decimal comma before structural guards
     try:
         user_parse = parse_sa_input(
-            user_str, expected_arity=expected_arity, allow_decimal_point=True
+            user_str, expected_arity=expected_arity, allow_decimal_point=False
         )
     except ValueError as exc:
         return GradingOutcome(False, "VALUE_MISMATCH", str(exc))
@@ -3529,8 +3637,18 @@ def grade_symbolic_exact(
         return GradingOutcome(
             False,
             "FORMAT_INTERCEPT",
-            user_parse.format_hint_message or "Use South African CAPS notation.",
+            user_parse.format_hint_message or _SA_DECIMAL_COMMA_HINT,
         )
+
+    # Run structural raw-input guards BEFORE SymPy equivalence
+    guard_err = validate_raw_symbolic_guards(
+        user_str,
+        required_form=required_form,
+        task_id=task_id,
+        parsed_exprs=user_parse.parsed_items,
+    )
+    if guard_err is not None:
+        return guard_err
 
     try:
         target_parse = parse_sa_input(
