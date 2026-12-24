@@ -1666,6 +1666,8 @@ def _collect_diagram_vertex_letters(spec: Mapping[str, Any]) -> set[str]:
     points = spec.get("points")
     if isinstance(points, Mapping):
         for pid, pt in points.items():
+            if isinstance(pt, Mapping) and pt.get("hideLabel") is True:
+                continue
             label = pt.get("label") if isinstance(pt, Mapping) else None
             if isinstance(label, str) and label.strip():
                 clean_lbl = label.strip()
@@ -2827,6 +2829,24 @@ def _validate_two_part_proof_contract(
     return findings
 
 
+def _is_euclidean_geometry_reason_bundle(
+    bundle: GeneratedProblemBundle,
+    node_id: str | None = None,
+) -> bool:
+    """Return True for Euclidean Geometry nodes/bundles subject to Statement & Reason Picker rules.
+
+    Non-geometry nodes (such as Grade 9 Patterns) may attach a ``diagram_spec`` for visual
+    matchstick/dot/tile diagrams without being Euclidean Statement & Reason proof tasks.
+    """
+    resolved = node_id if node_id is not None else bundle.node_id
+    return (
+        "_ssg_" in resolved
+        or bundle.statement_reason_spec is not None
+        or (bundle.grading_mode or "").strip().lower()
+        == GradingMode.GEOMETRY_STATEMENT_REASON.value
+    )
+
+
 def check_geometry_retry_and_multipath_contract(
     bundle: GeneratedProblemBundle,
     *,
@@ -2835,7 +2855,7 @@ def check_geometry_retry_and_multipath_contract(
     seed: int | None = None,
 ) -> list[AuditFinding]:
     """Phase 0 Guard 6: Verify Retry step-working schema (S1/S2) and multi-path accepted setups/reasons."""
-    if not _bundle_has_geometry_payload(bundle):
+    if not _is_euclidean_geometry_reason_bundle(bundle, node_id):
         return []
     ui_type = (bundle.ui_input_type or "math_input").strip().lower()
     if ui_type in {"single_select_mcq", "multi_select_chips"}:
@@ -2911,7 +2931,7 @@ def check_geometry_mandatory_reason_contract(
     or converse identification tasks.
     """
     resolved_node = node_id if node_id is not None else bundle.node_id
-    if "_ssg_" not in resolved_node and not _bundle_has_geometry_payload(bundle):
+    if not _is_euclidean_geometry_reason_bundle(bundle, resolved_node):
         return []
     if _is_mcq_bundle(bundle):
         return []

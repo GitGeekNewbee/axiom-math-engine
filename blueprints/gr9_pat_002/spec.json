@@ -43,6 +43,38 @@
             "Step 3: Write the general rule:",
             "$T_n = [[rule_rhs]]$"
           ]
+        },
+        {
+          "task_id": "lin_pat_visual_find_tn",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [1, 2, 3]},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}'"},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). Find the general term $T_n = dn + c$ by entering $d = \\dots$, $c = \\dots$, and the expression for $T_n$.",
+          "target_answer": [
+            "d = [[d]]",
+            "c = [[c]]",
+            "[[rule_rhs]]"
+          ],
+          "solution_steps_template": [
+            "Count Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
+            "Find the constant difference $d = [[t2]] - [[t1]]$:",
+            "$d = [[d]]$",
+            "Substitute Figure 1 ($[[t1]]$) and position $1$ into $T_n = dn + c$:",
+            "$[[t1]] = [[d]](1) + c$",
+            "$c = [[c]]$",
+            "$T_n = [[rule_rhs]]$"
+          ]
         }
       ]
     },
@@ -102,6 +134,33 @@
             "$T_{[[k]]} = [[d]]([[k]]) + ([[c]])$",
             "$T_{[[k]]} = [[tk]]$"
           ]
+        },
+        {
+          "task_id": "lin_pat_visual_evaluate_term",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [0, 1, 2, 3]},
+            "k": {"min": 18, "max": 50, "step": 1},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "tk": {"derived": "d * k + c"},
+            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n'"},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). How many [[item_plural]] are needed for Figure $[[k]]$ ($T_{[[k]]}$)?",
+          "target_answer": "[[tk]]",
+          "solution_steps_template": [
+            "Count Figures 1 to 3 ($[[t1]]; [[t2]]; [[t3]]$) to find $T_n = [[rule_rhs]]$.",
+            "Substitute $n = [[k]]$:",
+            "$T_{[[k]]} = [[d]]([[k]]) + [[c]]$",
+            "$T_{[[k]]} = [[tk]]$"
+          ]
         }
       ]
     },
@@ -140,6 +199,41 @@
             "Divide by $[[d]]$:",
             "$n = [[k_pos]]$"
           ]
+        },
+        {
+          "task_id": "lin_pat_visual_solve_for_n",
+          "ui_input_type": "multi_line_steps",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [1, 2, 3]},
+            "k_pos": {"min": 12, "max": 35, "step": 1},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "tk": {"derived": "d * k_pos + c"},
+            "dn_rhs": {"derived": "d * k_pos"},
+            "rule_rhs": {"derived": "f'{d}n + {c}'"},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). Which figure number ($n$) uses $[[tk]]$ [[item_plural]]? Show your equation steps.",
+          "target_answer": [
+            "[[tk]] = [[rule_rhs]]",
+            "[[d]]n = [[dn_rhs]]",
+            "n = [[k_pos]]"
+          ],
+          "solution_steps_template": [
+            "Count Figures 1 to 3 ($[[t1]]; [[t2]]; [[t3]]$) to find $T_n = [[rule_rhs]]$.",
+            "Set $T_n = [[tk]]$:",
+            "$[[tk]] = [[rule_rhs]]$",
+            "Subtract $[[c]]$ to isolate $[[d]]n$:",
+            "$[[d]]n = [[dn_rhs]]$",
+            "Divide both sides by $[[d]]$:",
+            "$n = [[k_pos]]$"
+          ]
         }
       ]
     }
@@ -147,14 +241,14 @@
   "trap_diagnostics": [
     {
       "trap_id": "used_t1_as_constant_c",
-      "applies_to_tasks": ["lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values"],
+      "applies_to_tasks": ["lin_pat_find_tn_positive_d", "lin_pat_find_tn_negative_values", "lin_pat_visual_find_tn"],
       "trigger_condition": "submitted_c == t1",
       "feedback": "Do not put T_1 directly as c! Substitute n = 1 and T_1 into T_n = dn + c, and subtract d from T_1 to solve for c."
     },
     {
       "trap_id": "confused_term_value_and_position_n",
-      "applies_to_tasks": ["lin_pat_evaluate_high_term", "lin_pat_solve_for_n"],
-      "trigger_condition": "(task_id == 'lin_pat_solve_for_n' and submitted_final == (d * tk + c)) or (task_id == 'lin_pat_evaluate_high_term' and submitted_val == ((k - c) / d))",
+      "applies_to_tasks": ["lin_pat_evaluate_high_term", "lin_pat_solve_for_n", "lin_pat_visual_evaluate_term", "lin_pat_visual_solve_for_n"],
+      "trigger_condition": "(task_id in ('lin_pat_solve_for_n', 'lin_pat_visual_solve_for_n') and submitted_final == (d * tk + c)) or (task_id in ('lin_pat_evaluate_high_term', 'lin_pat_visual_evaluate_term') and submitted_val == ((k - c) / d))",
       "feedback": "Check whether you were given the position n or the term value T_n! To find T_k, substitute n = k; to find which term equals k, set T_n = k and solve for n."
     }
   ],

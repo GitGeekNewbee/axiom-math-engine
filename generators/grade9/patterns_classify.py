@@ -22,14 +22,26 @@ from generators.grade9._common import (
     make_rng,
     render_spec_templates,
 )
+from generators.grade9._pattern_diagrams import (
+    build_geometric_dots_spec,
+    build_linear_dots_spec,
+    build_matchstick_hexagons_spec,
+    build_matchstick_houses_spec,
+    build_matchstick_squares_spec,
+    build_matchstick_triangles_spec,
+    build_square_dots_spec,
+    build_square_tile_grid_spec,
+    build_triangular_dots_spec,
+)
 
 NODE_ID = "gr9_pat_001"
 
 _RULE_SUMMARY = (
     "**Extending & Classifying Number Patterns:**\n"
-    "1. Test for a **constant difference** first: check $d = T_2 - T_1$ and $T_3 - T_2$. If equal, add $d$ to the last term.\n"
-    "2. If differences are not equal, test for a **constant ratio**: check $r = \\dfrac{T_2}{T_1}$ and $\\dfrac{T_3}{T_2}$. If equal, multiply by $r$.\n"
-    "3. If neither is constant, look for **Fibonacci-style** sums ($T_n = T_{n-1} + T_{n-2}$) or **increasing first differences**."
+    "1. For **visual patterns** (matchsticks, tiles, or dots), count Figures 1 to 3 carefully to write the sequence $T_1; T_2; T_3$.\n"
+    "2. Test for a **constant difference** first: check $d = T_2 - T_1$ and $T_3 - T_2$. If equal, add $d$ to the last term.\n"
+    "3. If differences are not equal, test for a **constant ratio**: check $r = \\dfrac{T_2}{T_1}$ and $\\dfrac{T_3}{T_2}$. If equal, multiply by $r$.\n"
+    "4. If neither is constant, look for **triangular/square dot or tile growth**, **increasing first differences**, or **Fibonacci-style** sums."
 )
 
 _LESSON_FORBIDDEN_SEQS: frozenset[str] = frozenset(
@@ -43,31 +55,38 @@ _LESSON_FORBIDDEN_SEQS: frozenset[str] = frozenset(
     }
 )
 
+# KP 2 index 1 (seed=2) MUST remain pat_classify_sequence_mcq for AX-019 faded_step_choices tests.
 _TIER_SLOTS: dict[int, list[tuple[str, str | None]]] = {
     1: [
         ("pat_extend_linear", "pos_d"),
+        ("pat_visual_extend_linear", None),
         ("pat_extend_linear", "neg_d"),
+        ("pat_visual_extend_linear", None),
     ],
     2: [
         ("pat_extend_geometric", "int_ratio"),
         ("pat_classify_sequence_mcq", "Constant difference"),
+        ("pat_visual_classify_mcq", None),
         ("pat_extend_geometric", "unit_frac_ratio"),
         ("pat_classify_sequence_mcq", "Constant ratio"),
-        ("pat_extend_geometric", "int_ratio"),
         ("pat_classify_sequence_mcq", "Neither"),
     ],
     3: [
-        ("pat_extend_fibonacci_style", None),
+        ("pat_visual_extend_nonlinear", None),
         ("pat_extend_increasing_difference", None),
+        ("pat_visual_extend_nonlinear", None),
+        ("pat_extend_fibonacci_style", None),
     ],
     4: [
-        ("pat_extend_fibonacci_style", None),
+        ("pat_visual_extend_nonlinear", None),
         ("pat_extend_geometric", "unit_frac_ratio"),
+        ("pat_visual_classify_mcq", None),
         ("pat_extend_increasing_difference", None),
         ("pat_classify_sequence_mcq", "Neither"),
+        ("pat_visual_extend_linear", None),
         ("pat_extend_linear", "neg_d"),
-        ("pat_extend_geometric", "int_ratio"),
         ("pat_classify_sequence_mcq", "Constant ratio"),
+        ("pat_extend_fibonacci_style", None),
         ("pat_classify_sequence_mcq", "Constant difference"),
     ],
 }
@@ -78,6 +97,107 @@ _MCQ_CHOICES: list[str] = [
     "Neither",
     "Both constant difference and constant ratio",
 ]
+
+# 16 visual linear families (4 matchstick chains + 12 structured linear dot arrays)
+_VISUAL_LINEAR_CATALOG: list[tuple[str, str, str, int, int]] = [
+    ("match_tri", "joined triangles made of matchsticks", "matchsticks", 2, 1),
+    ("match_sq", "joined squares made of matchsticks", "matchsticks", 3, 1),
+    ("match_house", "joined houses made of matchsticks", "matchsticks", 4, 1),
+    ("match_hex", "joined hexagons made of matchsticks", "matchsticks", 5, 1),
+] + [
+    (f"dots_d{d}_c{c}", "dot arrays", "dots", d, c)
+    for d in (2, 3, 4)
+    for c in (0, 1, 2, 3)
+]
+
+# 4 visual geometric dot families (doubling / tripling)
+_VISUAL_GEOM_CATALOG: list[tuple[str, str, str, int, int]] = [
+    ("geom_dots_a1_r2", "doubling dot groups", "dots", 1, 2),
+    ("geom_dots_a2_r2", "doubling dot groups", "dots", 2, 2),
+    ("geom_dots_a3_r2", "doubling dot groups", "dots", 3, 2),
+    ("geom_dots_a1_r3", "tripling dot groups", "dots", 1, 3),
+]
+
+# 9 visual non-linear families (triangular dots + 4 square tile grids + 4 square dot arrays)
+_VISUAL_NONLINEAR_CATALOG: list[tuple[str, str, str, int]] = [
+    ("tri_dots", "triangular dot pattern", "dots", 0),
+] + [
+    (f"sq_tiles_{c}", "square tile grids", "square tiles", c) for c in (0, 1, 2, 3)
+] + [
+    (f"sq_dots_{c}", "square dot arrays", "dots", c) for c in (0, 1, 2, 3)
+]
+
+_STEP_LABELS_BY_TASK: dict[str, list[str]] = {
+    "pat_extend_linear": [
+        "Set up constant difference",
+        "Substitute first two terms",
+        "Evaluate constant difference d",
+        "Prepare next term calculation",
+        "Add d to fourth term",
+    ],
+    "pat_visual_extend_linear": [
+        "Count items in Figures 1 to 3",
+        "Set up constant difference",
+        "Evaluate constant difference d",
+        "Prepare Figure 4 calculation",
+        "Add d to Figure 3",
+    ],
+    "pat_extend_geometric": [
+        "Set up constant ratio",
+        "Substitute first two terms",
+        "Evaluate constant ratio r",
+        "Prepare next term calculation",
+        "Multiply fourth term by r",
+    ],
+    "pat_classify_sequence_mcq": [
+        "Test consecutive differences and ratios",
+    ],
+    "pat_visual_classify_mcq": [
+        "Count Figures 1 to 3 and test differences",
+    ],
+    "pat_visual_extend_nonlinear": [
+        "Count items in Figures 1 to 3",
+        "Identify growing first differences",
+        "Add next increase to Figure 3",
+    ],
+    "pat_extend_increasing_difference": [
+        "Examine growing first differences",
+        "Determine next difference",
+        "Add next difference to fourth term",
+    ],
+    "pat_extend_fibonacci_style": [
+        "Identify sum of previous two terms",
+        "Add fourth and fifth terms",
+    ],
+}
+
+
+def _build_visual_diagram(visual_key: str) -> dict[str, Any]:
+    if visual_key == "match_tri":
+        return build_matchstick_triangles_spec(num_figures=3)
+    if visual_key == "match_sq":
+        return build_matchstick_squares_spec(num_figures=3)
+    if visual_key == "match_house":
+        return build_matchstick_houses_spec(num_figures=3)
+    if visual_key == "match_hex":
+        return build_matchstick_hexagons_spec(num_figures=3)
+    if visual_key.startswith("dots_d"):
+        _, rest = visual_key.split("dots_d", 1)
+        d_str, c_str = rest.split("_c", 1)
+        return build_linear_dots_spec(d=int(d_str), c=int(c_str), num_figures=3)
+    if visual_key == "tri_dots":
+        return build_triangular_dots_spec(num_figures=3)
+    if visual_key.startswith("sq_tiles_"):
+        extra = int(visual_key.split("sq_tiles_", 1)[1])
+        return build_square_tile_grid_spec(extra_tiles=extra, num_figures=3)
+    if visual_key.startswith("sq_dots_"):
+        extra = int(visual_key.split("sq_dots_", 1)[1])
+        return build_square_dots_spec(extra_dots=extra, num_figures=3)
+    if visual_key.startswith("geom_dots_a"):
+        _, rest = visual_key.split("geom_dots_a", 1)
+        a_str, r_str = rest.split("_r", 1)
+        return build_geometric_dots_spec(a=int(a_str), r=int(r_str), num_figures=3)
+    raise ValueError(f"Unknown visual_key '{visual_key}'")
 
 
 def _select_cycled_slot(
@@ -166,15 +286,12 @@ def _sample_classify_sequence(seq_type: str, seed: int | None, rng: random.Rando
             "reason_step": reason,
         }
 
-    # Neither: varied shifted squares, Fibonacci-style, and increasing-difference sequences
     neither_pool: list[tuple[str, list[int], str]] = []
-    # Shifted squares n^2 + c
     for c in range(-3, 12):
         terms = [n * n + c for n in (1, 2, 3, 4)]
         s_str = "; ".join(str(x) for x in terms)
         if s_str not in _LESSON_FORBIDDEN_SEQS and terms[0] != 0:
             neither_pool.append(("square", terms, "differences grow ($3; 5; 7$) and ratios are not equal"))
-    # Fibonacci-style (4 terms where t3 = t1 + t2, t4 = t2 + t3, non-linear and non-geometric)
     for a in range(1, 7):
         for b in range(2, 9):
             if a == b:
@@ -187,7 +304,6 @@ def _sample_classify_sequence(seq_type: str, seed: int | None, rng: random.Rando
                     neither_pool.append(
                         ("fib", terms, f"differences are ${d1}; {d2}; {d3}$ (not constant) and ratios differ")
                     )
-    # Increasing differences (triangular-like)
     for t1 in range(1, 8):
         for d1 in (2, 3, 4):
             for inc in (2, 3):
@@ -248,6 +364,20 @@ def _sample_task_params(
             "t5": t1 + 4 * d,
         }
 
+    if task_id == "pat_visual_extend_linear":
+        vkey, desc, item_plural, d, c = _pick_from_pool(_VISUAL_LINEAR_CATALOG, seed, rng, salt=17)
+        return {
+            "visual_key": vkey,
+            "pattern_desc": desc,
+            "item_plural": item_plural,
+            "d": d,
+            "c": c,
+            "t1": d + c,
+            "t2": 2 * d + c,
+            "t3": 3 * d + c,
+            "t4": 4 * d + c,
+        }
+
     if task_id == "pat_extend_geometric":
         variant = sub_variant if sub_variant in ("int_ratio", "unit_frac_ratio") else rng.choice(
             ["int_ratio", "unit_frac_ratio"]
@@ -306,6 +436,90 @@ def _sample_task_params(
         )
         return _sample_classify_sequence(seq_type, seed, rng)
 
+    if task_id == "pat_visual_classify_mcq":
+        lin_items: list[tuple[str, str, str, str, int, int, int, str]] = []
+        for vkey, desc, item_plural, d, c in _VISUAL_LINEAR_CATALOG:
+            t1, t2, t3 = d + c, 2 * d + c, 3 * d + c
+            reason = (
+                f"Count Figures 1 to 3 ($T_1 = {t1}$; $T_2 = {t2}$; $T_3 = {t3}$): "
+                f"consecutive differences are equal ($d = +{d}$)."
+            )
+            lin_items.append(
+                (vkey, desc, item_plural, "Constant difference", t1, t2, t3, reason)
+            )
+        geom_items: list[tuple[str, str, str, str, int, int, int, str]] = []
+        for vkey, desc, item_plural, a_val, r_val in _VISUAL_GEOM_CATALOG:
+            t1, t2, t3 = a_val, a_val * r_val, a_val * r_val * r_val
+            reason = (
+                f"Count Figures 1 to 3 (${t1}; {t2}; {t3}$): "
+                f"consecutive ratios are equal ($r = {r_val}$)."
+            )
+            geom_items.append(
+                (vkey, desc, item_plural, "Constant ratio", t1, t2, t3, reason)
+            )
+        neither_items: list[tuple[str, str, str, str, int, int, int, str]] = []
+        for vkey, desc, item_plural, extra in _VISUAL_NONLINEAR_CATALOG:
+            if vkey == "tri_dots":
+                t1, t2, t3 = 1, 3, 6
+                reason = (
+                    "Count Figures 1 to 3 ($1; 3; 6$): differences grow ($+2; +3$) "
+                    "and ratios ($3$ vs $2$) are not equal."
+                )
+            else:
+                t1, t2, t3 = 1 + extra, 4 + extra, 9 + extra
+                reason = (
+                    f"Count Figures 1 to 3 (${t1}; {t2}; {t3}$): differences grow ($+3; +5$) "
+                    f"and ratios are not equal."
+                )
+            neither_items.append(
+                (vkey, desc, item_plural, "Neither", t1, t2, t3, reason)
+            )
+        # Balance all 3 classification types so active, worked_example, and twin_example
+        # always find distinct answers within pat_visual_classify_mcq.
+        type_buckets = (lin_items, geom_items, neither_items)
+        if seed is None:
+            bucket = rng.choice(type_buckets)
+            vkey, desc, item_plural, seq_type, t1, t2, t3, reason = rng.choice(bucket)
+        else:
+            bucket_idx = ((seed - 1) // 3 + (seed - 1)) % 3
+            bucket = type_buckets[bucket_idx]
+            vkey, desc, item_plural, seq_type, t1, t2, t3, reason = _pick_from_pool(
+                bucket, seed, rng, salt=29 + bucket_idx
+            )
+        return {
+            "visual_key": vkey,
+            "pattern_desc": desc,
+            "item_plural": item_plural,
+            "seq_type": seq_type,
+            "t1": t1,
+            "t2": t2,
+            "t3": t3,
+            "reason_step": reason,
+        }
+
+    if task_id == "pat_visual_extend_nonlinear":
+        vkey, desc, item_plural, extra = _pick_from_pool(_VISUAL_NONLINEAR_CATALOG, seed, rng, salt=37)
+        if vkey == "tri_dots":
+            t1, t2, t3, d1, d2, d_next, t4 = 1, 3, 6, 2, 3, 4, 10
+            diff_step = "First differences grow by $1$ each step ($+2; +3$), so the next increase is $4$."
+        else:
+            t1, t2, t3, d1, d2, d_next, t4 = 1 + extra, 4 + extra, 9 + extra, 3, 5, 7, 16 + extra
+            diff_step = "First differences grow by $2$ each step ($+3; +5$), so the next increase is $7$."
+        return {
+            "visual_key": vkey,
+            "pattern_desc": desc,
+            "item_plural": item_plural,
+            "extra": extra,
+            "t1": t1,
+            "t2": t2,
+            "t3": t3,
+            "d1": d1,
+            "d2": d2,
+            "d_next": d_next,
+            "t4": t4,
+            "diff_step": diff_step,
+        }
+
     if task_id == "pat_extend_fibonacci_style":
         valid = [
             (t1, t2)
@@ -363,10 +577,17 @@ def _clean_steps(task: dict[str, Any], params: dict[str, Any]) -> tuple[str, lis
             f"$T_5 = {t4} {d_add}$",
             f"$T_5 = {t5}$",
         ]
-    elif task_id == "pat_classify_sequence_mcq":
+    elif task_id in ("pat_classify_sequence_mcq", "pat_visual_classify_mcq"):
         steps_sa = [
             params["reason_step"],
-            f"This sequence has: {params['seq_type']}.",
+            f"This pattern has: {params['seq_type']}.",
+        ]
+    elif task_id == "pat_visual_extend_nonlinear":
+        steps_sa = [
+            f"Count the {params['item_plural']} in Figures 1 to 3: ${params['t1']}; {params['t2']}; {params['t3']}$.",
+            params["diff_step"],
+            f"$T_4 = {params['t3']} + {params['d_next']}$",
+            f"$T_4 = {params['t4']}$",
         ]
     return prompt_sa, target_list, steps_sa, ledger
 
@@ -389,11 +610,15 @@ class PatternsClassifyGenerator(QuestionGenerator):
 
         params = _sample_task_params(task_id, rng, seed=seed, sub_variant=sub_variant)
         prompt_sa, target_list, steps_sa, ledger = _clean_steps(task, params)
+        active_diagram = (
+            _build_visual_diagram(params["visual_key"]) if "visual_key" in params else None
+        )
 
-        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & answer
+        # Concept-aligned anti-spoiler worked example: same task_id and sub_variant, distinct numbers & diagram
         twin_slot = (task_id, sub_variant)
         twin_task = task
         is_mcq = task.get("ui_input_type") == "single_select_mcq"
+        twin_params = params
         twin_prompt = prompt_sa
         twin_target = target_list
         twin_steps = steps_sa
@@ -405,15 +630,27 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 sub_variant=sub_variant,
             )
             cand_prompt, cand_target, cand_steps, _ = _clean_steps(twin_task, cand_params)
+            diff_visual = (
+                "visual_key" not in params
+                or cand_params.get("visual_key") != params.get("visual_key")
+            )
             if (
                 cand_params != params
+                and diff_visual
                 and cand_prompt != prompt_sa
                 and (is_mcq or cand_target[0] != target_list[0])
             ):
+                twin_params = cand_params
                 twin_prompt = cand_prompt
                 twin_target = cand_target
                 twin_steps = cand_steps
                 break
+
+        twin_diagram = (
+            _build_visual_diagram(twin_params["visual_key"])
+            if "visual_key" in twin_params
+            else None
+        )
 
         if sub_variant is not None:
             params["sub_variant"] = sub_variant
@@ -452,6 +689,44 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 ),
             ]
 
+        elif task_id == "pat_visual_extend_linear":
+            t1, t2, t3, d, t4 = (
+                params["t1"],
+                params["t2"],
+                params["t3"],
+                params["d"],
+                params["t4"],
+            )
+            w_add_t1 = t3 + t1
+            w_add_twice = t4 + d
+            w_sub = max(1, t3 - d)
+            w_off = t4 + 1
+            mc_options, correct_opt = build_mc_options(
+                str(t4), [str(w_add_t1), str(w_add_twice), str(w_sub), str(w_off)], rng, wrap_math=True
+            )
+            if w_add_t1 != t4:
+                misconceptions[str(w_add_t1)] = (
+                    f"Each new figure adds the constant difference $d = {d}$, not the full Figure 1 count (${t1}$)."
+                )
+            misconceptions[str(w_add_twice)] = (
+                f"You added $d = {d}$ twice to Figure 3 (${t3}$). Figure 4 needs only one extra step: ${t3} + {d} = {t4}$."
+            )
+            misconceptions[str(w_off)] = (
+                f"Recount Figure 3 (${t3}$) and add the constant difference $d = {d}$."
+            )
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Count how many {params['item_plural']} are added from Figure 1 (${t1}$) to Figure 2 (${t2}$): what is $d = {t2} - {t1}$?",
+                    expected_sub_answer_exprs=[str(d)],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Add $d = {d}$ to Figure 3 (${t3}$) to find Figure 4.",
+                    expected_sub_answer_exprs=[str(t4)],
+                ),
+            ]
+
         elif task_id == "pat_extend_geometric":
             t1, t2, t4, t5 = params["t1"], params["t2"], params["t4"], params["t5"]
             w_lin = t4 + (t2 - t1)
@@ -486,7 +761,7 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 ),
             ]
 
-        elif task_id == "pat_classify_sequence_mcq":
+        elif task_id in ("pat_classify_sequence_mcq", "pat_visual_classify_mcq"):
             required_form = RequiredASTForm.ANY_EQUIVALENT
             expect_integer = False
             correct_label = target_list[0]
@@ -506,8 +781,41 @@ class PatternsClassifyGenerator(QuestionGenerator):
                 ),
                 SocraticStepServerOnly(
                     step_index=1,
-                    hint_sa_latex="Choose whether the sequence has a constant difference, a constant ratio, or neither.",
+                    hint_sa_latex="Choose whether the pattern has a constant difference, a constant ratio, or neither.",
                     expected_sub_answer_exprs=[correct_label],
+                ),
+            ]
+
+        elif task_id == "pat_visual_extend_nonlinear":
+            t1, t2, t3, d_next, t4 = (
+                params["t1"],
+                params["t2"],
+                params["t3"],
+                params["d_next"],
+                params["t4"],
+            )
+            w_lin_first = t3 + (t2 - t1)
+            w_repeat_prev = t3 + (t3 - t2)
+            w_off = t4 + 2
+            mc_options, correct_opt = build_mc_options(
+                str(t4), [str(w_lin_first), str(w_repeat_prev), str(w_off), str(t4 - 1)], rng, wrap_math=True
+            )
+            misconceptions[str(w_lin_first)] = (
+                "Check both pairs! The difference between Figure 1 and Figure 2 is not constant—the differences are growing each figure."
+            )
+            misconceptions[str(w_repeat_prev)] = (
+                f"Do not repeat the previous difference (${t3 - t2}$); the differences keep growing, so the next increase is ${d_next}$."
+            )
+            socratic_steps = [
+                SocraticStepServerOnly(
+                    step_index=0,
+                    hint_sa_latex=f"Find the differences between Figures 1 to 3 (${t2 - t1}$ and ${t3 - t2}$). What is the next increase?",
+                    expected_sub_answer_exprs=[str(d_next)],
+                ),
+                SocraticStepServerOnly(
+                    step_index=1,
+                    hint_sa_latex=f"Add ${d_next}$ to Figure 3 (${t3}$) to find Figure 4.",
+                    expected_sub_answer_exprs=[str(t4)],
                 ),
             ]
 
@@ -586,7 +894,7 @@ class PatternsClassifyGenerator(QuestionGenerator):
             for sub in step.expected_sub_answer_exprs:
                 if sub not in target_list and sub in misconceptions:
                     del misconceptions[sub]
-        if len(misconceptions) < 2 and task_id != "pat_classify_sequence_mcq":
+        if len(misconceptions) < 2 and not is_mcq:
             ans_int = int(target_list[0])
             forbidden = set(target_list) | {
                 sub for st in socratic_steps for sub in st.expected_sub_answer_exprs
@@ -599,12 +907,15 @@ class PatternsClassifyGenerator(QuestionGenerator):
                         break
 
         twin_faded_choices: list[str] | None = None
-        if twin_slot[0] == "pat_classify_sequence_mcq":
+        if twin_slot[0] in ("pat_classify_sequence_mcq", "pat_visual_classify_mcq"):
             twin_faded = r"$\text{Classification}:\ \square$"
             twin_steps_for_we = [twin_steps[0]]
             twin_faded_choices = ["Constant difference", "Constant ratio", "Neither"]
         elif twin_slot[0] == "pat_extend_fibonacci_style":
             twin_faded = r"$T_6 = \square$"
+            twin_steps_for_we = twin_steps
+        elif twin_slot[0] in ("pat_visual_extend_linear", "pat_visual_extend_nonlinear"):
+            twin_faded = r"$T_4 = \square$"
             twin_steps_for_we = twin_steps
         else:
             twin_faded = r"$T_5 = \square$"
@@ -618,6 +929,8 @@ class PatternsClassifyGenerator(QuestionGenerator):
             faded_step_canonical_answer=twin_target[0],
             faded_step_choices=twin_faded_choices,
             notebook_title=spec["title"],
+            step_labels=_STEP_LABELS_BY_TASK[twin_slot[0]],
+            diagram_spec=twin_diagram,
         )
 
         return build_spec_bundle(
@@ -637,4 +950,5 @@ class PatternsClassifyGenerator(QuestionGenerator):
             socratic_steps=socratic_steps,
             required_ast_form=required_form,
             expect_integer=expect_integer,
+            diagram_spec=active_diagram,
         )

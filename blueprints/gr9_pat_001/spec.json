@@ -37,6 +37,33 @@
             "$T_5 = [[t4]] + ([[d]])$",
             "$T_5 = [[t5]]$"
           ]
+        },
+        {
+          "task_id": "pat_visual_extend_linear",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [0, 1, 2, 3]},
+            "t1": {"derived": "d + c"},
+            "t2": {"derived": "2 * d + c"},
+            "t3": {"derived": "3 * d + c"},
+            "t4": {"derived": "4 * d + c"},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). How many [[item_plural]] are needed for Figure 4?",
+          "target_answer": "[[t4]]",
+          "solution_steps_template": [
+            "Count the [[item_plural]] in Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
+            "Find the constant difference $d = [[t2]] - [[t1]]$:",
+            "$d = [[d]]$",
+            "Add $[[d]]$ to Figure 3:",
+            "$T_4 = [[t3]] + [[d]]$",
+            "$T_4 = [[t4]]$"
+          ]
         }
       ]
     },
@@ -89,31 +116,55 @@
             "Test whether consecutive differences $T_2 - T_1$ and $T_3 - T_2$ are equal, or whether ratios $\\frac{T_2}{T_1}$ and $\\frac{T_3}{T_2}$ are equal.",
             "This sequence has: [[seq_type]]."
           ]
+        },
+        {
+          "task_id": "pat_visual_classify_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "seq_type": {"choices": ["Constant difference", "Constant ratio", "Neither"]},
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "dot arrays", "doubling dot groups", "tripling dot groups", "triangular dot pattern", "square tile grids"]},
+            "item_plural": {"choices": ["matchsticks", "dots", "square tiles"]},
+            "t1": {"min": 1, "max": 8, "step": 1},
+            "t2": {"min": 2, "max": 12, "step": 1},
+            "t3": {"min": 4, "max": 18, "step": 1},
+            "choices": ["Constant difference", "Constant ratio", "Neither", "Both constant difference and constant ratio"],
+            "constraints": []
+          },
+          "prompt_template": "Count the [[item_plural]] in Figures 1 to 3 of the visual pattern of [[pattern_desc]] (starting with $[[t1]]$ and $[[t2]]$). How should this pattern be classified?",
+          "target_answer": "[[seq_type]]",
+          "solution_steps_template": [
+            "Count the [[item_plural]] in Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
+            "This pattern has: [[seq_type]]."
+          ]
         }
       ]
     },
     "q5_watch_out_trap": {
       "tasks": [
         {
-          "task_id": "pat_extend_fibonacci_style",
+          "task_id": "pat_visual_extend_nonlinear",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "t1": {"min": 1, "max": 6, "step": 1},
-            "t2": {"min": 3, "max": 9, "step": 1},
-            "t3": {"derived": "t1 + t2"},
-            "t4": {"derived": "t2 + t3"},
-            "t5": {"derived": "t3 + t4"},
-            "t6": {"derived": "t4 + t5"},
-            "constraints": ["t1 != t2", "t1 != 2 or t2 != 5"]
+            "pattern_desc": {"choices": ["triangular dot pattern", "square tile grids", "square dot arrays"]},
+            "item_plural": {"choices": ["dots", "square tiles"]},
+            "t1": {"min": 1, "max": 4, "step": 1},
+            "t2": {"min": 3, "max": 7, "step": 1},
+            "t3": {"min": 6, "max": 12, "step": 1},
+            "d_next": {"min": 4, "max": 7, "step": 1},
+            "t4": {"derived": "t3 + d_next"},
+            "constraints": []
           },
-          "prompt_template": "Analyse the pattern and find the next term: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$",
-          "target_answer": "[[t6]]",
+          "prompt_template": "Study the non-linear visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). How many [[item_plural]] are in Figure 4?",
+          "target_answer": "[[t4]]",
           "solution_steps_template": [
-            "Check the pattern: each term is the sum of the two terms before it ($[[t1]] + [[t2]] = [[t3]]$).",
-            "$T_6 = [[t4]] + [[t5]]$",
-            "$T_6 = [[t6]]$"
+            "Count the [[item_plural]] in Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
+            "Find the growing first differences and determine the next increase ($[[d_next]]$).",
+            "$T_4 = [[t3]] + [[d_next]]$",
+            "$T_4 = [[t4]]$"
           ]
         },
         {
@@ -139,6 +190,28 @@
             "The next difference is $[[d_next]]$.",
             "$T_5 = [[t4]] + [[d_next]]$",
             "$T_5 = [[t5]]$"
+          ]
+        },
+        {
+          "task_id": "pat_extend_fibonacci_style",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "t1": {"min": 1, "max": 6, "step": 1},
+            "t2": {"min": 3, "max": 9, "step": 1},
+            "t3": {"derived": "t1 + t2"},
+            "t4": {"derived": "t2 + t3"},
+            "t5": {"derived": "t3 + t4"},
+            "t6": {"derived": "t4 + t5"},
+            "constraints": ["t1 != t2", "t1 != 2 or t2 != 5"]
+          },
+          "prompt_template": "Analyse the pattern and find the next term: $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$",
+          "target_answer": "[[t6]]",
+          "solution_steps_template": [
+            "Check the pattern: each term is the sum of the two terms before it ($[[t1]] + [[t2]] = [[t3]]$).",
+            "$T_6 = [[t4]] + [[t5]]$",
+            "$T_6 = [[t6]]$"
           ]
         }
       ]

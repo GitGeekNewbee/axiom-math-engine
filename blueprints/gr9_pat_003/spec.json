@@ -61,6 +61,34 @@
             "$T_{[[k]]} = [[a]] \\times [[r_pow]]$",
             "$T_{[[k]]} = [[tk]]$"
           ]
+        },
+        {
+          "task_id": "geom_solve_for_n",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "a": {"choices": [2, 3, 4, 5, 7]},
+            "r": {"choices": [2, 3, 4]},
+            "n_ans": {"choices": [4, 5, 6, 7]},
+            "n_minus_1": {"derived": "n_ans - 1"},
+            "t2": {"derived": "a * r"},
+            "t3": {"derived": "a * (r ** 2)"},
+            "r_pow": {"derived": "r ** (n_ans - 1)"},
+            "tk": {"derived": "a * (r ** (n_ans - 1))"},
+            "constraints": ["tk <= 2187", "a != 2 or r != 3 or n_ans != 5"]
+          },
+          "prompt_template": "In the geometric sequence $[[a]]; [[t2]]; [[t3]]; \\dots$, which term ($n$) is equal to $[[tk]]$?",
+          "target_answer": "[[n_ans]]",
+          "solution_steps_template": [
+            "Write the general rule $T_n = [[a]] \\cdot [[r]]^{n - 1}$.",
+            "Set $[[a]] \\cdot [[r]]^{n - 1} = [[tk]]$ and divide by $[[a]]$:",
+            "$[[r]]^{n - 1} = [[r_pow]]$",
+            "Write $[[r_pow]]$ as a power of $[[r]]$:",
+            "$[[r]]^{n - 1} = [[r]]^{[[n_minus_1]]}$",
+            "$n - 1 = [[n_minus_1]]$",
+            "$n = [[n_ans]]$"
+          ]
         }
       ]
     },
@@ -72,24 +100,51 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "d": {"choices": [2, 4, 5, 6]},
-            "c": {"choices": [-2, -1, 1, 2, 3]},
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [1, 2, 3]},
             "t1": {"derived": "d + c"},
             "t2": {"derived": "2 * d + c"},
             "t3": {"derived": "3 * d + c"},
             "t4": {"derived": "4 * d + c"},
-            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
-            "constraints": ["t1 > 0", "d != 3 or c != 1"]
+            "rule_rhs": {"derived": "f'{d}n + {c}'"},
+            "constraints": []
           },
-          "prompt_template": "The table shows a visual pattern:\n\n| Figure ($n$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Beads ($T_n$) | $[[t1]]$ | $[[t2]]$ | $[[t3]]$ | $[[t4]]$ |\n\nDetermine the expression for $T_n$ in terms of $n$.",
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] shown in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). Determine the expression for $T_n$ in terms of $n$.",
           "target_answer": "[[rule_rhs]]",
           "solution_steps_template": [
+            "Count the [[item_plural]] in Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
             "Find the constant difference $d = [[t2]] - [[t1]]$:",
             "$d = [[d]]$",
-            "Substitute the first term into $T_n = dn + c$:",
+            "Substitute Figure 1 into $T_n = dn + c$:",
             "$[[t1]] = [[d]](1) + c$",
             "$c = [[c]]$",
             "$T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "visual_figure_evaluate_term",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays", "square tile grids", "square dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots", "square tiles"]},
+            "k": {"min": 8, "max": 30, "step": 1},
+            "t1": {"min": 1, "max": 8, "step": 1},
+            "t2": {"min": 4, "max": 12, "step": 1},
+            "t3": {"min": 7, "max": 18, "step": 1},
+            "rule_rhs": {"choices": ["3n + 1", "n^2 + 1"]},
+            "tk": {"min": 30, "max": 230, "step": 1},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] shown in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). How many [[item_plural]] are in Figure $[[k]]$ ($T_{[[k]]}$)?",
+          "target_answer": "[[tk]]",
+          "solution_steps_template": [
+            "Count Figures 1 to 3 ($[[t1]]; [[t2]]; [[t3]]$) and write the rule $T_n = [[rule_rhs]]$.",
+            "Substitute $n = [[k]]$:",
+            "$T_{[[k]]} = [[tk]]$"
           ]
         },
         {
@@ -98,8 +153,10 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "d": {"choices": [2, 4, 5, 6]},
-            "c": {"choices": [-1, 1, 2, 3]},
+            "pattern_desc": {"choices": ["joined triangles made of matchsticks", "joined squares made of matchsticks", "joined houses made of matchsticks", "joined hexagons made of matchsticks", "dot arrays"]},
+            "item_plural": {"choices": ["matchsticks", "dots"]},
+            "d": {"choices": [2, 3, 4, 5]},
+            "c": {"choices": [1, 2, 3]},
             "n_ans": {"min": 12, "max": 35, "step": 1},
             "t1": {"derived": "d + c"},
             "t2": {"derived": "2 * d + c"},
@@ -107,13 +164,13 @@
             "t4": {"derived": "4 * d + c"},
             "beads": {"derived": "d * n_ans + c"},
             "dn_val": {"derived": "d * n_ans"},
-            "rule_rhs": {"derived": "f'{d}n + {c}' if c > 0 else f'{d}n - {-c}'"},
-            "constraints": ["t1 > 0", "d != 3 or c != 1 or n_ans != 20"]
+            "rule_rhs": {"derived": "f'{d}n + {c}'"},
+            "constraints": ["d != 3 or c != 1 or n_ans != 20"]
           },
-          "prompt_template": "A visual pattern follows the table below:\n\n| Figure ($n$) | $1$ | $2$ | $3$ | $4$ |\n| :--- | :---: | :---: | :---: | :---: |\n| Beads ($T_n$) | $[[t1]]$ | $[[t2]]$ | $[[t3]]$ | $[[t4]]$ |\n\nWhich figure number ($n$) has $[[beads]]$ beads?",
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] shown in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). Which figure number ($n$) has $[[beads]]$ [[item_plural]]?",
           "target_answer": "[[n_ans]]",
           "solution_steps_template": [
-            "Determine the rule $T_n = [[rule_rhs]]$.",
+            "Count Figures 1 to 3 ($[[t1]]; [[t2]]; [[t3]]$) to determine $T_n = [[rule_rhs]]$.",
             "$[[beads]] = [[rule_rhs]]$",
             "$[[d]]n = [[dn_val]]$",
             "$n = [[n_ans]]$"
@@ -129,7 +186,7 @@
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "c": {"choices": [-3, -2, -1, 2, 3, 4, 5]},
+            "c": {"choices": [-4, -3, -2, -1, 2, 3, 4, 5, 6]},
             "t1": {"derived": "1 + c"},
             "t2": {"derived": "4 + c"},
             "t3": {"derived": "9 + c"},
@@ -144,6 +201,84 @@
             "Compare each term to the square numbers $1; 4; 9; 16; 25$ ($n^2$).",
             "Every term differs from $n^2$ by $[[c]]$.",
             "$T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "visual_square_find_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "pattern_desc": {"choices": ["square tile grids", "square dot arrays"]},
+            "item_plural": {"choices": ["square tiles", "dots"]},
+            "c": {"choices": [0, 1, 2, 3]},
+            "t1": {"derived": "1 + c"},
+            "t2": {"derived": "4 + c"},
+            "t3": {"derived": "9 + c"},
+            "rule_rhs": {"derived": "f'n^2 + {c}' if c > 0 else 'n^2'"},
+            "constraints": []
+          },
+          "prompt_template": "Study the visual pattern of [[pattern_desc]] in Figures 1 to 3 (Figure 1 has $[[t1]]$ and Figure 2 has $[[t2]]$ [[item_plural]]). Determine the general term $T_n$ in terms of $n$.",
+          "target_answer": "[[rule_rhs]]",
+          "solution_steps_template": [
+            "Count Figures 1 to 3: $[[t1]]; [[t2]]; [[t3]]$.",
+            "Compare each figure with the $n \\times n$ square numbers $1; 4; 9$ ($n^2$).",
+            "$T_n = [[rule_rhs]]$"
+          ]
+        },
+        {
+          "task_id": "shifted_square_evaluate_term",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {"choices": [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]},
+            "k": {"choices": [9, 10, 11, 12, 14, 15]},
+            "t1": {"derived": "1 + c"},
+            "t2": {"derived": "4 + c"},
+            "t3": {"derived": "9 + c"},
+            "t4": {"derived": "16 + c"},
+            "t5": {"derived": "25 + c"},
+            "k_sq": {"derived": "k * k"},
+            "tk": {"derived": "k * k + c"},
+            "rule_rhs": {"derived": "f'n^2 + {c}' if c > 0 else (f'n^2 - {-c}' if c < 0 else 'n^2')"},
+            "constraints": []
+          },
+          "prompt_template": "Consider the non-linear sequence $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$ Determine the value of $T_{[[k]]}$.",
+          "target_answer": "[[tk]]",
+          "solution_steps_template": [
+            "Compare the sequence to $n^2$ ($1; 4; 9; 16; 25$) to find $T_n = [[rule_rhs]]$.",
+            "Substitute $n = [[k]]$:",
+            "$T_{[[k]]} = [[k]]^2 + ([[c]])$",
+            "$T_{[[k]]} = [[tk]]$"
+          ]
+        },
+        {
+          "task_id": "shifted_square_solve_for_n",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "c": {"choices": [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]},
+            "n_ans": {"choices": [7, 8, 9, 10, 11, 12, 13, 14, 15]},
+            "t1": {"derived": "1 + c"},
+            "t2": {"derived": "4 + c"},
+            "t3": {"derived": "9 + c"},
+            "t4": {"derived": "16 + c"},
+            "t5": {"derived": "25 + c"},
+            "n_sq": {"derived": "n_ans * n_ans"},
+            "target_val": {"derived": "n_ans * n_ans + c"},
+            "rule_rhs": {"derived": "f'n^2 + {c}' if c > 0 else (f'n^2 - {-c}' if c < 0 else 'n^2')"},
+            "constraints": ["c != 3 or n_ans != 8"]
+          },
+          "prompt_template": "In the non-linear pattern $[[t1]]; [[t2]]; [[t3]]; [[t4]]; [[t5]]; \\dots$, which term ($n$) is equal to $[[target_val]]$?",
+          "target_answer": "[[n_ans]]",
+          "solution_steps_template": [
+            "Compare the pattern to $n^2$ to find $T_n = [[rule_rhs]]$.",
+            "Set $[[rule_rhs]] = [[target_val]]$ and isolate $n^2$:",
+            "$n^2 = [[n_sq]]$",
+            "Take the positive square root ($n > 0$):",
+            "$n = [[n_ans]]$"
           ]
         },
         {

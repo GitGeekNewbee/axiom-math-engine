@@ -50,6 +50,9 @@ LABEL_WIDTH_SAFETY_MULTIPLIER = 1.15
 DEFAULT_LABEL_PADDING = 4.0
 SUBLABEL_PADDING = 2.5
 SUBLABEL_RAY_CLEARANCE_PX = 3.5
+DOT_DEFAULT_RADIUS = 5.5
+DOT_BOUNDS_MARGIN = 10.0
+CAPTION_BOUNDS_MARGIN = 10.0
 NARROW_ANGLE_LEADER_THRESHOLD_DEG = 42.0
 NARROW_SUBLABEL_COMBINED_THRESHOLD_DEG = 55.0
 MARK_T_VALID_MIN = 0.15
@@ -2161,13 +2164,54 @@ def validate_diagram_spec(
     else:
         errors.append("viewBox must be a dict with 'width' and 'height'.")
 
+    raw_dots = spec.get("dots")
+    has_non_empty_dots = False
+    if raw_dots is not None:
+        if not isinstance(raw_dots, list):
+            errors.append("dots must be a list.")
+        else:
+            has_non_empty_dots = len(raw_dots) > 0
+            for idx, dot in enumerate(raw_dots):
+                if not isinstance(dot, dict):
+                    errors.append(f"Dot[{idx}] must be a dict.")
+                    continue
+                dx_val, dy_val = dot.get("x"), dot.get("y")
+                if not (_is_finite_number(dx_val) and _is_finite_number(dy_val)):
+                    errors.append(f"Dot[{idx}] has non-numeric coordinates.")
+                    continue
+                raw_r = dot.get("r", DOT_DEFAULT_RADIUS)
+                if raw_r is None:
+                    raw_r = DOT_DEFAULT_RADIUS
+                if not _is_finite_number(raw_r) or float(raw_r) <= 0.0:
+                    errors.append(f"Dot[{idx}] optional 'r' must be a finite number > 0.")
+                    continue
+                for style_key in ("fill", "stroke"):
+                    style_val = dot.get(style_key)
+                    if style_val is not None and (
+                        not isinstance(style_val, str) or not style_val.strip()
+                    ):
+                        errors.append(
+                            f"Dot[{idx}] optional '{style_key}' must be a non-empty string."
+                        )
+                if has_valid_viewbox:
+                    fx_d, fy_d, rad_d = float(dx_val), float(dy_val), float(raw_r)
+                    dot_box: AABB = (fx_d - rad_d, fy_d - rad_d, fx_d + rad_d, fy_d + rad_d)
+                    _check_aabb_in_bounds(
+                        dot_box,
+                        width,
+                        height,
+                        DOT_BOUNDS_MARGIN,
+                        f"dot[{idx}]",
+                        errors,
+                    )
+
     points = spec.get("points")
     valid_points: dict[str, dict[str, Any]] = {}
     all_label_boxes: list[tuple[int | None, str, AABB]] = []
-    # (tag, box, exempt_segment_index_or_None) for vertex, segment, and angle labels
+    # (tag, box, exempt_segment_index_or_None) for vertex, segment, angle, and caption labels
     segment_clear_boxes: list[tuple[str, AABB, int | None]] = []
 
-    if not isinstance(points, dict) or not points:
+    if not isinstance(points, dict) or (not points and not has_non_empty_dots):
         errors.append("points must be a non-empty dict.")
     else:
         for pid, pt in points.items():
@@ -2183,18 +2227,25 @@ def validate_diagram_spec(
             if has_valid_viewbox:
                 _check_point_in_bounds(fx, fy, width, height, margin, f"vertex '{pid}'", errors)
 
+            raw_hide_label = pt.get("hideLabel")
+            if raw_hide_label is not None and not isinstance(raw_hide_label, bool):
+                errors.append(f"Point '{pid}' optional 'hideLabel' must be a boolean.")
+            hide_label = raw_hide_label is True
+
             label = pt.get("label", "")
             if not isinstance(label, str):
                 errors.append(f"Point '{pid}' label must be a string.")
                 continue
             offset = pt.get("labelOffset")
+            if offset is None and hide_label:
+                offset = {"dx": 0.0, "dy": 0.0}
             if not isinstance(offset, dict) or not (
                 _is_finite_number(offset.get("dx")) and _is_finite_number(offset.get("dy"))
             ):
                 errors.append(f"Point '{pid}' must have numeric labelOffset {{dx, dy}}.")
                 continue
 
-            if label.strip():
+            if not hide_label and label.strip():
                 lx = fx + float(offset["dx"])
                 ly = fy + float(offset["dy"])
                 box = estimate_label_aabb(label, lx, ly, font_size=LABEL_FONT_SIZE)
@@ -2205,6 +2256,48 @@ def validate_diagram_spec(
                     )
                 all_label_boxes.append((None, tag, box))
                 segment_clear_boxes.append((tag, box, None))
+
+    raw_captions = spec.get("captions")
+    if raw_captions is not None:
+        if not isinstance(raw_captions, list):
+            errors.append("captions must be a list.")
+        else:
+            for idx, cap in enumerate(raw_captions):
+                if not isinstance(cap, dict):
+                    errors.append(f"Caption[{idx}] must be a dict.")
+                    continue
+                cx_val, cy_val = cap.get("x"), cap.get("y")
+                if not (_is_finite_number(cx_val) and _is_finite_number(cy_val)):
+                    errors.append(f"Caption[{idx}] has non-numeric coordinates.")
+                    continue
+                cap_text = cap.get("text")
+                if not isinstance(cap_text, str) or not cap_text.strip():
+                    errors.append(f"Caption[{idx}] text must be a non-empty string.")
+                    continue
+                raw_fs = cap.get("fontSize", LABEL_FONT_SIZE)
+                if raw_fs is None:
+                    raw_fs = LABEL_FONT_SIZE
+                if not _is_finite_number(raw_fs) or float(raw_fs) <= 0.0:
+                    errors.append(f"Caption[{idx}] optional 'fontSize' must be a finite number > 0.")
+                    continue
+                cap_box = estimate_label_aabb(
+                    cap_text.strip(),
+                    float(cx_val),
+                    float(cy_val),
+                    font_size=float(raw_fs),
+                )
+                cap_tag = f"caption:{idx}:{cap_text!r}"
+                if has_valid_viewbox:
+                    _check_aabb_in_bounds(
+                        cap_box,
+                        width,
+                        height,
+                        CAPTION_BOUNDS_MARGIN,
+                        f"caption[{idx}] ({cap_text!r})",
+                        errors,
+                    )
+                all_label_boxes.append((None, cap_tag, cap_box))
+                segment_clear_boxes.append((cap_tag, cap_box, None))
 
     segments = spec.get("segments")
     if not isinstance(segments, list):
