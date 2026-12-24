@@ -361,9 +361,12 @@ def _enforce_node_access_guard(
     states: dict[str, LearnerNodeState],
     ceilings: dict[MacroStrandEnum, int],
     macro_strand_override: MacroStrandEnum | None = None,
+    current_user: AuthenticatedUser | None = None,
 ) -> None:
     """Reject access to LOCKED nodes or nodes exceeding the learner's effective grade ceiling."""
     if _is_inspector_learner(learner_id):
+        return
+    if current_user is not None and current_user.role in {"teacher", "admin"}:
         return
     node_state = states.get(node.id)
     effective_strand = (
@@ -1533,6 +1536,7 @@ async def get_next_practice_problem(
             states=states,
             ceilings=ceilings,
             macro_strand_override=bp_override_strand,
+            current_user=current_user,
         )
         due_review_ids = get_due_review_node_ids(
             graph, states, ceilings, server_now, compiled_only=True
@@ -1634,6 +1638,7 @@ async def submit_practice_attempt(
     db: AsyncSession,
     *,
     server_received_at: datetime | None = None,
+    current_user: AuthenticatedUser | None = None,
 ) -> tuple[PracticeSubmitResponse, bool]:
     """Server-authoritative grading, Misconception Diagnostics, Socratic Sub-Steps, and FIRe/FSRS."""
     profile = await db.get(Profile, payload.learner_id)
@@ -1728,6 +1733,7 @@ async def submit_practice_attempt(
         states=states,
         ceilings=ceilings,
         macro_strand_override=bp_override_strand,
+        current_user=current_user,
     )
     node_state = states[session_row.node_id]
 
@@ -2512,7 +2518,9 @@ async def submit_practice(
     """Evaluate a learner submission via Stage 1/2 grading, Perseverance FSM, and 24h-gated FIRe."""
     enforce_learner_access(payload.learner_id, current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
-    resp, _ = await submit_practice_attempt(payload, graph, db)
+    resp, _ = await submit_practice_attempt(
+        payload, graph, db, current_user=current_user
+    )
     return resp
 
 

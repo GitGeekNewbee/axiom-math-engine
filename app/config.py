@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = DEFAULT_DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
+    jwt_remember_me_expire_minutes: int = 20160  # 14 days
     google_oauth_client_id: str = ""
     allowed_email_domain: str = "harvestschools.org.za"
     teacher_emails: str = ""

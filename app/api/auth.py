@@ -22,6 +22,7 @@ class GoogleAuthRequest(BaseModel):
     """Request payload carrying a Google OIDC ID token."""
 
     id_token: str = Field(..., min_length=1)
+    remember_me: bool = False
 
 
 class AuthUserSummary(BaseModel):
@@ -131,17 +132,23 @@ async def sign_in_with_google(
 
     await db.flush()
 
+    expire_minutes = (
+        settings.jwt_remember_me_expire_minutes
+        if payload.remember_me
+        else settings.jwt_expire_minutes
+    )
     access_token = auth_core.create_access_token(
         user_id=profile.id,
         email=profile.email,
         role=profile.role,
         display_name=profile.display_name,
+        expires_minutes=expire_minutes,
     )
 
     return AuthTokenResponse(
         access_token=access_token,
         token_type="bearer",
-        expires_in=settings.jwt_expire_minutes * 60,
+        expires_in=expire_minutes * 60,
         user=AuthUserSummary(
             learner_id=profile.id,
             email=profile.email,

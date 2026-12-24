@@ -29,11 +29,16 @@ def create_access_token(
     email: str | None,
     role: str,
     display_name: str | None,
+    *,
+    expires_minutes: int | None = None,
 ) -> str:
     """Mint a signed Axiom JWT containing sub, email, role, display_name, iat, and exp."""
     settings = get_settings()
+    ttl_minutes = (
+        expires_minutes if expires_minutes is not None else settings.jwt_expire_minutes
+    )
     now = datetime.now(UTC)
-    expires_at = now + timedelta(minutes=settings.jwt_expire_minutes)
+    expires_at = now + timedelta(minutes=ttl_minutes)
     payload: dict[str, Any] = {
         "sub": str(user_id),
         "email": email,
