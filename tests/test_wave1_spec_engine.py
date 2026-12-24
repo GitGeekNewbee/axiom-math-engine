@@ -8,9 +8,6 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.adaptive.perseverance_fsm import (
     MasteryPolicy,
     compute_kp_mastery_state,
@@ -35,6 +32,8 @@ from app.generators.spec_engine import (
     load_node_spec,
     validate_locked_mastery_rules,
 )
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def test_double_bracket_interpolation_preserves_latex_braces() -> None:
@@ -51,7 +50,7 @@ def test_double_bracket_interpolation_preserves_latex_braces() -> None:
 
 
 def test_all_seven_grading_modes_registered_and_comma_dot_support() -> None:
-    """Verify all 7 grading modes are registered and currency/numeric accept both comma and dot inputs."""
+    """Verify all 7 grading modes are registered and currency/numeric enforce strict SA decimal commas (,)."""
     expected_modes = {
         GradingMode.SYMBOLIC_EXACT,
         GradingMode.CURRENCY_ROUNDED,
@@ -67,16 +66,23 @@ def test_all_seven_grading_modes_registered_and_comma_dot_support() -> None:
     assert grade_submission("3x + 12", ["3*x + 12"], "symbolic_exact").is_correct
     assert not grade_submission("3x + 4", ["3*x + 12"], "symbolic_exact").is_correct
 
-    # 2. currency_rounded (±0.02): accepts BOTH comma (,) and dot (.) inputs
+    # 2. currency_rounded (±0.02): accepts SA decimal comma (,) and intercepts Anglo decimal point (.)
     assert grade_submission("R1 250,50", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
-    assert grade_submission("R1250.50", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
-    assert grade_submission("1250.52", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
-    assert not grade_submission("1250.90", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
+    assert grade_submission("1250,52", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
+    assert not grade_submission("1250,90", ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02}).is_correct
+    for dot_currency in ("R1250.50", "1250.52"):
+        dot_res = grade_submission(dot_currency, ["1250,50"], "currency_rounded", rounding={"tolerance": 0.02})
+        assert not dot_res.is_correct
+        assert dot_res.reason == "FORMAT_INTERCEPT"
+        assert "decimal comma" in (dot_res.detail_message or "").lower()
 
-    # 3. numeric_rounded (±0.01): accepts BOTH comma (,) and dot (.) inputs
+    # 3. numeric_rounded (±0.01): accepts SA decimal comma (,) and intercepts Anglo decimal point (.)
     assert grade_submission("0,60; 100", ["0,60", "100"], "numeric_rounded", rounding={"tolerance": 0.01}).is_correct
-    assert grade_submission("0.60; 100", ["0,60", "100"], "numeric_rounded", rounding={"tolerance": 0.01}).is_correct
-    assert not grade_submission("0.80; 100", ["0,60", "100"], "numeric_rounded", rounding={"tolerance": 0.01}).is_correct
+    assert not grade_submission("0,80; 100", ["0,60", "100"], "numeric_rounded", rounding={"tolerance": 0.01}).is_correct
+    dot_num = grade_submission("0.60; 100", ["0,60", "100"], "numeric_rounded", rounding={"tolerance": 0.01})
+    assert not dot_num.is_correct
+    assert dot_num.reason == "FORMAT_INTERCEPT"
+    assert "decimal comma" in (dot_num.detail_message or "").lower()
 
     # 4. ratio_exact (rejects unreduced ratios)
     assert grade_submission("3:5", ["3:5"], "ratio_exact").is_correct
@@ -94,12 +100,22 @@ def test_all_seven_grading_modes_registered_and_comma_dot_support() -> None:
 
     # 7. per_task multi-part delegation
     assert grade_submission(
-        "1500; R6.90; straight line",
+        "1500; R6,90; straight line",
         ["1500", "6,90", "Straight line"],
         "per_task",
         rounding={"tolerance": 0.02},
         part_grading_modes=["numeric_rounded", "currency_rounded", "symbolic_exact"],
     ).is_correct
+    dot_per_task = grade_submission(
+        "1500; R6.90; straight line",
+        ["1500", "6,90", "Straight line"],
+        "per_task",
+        rounding={"tolerance": 0.02},
+        part_grading_modes=["numeric_rounded", "currency_rounded", "symbolic_exact"],
+    )
+    assert not dot_per_task.is_correct
+    assert dot_per_task.reason == "FORMAT_INTERCEPT"
+    assert "decimal comma" in (dot_per_task.detail_message or "").lower()
     assert not grade_submission(
         "1500; R6,90; Hyperbola",
         ["1500", "6,90", "Straight line"],

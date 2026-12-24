@@ -15,6 +15,7 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -579,7 +580,7 @@ class ExponentialEquationsGenerator(QuestionGenerator):
                 "rewriting it in the numerator requires a negative exponent: base^(-k), so x is negative."
             )
             misconceptions[str(neg_k - 1)] = (
-                f"Recount the prime power of ${params['rhs_den']}$: ${base}^{{{k}}} = {params['rhs_den']}$, so $x = {neg_k}$."
+                f"Recount how many factors of ${base}$ multiply to give ${params['rhs_den']}$, then remember the negative exponent because it is in the denominator."
             )
             socratic_steps = [
                 SocraticStepServerOnly(

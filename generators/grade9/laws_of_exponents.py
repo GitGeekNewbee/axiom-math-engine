@@ -14,6 +14,7 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -600,7 +601,7 @@ class LawsOfExponentsGenerator(QuestionGenerator):
                     "Watch the brackets! In c * x^0, the zero exponent only applies to x (giving 1), not to c. So c * x^0 = c x 1 = c."
                 )
                 misconceptions["0"] = (
-                    f"Remember that ${var}^0 = 1$ (not $0$), so ${c}{var}^0 = {c} \\times 1 = {c}$."
+                    f"Remember that ${var}^0 = 1$ (not $0$)! Replace ${var}^0$ with $1$ and multiply by the coefficient ${c}$."
                 )
             socratic_steps = [
                 SocraticStepServerOnly(

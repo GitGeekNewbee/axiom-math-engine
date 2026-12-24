@@ -498,7 +498,7 @@ class WordProblemsLinearGenerator(QuestionGenerator):
                 wrap_math=True,
             )
             misconceptions[f"{params['eq_str']}; {params['solve_steps']}; {w}; {w}"] = (
-                f"Remember to calculate the length as well: length $= x + {d} = {lg}\\text{{ cm}}$."
+                f"Remember to calculate the length as well — add ${d}\\text{{ cm}}$ to the width $x$ instead of repeating the width."
             )
             misconceptions[f"(x + {d}) + x = {perim}; 2x + {d} = {perim}\nx = {(perim - d) // 2}; {(perim - d) // 2}; {(perim + d) // 2}"] = (
                 "A rectangle's perimeter includes TWO widths and TWO lengths: $2(x + d) + 2x = P$."

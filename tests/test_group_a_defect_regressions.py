@@ -15,7 +15,7 @@ Covers:
 from __future__ import annotations
 
 import ast
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 
 from app.generators.base import GeneratedProblemBundle
@@ -305,7 +305,10 @@ def test_gr9_rat_004_indirect_prop_speed_and_decimal_time_exact_decimal() -> Non
             assert _grade(bundle, "262,5; 2,63").is_correct
             assert _grade(bundle, "262,50; 2,63").is_correct
             assert _grade(bundle, "262,5; 2,625").is_correct
-            assert _grade(bundle, "262.5; 2.63").is_correct
+            dot_res = _grade(bundle, "262.5; 2.63")
+            assert not dot_res.is_correct
+            assert dot_res.reason == "FORMAT_INTERCEPT"
+            assert "decimal comma" in (dot_res.detail_message or "").lower()
             # Old truncated answer must be rejected
             assert not _grade(bundle, "262; 2,62").is_correct
 
@@ -374,6 +377,7 @@ def test_faded_step_guardrail_rejects_mismatched_worked_example_in_verify_node_a
     """Deliberately mismatched faded steps fail both verify_node guardrail and qa_swarm Agent 1 (CRITICAL)."""
     from app.generators.base import InteractiveWorkedExample, WorkedExampleStep
     from scripts.qa_swarm import SampledBundle, run_agent1_adversarial_grader
+
     from verify_node import validate_worked_example_faded_step
 
     # 1. Stale 'Classification = \square' on linear next-term example (-9; -12; -15; -18 -> T_5 = -21)

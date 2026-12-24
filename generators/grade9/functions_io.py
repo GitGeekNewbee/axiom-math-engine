@@ -14,6 +14,7 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
@@ -280,7 +281,6 @@ class FunctionsIOGenerator(QuestionGenerator):
         twin_task = task
         twin_params = params
         twin_prompt = prompt_sa
-        twin_target = target_list
         twin_steps = steps_sa
         for retry in range(60):
             cand_params = _sample_task_params(
@@ -298,7 +298,6 @@ class FunctionsIOGenerator(QuestionGenerator):
             ):
                 twin_params = cand_params
                 twin_prompt = cand_prompt
-                twin_target = cand_target
                 twin_steps = cand_steps
                 break
 
@@ -330,7 +329,7 @@ class FunctionsIOGenerator(QuestionGenerator):
                 f"Check the sign when multiplying ${m}({x_in}) = {mx_val}$."
             )
             misconceptions[str(w_c_sign)] = (
-                f"Check the sign of the constant term: ${mx_val} + ({c}) = {y_out}$."
+                f"Check the sign of the constant term when combining ${mx_val}$ and $({c})$ — what do you get?"
             )
             socratic_steps = [
                 SocraticStepServerOnly(

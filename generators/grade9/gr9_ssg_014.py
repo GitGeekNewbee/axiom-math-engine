@@ -913,7 +913,7 @@ def _render_problem(
         )
         misconceptions = {
             f"{tri_count} | {reason}": "Dividing by $180^\\circ$ gives $(n - 2)$, the number of triangles. Add $2$ to get the number of sides $n$.",
-            f"{n + 2} | {reason}": f"From $n - 2 = {tri_count}$, add $2$ once to get $n = {n}$.",
+            f"{n + 2} | {reason}": f"Careful — you added $2$ twice! From $n - 2 = {tri_count}$, add $2$ only once to find $n$.",
         }
         socratic = [
             SocraticStepServerOnly(

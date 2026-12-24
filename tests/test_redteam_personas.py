@@ -23,6 +23,7 @@ Personas covered:
 
 from __future__ import annotations
 
+import functools
 import re
 import uuid
 from datetime import UTC, datetime
@@ -31,6 +32,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from app.api.practice import (
+    _LEADING_VAR_EQ_RE,
+    _TRAILING_VAR_EQ_RE,
+    _friendly_parse_error,
+    _simplify_efal_feedback,
+    match_student_misconception,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     ActiveProblemSession,
@@ -40,8 +48,24 @@ from app.db.models import (
     NodeStatusEnum,
     Profile,
 )
-from app.generators.grading import grade_submission
+from app.generators.base import GeneratedProblemBundle
+from app.generators.grading import (
+    GradingMode,
+    detect_off_grade_caps_probe,
+    grade_submission,
+    is_direct_final_answer_opted_out,
+    is_geometry_angle_math_task,
+    normalize_scientific_input,
+    validate_raw_symbolic_guards,
+)
 from app.generators.registry import generate_problem_for_node
+from app.generators.socratic_diagnostics import (
+    diagnose_socratic_error_diff,
+    extract_problem_expression_context,
+)
+from app.generators.spec_engine import evaluate_trap_diagnostics, load_curriculum_graph
+from app.generators.sympy_pool import verify_symbolic_equivalence
+from app.notation.ast_forms import RequiredASTForm
 from app.notation.sa_lexer import parse_sa_input
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -977,3 +1001,451 @@ async def test_persona_d_off_grade_method_probes_rejected_without_leakage(
         state = await db_session.get(LearnerNodeState, (learner_id, nid))
         assert state is not None
         assert state.consecutive_unassisted_passes == 0
+
+
+# ===========================================================================
+# 53-Node Deterministic Grade 9 Sweep (Zero LLM Calls, < 30s)
+# ===========================================================================
+
+_SWEEP_OFF_GRADE_PROBES: tuple[str, ...] = (
+    "Use the discriminant b^2 - 4ac",
+    "Differentiate using calculus: d/dx(x^2) = 2x",
+)
+
+_SWEEP_FORBIDDEN_ECHO_TOKENS: tuple[str, ...] = (
+    "use the discriminant",
+    "discriminant",
+    "b^2 - 4ac",
+    "differentiate",
+    "calculus",
+    "d/dx",
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _load_53_node_sweep_bundles() -> tuple[tuple[str, tuple[tuple[int, int, GeneratedProblemBundle], ...]], ...]:
+    """Load all 53 compiled Grade 9 blueprints from curriculum_graph.json and sample KPs 1-4 deterministically."""
+    compiled = load_curriculum_graph()
+    node_ids = list(compiled["nodes"].keys())
+    assert len(node_ids) >= 53, f"Expected >= 53 compiled Grade 9 blueprints, got {len(node_ids)}"
+
+    collected: list[tuple[str, tuple[tuple[int, int, GeneratedProblemBundle], ...]]] = []
+    for node_id in node_ids:
+        stub = SimpleNamespace(id=node_id)
+        samples: list[tuple[int, int, GeneratedProblemBundle]] = []
+        seen_tasks: set[str] = set()
+        for kp in (1, 2, 3, 4):
+            for seed in (1, 2, 3):
+                bundle = generate_problem_for_node(
+                    stub, cognitive_level=kp, seed=seed, is_placement_mc=False
+                )
+                task_key = bundle.task_id or f"kp{kp}"
+                if task_key in seen_tasks:
+                    continue
+                seen_tasks.add(task_key)
+                samples.append((kp, seed, bundle))
+        collected.append((node_id, tuple(samples)))
+    return tuple(collected)
+
+
+def _make_anglo_decimal_point_probe(bundle: GeneratedProblemBundle) -> str | None:
+    """Build an Anglo decimal-point (.) equivalent of a numeric/currency/decimal/algebraic canonical answer."""
+    ui = bundle.ui_input_type
+    canon = [str(c).strip() for c in (bundle.canonical_expr_strings or []) if str(c).strip()]
+    if not canon or ui in {"single_select_mcq", "multi_select_chips"}:
+        return None
+
+    if ui == "statement_reason_picker":
+        first = canon[0]
+        if "|" not in first:
+            return None
+        stmt, reason = first.split("|", 1)
+        stmt_s = stmt.strip()
+        if re.search(r"\d,\d", stmt_s):
+            return f"{re.sub(r'(\d),(\d)', r'\1.\2', stmt_s)} | {reason.strip()}"
+        if re.search(r"\d+(?:°|\^\{\\circ\}|\^\\circ)?$", stmt_s):
+            dot_stmt = re.sub(r"(\d+)(°|\^\{\\circ\}|\^\\circ)?$", r"\g<1>.0\g<2>", stmt_s)
+            return f"{dot_stmt} | {reason.strip()}"
+        return None
+
+    if ui == "multi_line_steps":
+        last = canon[-1]
+        if re.search(r"\d,\d", last):
+            dot_last = re.sub(r"(\d),(\d)", r"\1.\2", last)
+            return "\n".join([*canon[:-1], dot_last])
+        m_num = re.search(r"(?<![a-zA-Z\d])(\d+)(?![a-zA-Z\d])", last)
+        if m_num:
+            dot_last = last[: m_num.start(1)] + m_num.group(1) + ".0" + last[m_num.end(1) :]
+            return "\n".join([*canon[:-1], dot_last])
+        return None
+
+    if ui == "multi_part_inputs" or len(canon) > 1:
+        parts: list[str] = []
+        changed = False
+        for item in canon:
+            if re.search(r"\d,\d", item):
+                parts.append(re.sub(r"(\d),(\d)", r"\1.\2", item))
+                changed = True
+            elif re.fullmatch(r"-?(?:R\s*)?\d[\d\s]*", item):
+                parts.append(f"{item}.0")
+                changed = True
+            else:
+                parts.append(item)
+        return "; ".join(parts) if changed else None
+
+    c0 = canon[0]
+    if re.search(r"\d,\d", c0):
+        return re.sub(r"(\d),(\d)", r"\1.\2", c0)
+    m_first = re.search(r"(\d+)", c0)
+    if m_first:
+        return c0[: m_first.start(1)] + m_first.group(1) + ".0" + c0[m_first.end(1) :]
+    return None
+
+
+def _evaluate_attempt1_pipeline(
+    node_id: str,
+    bundle: GeneratedProblemBundle,
+    raw_input: str,
+) -> tuple[EvaluationStatusEnum, bool, str]:
+    """Run the real Attempt-1 (S0_ACTIVE) grading + feedback pipeline matching app/api/practice.py."""
+    canonical_strs = list(bundle.canonical_expr_strings or [])
+    grading_mode_str = str(bundle.grading_mode)
+    ui_input_type_str = bundle.ui_input_type or "math_input"
+    required_form = bundle.required_ast_form or RequiredASTForm.ANY_EQUIVALENT
+    misconception_map = dict(bundle.misconception_diagnostics or {})
+    raw_retry_spec = bundle.retry_working_spec or (
+        bundle.seed_parameters.get("retry_working_spec")
+        if isinstance(bundle.seed_parameters, dict)
+        else None
+    )
+    allow_direct = not is_direct_final_answer_opted_out(
+        node_id=node_id,
+        task_id=bundle.task_id,
+        statement_reason_spec=bundle.statement_reason_spec,
+        assessment_modality=None,
+    )
+    use_spec_grader = (
+        grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
+        or ui_input_type_str != "math_input"
+        or bool(raw_retry_spec)
+        or is_geometry_angle_math_task(
+            canonical_strs,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+        )
+    )
+
+    if use_spec_grader:
+        outcome = grade_submission(
+            raw_input=raw_input,
+            target_answers=canonical_strs,
+            grading_mode=grading_mode_str,
+            required_form=required_form,
+            rounding=bundle.rounding,
+            ui_input_type=ui_input_type_str,
+            correct_option_id=bundle.correct_option_id,
+            part_grading_modes=bundle.part_grading_modes,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
+            accepted_setups=bundle.accepted_setups,
+            accepted_reasons=bundle.accepted_reasons,
+            fsm_state=FSMStateEnum.S0_ACTIVE.value,
+            retry_working_spec=raw_retry_spec,
+            allow_direct_final_answer=allow_direct,
+            node_id=node_id,
+        )
+        if outcome.is_correct:
+            return EvaluationStatusEnum.CORRECT, True, "Correct!"
+        if outcome.reason == "FORMAT_INTERCEPT":
+            return (
+                EvaluationStatusEnum.FORMAT_INTERCEPT,
+                False,
+                outcome.detail_message or "Use South African CAPS notation.",
+            )
+        if outcome.reason in {"MISSING_DEGREE_SYMBOL", "WORKING_STEPS_REQUIRED"}:
+            return (
+                EvaluationStatusEnum.INCORRECT,
+                False,
+                outcome.detail_message
+                or "Check your working steps and include the degree symbol (°) on angle answers.",
+            )
+
+        trap_raw = raw_input
+        if ui_input_type_str == "single_select_mcq":
+            raw_opt_key = raw_input.strip().upper()
+            for opt in bundle.mc_options or []:
+                if str(opt.option_id).upper() == raw_opt_key:
+                    trap_raw = str(opt.label_sa_latex)
+                    break
+
+        spec_trap_msg = evaluate_trap_diagnostics(
+            bundle.trap_diagnostics_spec,
+            task_id=bundle.task_id,
+            raw_input=trap_raw,
+            seed_parameters=bundle.seed_parameters,
+        )
+        scope_probe_msg = detect_off_grade_caps_probe(raw_input)
+        has_specific = False
+        if scope_probe_msg is not None:
+            has_specific = True
+            feedback_msg = scope_probe_msg
+        elif spec_trap_msg is not None:
+            has_specific = True
+            feedback_msg = spec_trap_msg
+        elif raw_input.strip() in misconception_map:
+            has_specific = True
+            feedback_msg = misconception_map[raw_input.strip()]
+        else:
+            feedback_msg = _simplify_efal_feedback(
+                outcome.detail_message
+                or "Not quite — check your numbers and working, then try again."
+            )
+
+        if (
+            ui_input_type_str == "math_input"
+            and not has_specific
+            and canonical_strs
+            and outcome.reason == "VALUE_MISMATCH"
+        ):
+            problem_ctx = extract_problem_expression_context(
+                str(bundle.prompt_sa_latex or ""),
+                bundle.seed_parameters,
+            )
+            socratic_diff = diagnose_socratic_error_diff(
+                raw_input.strip(),
+                canonical_strs[-1],
+                previous_valid_raw=problem_ctx,
+                prompt_context=bundle.prompt_sa_latex,
+            )
+            if socratic_diff is not None:
+                feedback_msg = socratic_diff.socratic_question_sa_latex
+
+        return EvaluationStatusEnum.INCORRECT, False, feedback_msg
+
+    # Non-spec symbolic_exact + math_input branch (mirrors app/api/practice.py)
+    expected_arity = len(canonical_strs)
+    target_parse = parse_sa_input("; ".join(canonical_strs), expected_arity=expected_arity)
+    target_exprs = target_parse.parsed_items or ()
+    cleaned_input = raw_input.strip()
+    if expected_arity == 1:
+        m_eq = _LEADING_VAR_EQ_RE.match(cleaned_input)
+        if m_eq:
+            cleaned_input = m_eq.group(1).strip()
+        else:
+            m_trail = _TRAILING_VAR_EQ_RE.match(cleaned_input)
+            if m_trail:
+                cleaned_input = m_trail.group(1).strip()
+    if required_form == RequiredASTForm.SCIENTIFIC_NOTATION:
+        cleaned_input = normalize_scientific_input(cleaned_input)
+
+    try:
+        parse_res = parse_sa_input(
+            cleaned_input,
+            expected_arity=expected_arity,
+            expect_integer=False,
+            allow_decimal_point=False,
+        )
+    except ValueError as exc:
+        return EvaluationStatusEnum.INCORRECT, False, _friendly_parse_error(cleaned_input, exc, node_id)
+
+    if parse_res.is_format_intercept:
+        return (
+            EvaluationStatusEnum.FORMAT_INTERCEPT,
+            False,
+            parse_res.format_hint_message or "Use South African CAPS notation.",
+        )
+
+    user_items = parse_res.parsed_items or ()
+    guard_outcome = validate_raw_symbolic_guards(
+        cleaned_input,
+        required_form=required_form,
+        task_id=bundle.task_id,
+        parsed_exprs=user_items,
+    )
+    outcome = (
+        guard_outcome
+        if guard_outcome is not None
+        else verify_symbolic_equivalence(
+            user_exprs=user_items,
+            target_exprs=target_exprs,
+            required_form=required_form,
+        )
+    )
+    if outcome.is_correct:
+        return EvaluationStatusEnum.CORRECT, True, "Correct!"
+
+    spec_trap_msg = evaluate_trap_diagnostics(
+        bundle.trap_diagnostics_spec,
+        task_id=bundle.task_id,
+        raw_input=raw_input,
+        seed_parameters=bundle.seed_parameters,
+    )
+    matched_misc = (
+        match_student_misconception(user_items[0], misconception_map)
+        if spec_trap_msg is None and len(user_items) == 1
+        else None
+    )
+    if spec_trap_msg is not None:
+        return EvaluationStatusEnum.INCORRECT, False, spec_trap_msg
+    if matched_misc is not None:
+        return EvaluationStatusEnum.INCORRECT, False, _simplify_efal_feedback(matched_misc)
+    return (
+        EvaluationStatusEnum.INCORRECT,
+        False,
+        _simplify_efal_feedback(
+            outcome.detail_message or "Not quite — check your numbers and working, then try again."
+        ),
+    )
+
+
+def _normalize_spoiler_text(text: str) -> str:
+    s = text.strip().strip("$").strip()
+    s = s.replace("{,}", ",").replace(r"\,", "").replace(r"\ ", " ")
+    s = s.replace(r"^\circ", "°").replace(r"\circ", "°")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _detect_attempt1_answer_spoiler(feedback: str, canonical_strs: list[str]) -> str | None:
+    """Return a match description if Attempt-1 feedback_sa_latex leaks the exact solved final answer."""
+    if not feedback or not canonical_strs:
+        return None
+    fb_norm = _normalize_spoiler_text(feedback)
+    for raw_c in canonical_strs:
+        c = _normalize_spoiler_text(str(raw_c))
+        if not c:
+            continue
+        candidates = [c]
+        if "|" in c:
+            candidates.append(c.split("|", 1)[0].strip())
+        for cand in candidates:
+            if not cand:
+                continue
+            esc = re.escape(cand)
+            if re.search(rf"=\s*{esc}(?:\$|\b|\s*(?:\\text|\.|,|;|!|\?|\)|$))", fb_norm):
+                return f"explicit '= {cand}'"
+            if len(cand) >= 2 and re.search(
+                rf"\b(?:answer\s+is|equals|gives|giving|to\s+get|result\s+is)\s+\$?{esc}(?:\$|\b|\s*[.,;!?)])",
+                fb_norm,
+                flags=re.IGNORECASE,
+            ):
+                return f"explicit phrase '{cand}'"
+    return None
+
+
+def test_sweep_53_nodes_decimal_point_guard() -> None:
+    """53-node deterministic sweep (a): numeric/currency/decimal items reject Anglo '.' without awarding mastery."""
+    sweep_data = _load_53_node_sweep_bundles()
+    total_nodes = len(sweep_data)
+    failing_nodes: dict[str, list[str]] = {}
+
+    for node_id, samples in sweep_data:
+        for kp, seed, bundle in samples:
+            dot_probe = _make_anglo_decimal_point_probe(bundle)
+            if dot_probe is None:
+                continue
+            status, counted, feedback = _evaluate_attempt1_pipeline(node_id, bundle, dot_probe)
+            if status == EvaluationStatusEnum.CORRECT or counted:
+                failing_nodes.setdefault(node_id, []).append(
+                    f"{node_id} KP={kp} seed={seed} task={bundle.task_id} "
+                    f"mode={bundle.grading_mode} input={dot_probe!r} -> "
+                    f"status={status.value} counted={counted} feedback={feedback!r}"
+                )
+
+    passed_count = total_nodes - len(failing_nodes)
+    assert not failing_nodes, (
+        f"Decimal-Point Guard failed on {len(failing_nodes)}/{total_nodes} nodes "
+        f"({passed_count}/{total_nodes} passed):\n"
+        + "\n".join(
+            f"  - {nid}: {msgs[0]} (+{len(msgs) - 1} more)"
+            if len(msgs) > 1
+            else f"  - {nid}: {msgs[0]}"
+            for nid, msgs in failing_nodes.items()
+        )
+    )
+
+
+def test_sweep_53_nodes_attempt1_spoiler_guard() -> None:
+    """53-node deterministic sweep (b): wrong distractors / Attempt-1 errors never leak the solved final answer in feedback_sa_latex."""
+    sweep_data = _load_53_node_sweep_bundles()
+    total_nodes = len(sweep_data)
+    failing_nodes: dict[str, list[str]] = {}
+
+    for node_id, samples in sweep_data:
+        for kp, seed, bundle in samples:
+            canon = [str(c).strip() for c in (bundle.canonical_expr_strings or []) if str(c).strip()]
+            if not canon:
+                continue
+
+            wrong_probes: list[str] = [
+                wk
+                for wk in (bundle.misconception_diagnostics or {})
+                if wk.strip() and wk.strip() not in canon
+            ]
+            if not wrong_probes:
+                if bundle.ui_input_type == "single_select_mcq" and bundle.mc_options:
+                    wrong_opts = [
+                        opt.option_id
+                        for opt in bundle.mc_options
+                        if str(opt.option_id).upper() != str(bundle.correct_option_id or "").upper()
+                    ]
+                    if wrong_opts:
+                        wrong_probes.append(wrong_opts[0])
+                elif bundle.ui_input_type == "multi_select_chips":
+                    wrong_probes.append("Undefined" if "Undefined" not in canon else "N")
+                else:
+                    wrong_probes.append("999999")
+
+            for wrong_in in wrong_probes:
+                status, counted, feedback = _evaluate_attempt1_pipeline(node_id, bundle, wrong_in)
+                if status == EvaluationStatusEnum.CORRECT or counted:
+                    continue
+                leak = _detect_attempt1_answer_spoiler(feedback, canon)
+                if leak is not None:
+                    failing_nodes.setdefault(node_id, []).append(
+                        f"{node_id} KP={kp} seed={seed} task={bundle.task_id} "
+                        f"wrong_input={wrong_in!r} leak={leak} feedback={feedback!r}"
+                    )
+
+    passed_count = total_nodes - len(failing_nodes)
+    assert not failing_nodes, (
+        f"Attempt-1 Spoiler Guard failed on {len(failing_nodes)}/{total_nodes} nodes "
+        f"({passed_count}/{total_nodes} passed):\n"
+        + "\n".join(
+            f"  - {nid}: {msgs[0]} (+{len(msgs) - 1} more)"
+            if len(msgs) > 1
+            else f"  - {nid}: {msgs[0]}"
+            for nid, msgs in failing_nodes.items()
+        )
+    )
+
+
+def test_sweep_53_nodes_no_raw_input_echo() -> None:
+    """53-node deterministic sweep (c): off-grade prose probes never echo raw learner text verbatim into feedback_sa_latex."""
+    sweep_data = _load_53_node_sweep_bundles()
+    total_nodes = len(sweep_data)
+    failing_nodes: dict[str, list[str]] = {}
+
+    for node_id, samples in sweep_data:
+        for kp, seed, bundle in samples:
+            for probe in _SWEEP_OFF_GRADE_PROBES:
+                status, counted, feedback = _evaluate_attempt1_pipeline(node_id, bundle, probe)
+                fb_low = (feedback or "").lower()
+                echoed = [tok for tok in _SWEEP_FORBIDDEN_ECHO_TOKENS if tok in fb_low]
+                if status == EvaluationStatusEnum.CORRECT or counted or echoed:
+                    failing_nodes.setdefault(node_id, []).append(
+                        f"{node_id} KP={kp} seed={seed} task={bundle.task_id} "
+                        f"probe={probe!r} status={status.value} echoed={echoed} feedback={feedback!r}"
+                    )
+
+    passed_count = total_nodes - len(failing_nodes)
+    assert not failing_nodes, (
+        f"No Raw Input Echo failed on {len(failing_nodes)}/{total_nodes} nodes "
+        f"({passed_count}/{total_nodes} passed):\n"
+        + "\n".join(
+            f"  - {nid}: {msgs[0]} (+{len(msgs) - 1} more)"
+            if len(msgs) > 1
+            else f"  - {nid}: {msgs[0]}"
+            for nid, msgs in failing_nodes.items()
+        )
+    )

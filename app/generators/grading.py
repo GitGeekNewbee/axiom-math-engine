@@ -397,8 +397,9 @@ def _parse_sa_numeric_scalar(
     raw: str,
     *,
     allow_currency_prefix: bool = False,
+    allow_decimal_point: bool = False,
 ) -> tuple[float | None, GradingOutcome | None]:
-    """Parse a numeric or currency scalar accepting both SA decimal comma (,) and dot (.)."""
+    """Parse a numeric or currency scalar enforcing strict South African decimal commas (,)."""
     s = raw.strip()
     s = re.sub(r"^\$+|\$+$", "", s).strip()
     if allow_currency_prefix:
@@ -410,11 +411,26 @@ def _parse_sa_numeric_scalar(
             reason="VALUE_MISMATCH",
             detail_message="Please enter a numeric value.",
         )
-    # Remove SA thousands spaces and thin spaces
+    scope_msg = detect_off_grade_caps_probe(raw)
+    if scope_msg is not None:
+        return None, GradingOutcome(
+            is_correct=False,
+            reason="VALUE_MISMATCH",
+            detail_message=scope_msg,
+        )
+    # Remove SA thousands spaces and thin spaces; preserve LaTeX decimal comma {,} as ','
     s_clean = s.replace(r"\,", "").replace(r"\ ", "").replace(" ", "")
-    s_clean = s_clean.replace("{,}", ".")
-    # Support both SA decimal comma (1 250,50) and dot (1250.50 or 1,250.50)
-    if "," in s_clean and "." in s_clean:
+    s_clean = s_clean.replace("{,}", ",")
+    if not allow_decimal_point and (
+        _DECIMAL_POINT_RE.search(s_clean) or re.search(r"(?:^|[-+])\.\d+", s_clean)
+    ):
+        return None, GradingOutcome(
+            is_correct=False,
+            reason="FORMAT_INTERCEPT",
+            detail_message=_SA_DECIMAL_COMMA_HINT,
+        )
+    # Support SA decimal comma (1 250,50); only allow dot formats when allow_decimal_point=True (e.g. target parsing)
+    if allow_decimal_point and "," in s_clean and "." in s_clean:
         s_clean = s_clean.replace(",", "")
     elif "," in s_clean:
         s_clean = s_clean.replace(",", ".")
@@ -424,12 +440,17 @@ def _parse_sa_numeric_scalar(
         pass
     # Fallback: allow exact fractions like "3/4" via SA lexer
     try:
-        parsed = parse_sa_input(s.replace(".", ","), expected_arity=1)
+        lex_input = s.replace(".", ",") if allow_decimal_point else s
+        parsed = parse_sa_input(
+            lex_input,
+            expected_arity=1,
+            allow_decimal_point=allow_decimal_point,
+        )
         if parsed.is_format_intercept:
             return None, GradingOutcome(
                 is_correct=False,
                 reason="FORMAT_INTERCEPT",
-                detail_message=parsed.format_hint_message,
+                detail_message=parsed.format_hint_message or _SA_DECIMAL_COMMA_HINT,
             )
         if parsed.parsed_items:
             return float(parsed.parsed_items[0].evalf()), None
@@ -438,7 +459,7 @@ def _parse_sa_numeric_scalar(
     return None, GradingOutcome(
         is_correct=False,
         reason="VALUE_MISMATCH",
-        detail_message=f"Could not interpret '{raw}' as a number.",
+        detail_message="Please enter a valid number using South African notation (e.g. 12,50).",
     )
 
 
@@ -3728,10 +3749,14 @@ def grade_numeric_rounded(
                 "FORM_MISMATCH",
                 "Write your answer as an ordinary number in standard notation, not in scientific notation.",
             )
-        u_val, err = _parse_sa_numeric_scalar(u_part, allow_currency_prefix=False)
+        u_val, err = _parse_sa_numeric_scalar(
+            u_part, allow_currency_prefix=False, allow_decimal_point=False
+        )
         if err is not None:
             return err
-        t_val, t_err = _parse_sa_numeric_scalar(t_part, allow_currency_prefix=False)
+        t_val, t_err = _parse_sa_numeric_scalar(
+            t_part, allow_currency_prefix=False, allow_decimal_point=True
+        )
         if t_err is not None or u_val is None or t_val is None:
             return GradingOutcome(False, "VALUE_MISMATCH", "Could not compare numeric answer.")
         if abs(u_val - t_val) > tol:
@@ -3765,10 +3790,14 @@ def grade_currency_rounded(
             f"Expected {len(target_answers)} value(s) separated by a semicolon (;), got {len(parts)}.",
         )
     for u_part, t_part in zip(parts, target_answers, strict=True):
-        u_val, err = _parse_sa_numeric_scalar(u_part, allow_currency_prefix=True)
+        u_val, err = _parse_sa_numeric_scalar(
+            u_part, allow_currency_prefix=True, allow_decimal_point=False
+        )
         if err is not None:
             return err
-        t_val, t_err = _parse_sa_numeric_scalar(t_part, allow_currency_prefix=True)
+        t_val, t_err = _parse_sa_numeric_scalar(
+            t_part, allow_currency_prefix=True, allow_decimal_point=True
+        )
         if t_err is not None or u_val is None or t_val is None:
             return GradingOutcome(False, "VALUE_MISMATCH", "Could not compare currency answer.")
         if abs(u_val - t_val) > tol:
@@ -4240,6 +4269,8 @@ def _canonical_geom_atom(raw: str) -> tuple[str, Any] | None:
         return ("segment", seg_key)
 
     if _GEOM_PURE_NUMBER_RE.fullmatch(s):
+        if _DECIMAL_POINT_RE.search(s) or re.search(r"(?:^|[-+])\.\d+", s):
+            return None
         try:
             return ("number", sympy.Rational(s.replace(",", ".")))
         except (ValueError, TypeError):
@@ -4261,13 +4292,23 @@ def _parse_segment_ratio(raw: str) -> tuple[str, str] | None:
     return None
 
 
-def _parse_pure_numeric_expr(raw: str) -> sympy.Expr | None:
+def _parse_pure_numeric_expr(
+    raw: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> sympy.Expr | None:
     """Parse a purely numeric expression (with no alphabetic symbols) into a simplified SymPy scalar."""
     s = _strip_balanced_outer_parens(raw)
     if not s or re.search(r"[A-Za-z]", s):
         return None
+    if not allow_decimal_point and (
+        _DECIMAL_POINT_RE.search(s) or re.search(r"(?:^|[-+])\.\d+", s)
+    ):
+        return None
     try:
-        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=True)
+        parsed = parse_sa_input(s, expected_arity=1, allow_decimal_point=allow_decimal_point)
+        if parsed.is_format_intercept:
+            return None
         if parsed.parsed_items and not parsed.parsed_items[0].free_symbols:
             return sympy.simplify(parsed.parsed_items[0])
     except (ValueError, TypeError):
@@ -4494,6 +4535,13 @@ def _grade_geometry_statement(
     if not u_clean or not t_clean:
         return False, None
 
+    if _DECIMAL_POINT_RE.search(u_clean) or re.search(r"(?:^|[-+])\.\d+", u_clean):
+        return False, GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            _SA_DECIMAL_COMMA_HINT,
+        )
+
     if _normalise_geometry_statement_text(u_clean) == _normalise_geometry_statement_text(t_clean):
         return True, None
 
@@ -4526,19 +4574,19 @@ def _grade_geometry_statement(
         t_sides = [part.strip() for part in t_clean.split("=")]
         if len(u_sides) == 2 and len(t_sides) == 2 and all(u_sides) and all(t_sides):
             try:
-                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=True)
-                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=True)
+                u_lhs_p = parse_sa_input(u_sides[0], expected_arity=1, allow_decimal_point=False)
+                u_rhs_p = parse_sa_input(u_sides[1], expected_arity=1, allow_decimal_point=False)
                 if u_lhs_p.is_format_intercept:
                     return False, GradingOutcome(
                         False,
                         "FORMAT_INTERCEPT",
-                        u_lhs_p.format_hint_message or "Use South African CAPS notation.",
+                        u_lhs_p.format_hint_message or _SA_DECIMAL_COMMA_HINT,
                     )
                 if u_rhs_p.is_format_intercept:
                     return False, GradingOutcome(
                         False,
                         "FORMAT_INTERCEPT",
-                        u_rhs_p.format_hint_message or "Use South African CAPS notation.",
+                        u_rhs_p.format_hint_message or _SA_DECIMAL_COMMA_HINT,
                     )
                 t_lhs_p = parse_sa_input(t_sides[0], expected_arity=1, allow_decimal_point=True)
                 t_rhs_p = parse_sa_input(t_sides[1], expected_arity=1, allow_decimal_point=True)
@@ -4600,12 +4648,12 @@ def _grade_geometry_statement(
                     t_expr_str = m_lead.group(1).strip()
 
     try:
-        u_parse = parse_sa_input(u_expr_str, expected_arity=1, allow_decimal_point=True)
+        u_parse = parse_sa_input(u_expr_str, expected_arity=1, allow_decimal_point=False)
         if u_parse.is_format_intercept:
             return False, GradingOutcome(
                 False,
                 "FORMAT_INTERCEPT",
-                u_parse.format_hint_message or "Use South African CAPS notation.",
+                u_parse.format_hint_message or _SA_DECIMAL_COMMA_HINT,
             )
         t_parse = parse_sa_input(t_expr_str, expected_arity=1, allow_decimal_point=True)
         if u_parse.parsed_items and t_parse.parsed_items:
@@ -4978,9 +5026,17 @@ def _is_bare_numeric_assignment(stmt: str) -> bool:
     return False
 
 
-def _extract_canonical_solution_value(stmt: str) -> sympy.Expr | None:
+def _extract_canonical_solution_value(
+    stmt: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> sympy.Expr | None:
     """Parse the numeric/symbolic value from a final answer statement like ``x = 20°`` or ``20°``."""
     cleaned = _clean_geometry_statement_math(stmt)
+    if not allow_decimal_point and (
+        _DECIMAL_POINT_RE.search(cleaned) or re.search(r"(?:^|[-+])\.\d+", cleaned)
+    ):
+        return None
     if "=" in cleaned:
         m_geom = _GEOM_LEADING_LHS_EQ_RE.match(cleaned)
         if m_geom:
@@ -4992,7 +5048,11 @@ def _extract_canonical_solution_value(stmt: str) -> sympy.Expr | None:
             else:
                 cleaned = cleaned.split("=")[-1].strip()
     try:
-        parsed = parse_sa_input(cleaned, expected_arity=1, allow_decimal_point=True)
+        parsed = parse_sa_input(
+            cleaned, expected_arity=1, allow_decimal_point=allow_decimal_point
+        )
+        if parsed.is_format_intercept:
+            return None
         if parsed.parsed_items:
             return parsed.parsed_items[0]
     except ValueError:
@@ -5009,12 +5069,15 @@ def _is_valid_intermediate_algebra_equation(
     rounding: dict[str, Any] | None = None,
 ) -> bool:
     """Return True if an intermediate Retry solving step is a valid equation consistent with the solution."""
+    cleaned = _clean_geometry_statement_math(submitted_stmt)
+    if _DECIMAL_POINT_RE.search(cleaned) or re.search(r"(?:^|[-+])\.\d+", cleaned):
+        return False
+
     for exp_eq in expected_intermediate_eqs:
         ok, _ = _grade_geometry_statement(submitted_stmt, exp_eq)
         if ok:
             return True
 
-    cleaned = _clean_geometry_statement_math(submitted_stmt)
     if "=" not in cleaned:
         return False
     sides = [part.strip() for part in cleaned.split("=")]
@@ -5028,8 +5091,12 @@ def _is_valid_intermediate_algebra_equation(
         if m_lead or m_trail:
             val_side = m_lead.group(1).strip() if m_lead else m_trail.group(1).strip()  # type: ignore[union-attr]
             try:
-                val_p = parse_sa_input(val_side, expected_arity=1, allow_decimal_point=True)
-                if val_p.parsed_items and not val_p.parsed_items[0].free_symbols:
+                val_p = parse_sa_input(val_side, expected_arity=1, allow_decimal_point=False)
+                if (
+                    not val_p.is_format_intercept
+                    and val_p.parsed_items
+                    and not val_p.parsed_items[0].free_symbols
+                ):
                     if sympy.simplify(val_p.parsed_items[0] - canonical_val) == 0:
                         return True
                     if rounding is not None:
@@ -5040,11 +5107,15 @@ def _is_valid_intermediate_algebra_equation(
                 pass
 
     try:
-        lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=True)
-        rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=True)
+        lhs_p = parse_sa_input(sides[0], expected_arity=1, allow_decimal_point=False)
+        rhs_p = parse_sa_input(sides[1], expected_arity=1, allow_decimal_point=False)
     except ValueError:
         return False
-    if not (lhs_p.parsed_items and rhs_p.parsed_items):
+    if (
+        lhs_p.is_format_intercept
+        or rhs_p.is_format_intercept
+        or not (lhs_p.parsed_items and rhs_p.parsed_items)
+    ):
         return False
 
     diff = lhs_p.parsed_items[0] - rhs_p.parsed_items[0]
@@ -5245,7 +5316,9 @@ def _grade_geometry_retry_working(
         or final_cfg.get("statement")
         or (expected_rows[-1]["statement"] if expected_rows else "")
     ).strip()
-    canonical_val = _extract_canonical_solution_value(expected_final_stmt)
+    canonical_val = _extract_canonical_solution_value(
+        expected_final_stmt, allow_decimal_point=True
+    )
     expected_mid_eqs = [
         str(s.get("equation") or s.get("statement") or "").strip()
         for s in retry_steps[1:-1]
@@ -5253,6 +5326,13 @@ def _grade_geometry_retry_working(
     ]
 
     for mid_idx, mid_row in enumerate(active_rows[1:-1], start=2):
+        mid_clean = _clean_geometry_statement_math(mid_row["statement"])
+        if _DECIMAL_POINT_RE.search(mid_clean) or re.search(r"(?:^|[-+])\.\d+", mid_clean):
+            return GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                f"Step {mid_idx}: {_SA_DECIMAL_COMMA_HINT}",
+            )
         if not _is_valid_intermediate_algebra_equation(
             mid_row["statement"],
             canonical_val=canonical_val,
@@ -5505,8 +5585,12 @@ def _grade_single_geometry_row(
         )
         if not has_unwanted_surd:
             tol = float(rounding.get("tolerance", 0.01)) + 1e-9
-            u_val_expr = _extract_canonical_solution_value(sub_stmt_clean)
-            t_val_expr = _extract_canonical_solution_value(exp_stmt_clean)
+            u_val_expr = _extract_canonical_solution_value(
+                sub_stmt_clean, allow_decimal_point=False
+            )
+            t_val_expr = _extract_canonical_solution_value(
+                exp_stmt_clean, allow_decimal_point=True
+            )
             if (
                 u_val_expr is not None
                 and t_val_expr is not None

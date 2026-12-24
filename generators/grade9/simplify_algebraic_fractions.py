@@ -497,7 +497,7 @@ class SimplifyAlgebraicFractionsGenerator(QuestionGenerator):
                 wrap_math=True,
             )
             misconceptions[str(-rv)] = (
-                f"Check the sign! Setting ${params['den_latex']} = 0$ gives $x = {rv}$, not ${-rv}$."
+                f"Check the sign! Solve ${params['den_latex']} = 0$ by moving the constant term to the opposite side and flipping its sign."
             )
             misconceptions[str(-a)] = (
                 "A fraction is undefined when the DENOMINATOR equals $0$, not the numerator."
@@ -605,10 +605,10 @@ class SimplifyAlgebraicFractionsGenerator(QuestionGenerator):
                 wrap_math=True,
             )
             misconceptions[w_no_neg] = (
-                f"Rewriting $({a} - x) = -(x - {a})$ leaves a factor of $-1$ after cancellation, giving $-(x + {a}) = -x - {a}$."
+                f"Watch the sign change: rewriting $({a} - x) = -(x - {a})$ leaves a factor of $-1$ after cancellation. Apply that minus sign to $(x + {a})$."
             )
             misconceptions[w_half_neg] = (
-                f"Distribute the negative sign to both terms in $-(x + {a})$ to get $-x - {a}$."
+                f"Distribute the negative sign to BOTH terms inside $-(x + {a})$ — remember that $-(+{a})$ becomes negative too."
             )
             socratic_steps = [
                 SocraticStepServerOnly(

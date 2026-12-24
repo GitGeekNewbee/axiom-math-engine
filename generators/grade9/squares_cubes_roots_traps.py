@@ -14,13 +14,13 @@ from app.generators.base import (
 from app.generators.registry import register_node_generator
 from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
+
 from generators.grade9._common import (
     build_mc_options,
     build_spec_bundle,
     build_worked_example_from_steps,
     make_rng,
     render_spec_templates,
-    select_tier_and_task,
 )
 
 NODE_ID = "gr9_int_002"
@@ -428,7 +428,7 @@ def _build_numeric_steps_and_labels(
         return steps, labels, f"${expr_latex} = \\square$"
 
     if task_id == "eval_combined_vs_split_pythagorean_root":
-        triple, variant, a_sq, b_sq, c_sq, expr_latex, res = (
+        triple, variant, a_sq, _b_sq, c_sq, expr_latex, res = (
             params["triple"],
             params["variant"],
             params["a_sq"],
@@ -539,7 +539,7 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
                     "whereas $\\sqrt{-a}$ has a negative inside an even root and is Non-Real."
                 )
                 misconceptions[f"${rv}$"] = (
-                    f"Do not drop the minus sign in front of the square root: $-\\sqrt{{{params['sq']}}} = -{rv}$."
+                    f"Do not drop the minus sign in front of the square root! Keep the minus sign outside when you evaluate $-\\sqrt{{{params['sq']}}}$."
                 )
             else:
                 steps_sa = [
@@ -633,7 +633,7 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
                 ]
 
             elif task_id == "eval_negative_cube_or_cbrt":
-                cbase, cb, kind = params["cbase"], params["cb"], params["kind"]
+                cbase, _cb, kind = params["cbase"], params["cb"], params["kind"]
                 d_cands = [-res, -cbase * 3 if kind == "neg_cube_brackets" else -cbase * 2, cbase * cbase]
                 mc_options, correct_opt = build_mc_options(str(res), _unique_int_distractors(res, d_cands), rng, wrap_math=True)
                 misconceptions[str(-res)] = (
@@ -664,7 +664,7 @@ class SquaresCubesRootsTrapsGenerator(QuestionGenerator):
                     "so only $a$ is squared while the minus sign stays in front: $-(a \\times a) = -a^2$."
                 )
                 misconceptions[str(base * 2 if has_b else -base * 2)] = (
-                    f"Squaring multiplies ${base} \\times {base} = {sq}$, not ${base} \\times 2$."
+                    f"Squaring multiplies the base by itself (${base} \\times {base}$), not ${base} \\times 2$ — check the sign rule too."
                 )
                 socratic_steps = [
                     SocraticStepServerOnly(

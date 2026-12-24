@@ -387,11 +387,11 @@ def test_geometry_statement_reason_grader_multi_row_isosceles_and_similarity() -
         )
     ]
 
-    # Out-of-order row_id submission using interchangeable 'base ∠s of isos. △' and dot decimal
+    # Out-of-order row_id submission using interchangeable 'base ∠s of isos. △' and SA decimal comma
     sub_ok = json.dumps(
         [
             {"row_id": "r2", "statement": "55°", "reason": "sum of ∠s in △"},
-            {"row_id": "r1", "statement": "62.5°", "reason": "base ∠s of isos. △"},
+            {"row_id": "r1", "statement": "62,5°", "reason": "base ∠s of isos. △"},
         ]
     )
     res_ok = grade_submission(
@@ -402,6 +402,24 @@ def test_geometry_statement_reason_grader_multi_row_isosceles_and_similarity() -
         statement_reason_spec=spec,
     )
     assert res_ok.is_correct is True
+
+    # Anglo decimal point triggers FORMAT_INTERCEPT with SA decimal-comma reminder
+    sub_dot = json.dumps(
+        [
+            {"row_id": "r2", "statement": "55°", "reason": "sum of ∠s in △"},
+            {"row_id": "r1", "statement": "62.5°", "reason": "base ∠s of isos. △"},
+        ]
+    )
+    res_dot = grade_submission(
+        sub_dot,
+        target,
+        grading_mode=GradingMode.GEOMETRY_STATEMENT_REASON,
+        ui_input_type="statement_reason_picker",
+        statement_reason_spec=spec,
+    )
+    assert res_dot.is_correct is False
+    assert res_dot.reason == "FORMAT_INTERCEPT"
+    assert "decimal comma" in (res_dot.detail_message or "").lower()
 
     # Row 2 fails with Row 2 prefix
     sub_row2_wrong = json.dumps(
@@ -2058,7 +2076,7 @@ def test_phase4_pythagoras_decimal_rounding_inside_statement_reason() -> None:
         outside_tol = f"{ans_float + 0.05:.2f}".replace(".", ",")
         radicand = int(bundle.seed_parameters.get("sum_sq") or bundle.seed_parameters.get("diff_sq"))
 
-        for valid_stmt in (ans_sa, ans_dot, f"{ans_sa} {bundle.seed_parameters['unit']}", within_tol):
+        for valid_stmt in (ans_sa, f"{ans_sa} {bundle.seed_parameters['unit']}", within_tol):
             out = grade_submission(
                 json.dumps([{"row_id": "r1", "statement": valid_stmt, "reason": "Pythagoras"}]),
                 bundle.canonical_expr_strings,
@@ -2071,6 +2089,22 @@ def test_phase4_pythagoras_decimal_rounding_inside_statement_reason() -> None:
                 fsm_state="S0_ACTIVE",
             )
             assert out.is_correct is True, f"{task_id} failed for {valid_stmt!r}: {out}"
+
+        # Anglo decimal point triggers FORMAT_INTERCEPT with SA decimal-comma reminder
+        out_dot = grade_submission(
+            json.dumps([{"row_id": "r1", "statement": ans_dot, "reason": "Pythagoras"}]),
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            rounding=bundle.rounding,
+            ui_input_type=bundle.ui_input_type,
+            task_id=bundle.task_id,
+            seed_parameters=bundle.seed_parameters,
+            statement_reason_spec=bundle.statement_reason_spec,
+            fsm_state="S0_ACTIVE",
+        )
+        assert out_dot.is_correct is False
+        assert out_dot.reason == "FORMAT_INTERCEPT"
+        assert "decimal comma" in (out_dot.detail_message or "").lower()
 
         # Outside tolerance rejected
         out_far = grade_submission(

@@ -222,8 +222,11 @@ def test_gr9_exp_001_valid_variants_rejections_and_all_traps() -> None:
     # 4. sci_to_std_small_decimal (uses numeric_rounded scalar grader)
     b_std_sm = _find_bundle(node_id, "sci_to_std_small_decimal")
     psm = b_std_sm.seed_parameters
-    for valid in (psm["std_sa"], psm["std_sa"].replace(",", "."), psm["std_latex"]):
+    for valid in (psm["std_sa"], psm["std_latex"]):
         assert _grade_bundle(b_std_sm, valid).is_correct
+    dot_std_sm = _grade_bundle(b_std_sm, psm["std_sa"].replace(",", "."))
+    assert not dot_std_sm.is_correct and dot_std_sm.reason == "FORMAT_INTERCEPT"
+    assert "decimal comma" in (dot_std_sm.detail_message or "").lower()
     assert not _grade_bundle(b_std_sm, f"{psm['d1']},{psm['d2']} * 10^(-{psm['neg_n']})").is_correct
 
     # 5. std_to_sci_three_sig_figs_or_zero_exp

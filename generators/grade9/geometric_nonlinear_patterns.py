@@ -749,10 +749,10 @@ class GeometricNonlinearPatternsGenerator(QuestionGenerator):
                 wrap_math=True,
             )
             misconceptions[str(w_forgot_plus_1)] = (
-                f"Careful! After matching ${r}^{{n - 1}} = {r}^{{{n_m1}}}$, you get $n - 1 = {n_m1}$, so add $1$ to find $n = {n_ans}$."
+                f"Careful! The exponent is $(n - 1)$, not $n$. After finding $n - 1 = {n_m1}$, remember to add $1$ to solve for $n$."
             )
             misconceptions[str(w_plus_1)] = (
-                f"Recheck your power of ${r}$: ${r}^{{{n_m1}}} = {r_pow}$, so $n - 1 = {n_m1}$ and $n = {n_ans}$."
+                f"Recheck which power of ${r}$ equals ${r_pow}$, set $n - 1$ equal to that exponent, and add $1$ to find $n$."
             )
             socratic_steps = [
                 SocraticStepServerOnly(
@@ -859,7 +859,7 @@ class GeometricNonlinearPatternsGenerator(QuestionGenerator):
                 f"${beads}$ is the number of {params['item_plural']} ($T_n$), not the figure number ($n$). Set ${beads} = {params['rule_rhs']}$ and solve for $n$."
             )
             misconceptions[str(w_off1)] = (
-                f"Check your equation solving: ${params['dn_val']} \\div {d} = {n_ans}$."
+                f"Almost there — recheck your division step when solving ${d}n = {params['dn_val']}$ for $n$."
             )
             socratic_steps = [
                 SocraticStepServerOnly(
