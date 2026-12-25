@@ -228,7 +228,9 @@ async def test_parent_session_locked_out_after_child_spawns(
         },
     )
     assert miss_a.status_code == 200
-    assert miss_a.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert miss_a.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert miss_a.json()["retry_fork_active"] is True
+    assert miss_a.json()["slip_retry_available"] is True
 
     pass_s1 = await async_client.post(
         "/v1/practice/submit",
@@ -451,7 +453,9 @@ async def test_multi_part_scenario_live_s0_miss_plus_s1_pass_soft_decrements_onc
         },
     )
     assert miss3.status_code == 200
-    assert miss3.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert miss3.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert miss3.json()["retry_fork_active"] is True
+    assert miss3.json()["slip_retry_available"] is True
 
     retry3 = await async_client.post(
         "/v1/practice/submit",

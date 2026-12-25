@@ -658,15 +658,28 @@ async def test_persona_c_gr9_equ_004_retry_and_direct_grader_enforce_working_ste
     assert strict_res.is_correct is False
     assert strict_res.reason == "FORM_MISMATCH"
 
-    # Trigger S1_SOCRATIC_RETRY via an initial error, then attempt bare final-value shortcut
+    # Wrong Attempt 1 offers the 1-slip retry fork (stays in S0_ACTIVE); choosing step_by_step enters S1_SOCRATIC_RETRY
     err_body = await _submit_answer(
         async_client,
         learner_id=learner_id,
         problem_instance_id=prob["problem_instance_id"],
         raw_input="x = 999 or x = -999",
     )
-    assert err_body["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
-    assert err_body["retry_working_prompt"] is not None
+    assert err_body["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert err_body["retry_fork_active"] is True
+    assert err_body["slip_retry_available"] is True
+
+    choice_resp = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": prob["problem_instance_id"],
+            "choice": "step_by_step",
+        },
+    )
+    assert choice_resp.status_code == 200
+    assert choice_resp.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert choice_resp.json()["retry_working_prompt"] is not None
 
     retry_shortcut = await _submit_answer(
         async_client,
@@ -711,14 +724,26 @@ async def test_persona_c_gr9_equ_004_retry_flawed_steps_receive_targeted_socrati
         sess = await db_session.get(ActiveProblemSession, uuid.UUID(prob_id))
         assert sess is not None
         assert sess.canonical_solution_server_only["task_id"] == "quad_trinomial_rearrange"
-        # Enter S1_SOCRATIC_RETRY via a wrong Attempt 1
+        # Wrong Attempt 1 opens 1-slip retry fork; explicit Path A enters S1_SOCRATIC_RETRY
         miss = await _submit_answer(
             async_client,
             learner_id=learner_id,
             problem_instance_id=prob_id,
             raw_input="x = 999 or x = -999",
         )
-        assert miss["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+        assert miss["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+        assert miss["retry_fork_active"] is True
+        assert miss["slip_retry_available"] is True
+        choice_r = await async_client.post(
+            "/v1/practice/retry-choice",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": prob_id,
+                "choice": "step_by_step",
+            },
+        )
+        assert choice_r.status_code == 200
+        assert choice_r.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
         return prob_id, dict(sess.seed_parameters)
 
     # Case A: Wrong sign during factorisation on Line 2 (Lines 3-4 carry through)

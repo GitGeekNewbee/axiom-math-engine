@@ -6,6 +6,8 @@ Policy 2: Class-Level Teacher Unlock (separating node access from mastery).
 
 from __future__ import annotations
 
+import json
+import re
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime
@@ -138,6 +140,12 @@ def test_slip_banner_text_and_mcq_detection_helper() -> None:
     assert _is_mcq_question("multi_line_steps") is False
     assert _is_mcq_question("multi_part_inputs") is False
     assert _is_mcq_question("statement_reason_picker") is False
+    assert (
+        _is_mcq_question(
+            "statement_reason_picker", AssessmentModalityEnum.CONCEPTUAL_MC.value
+        )
+        is False
+    )
 
 
 def test_fsm_slip_retry_correct_and_wrong_transitions(
@@ -285,10 +293,13 @@ async def test_typed_attempt1_wrong_offers_fork_and_slip_retry_correct_logs_tele
     assert r1.status_code == 200
     b1 = r1.json()
     assert b1["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
+    assert b1["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
     assert b1["retry_fork_active"] is True
     assert b1["slip_retry_available"] is True
     assert b1["used_slip_retry"] is False
     assert b1["slip_retry_banner"] == EXACT_SLIP_BANNER
+    assert b1["retry_working_prompt"] is None
+    assert b1["next_problem"] is None
     assert b1["solution_steps_sa_latex"] is None
     assert final_ans not in (b1["feedback_sa_latex"] or "")
 
@@ -379,9 +390,14 @@ async def test_typed_attempt1_wrong_slip_retry_wrong_forces_s1_and_caps_at_one_s
     )
     assert r1.status_code == 200
     b1 = r1.json()
+    assert b1["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert b1["retry_fork_active"] is True
     assert b1["slip_retry_available"] is True
     assert b1["used_slip_retry"] is False
     assert b1["slip_retry_banner"] == EXACT_SLIP_BANNER
+    assert b1["retry_working_prompt"] is None
+    assert b1["next_problem"] is None
+    assert b1["solution_steps_sa_latex"] is None
 
     # 2. Slip retry ALSO wrong -> forced straight into S1_SOCRATIC_RETRY with slip_retry_available=False
     ev_slip_wrong = uuid.uuid4()
@@ -1159,3 +1175,690 @@ def test_alembic_003_upgrade_and_downgrade_roundtrip(
         assert "class_node_unlocks" in set(insp.get_table_names())
     finally:
         engine.dispose()
+
+
+# ---------------------------------------------------------------------------
+# 5. Explicit gr9_equ_001 Regressions (multi_line_steps, Traps, & L1 Builder)
+# ---------------------------------------------------------------------------
+
+
+def _build_bare_correct_input(node_id: str, sol_data: dict) -> str:
+    """Build a paper-first bare final answer for any compiled Grade 9 node session."""
+    ui = str(sol_data.get("ui_input_type") or "math_input")
+    canon = [str(x) for x in (sol_data.get("canonical_expr_strings") or [])]
+    if ui == "single_select_mcq":
+        return str(sol_data.get("correct_option_id") or (canon[0] if canon else "A"))
+    if ui == "multi_select_chips":
+        return "; ".join(canon)
+    if ui == "multi_line_steps":
+        if node_id == "gr9_equ_003" and len(canon) >= 2:
+            # Domain restriction on Line 1 + bare final answer on Line 2 (zero intermediate steps)
+            return f"{canon[0]}\n{canon[-1]}"
+        return canon[-1]
+    if ui == "multi_part_inputs":
+        if node_id == "gr9_equ_005" and len(canon) >= 3:
+            # Part 1 equation + Part 2 bare final value of x (no intermediate steps) + Part 3..N context
+            part2_bare = canon[1].splitlines()[-1].strip()
+            return "; ".join([canon[0], part2_bare, *canon[2:]])
+        return "; ".join(canon)
+    if ui == "statement_reason_picker":
+        return canon[0]
+    if ui == "two_box_bounds":
+        return "; ".join(canon)
+    return "; ".join(canon)
+
+
+def _build_typed_wrong_input(
+    node_id: str,
+    sol_data: dict,
+    *,
+    required_ast_form: str | None = None,
+    variant: int = 0,
+) -> str:
+    """Build a syntactically valid WRONG input (triggering INCORRECT, never FORMAT_INTERCEPT)."""
+    ui = str(sol_data.get("ui_input_type") or "math_input")
+    grading_mode = str(sol_data.get("grading_mode") or "symbolic_exact")
+    canon = [str(x) for x in (sol_data.get("canonical_expr_strings") or [])]
+    val = 999991 if variant == 0 else 888883
+
+    if ui == "two_box_bounds":
+        lo = 95 if variant == 0 else 87
+        return f"{lo}; {lo + 1}"
+    if ui == "statement_reason_picker":
+        c0 = canon[0] if canon else ""
+        if c0.strip().startswith("["):
+            rows = json.loads(c0)
+            bad_rows = [
+                {
+                    "row_id": str(r.get("row_id") or f"r{i}"),
+                    "statement": f"{val}°",
+                    "reason": "Given",
+                }
+                for i, r in enumerate(rows, start=1)
+            ]
+            return json.dumps(bad_rows, ensure_ascii=False)
+        return f"{val}° | Given"
+    if ui == "multi_part_inputs":
+        if node_id == "gr9_equ_005" and len(canon) >= 3:
+            tail = [str(val)] * (len(canon) - 2)
+            return "; ".join([f"2x + 1 = {val}", f"x = {val}", *tail])
+        return "; ".join([str(val)] * max(1, len(canon)))
+    if ui == "multi_line_steps":
+        if node_id == "gr9_equ_004":
+            return f"x = {val} or x = {-val}"
+        if node_id == "gr9_equ_003":
+            return f"x != {val}\nx = {val}"
+        if node_id in {"gr9_equ_001", "gr9_equ_002"}:
+            return f"x = {val}"
+        return str(val)
+    if grading_mode == "ratio_exact":
+        return "97:99" if variant == 0 else "83:89"
+    if required_ast_form == "SCIENTIFIC_NOTATION":
+        return "9,7 * 10^9" if variant == 0 else "8,3 * 10^9"
+    return str(val)
+
+
+def _extract_spoiler_target(node_id: str, sol_data: dict) -> str | None:
+    """Return a clean final-answer snippet (e.g. 'x = 6') to check for Attempt-1 spoiler leaks."""
+    ui = str(sol_data.get("ui_input_type") or "math_input")
+    canon = [str(x) for x in (sol_data.get("canonical_expr_strings") or [])]
+    if not canon:
+        return None
+    if ui == "multi_line_steps" and node_id in {"gr9_equ_001", "gr9_equ_002", "gr9_equ_003"}:
+        return canon[-1].strip()
+    return None
+
+
+@pytest.mark.asyncio
+async def test_gr9_equ_001_paper_first_bare_formats_attempt1_and_slip_retry(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """gr9_equ_001 (multi_line_steps, L1 & standard): bare 'x = k', 'x=k', and 'k' grade CORRECT on Attempt 1, S4 L1, and 1-slip retry."""
+    learner_id = await _create_unlocked_student(db_session, ["gr9_equ_001"])
+
+    for kp, seed, fmt_style in [
+        (1, 10, "spaced"),
+        (1, 11, "compact"),
+        (1, 12, "bare_number"),
+        (2, 13, "spaced"),
+        (2, 14, "bare_number"),
+    ]:
+        nxt = await async_client.get(
+            "/v1/practice/next",
+            params={
+                "learner_id": str(learner_id),
+                "node_id": "gr9_equ_001",
+                "cognitive_level": kp,
+                "seed": seed,
+            },
+        )
+        assert nxt.status_code == 200
+        prob = nxt.json()
+        assert prob["ui_input_type"] == "multi_line_steps"
+        assert prob["allow_direct_final_answer"] is True
+
+        sess = await db_session.get(
+            ActiveProblemSession, uuid.UUID(prob["problem_instance_id"])
+        )
+        assert sess is not None
+        final_eq = sess.canonical_solution_server_only["canonical_expr_strings"][-1]
+        val_only = final_eq.split("=")[-1].strip()
+        if fmt_style == "spaced":
+            bare_ans = f"x = {val_only}"
+        elif fmt_style == "compact":
+            bare_ans = f"x={val_only}"
+        else:
+            bare_ans = val_only
+
+        # Attempt 1 (S0_ACTIVE) bare final answer -> CORRECT immediately
+        r_ok = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": prob["problem_instance_id"],
+                "raw_input": bare_ans,
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r_ok.status_code == 200
+        b_ok = r_ok.json()
+        assert b_ok["evaluation_status"] == EvaluationStatusEnum.CORRECT.value, (
+            f"gr9_equ_001 KP{kp} seed={seed} bare '{bare_ans}' rejected: {b_ok['feedback_sa_latex']}"
+        )
+        assert "intermediate" not in b_ok["feedback_sa_latex"].lower()
+
+    # Verify 1-slip retry via both is_slip_retry=True and retry_mode='slip_retry' with bare numeric value
+    for seed, slip_payload in [
+        (20, {"is_slip_retry": True}),
+        (21, {"retry_mode": "slip_retry"}),
+    ]:
+        nxt = await async_client.get(
+            "/v1/practice/next",
+            params={
+                "learner_id": str(learner_id),
+                "node_id": "gr9_equ_001",
+                "cognitive_level": 1,
+                "seed": seed,
+            },
+        )
+        assert nxt.status_code == 200
+        prob = nxt.json()
+        sess = await db_session.get(
+            ActiveProblemSession, uuid.UUID(prob["problem_instance_id"])
+        )
+        assert sess is not None
+        val_only = (
+            sess.canonical_solution_server_only["canonical_expr_strings"][-1]
+            .split("=")[-1]
+            .strip()
+        )
+
+        # Wrong Attempt 1 -> 1-slip retry fork
+        r1 = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": prob["problem_instance_id"],
+                "raw_input": "x = 999",
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r1.status_code == 200
+        b1 = r1.json()
+        assert b1["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+        assert b1["retry_fork_active"] is True
+        assert b1["slip_retry_available"] is True
+
+        # 1-slip retry with bare numeric value (no 'x =', no intermediate steps) -> CORRECT
+        r2 = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": prob["problem_instance_id"],
+                "raw_input": val_only,
+                **slip_payload,
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r2.status_code == 200
+        b2 = r2.json()
+        assert b2["evaluation_status"] == EvaluationStatusEnum.CORRECT.value
+        assert b2["used_slip_retry"] is True
+        assert b2["slip_retry_available"] is False
+        assert "intermediate" not in b2["feedback_sa_latex"].lower()
+
+
+@pytest.mark.asyncio
+async def test_gr9_equ_001_diagnostic_trap_and_l1_foundational_builder_never_lock_or_spoil(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """gr9_equ_001: diagnostic trap catches and L1 Foundational Builder (S0, S3, S4) offer 1-slip fork and never lock/spoil Attempt 1."""
+    learner_id = await _create_unlocked_student(db_session, ["gr9_equ_001"])
+
+    # A. Diagnostic trap catch on Attempt 1 (opposite-sign misconception x = -x_sol, e.g. 6x + 8 = 2x - 12 with x = 5)
+    nxt_trap = await async_client.get(
+        "/v1/practice/next",
+        params={
+            "learner_id": str(learner_id),
+            "node_id": "gr9_equ_001",
+            "cognitive_level": 1,
+            "seed": 30,
+        },
+    )
+    assert nxt_trap.status_code == 200
+    prob_trap = nxt_trap.json()
+    sess_trap = await db_session.get(
+        ActiveProblemSession, uuid.UUID(prob_trap["problem_instance_id"])
+    )
+    assert sess_trap is not None
+    x_sol = int(sess_trap.seed_parameters["x_sol"])
+    final_ans = f"x = {x_sol}"
+
+    r_trap = await async_client.post(
+        "/v1/practice/submit",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": prob_trap["problem_instance_id"],
+            "raw_input": f"x = {-x_sol}",
+            "event_id": str(uuid.uuid4()),
+            "client_timestamp": datetime.now(UTC).isoformat(),
+        },
+    )
+    assert r_trap.status_code == 200
+    b_trap = r_trap.json()
+    assert b_trap["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
+    assert b_trap["trap_diagnostic_triggered"] is True
+    assert b_trap["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert b_trap["retry_fork_active"] is True
+    assert b_trap["slip_retry_available"] is True
+    assert b_trap["used_slip_retry"] is False
+    assert b_trap["slip_retry_banner"] == EXACT_SLIP_BANNER
+    assert b_trap["solution_steps_sa_latex"] is None
+    assert b_trap["next_problem"] is None
+    assert final_ans not in (b_trap["feedback_sa_latex"] or "")
+
+    # B. Fresh S4_DOWNGRADE_L1 (Foundational Builder remediation rep) & S3_TRANSFER_PROBLEM:
+    #    1) Wrong Attempt 1 MUST offer 1-slip retry fork, NOT lock, NOT reveal solution
+    #    2) Correct bare final answer on Attempt 1 OR via is_slip_retry=True MUST grade CORRECT
+    for initial_fsm in (FSMStateEnum.S4_DOWNGRADE_L1, FSMStateEnum.S3_TRANSFER_PROBLEM):
+        # Case B1: Wrong Attempt 1 -> 1-slip fork -> Slip wrong -> S1_SOCRATIC_RETRY (still unlocked & spoiler-free)
+        nxt = await async_client.get(
+            "/v1/practice/next",
+            params={
+                "learner_id": str(learner_id),
+                "node_id": "gr9_equ_001",
+                "cognitive_level": 1,
+                "seed": 40 if initial_fsm == FSMStateEnum.S4_DOWNGRADE_L1 else 41,
+            },
+        )
+        assert nxt.status_code == 200
+        pid = nxt.json()["problem_instance_id"]
+        sess = await db_session.get(ActiveProblemSession, uuid.UUID(pid))
+        assert sess is not None
+        sess.fsm_state = initial_fsm.value
+        sess.error_count_in_state = 0
+        await db_session.commit()
+        target_eq = sess.canonical_solution_server_only["canonical_expr_strings"][-1]
+
+        r_miss1 = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": pid,
+                "raw_input": "x = 999",
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r_miss1.status_code == 200
+        bm1 = r_miss1.json()
+        assert bm1["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
+        assert bm1["fsm_state"] == initial_fsm.value
+        assert bm1["retry_fork_active"] is True
+        assert bm1["slip_retry_available"] is True
+        assert bm1["used_slip_retry"] is False
+        assert bm1["slip_retry_banner"] == EXACT_SLIP_BANNER
+        assert bm1["solution_steps_sa_latex"] is None
+        assert bm1["next_problem"] is None
+        assert target_eq not in (bm1["feedback_sa_latex"] or "")
+
+        # Slip retry ALSO wrong -> transitions to S1_SOCRATIC_RETRY (still NOT locked / NOT spoiled)
+        r_miss2 = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": pid,
+                "raw_input": "x = 888",
+                "is_slip_retry": True,
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r_miss2.status_code == 200
+        bm2 = r_miss2.json()
+        assert bm2["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
+        assert bm2["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+        assert bm2["retry_fork_active"] is False
+        assert bm2["slip_retry_available"] is False
+        assert bm2["used_slip_retry"] is True
+        assert bm2["solution_steps_sa_latex"] is None
+        assert bm2["next_problem"] is None
+        assert bm2["retry_working_prompt"] is not None
+
+        # Case B2: Attempt 1 bare final answer directly on S4_DOWNGRADE_L1 / S3_TRANSFER_PROBLEM -> CORRECT
+        nxt2 = await async_client.get(
+            "/v1/practice/next",
+            params={
+                "learner_id": str(learner_id),
+                "node_id": "gr9_equ_001",
+                "cognitive_level": 1,
+                "seed": 42 if initial_fsm == FSMStateEnum.S4_DOWNGRADE_L1 else 43,
+            },
+        )
+        assert nxt2.status_code == 200
+        pid2 = nxt2.json()["problem_instance_id"]
+        sess2 = await db_session.get(ActiveProblemSession, uuid.UUID(pid2))
+        assert sess2 is not None
+        sess2.fsm_state = initial_fsm.value
+        sess2.error_count_in_state = 0
+        await db_session.commit()
+        bare_val2 = (
+            sess2.canonical_solution_server_only["canonical_expr_strings"][-1]
+            .split("=")[-1]
+            .strip()
+        )
+
+        r_direct = await async_client.post(
+            "/v1/practice/submit",
+            json={
+                "learner_id": str(learner_id),
+                "problem_instance_id": pid2,
+                "raw_input": bare_val2,
+                "event_id": str(uuid.uuid4()),
+                "client_timestamp": datetime.now(UTC).isoformat(),
+            },
+        )
+        assert r_direct.status_code == 200
+        bd = r_direct.json()
+        assert bd["evaluation_status"] == EvaluationStatusEnum.CORRECT.value, (
+            f"{initial_fsm.value} rejected bare '{bare_val2}': {bd['feedback_sa_latex']}"
+        )
+        assert "intermediate" not in bd["feedback_sa_latex"].lower()
+
+
+# ---------------------------------------------------------------------------
+# 6. Full 53-Node Deterministic Regression Sweep (All Compiled Grade 9 Nodes)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_all_53_grade9_nodes_paper_first_slip_fork_and_mcq_contract(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    caps_graph: ImmutableCAPSGraph,
+) -> None:
+    """Deterministic sweep across ALL 53 compiled Grade 9 nodes (L1 Foundational Builder + standard practice + MCQs).
+
+    Asserts:
+    (a) Every typed node grades a correct bare final answer on Attempt 1 (S0_ACTIVE) as CORRECT (zero missing-steps rejections).
+    (b) Every typed node wrong Attempt 1 returns retry_fork_active=True, slip_retry_available=True, exact calm banner,
+        stays unlocked (fsm_state == S0_ACTIVE, next_problem is None), and does NOT reveal worked solution or final answer.
+    (c) Wrong Attempt 1 followed by correct bare final answer with is_slip_retry=True grades CORRECT with used_slip_retry=True.
+    (d) Wrong Attempt 1 followed by second wrong answer with is_slip_retry=True transitions immediately to S1_SOCRATIC_RETRY
+        with slip_retry_available=False and used_slip_retry=True.
+    (e) Every MCQ node/item (single_select_mcq, multi_select_chips, CONCEPTUAL_MC) keeps slip_retry_available=False.
+    """
+    compiled_gr9 = sorted(
+        [bp for bp in caps_graph.compiled_blueprint_nodes if bp.node.grade == 9],
+        key=lambda bp: bp.node.id,
+    )
+    assert len(compiled_gr9) == 53, f"Expected 53 compiled Grade 9 nodes, found {len(compiled_gr9)}"
+
+    all_node_ids = [bp.node.id for bp in compiled_gr9]
+    learner_id = await _create_unlocked_student(
+        db_session, all_node_ids, display_name="53-Node Sweep Learner"
+    )
+
+    typed_cases_checked = 0
+    mcq_cases_checked = 0
+    nodes_covered: set[str] = set()
+
+    for bp in compiled_gr9:
+        nid = bp.node.id
+        # Collect representative KPs per node:
+        # - Always include cognitive_level=1 (Foundational Builder)
+        # - Include a standard practice KP (first typed KP in (2, 3, 4) if distinct, plus any MCQ KP)
+        kp_bundles = {
+            kp: generate_problem_for_node(bp.node, cognitive_level=kp, seed=1)
+            for kp in (1, 2, 3, 4)
+        }
+        selected_kps: list[int] = [1]
+        for kp in (2, 3, 4):
+            ui = kp_bundles[kp].ui_input_type or "math_input"
+            if not _is_mcq_question(ui, bp.node.assessment_modality.value):
+                selected_kps.append(kp)
+                break
+        for kp in (1, 2, 3, 4):
+            ui = kp_bundles[kp].ui_input_type or "math_input"
+            if _is_mcq_question(ui, bp.node.assessment_modality.value) and kp not in selected_kps:
+                selected_kps.append(kp)
+
+        for kp in selected_kps:
+            nodes_covered.add(nid)
+            probe_bundle = kp_bundles[kp]
+            probe_ui = probe_bundle.ui_input_type or "math_input"
+            is_mcq = _is_mcq_question(probe_ui, bp.node.assessment_modality.value)
+
+            if is_mcq:
+                # (e) MCQ node/item: wrong Attempt 1 MUST return slip_retry_available=False
+                nxt_mcq = await async_client.get(
+                    "/v1/practice/next",
+                    params={
+                        "learner_id": str(learner_id),
+                        "node_id": nid,
+                        "cognitive_level": kp,
+                        "seed": 1,
+                    },
+                )
+                assert nxt_mcq.status_code == 200, f"{nid} KP{kp} /next failed"
+                prob_mcq = nxt_mcq.json()
+                sess_mcq = await db_session.get(
+                    ActiveProblemSession, uuid.UUID(prob_mcq["problem_instance_id"])
+                )
+                assert sess_mcq is not None
+                sol_mcq = sess_mcq.canonical_solution_server_only
+                ui_mcq = str(sol_mcq.get("ui_input_type") or "math_input")
+
+                if ui_mcq == "single_select_mcq":
+                    correct_opt = str(sol_mcq.get("correct_option_id") or "").upper()
+                    wrong_mcq = next(
+                        opt["option_id"]
+                        for opt in (prob_mcq.get("mc_options") or [])
+                        if str(opt["option_id"]).upper() != correct_opt
+                    )
+                else:
+                    canon_set = set(sol_mcq.get("canonical_expr_strings") or [])
+                    wrong_mcq = "Undefined" if "Undefined" not in canon_set else "N"
+
+                r_mcq = await async_client.post(
+                    "/v1/practice/submit",
+                    json={
+                        "learner_id": str(learner_id),
+                        "problem_instance_id": prob_mcq["problem_instance_id"],
+                        "raw_input": wrong_mcq,
+                        "event_id": str(uuid.uuid4()),
+                        "client_timestamp": datetime.now(UTC).isoformat(),
+                    },
+                )
+                assert r_mcq.status_code == 200
+                b_mcq = r_mcq.json()
+                assert b_mcq["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value, (
+                    f"{nid} KP{kp} MCQ wrong input '{wrong_mcq}' did not grade INCORRECT: {b_mcq}"
+                )
+                assert b_mcq["slip_retry_available"] is False, (
+                    f"{nid} KP{kp} MCQ leaked slip_retry_available=True"
+                )
+                assert b_mcq["retry_fork_active"] is False
+                assert b_mcq["slip_retry_banner"] is None
+                mcq_cases_checked += 1
+                continue
+
+            # --- Typed (non-MCQ) node flow ---
+
+            # (a) Attempt 1 (S0_ACTIVE) with correct bare final answer -> CORRECT immediately
+            nxt_a = await async_client.get(
+                "/v1/practice/next",
+                params={
+                    "learner_id": str(learner_id),
+                    "node_id": nid,
+                    "cognitive_level": kp,
+                    "seed": 1,
+                },
+            )
+            assert nxt_a.status_code == 200, f"{nid} KP{kp} /next (a) failed"
+            prob_a = nxt_a.json()
+            sess_a = await db_session.get(
+                ActiveProblemSession, uuid.UUID(prob_a["problem_instance_id"])
+            )
+            assert sess_a is not None
+            bare_a = _build_bare_correct_input(nid, sess_a.canonical_solution_server_only)
+
+            r_a = await async_client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": prob_a["problem_instance_id"],
+                    "raw_input": bare_a,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": datetime.now(UTC).isoformat(),
+                },
+            )
+            assert r_a.status_code == 200
+            ba = r_a.json()
+            assert ba["evaluation_status"] == EvaluationStatusEnum.CORRECT.value, (
+                f"(a) {nid} KP{kp} ({prob_a['ui_input_type']}) Attempt-1 bare '{bare_a}' "
+                f"failed: status={ba['evaluation_status']} feedback={ba['feedback_sa_latex']!r}"
+            )
+            assert "intermediate" not in (ba["feedback_sa_latex"] or "").lower()
+
+            # (b) + (c) Wrong Attempt 1 -> 1-slip fork (unlocked, spoiler-free) -> slip retry CORRECT with bare final answer
+            nxt_bc = await async_client.get(
+                "/v1/practice/next",
+                params={
+                    "learner_id": str(learner_id),
+                    "node_id": nid,
+                    "cognitive_level": kp,
+                    "seed": 11,
+                },
+            )
+            assert nxt_bc.status_code == 200, f"{nid} KP{kp} /next (b/c) failed"
+            prob_bc = nxt_bc.json()
+            sess_bc = await db_session.get(
+                ActiveProblemSession, uuid.UUID(prob_bc["problem_instance_id"])
+            )
+            assert sess_bc is not None
+            sol_bc = sess_bc.canonical_solution_server_only
+            if _is_mcq_question(
+                str(sol_bc.get("ui_input_type") or "math_input"),
+                bp.node.assessment_modality.value,
+            ):
+                # Dedup rotated to an MCQ variant on this seed; skip typed check for this seed
+                continue
+            wrong_bc = _build_typed_wrong_input(
+                nid, sol_bc, required_ast_form=sess_bc.required_ast_form, variant=0
+            )
+            bare_bc = _build_bare_correct_input(nid, sol_bc)
+            spoiler_bc = _extract_spoiler_target(nid, sol_bc)
+
+            r_b = await async_client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": prob_bc["problem_instance_id"],
+                    "raw_input": wrong_bc,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": datetime.now(UTC).isoformat(),
+                },
+            )
+            assert r_b.status_code == 200
+            bb = r_b.json()
+            assert bb["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value, (
+                f"(b) {nid} KP{kp} wrong input '{wrong_bc}' graded {bb['evaluation_status']}: {bb['feedback_sa_latex']!r}"
+            )
+            assert bb["fsm_state"] == FSMStateEnum.S0_ACTIVE.value, (
+                f"(b) {nid} KP{kp} transitioned straight to {bb['fsm_state']} on typed wrong Attempt 1"
+            )
+            assert bb["retry_fork_active"] is True, f"(b) {nid} KP{kp} missing retry_fork_active=True"
+            assert bb["slip_retry_available"] is True, f"(b) {nid} KP{kp} missing slip_retry_available=True"
+            assert bb["used_slip_retry"] is False
+            assert bb["slip_retry_banner"] == EXACT_SLIP_BANNER
+            assert bb["next_problem"] is None, f"(b) {nid} KP{kp} locked/spawned next problem on Attempt 1"
+            assert bb["solution_steps_sa_latex"] is None, f"(b) {nid} KP{kp} spoiled worked solution on Attempt 1"
+            if spoiler_bc:
+                assert spoiler_bc not in (bb["feedback_sa_latex"] or ""), (
+                    f"(b) {nid} KP{kp} leaked final answer '{spoiler_bc}' in feedback: {bb['feedback_sa_latex']!r}"
+                )
+
+            # (c) 1-slip retry with correct bare final answer -> CORRECT, used_slip_retry=True
+            r_c = await async_client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": prob_bc["problem_instance_id"],
+                    "raw_input": bare_bc,
+                    "is_slip_retry": True,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": datetime.now(UTC).isoformat(),
+                },
+            )
+            assert r_c.status_code == 200
+            bc = r_c.json()
+            assert bc["evaluation_status"] == EvaluationStatusEnum.CORRECT.value, (
+                f"(c) {nid} KP{kp} 1-slip bare '{bare_bc}' failed: "
+                f"status={bc['evaluation_status']} feedback={bc['feedback_sa_latex']!r}"
+            )
+            assert bc["used_slip_retry"] is True
+            assert bc["slip_retry_available"] is False
+            assert bc["retry_fork_active"] is False
+
+            # (d) Wrong Attempt 1 followed by second wrong answer with is_slip_retry=True -> S1_SOCRATIC_RETRY
+            nxt_d = await async_client.get(
+                "/v1/practice/next",
+                params={
+                    "learner_id": str(learner_id),
+                    "node_id": nid,
+                    "cognitive_level": kp,
+                    "seed": 21,
+                },
+            )
+            assert nxt_d.status_code == 200, f"{nid} KP{kp} /next (d) failed"
+            prob_d = nxt_d.json()
+            sess_d = await db_session.get(
+                ActiveProblemSession, uuid.UUID(prob_d["problem_instance_id"])
+            )
+            assert sess_d is not None
+            sol_d = sess_d.canonical_solution_server_only
+            if _is_mcq_question(
+                str(sol_d.get("ui_input_type") or "math_input"),
+                bp.node.assessment_modality.value,
+            ):
+                continue
+            wrong_d1 = _build_typed_wrong_input(
+                nid, sol_d, required_ast_form=sess_d.required_ast_form, variant=0
+            )
+            wrong_d2 = _build_typed_wrong_input(
+                nid, sol_d, required_ast_form=sess_d.required_ast_form, variant=1
+            )
+
+            r_d1 = await async_client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": prob_d["problem_instance_id"],
+                    "raw_input": wrong_d1,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": datetime.now(UTC).isoformat(),
+                },
+            )
+            assert r_d1.status_code == 200
+            assert r_d1.json()["retry_fork_active"] is True
+            assert r_d1.json()["slip_retry_available"] is True
+
+            r_d2 = await async_client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": prob_d["problem_instance_id"],
+                    "raw_input": wrong_d2,
+                    "is_slip_retry": True,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": datetime.now(UTC).isoformat(),
+                },
+            )
+            assert r_d2.status_code == 200
+            bd2 = r_d2.json()
+            assert bd2["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value, (
+                f"(d) {nid} KP{kp} slip wrong '{wrong_d2}' graded {bd2['evaluation_status']}"
+            )
+            assert bd2["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value, (
+                f"(d) {nid} KP{kp} failed slip did not enter S1_SOCRATIC_RETRY: {bd2['fsm_state']}"
+            )
+            assert bd2["slip_retry_available"] is False
+            assert bd2["used_slip_retry"] is True
+            assert bd2["retry_fork_active"] is False
+            assert bd2["slip_retry_banner"] is None
+            assert bd2["next_problem"] is None
+            assert bd2["solution_steps_sa_latex"] is None
+
+            typed_cases_checked += 1
+
+    assert len(nodes_covered) == 53, f"Expected all 53 nodes covered, got {len(nodes_covered)}"
+    assert typed_cases_checked >= 80
+    assert mcq_cases_checked >= 12
+    # Sanity-check no raw regex leaks
+    assert re.search(r"quick slip", EXACT_SLIP_BANNER) is not None

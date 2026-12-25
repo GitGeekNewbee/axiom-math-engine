@@ -453,7 +453,7 @@ async def test_item13_api_attempt1_accepts_single_line_and_rejects_echo(
     uncollected_step1 = canon_alg[0]
     final_alg = canon_alg[-1]
 
-    # Uncollected Step 1 echo alone on Attempt 1 must be rejected (and transitions to S1_SOCRATIC_RETRY)
+    # Uncollected Step 1 echo alone on Attempt 1 must be rejected and offer the 1-slip retry fork
     sub_echo = await async_client.post(
         "/v1/practice/submit",
         json={
@@ -467,9 +467,22 @@ async def test_item13_api_attempt1_accepts_single_line_and_rejects_echo(
     assert sub_echo.status_code == 200
     echo_body = sub_echo.json()
     assert echo_body["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
-    assert echo_body["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
-    assert echo_body["retry_working_prompt"] is not None
-    assert echo_body["retry_working_prompt"]["mode"] == "multi_line_steps"
+    assert echo_body["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert echo_body["retry_fork_active"] is True
+    assert echo_body["slip_retry_available"] is True
+
+    choice_alg = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": alg_data["problem_instance_id"],
+            "choice": "step_by_step",
+        },
+    )
+    assert choice_alg.status_code == 200
+    assert choice_alg.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert choice_alg.json()["retry_working_prompt"] is not None
+    assert choice_alg.json()["retry_working_prompt"]["mode"] == "multi_line_steps"
 
     # Fresh gr9_alg_002 problem: simplified 1-line final answer succeeds on Attempt 1
     next_alg2 = await async_client.get(
@@ -519,7 +532,7 @@ async def test_item13_api_retry_requires_working_steps_and_returns_diagnostics(
     val_str = final_ans.split("=")[-1].strip()
     neg_val = f"-({val_str})" if not val_str.startswith("-") else val_str[1:]
 
-    # 2. Attempt 1: submit opposite sign -> S1_SOCRATIC_RETRY + SIGN_ERROR + retry_working_prompt
+    # 2. Attempt 1: submit opposite sign -> 1-slip retry fork + SIGN_ERROR (then Path A -> S1_SOCRATIC_RETRY + retry_working_prompt)
     sub1 = await async_client.post(
         "/v1/practice/submit",
         json={
@@ -533,12 +546,26 @@ async def test_item13_api_retry_requires_working_steps_and_returns_diagnostics(
     assert sub1.status_code == 200
     body1 = sub1.json()
     assert body1["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
-    assert body1["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert body1["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert body1["retry_fork_active"] is True
+    assert body1["slip_retry_available"] is True
     assert body1["error_category"] == "SIGN_ERROR"
     assert "?" in body1["feedback_sa_latex"]
-    assert body1["retry_working_prompt"] is not None
-    assert body1["retry_working_prompt"]["mode"] == "multi_line_steps"
-    assert body1["retry_working_prompt"]["min_rows"] >= 2
+
+    choice1 = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": prob["problem_instance_id"],
+            "choice": "step_by_step",
+        },
+    )
+    assert choice1.status_code == 200
+    c1_body = choice1.json()
+    assert c1_body["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert c1_body["retry_working_prompt"] is not None
+    assert c1_body["retry_working_prompt"]["mode"] == "multi_line_steps"
+    assert c1_body["retry_working_prompt"]["min_rows"] >= 2
 
     # 3. Retry (S1_SOCRATIC_RETRY): bare 1-line final answer (even correct!) is rejected with WORKING_STEPS_REQUIRED
     sub2 = await async_client.post(
@@ -567,7 +594,7 @@ async def test_item13_api_retry_requires_working_steps_and_returns_diagnostics(
     sess_ok = await db_session.get(ActiveProblemSession, uuid.UUID(prob_ok["problem_instance_id"]))
     assert sess_ok is not None
     canon_ok = sess_ok.canonical_solution_server_only["canonical_expr_strings"]
-    # Trigger S1_SOCRATIC_RETRY first
+    # Trigger 1-slip fork then enter S1_SOCRATIC_RETRY via step_by_step
     sub_err = await async_client.post(
         "/v1/practice/submit",
         json={
@@ -579,8 +606,19 @@ async def test_item13_api_retry_requires_working_steps_and_returns_diagnostics(
         },
     )
     assert sub_err.status_code == 200
-    assert sub_err.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
-    assert sub_err.json()["retry_working_prompt"] is not None
+    assert sub_err.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert sub_err.json()["retry_fork_active"] is True
+    choice_ok = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": prob_ok["problem_instance_id"],
+            "choice": "step_by_step",
+        },
+    )
+    assert choice_ok.status_code == 200
+    assert choice_ok.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert choice_ok.json()["retry_working_prompt"] is not None
     # Now submit full multi-line steps in S1_SOCRATIC_RETRY -> CORRECT
     sub_pass = await async_client.post(
         "/v1/practice/submit",

@@ -244,7 +244,7 @@ async def test_api_multiline_s1_failure_grants_s2_guided_correction_and_second_m
     coeff = a_val - c_val
     rhs_val = d_val - b_val
 
-    # Attempt 1 (S0 -> S1)
+    # Attempt 1 (S0 wrong -> 1-slip retry fork; explicit Path A enters S1_SOCRATIC_RETRY)
     r1 = await async_client.post(
         "/v1/practice/submit",
         json={
@@ -256,7 +256,15 @@ async def test_api_multiline_s1_failure_grants_s2_guided_correction_and_second_m
         },
     )
     assert r1.status_code == 200
-    assert r1.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert r1.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert r1.json()["retry_fork_active"] is True
+    assert r1.json()["slip_retry_available"] is True
+    ch1 = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={"learner_id": str(learner_id), "problem_instance_id": pid, "choice": "step_by_step"},
+    )
+    assert ch1.status_code == 200
+    assert ch1.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
 
     # Attempt 2 (S1 -> S2_SOCRATIC_GUIDED with inline line_diagnostics, same problem kept open)
     bad_ml = (
@@ -326,19 +334,25 @@ async def test_api_multiline_s1_failure_grants_s2_guided_correction_and_second_m
     pb = sess_b.seed_parameters
     ab, bb, cb, db_v = int(pb["a"]), int(pb["b"]), int(pb["c"]), int(pb["d"])
 
-    # S0 miss -> S1
-    assert (
-        await async_client.post(
-            "/v1/practice/submit",
-            json={
-                "learner_id": str(learner_id),
-                "problem_instance_id": pid_b,
-                "raw_input": "x = 999",
-                "event_id": str(uuid.uuid4()),
-                "client_timestamp": utc_now().isoformat(),
-            },
-        )
-    ).json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    # S0 miss -> 1-slip fork -> Path A -> S1
+    r_b1 = await async_client.post(
+        "/v1/practice/submit",
+        json={
+            "learner_id": str(learner_id),
+            "problem_instance_id": pid_b,
+            "raw_input": "x = 999",
+            "event_id": str(uuid.uuid4()),
+            "client_timestamp": utc_now().isoformat(),
+        },
+    )
+    assert r_b1.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert r_b1.json()["retry_fork_active"] is True
+    ch_b = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={"learner_id": str(learner_id), "problem_instance_id": pid_b, "choice": "step_by_step"},
+    )
+    assert ch_b.status_code == 200
+    assert ch_b.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
 
     # S1 multi-line miss -> S2_SOCRATIC_GUIDED
     r_b2 = await async_client.post(
@@ -920,7 +934,9 @@ async def test_live_attempt1_inverse_swap_and_incomplete_distribution_trigger_so
     assert sub1.status_code == 200
     body1 = sub1.json()
     assert body1["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
-    assert body1["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert body1["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert body1["retry_fork_active"] is True
+    assert body1["slip_retry_available"] is True
     assert body1["error_category"] == "INVERSE_OPERATION_SWAP"
     assert "?" in body1["feedback_sa_latex"]
 
@@ -972,7 +988,9 @@ async def test_live_attempt1_inverse_swap_and_incomplete_distribution_trigger_so
     assert sub2.status_code == 200
     body2 = sub2.json()
     assert body2["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
-    assert body2["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert body2["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert body2["retry_fork_active"] is True
+    assert body2["slip_retry_available"] is True
     assert body2["error_category"] == "INCOMPLETE_DISTRIBUTION"
     assert "?" in body2["feedback_sa_latex"]
 
@@ -1108,7 +1126,7 @@ async def test_ax017_s1_to_s2_guided_correction_anti_spoiler_and_s2_pass_to_s3(
     canon_lines = list(sess.canonical_solution_server_only["canonical_expr_strings"])
     final_val = str(sess.seed_parameters["x_sol"])
 
-    # Attempt 1 (S0 -> S1): wrong single-line answer
+    # Attempt 1 (S0 wrong -> 1-slip retry fork; explicit Path A enters S1_SOCRATIC_RETRY)
     r1 = await async_client.post(
         "/v1/practice/submit",
         json={
@@ -1120,7 +1138,15 @@ async def test_ax017_s1_to_s2_guided_correction_anti_spoiler_and_s2_pass_to_s3(
         },
     )
     assert r1.status_code == 200
-    assert r1.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
+    assert r1.json()["fsm_state"] == FSMStateEnum.S0_ACTIVE.value
+    assert r1.json()["retry_fork_active"] is True
+    assert r1.json()["slip_retry_available"] is True
+    ch_ax = await async_client.post(
+        "/v1/practice/retry-choice",
+        json={"learner_id": str(learner_id), "problem_instance_id": pid, "choice": "step_by_step"},
+    )
+    assert ch_ax.status_code == 200
+    assert ch_ax.json()["fsm_state"] == FSMStateEnum.S1_SOCRATIC_RETRY.value
 
     # Attempt 2 (S1 -> S2 via WORKING_STEPS_REQUIRED): submit final answer only without working steps
     r2 = await async_client.post(

@@ -232,8 +232,9 @@ def advance_perseverance_fsm(
     mastery_policy: MasteryPolicy | None = None,
     allow_guided_correction: bool = False,
     is_slip_retry: bool = False,
+    offer_slip_retry: bool = False,
 ) -> FSMTransitionResult:
-    """Execute the deterministic 11-row Productive Perseverance state machine transition."""
+    """Execute the deterministic Productive Perseverance state machine transition."""
     current_state = FSMStateEnum(session.fsm_state)
     effective_policy = (
         mastery_policy
@@ -269,8 +270,76 @@ def advance_perseverance_fsm(
 
     is_correct = eval_status == EvaluationStatusEnum.CORRECT
 
+    # Policy 1: Capped 1-slip retry (valid from the Attempt-1 fork in S0/S3/S4 or legacy S1)
+    if is_slip_retry and current_state in {
+        FSMStateEnum.S0_ACTIVE,
+        FSMStateEnum.S1_SOCRATIC_RETRY,
+        FSMStateEnum.S3_TRANSFER_PROBLEM,
+        FSMStateEnum.S4_DOWNGRADE_L1,
+    }:
+        _apply_streak_miss(repeat_in_same_problem=True)
+        session.slip_retry_available = False
+        session.used_slip_retry = True
+        if node_state.status in {
+            NodeStatusEnum.UNLOCKED.value,
+            NodeStatusEnum.LOCKED.value,
+        }:
+            node_state.status = NodeStatusEnum.IN_PROGRESS.value
+        if is_correct:
+            # Quick typing-slip recovery: complete cleanly without step-by-step form
+            # and record FSRS rating=2 while keeping unassisted streak integrity intact.
+            apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+            session.fsm_state = FSMStateEnum.COMPLETED.value
+            session.error_count_in_state = 0
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.COMPLETED,
+                xp_awarded=XP_S3_TRANSFER_PASS,
+                fsrs_rating=2,
+                socratic_step_index=0,
+            )
+        # Slip retry also wrong: strictly capped at 1 slip -> transition immediately
+        # into S1_SOCRATIC_RETRY (step-by-step working flow) with no hint escalation.
+        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session.error_count_in_state = 1
+        session.socratic_step_index = 0
+        return FSMTransitionResult(
+            next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
+            xp_awarded=XP_PENALTY_OR_INTERCEPT,
+            fsrs_rating=None,
+            socratic_step_index=0,
+        )
+
     # State S0_ACTIVE
     if current_state == FSMStateEnum.S0_ACTIVE:
+        if (session.error_count_in_state or 0) > 0:
+            # Learner already missed Attempt 1 (fork active) and submitted a Path-A retry
+            # directly without is_slip_retry=True -> evaluate using S1_SOCRATIC_RETRY rules.
+            session.slip_retry_available = False
+            _apply_streak_miss(repeat_in_same_problem=True)
+            if is_correct:
+                apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+                session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
+                session.error_count_in_state = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+                    xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                    fsrs_rating=2,
+                    socratic_step_index=session.socratic_step_index,
+                    spawn_sibling_transfer=True,
+                )
+            if allow_guided_correction:
+                session.fsm_state = FSMStateEnum.S2_SOCRATIC_GUIDED.value
+                session.error_count_in_state = 1
+                session.socratic_step_index = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                    xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                    fsrs_rating=None,
+                    socratic_step_index=0,
+                    spawn_remediation_rep=False,
+                )
+            return _remediation_result(session, node_state, review_time)
+
         if is_correct:
             node_state.consecutive_unassisted_passes = (
                 node_state.consecutive_unassisted_passes or 0
@@ -297,13 +366,26 @@ def advance_perseverance_fsm(
                 promoted_to_mastered=promoted,
             )
 
-        # Incorrect on S0_ACTIVE: apply locked reset policy (hard_reset or soft_decrement)
+        # Incorrect on S0_ACTIVE Attempt 1: apply locked reset policy (hard_reset or soft_decrement)
         _apply_streak_miss(repeat_in_same_problem=False)
-        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
         session.error_count_in_state = 1
         session.socratic_step_index = 0
         if node_state.status in {NodeStatusEnum.UNLOCKED.value, NodeStatusEnum.LOCKED.value}:
             node_state.status = NodeStatusEnum.IN_PROGRESS.value
+        if offer_slip_retry:
+            # Typed wrong Attempt 1: keep session in S0_ACTIVE (1-slip retry fork) and do NOT
+            # transition straight into S1_SOCRATIC_RETRY until slip fails or learner picks Path A.
+            session.fsm_state = FSMStateEnum.S0_ACTIVE.value
+            session.slip_retry_available = True
+            session.used_slip_retry = False
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S0_ACTIVE,
+                xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                fsrs_rating=None,
+                socratic_step_index=0,
+            )
+        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session.slip_retry_available = False
         return FSMTransitionResult(
             next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
             xp_awarded=XP_PENALTY_OR_INTERCEPT,
@@ -311,40 +393,10 @@ def advance_perseverance_fsm(
             socratic_step_index=0,
         )
 
-    # State S1_SOCRATIC_RETRY (second attempt on the same problem, or capped 1-slip retry)
+    # State S1_SOCRATIC_RETRY (entered via Path A retry-choice, failed 1-slip retry, or MCQ miss)
     if current_state == FSMStateEnum.S1_SOCRATIC_RETRY:
         _apply_streak_miss(repeat_in_same_problem=True)
-        if is_slip_retry:
-            session.slip_retry_available = False
-            session.used_slip_retry = True
-            if node_state.status in {
-                NodeStatusEnum.UNLOCKED.value,
-                NodeStatusEnum.LOCKED.value,
-            }:
-                node_state.status = NodeStatusEnum.IN_PROGRESS.value
-            if is_correct:
-                # Quick typing-slip recovery: complete cleanly without step-by-step form
-                # and record FSRS rating=2 while keeping unassisted streak integrity intact.
-                apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
-                session.fsm_state = FSMStateEnum.COMPLETED.value
-                session.error_count_in_state = 0
-                return FSMTransitionResult(
-                    next_fsm_state=FSMStateEnum.COMPLETED,
-                    xp_awarded=XP_S3_TRANSFER_PASS,
-                    fsrs_rating=2,
-                    socratic_step_index=0,
-                )
-            # Slip retry also wrong: strictly capped at 1 slip -> transition immediately
-            # into S1_SOCRATIC_RETRY (step-by-step working flow) with no hint escalation.
-            session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
-            session.error_count_in_state = 1
-            session.socratic_step_index = 0
-            return FSMTransitionResult(
-                next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
-                xp_awarded=XP_PENALTY_OR_INTERCEPT,
-                fsrs_rating=None,
-                socratic_step_index=0,
-            )
+        session.slip_retry_available = False
         if is_correct:
             # Assisted pass: never counts toward the streak; a fresh transfer rep follows.
             apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
@@ -379,6 +431,7 @@ def advance_perseverance_fsm(
     # State S2_SOCRATIC_GUIDED (entered via verified Socratic sub-step or guided correction)
     if current_state == FSMStateEnum.S2_SOCRATIC_GUIDED:
         _apply_streak_miss(repeat_in_same_problem=True)
+        session.slip_retry_available = False
         if is_correct:
             # Full valid answer passed the grader (intermediate sub-steps return early on
             # practice.py's sub_step_verified path) -> transition directly to S3_TRANSFER_PROBLEM.
@@ -405,6 +458,33 @@ def advance_perseverance_fsm(
 
     # State S3_TRANSFER_PROBLEM (first rep after a guided retry)
     if current_state == FSMStateEnum.S3_TRANSFER_PROBLEM:
+        if (session.error_count_in_state or 0) > 0:
+            session.slip_retry_available = False
+            _apply_streak_miss(repeat_in_same_problem=True)
+            if is_correct:
+                apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+                session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
+                session.error_count_in_state = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+                    xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                    fsrs_rating=2,
+                    socratic_step_index=session.socratic_step_index,
+                    spawn_sibling_transfer=True,
+                )
+            if allow_guided_correction:
+                session.fsm_state = FSMStateEnum.S2_SOCRATIC_GUIDED.value
+                session.error_count_in_state = 1
+                session.socratic_step_index = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                    xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                    fsrs_rating=None,
+                    socratic_step_index=0,
+                    spawn_remediation_rep=False,
+                )
+            return _remediation_result(session, node_state, review_time)
+
         if is_correct:
             node_state.consecutive_unassisted_passes = (
                 node_state.consecutive_unassisted_passes or 0
@@ -434,15 +514,56 @@ def advance_perseverance_fsm(
             )
 
         _apply_streak_miss(repeat_in_same_problem=False)
+        if offer_slip_retry:
+            # Typed wrong Attempt 1 on a fresh transfer rep: offer the spoiler-free 1-slip
+            # retry fork instead of immediately locking and revealing the worked solution.
+            session.fsm_state = FSMStateEnum.S3_TRANSFER_PROBLEM.value
+            session.error_count_in_state = 1
+            session.socratic_step_index = 0
+            session.slip_retry_available = True
+            session.used_slip_retry = False
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
+                xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                fsrs_rating=None,
+                socratic_step_index=0,
+            )
+        session.slip_retry_available = False
         return _remediation_result(session, node_state, review_time)
 
     # State S4_DOWNGRADE_L1 (name kept for DB compatibility): automatic same-KP remediation rep
     if current_state == FSMStateEnum.S4_DOWNGRADE_L1:
         _apply_streak_miss(repeat_in_same_problem=True)
+        if (session.error_count_in_state or 0) > 0:
+            session.slip_retry_available = False
+            if is_correct:
+                session.fsm_state = FSMStateEnum.S0_ACTIVE.value
+                session.error_count_in_state = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S0_ACTIVE,
+                    xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
+                    fsrs_rating=None,
+                    socratic_step_index=0,
+                    spawn_fresh_rep=True,
+                )
+            if allow_guided_correction:
+                session.fsm_state = FSMStateEnum.S2_SOCRATIC_GUIDED.value
+                session.error_count_in_state = 1
+                session.socratic_step_index = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.S2_SOCRATIC_GUIDED,
+                    xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                    fsrs_rating=None,
+                    socratic_step_index=0,
+                    spawn_remediation_rep=False,
+                )
+            return _remediation_result(session, node_state, review_time)
+
         if is_correct:
             # Assisted pass: no streak credit; serve another fresh rep at the same KP.
             session.fsm_state = FSMStateEnum.S0_ACTIVE.value
             session.error_count_in_state = 0
+            session.slip_retry_available = False
             return FSMTransitionResult(
                 next_fsm_state=FSMStateEnum.S0_ACTIVE,
                 xp_awarded=XP_SCAFFOLDED_OR_L1_PASS,
@@ -451,10 +572,22 @@ def advance_perseverance_fsm(
                 spawn_fresh_rep=True,
             )
 
-        # Missed the remediation rep too: start another attempt cycle on it.
-        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        # Missed Attempt 1 on remediation rep (Foundational Builder): offer spoiler-free
+        # 1-slip retry fork on typed questions instead of locking or spoiling.
         session.error_count_in_state = 1
         session.socratic_step_index = 0
+        if offer_slip_retry:
+            session.fsm_state = FSMStateEnum.S4_DOWNGRADE_L1.value
+            session.slip_retry_available = True
+            session.used_slip_retry = False
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+                xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                fsrs_rating=None,
+                socratic_step_index=0,
+            )
+        session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session.slip_retry_available = False
         return FSMTransitionResult(
             next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
             xp_awarded=XP_PENALTY_OR_INTERCEPT,

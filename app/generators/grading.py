@@ -1659,7 +1659,17 @@ def _grade_linear_equation_steps(
     x_target = sympy.simplify(t_root_p.parsed_items[0].doit())
     x_sym = sympy.Symbol("x")
 
-    if len(user_steps) < 2:
+    # On Attempt 1 (S0_ACTIVE) or 1-slip retry of gr9_equ_003 variable-denominator tasks,
+    # once Line 1 states the required domain restriction (x != k), allow a bare final answer
+    # on Line 2 without demanding intermediate clearing/balancing steps.
+    allow_bare_after_restriction = (
+        task_id in _VAR_DENOM_RESTRICTION_TASKS
+        and len(user_steps) == 1
+        and str(fsm_state or "").strip() == "S0_ACTIVE"
+    )
+    if len(user_steps) < 2 and not allow_bare_after_restriction:
+        if is_retry_state:
+            return GradingOutcome(False, "WORKING_STEPS_REQUIRED", _WORKING_STEPS_REQUIRED_MSG)
         return GradingOutcome(
             False,
             "VALUE_MISMATCH",
@@ -1675,7 +1685,7 @@ def _grade_linear_equation_steps(
         )
 
     is_clear_denom = task_id in _LINEAR_EQUATION_CLEAR_DENOM_TASKS
-    saw_denominator_free_step = not is_clear_denom
+    saw_denominator_free_step = (not is_clear_denom) or allow_bare_after_restriction
 
     # 1. Validate every intermediate line (steps 1 .. N-1 of equation working)
     for idx in range(len(user_steps) - 1):
@@ -2382,6 +2392,7 @@ def _grade_word_problem_multipart(
     target_answers: Sequence[str],
     *,
     task_id: str | None = None,
+    allow_direct_final_answer: bool = False,
 ) -> GradingOutcome:
     """Grade 3-stage CAPS linear word problems (gr9_equ_005):
     Part (1) Set Up Equation, Part (2) Multi-line Solving Steps, Part (3..N) Final Answer in Context.
@@ -2424,9 +2435,16 @@ def _grade_word_problem_multipart(
             "Part (1) — Set Up the Equation: Your equation in x does not match the relationships given in the word problem.",
         )
 
-    # Part (2): multi-line linear solving steps down to x = k
+    # Part (2): multi-line linear solving steps down to x = k (paper-first bare x = k allowed on Attempt 1 / slip retry)
     solve_lines = [line.strip() for line in parts[1].splitlines() if line.strip()]
-    if len(solve_lines) < 2:
+    if not solve_lines:
+        return GradingOutcome(
+            False,
+            "FORM_MISMATCH",
+            "Part (2) — Solve for x: Enter your solution for x.",
+        )
+    allow_bare_part2 = bool(allow_direct_final_answer and len(solve_lines) == 1)
+    if len(solve_lines) < 2 and not allow_bare_part2:
         return GradingOutcome(
             False,
             "FORM_MISMATCH",
@@ -2440,7 +2458,7 @@ def _grade_word_problem_multipart(
         )
     x_sym = sympy.Symbol("x")
     norm_setup = re.sub(r"\s+", "", _strip_math_decorations(parts[0])).lower()
-    saw_progress = False
+    saw_progress = allow_bare_part2
     for s_idx in range(len(solve_lines) - 1):
         line_num = s_idx + 1
         line_clean = _strip_math_decorations(solve_lines[s_idx])
@@ -3566,7 +3584,12 @@ def grade_symbolic_exact(
         if task_id in _QUAD_EQUATION_PART_ROLES:
             return _grade_quadratic_multipart(raw_input, target_answers, task_id=task_id)
         if task_id in _WORD_PROBLEM_MULTIPART_TASKS:
-            return _grade_word_problem_multipart(raw_input, target_answers, task_id=task_id)
+            return _grade_word_problem_multipart(
+                raw_input,
+                target_answers,
+                task_id=task_id,
+                allow_direct_final_answer=allow_direct_final_answer,
+            )
 
     # Retry structured working steps for math_input geometry tasks when retry_working_spec is configured
     is_retry = (str(attempt_mode or "").strip().lower() == "retry") or (
@@ -5955,7 +5978,12 @@ def grade_per_task(
         if task_id in _QUAD_EQUATION_PART_ROLES:
             return _grade_quadratic_multipart(raw_input, target_answers, task_id=task_id)
         if task_id in _WORD_PROBLEM_MULTIPART_TASKS:
-            return _grade_word_problem_multipart(raw_input, target_answers, task_id=task_id)
+            return _grade_word_problem_multipart(
+                raw_input,
+                target_answers,
+                task_id=task_id,
+                allow_direct_final_answer=allow_direct_final_answer,
+            )
 
     parts = _split_multi_part(raw_input, len(target_answers))
     if len(parts) != len(target_answers):

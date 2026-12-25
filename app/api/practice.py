@@ -117,6 +117,21 @@ SLIP_RETRY_BANNER = (
 MCQ_UI_INPUT_TYPES: frozenset[str] = frozenset(
     {"single_select_mcq", "multi_select_chips"}
 )
+TYPED_STRUCTURED_UI_INPUT_TYPES: frozenset[str] = frozenset(
+    {
+        "multi_line_steps",
+        "multi_part_inputs",
+        "statement_reason_picker",
+        "two_box_bounds",
+    }
+)
+_ATTEMPT1_FRESH_FSM_STATES: frozenset[FSMStateEnum] = frozenset(
+    {
+        FSMStateEnum.S0_ACTIVE,
+        FSMStateEnum.S3_TRANSFER_PROBLEM,
+        FSMStateEnum.S4_DOWNGRADE_L1,
+    }
+)
 DEFAULT_COHORT_KEY = "default"
 _SIMPLE_EXP_EQ_RE = re.compile(
     r"\$\s*(\d+)\s*\^\s*\{?\s*([a-zA-Z])\s*\}?\s*=\s*(\d+)\s*\$"
@@ -373,10 +388,11 @@ def _is_mcq_question(
     assessment_modality: str | None = None,
 ) -> bool:
     """Return True for multiple-choice / chip-selection tasks where 1-slip retry is disabled."""
-    return (
-        ui_input_type in MCQ_UI_INPUT_TYPES
-        or assessment_modality == AssessmentModalityEnum.CONCEPTUAL_MC.value
-    )
+    if ui_input_type in MCQ_UI_INPUT_TYPES:
+        return True
+    if ui_input_type in TYPED_STRUCTURED_UI_INPUT_TYPES:
+        return False
+    return assessment_modality == AssessmentModalityEnum.CONCEPTUAL_MC.value
 
 
 async def _load_teacher_unlocked_node_ids(
@@ -1102,8 +1118,7 @@ def _build_practice_next_response(
     eff_ui_input_type = bundle.ui_input_type or "math_input"
     allow_direct = (
         eff_ui_input_type == "multi_line_steps"
-        and fsm_state
-        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+        and fsm_state in _ATTEMPT1_FRESH_FSM_STATES
         and not is_direct_final_answer_opted_out(
             node_id=target_node.id,
             task_id=bundle.task_id,
@@ -1941,12 +1956,27 @@ async def submit_practice_attempt(
     requested_slip_retry = bool(
         payload.is_slip_retry or payload.retry_mode == "slip_retry"
     )
+    is_attempt1_fresh = (
+        prior_fsm_state in _ATTEMPT1_FRESH_FSM_STATES
+        and prior_error_count == 0
+    )
     effective_slip_retry = bool(
         requested_slip_retry
         and not is_mcq_question
-        and prior_fsm_state == FSMStateEnum.S1_SOCRATIC_RETRY
+        and prior_fsm_state
+        in {
+            FSMStateEnum.S0_ACTIVE,
+            FSMStateEnum.S1_SOCRATIC_RETRY,
+            FSMStateEnum.S3_TRANSFER_PROBLEM,
+            FSMStateEnum.S4_DOWNGRADE_L1,
+        }
         and bool(session_row.slip_retry_available)
         and not bool(session_row.used_slip_retry)
+    )
+    is_implicit_step_retry = bool(
+        prior_fsm_state in _ATTEMPT1_FRESH_FSM_STATES
+        and prior_error_count > 0
+        and not effective_slip_retry
     )
 
     is_direct_opted_out = is_direct_final_answer_opted_out(
@@ -1956,18 +1986,14 @@ async def submit_practice_attempt(
         assessment_modality=node_record.assessment_modality.value,
     )
     allow_direct = (
-        (
-            prior_fsm_state
-            in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
-            or effective_slip_retry
-        )
-        and not is_direct_opted_out
-    )
-    grading_fsm_state = (
-        FSMStateEnum.S0_ACTIVE.value
-        if effective_slip_retry
-        else prior_fsm_state.value
-    )
+        is_attempt1_fresh or effective_slip_retry
+    ) and not is_direct_opted_out
+    if effective_slip_retry or is_attempt1_fresh:
+        grading_fsm_state = FSMStateEnum.S0_ACTIVE.value
+    elif is_implicit_step_retry:
+        grading_fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+    else:
+        grading_fsm_state = prior_fsm_state.value
 
     raw_retry_spec = sol_data.get("retry_working_spec") or (
         session_row.seed_parameters.get("retry_working_spec")
@@ -2090,10 +2116,10 @@ async def submit_practice_attempt(
                             and first_bad.error_category is not None
                         )
                         is_retry_targeted_socratic = (
-                            prior_fsm_state
+                            grading_fsm_state
                             in {
-                                FSMStateEnum.S1_SOCRATIC_RETRY,
-                                FSMStateEnum.S2_SOCRATIC_GUIDED,
+                                FSMStateEnum.S1_SOCRATIC_RETRY.value,
+                                FSMStateEnum.S2_SOCRATIC_GUIDED.value,
                             }
                             and first_bad.error_category is not None
                         )
@@ -2275,10 +2301,10 @@ async def submit_practice_attempt(
                         matched_sub_step = False
                         if (
                             not effective_slip_retry
-                            and prior_fsm_state
+                            and grading_fsm_state
                             in {
-                                FSMStateEnum.S1_SOCRATIC_RETRY,
-                                FSMStateEnum.S2_SOCRATIC_GUIDED,
+                                FSMStateEnum.S1_SOCRATIC_RETRY.value,
+                                FSMStateEnum.S2_SOCRATIC_GUIDED.value,
                             }
                             and socratic_steps
                             and len(user_items) == 1
@@ -2474,6 +2500,13 @@ async def submit_practice_attempt(
         effective_slip_retry
         and not (eval_status == EvaluationStatusEnum.CORRECT and is_hint_assisted)
     )
+    can_offer_slip = bool(
+        is_attempt1_fresh
+        and eval_status == EvaluationStatusEnum.INCORRECT
+        and not is_mcq_question
+        and payload.raw_input.strip() != "SKIPPED_DIAGNOSTIC"
+        and not bool(session_row.used_slip_retry)
+    )
 
     fsm_result = advance_perseverance_fsm(
         session=session_row,
@@ -2486,6 +2519,7 @@ async def submit_practice_attempt(
         guided_retry_in_streak=bool(prior_kp_state and prior_kp_state.guided_retry),
         allow_guided_correction=allow_guided_correction,
         is_slip_retry=effective_slip_retry_fsm,
+        offer_slip_retry=can_offer_slip,
     )
 
     # Policy 1: Capped 1-Slip Retry Fork session bookkeeping
@@ -2493,33 +2527,21 @@ async def submit_practice_attempt(
     if eval_status == EvaluationStatusEnum.FORMAT_INTERCEPT:
         # Zero-penalty SA CAPS notation intercept: preserve existing slip availability.
         event_used_slip_retry = False
-    elif (
-        prior_fsm_state == FSMStateEnum.S0_ACTIVE
-        and eval_status == EvaluationStatusEnum.INCORRECT
-    ):
-        can_offer_slip = (
-            not is_mcq_question
-            and payload.raw_input.strip() != "SKIPPED_DIAGNOSTIC"
-            and not bool(session_row.used_slip_retry)
-        )
-        session_row.slip_retry_available = can_offer_slip
+    elif can_offer_slip:
+        session_row.slip_retry_available = True
         session_row.used_slip_retry = False
     elif effective_slip_retry:
         session_row.slip_retry_available = False
         session_row.used_slip_retry = True
         event_used_slip_retry = True
     else:
-        # Learner proceeded via Path A (step by step) or moved past Attempt 1.
+        # Learner proceeded via Path A (step by step), MCQ, or moved past Attempt 1.
         session_row.slip_retry_available = False
 
     resp_slip_retry_available = bool(
         session_row.slip_retry_available and not is_mcq_question
     )
-    resp_retry_fork_active = bool(
-        resp_slip_retry_available
-        and prior_fsm_state == FSMStateEnum.S0_ACTIVE
-        and eval_status == EvaluationStatusEnum.INCORRECT
-    )
+    resp_retry_fork_active = bool(resp_slip_retry_available and can_offer_slip)
     resp_used_slip_retry = bool(session_row.used_slip_retry)
     resp_slip_retry_banner = (
         SLIP_RETRY_BANNER if resp_slip_retry_available else None
@@ -2601,14 +2623,17 @@ async def submit_practice_attempt(
     if node_mastered or was_already_mastered:
         unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
 
-    # Graduated scaffolding: on the very first error (S1_SOCRATIC_RETRY), if a specific
-    # misconception diagnostic was already triggered, let the learner read the diagnostic
-    # first and hold the explicit step-by-step arithmetic hint until S2_SOCRATIC_GUIDED!
+    # Graduated scaffolding: on the very first error (1-slip fork or S1_SOCRATIC_RETRY),
+    # if a specific misconception diagnostic was already triggered, let the learner read
+    # the diagnostic first and hold the explicit step-by-step arithmetic hint until S2_SOCRATIC_GUIDED!
     socratic_prompt_str: str | None = None
     if eval_status == EvaluationStatusEnum.INCORRECT and socratic_steps:
         show_socratic_box = not (
             has_specific_misconception
-            and fsm_result.next_fsm_state == FSMStateEnum.S1_SOCRATIC_RETRY
+            and (
+                fsm_result.next_fsm_state == FSMStateEnum.S1_SOCRATIC_RETRY
+                or resp_retry_fork_active
+            )
         )
         if show_socratic_box:
             idx = min(fsm_result.socratic_step_index, len(socratic_steps) - 1)
@@ -2816,7 +2841,11 @@ async def select_practice_retry_choice(
         )
 
     session_row.slip_retry_available = False
-    if session_row.fsm_state == FSMStateEnum.S0_ACTIVE.value:
+    if session_row.fsm_state in {
+        FSMStateEnum.S0_ACTIVE.value,
+        FSMStateEnum.S3_TRANSFER_PROBLEM.value,
+        FSMStateEnum.S4_DOWNGRADE_L1.value,
+    }:
         session_row.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
         session_row.error_count_in_state = max(1, int(session_row.error_count_in_state or 0))
         session_row.socratic_step_index = 0
