@@ -2,7 +2,7 @@
 
 Once you recognise a linear sequence—whether written as numbers or drawn as matchsticks and dots—you should not have to count $50$ figures by hand to find Figure $50$. By deriving the **general term** $T_n = dn + c$, you create an algebraic formula that jumps straight to any figure or works backwards to find which figure uses a given number of matchsticks or dots.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **General Term ($T_n$):** An algebraic formula in terms of $n$ that calculates any term in the sequence directly.
 - **Term Position / Figure Number ($n$):** The counting number showing a term's place in the sequence ($n = 1; 2; 3; \dots$). $n$ must always be a **positive integer**.

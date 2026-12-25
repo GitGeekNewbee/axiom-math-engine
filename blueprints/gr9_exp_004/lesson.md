@@ -2,7 +2,7 @@
 
 In an **exponential equation**, the unknown variable $x$ sits up in the **exponent** (such as $2^x = 32$ or $4^{x+1} = 32$). Because $x$ is in the exponent, we cannot divide by $2$ to solve it—instead, we prime factorise until both sides share the **exact same base**, and then equate the exponents.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Exponential Equation:** An equation where the unknown variable appears in the exponent (power).
 - **Equal Base, Equal Exponent Rule:** If $a^x = a^n$ (with $a > 0$ and $a \neq 1$), then **$x = n$**. Once the bases on both sides are identical, their exponents must be equal.

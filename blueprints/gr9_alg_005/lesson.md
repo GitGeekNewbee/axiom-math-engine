@@ -2,7 +2,7 @@
 
 When a polynomial in the numerator is divided by a **single-term monomial** in the denominator, you can split the fraction so that **every** term on top is divided by that denominator. Remembering the "Butterfly Split", keeping $1$ when identical terms cancel, and never cancelling illegally across $+$ or $-$ signs will keep your simplifications exact.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Monomial Denominator:** A single term at the bottom of an algebraic fraction (such as $2x^2$ or $3ab^3$), with no $+$ or $-$ signs separating terms.
 - **Butterfly Split (Term-by-Term Division):** Splitting $\frac{A + B - C}{D}$ into separate fractions $\frac{A}{D} + \frac{B}{D} - \frac{C}{D}$ so that every term in the numerator is divided by the monomial $D$.

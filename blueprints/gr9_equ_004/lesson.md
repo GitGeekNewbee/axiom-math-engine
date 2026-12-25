@@ -2,7 +2,7 @@
 
 In a quadratic equation, the highest exponent of the variable is $2$. Unlike linear equations, you do **not** isolate $x$ by moving constants away from $x^2$. Instead, you **set the equation to zero** ($ax^2 + bx + c = 0$), **factorise completely**, and use the **Zero-Product Property**: if two factors multiply to $0$, at least one of those factors must equal $0$. In South African CAPS notation, write both zero-product equations side by side separated by **or**, and conclude with $\therefore$ for both roots in any order.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Quadratic Equation (Standard Form):** An equation of degree $2$ written in the form $ax^2 + bx + c = 0$ (where $a \neq 0$).
 - **Zero-Product Property:** The rule stating that if the product $A \times B$ equals $0$, then $A = 0 \quad \text{or} \quad B = 0$.

@@ -659,7 +659,7 @@ def test_guard1_mandatory_geometry_lesson_diagrams(tmp_path) -> None:
     valid_diagram_json = json.dumps(_make_option_b_clean_triangle_diagram(), ensure_ascii=False)
     valid_lesson = (
         "# Sample Geometry Lesson\n\n"
-        "## Key Vocabulary (EFAL Key Cards)\n"
+        "## Key Vocabulary\n"
         "- **Triangle:** A three-sided polygon.\n\n"
         "## Worked Example 1: Finding a Missing Angle\n\n"
         f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"
@@ -679,7 +679,7 @@ def test_guard1_mandatory_geometry_lesson_diagrams(tmp_path) -> None:
     # Negative: missing diagram in Worked Example 2 and Watch Out Trap 2
     missing_lesson = (
         "# Sample Geometry Lesson\n\n"
-        "## Key Vocabulary (EFAL Key Cards)\n"
+        "## Key Vocabulary\n"
         "- **Triangle:** A three-sided polygon.\n\n"
         "## Worked Example 1: Has Diagram\n\n"
         f"```geometry-diagram\n{valid_diagram_json}\n```\n\n"

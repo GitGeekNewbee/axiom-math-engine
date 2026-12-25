@@ -2,7 +2,7 @@
 
 Not every pattern grows by adding a constant difference. Sequences that multiply by a constant ratio—as well as visual matchstick, dot, and square-tile patterns—require general rules such as $T_n = a \cdot r^{n-1}$ and $T_n = n^2 \pm c$. In Grade 9 CAPS Mathematics, you must be able to derive these rules, evaluate any term $T_k$, and work backwards to solve for the position $n$ using power matching or square roots.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Geometric General Term ($T_n = a \cdot r^{n-1}$):** The formula for a geometric sequence, where $a = T_1$ is the first term and $r = \frac{T_2}{T_1}$ is the constant ratio.
 - **Exponent Shift ($n - 1$):** Because $T_1$ has not been multiplied by $r$ yet ($r^0 = 1$), term $n$ is multiplied by $r$ only $n - 1$ times.

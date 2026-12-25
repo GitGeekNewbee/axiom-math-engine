@@ -2,7 +2,7 @@
 
 In Wave 3C you saw that multiplying "Twins With a Mood"—$(a + b)(a - b)$—cancels the middle terms and leaves $a^2 - b^2$. **Difference of Two Squares** (`DOTS`) runs that pattern in reverse: given a subtraction of two perfect squares, you factorise straight back into $(a + b)(a - b)$. Work each step on pen and paper, and **always check for an HCF first**!
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Difference of Two Squares (`DOTS`):** The factorisation identity $a^2 - b^2 = (a + b)(a - b)$, applicable only to a **two-term subtraction** of perfect squares.
 - **Perfect Square Term:** A term whose numerical coefficient is a perfect square ($1; 4; 9; 16; 25; 36; 49; 64; 81; 100; 121; 144$) and whose variable exponents are **even** (since $\sqrt{x^{2k}} = x^k$).

@@ -2,7 +2,7 @@
 
 Sometimes the highest common factor is not a single monomial, but an entire **binomial bracket** like $(x + y)$ or $(a - 3b)$. When a $4$-term expression has no common factor across all four terms, we split it into two pairs, mini-factorise each pair, and extract the matching bracket. Work each intermediate step out neatly on pen and paper before typing your lines.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Common Bracket Factorisation:** Extracting an identical binomial bracket shared by two terms: $a(x + y) + b(x + y) = (x + y)(a + b)$.
 - **Sign-Change Rule:** Reversing a subtraction bracket flips the sign directly in front of it: $(b - a) = -(a - b)$. Note that **addition is commutative**, so $(b + a) = (a + b)$ requires **no** sign change!

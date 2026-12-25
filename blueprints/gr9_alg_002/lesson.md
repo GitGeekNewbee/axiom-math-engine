@@ -2,7 +2,7 @@
 
 When expressions contain brackets or ask you to subtract one polynomial **from** another, every sign inside the second bracket matters. Combining the **distributive law** ($a(b + c) = ab + ac$) with integer sign rules and exponent laws lets you expand and simplify any monomial-by-polynomial expression reliably.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Distributive Law:** Multiplying a monomial outside a bracket by **every single term** inside the bracket: $a(b + c) = ab + ac$.
 - **Switch Rule (Subtracting "From"):** When asked to subtract expression $A$ **from** expression $B$, write expression $B$ **first** and put expression $A$ inside brackets after a minus sign: $(B) - 1(A)$.

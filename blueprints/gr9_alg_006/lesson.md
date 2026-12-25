@@ -2,7 +2,7 @@
 
 Factorising is the exact reverse of expanding brackets: instead of multiplying out to remove brackets, you rewrite a sum or difference of terms as a **product of factors**. Keep a pen and paper next to your screen so you can divide each term cleanly by the Highest Common Factor (HCF) and check your answer by multiplying back.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Factorisation:** Writing an algebraic expression as a **product** of its factors (for example, rewriting $3x + 6$ as $3(x + 2)$).
 - **Highest Common Factor (HCF):** The largest number and the **lowest power** of each common variable that divides evenly into **every** term of the expression.

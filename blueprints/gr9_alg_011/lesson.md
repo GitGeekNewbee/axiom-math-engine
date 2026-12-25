@@ -2,7 +2,7 @@
 
 Multiplying and dividing algebraic fractions follows the exact same structure as numerical fractions: multiply straight across for multiplication, and invert the divisor (Keep, Change, Flip) for division. The secret to keeping every calculation clean and error-free is to **flip before you factorise** and **factorise before you multiply**, so that every common factor cancels out before the expressions grow large.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Dividend:** The first fraction in a division problem (the fraction being divided). It always stays unchanged.
 - **Divisor:** The second fraction in a division problem (the fraction immediately after $\div$). You invert this fraction to turn division into multiplication.

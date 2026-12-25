@@ -2,7 +2,7 @@
 
 A number pattern (or sequence) follows a hidden rule from one term to the next. In Grade 9 CAPS Mathematics, patterns appear both as **numeric lists** (separated by semicolons) and as **visual figures** built from matchsticks, square tiles, or dots. Before you write an algebraic formula, you must count carefully, recognise how the pattern grows or shrinks, and classify it accurately.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Sequence:** An ordered list of numbers separated by semicolons (for example, $3; 7; 11; 15; \dots$).
 - **Term ($T_n$):** One number in the sequence. $T_1$ is the first term (or Figure 1), $T_2$ is the second term (Figure 2), and $T_n$ is the term in position $n$.

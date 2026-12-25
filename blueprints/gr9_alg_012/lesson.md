@@ -2,7 +2,7 @@
 
 To add or subtract algebraic fractions, they must share a **Lowest Common Denominator (LCD)** — just like numerical fractions such as $\frac{1}{4} + \frac{1}{6} = \frac{3}{12} + \frac{2}{12} = \frac{5}{12}$. Because you are simplifying an **expression** (not solving an equation), remember the golden notebook warning: **never drop the denominator**! Keep the LCD on every single line from start to finish.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Monomial Denominator:** A single-term denominator such as $6$, $4x$, or $9a^2$ (containing no $+$ or $-$ signs between terms).
 - **Lowest Common Denominator (LCD):** The smallest algebraic expression that every denominator divides into evenly. It uses the **LCM of all numerical coefficients** and the **highest power of each unique variable**.

@@ -2,7 +2,7 @@
 
 When a straight transversal cuts across two **parallel** lines, it creates three predictable angle patterns. **NB:** Never assume two lines are parallel just because they look straight or evenly spaced — matching arrow marks (such as $>$ or $\gg$) must appear on both lines, or the question must state $AB \parallel CD$. Always name the parallel lines inside your SA CAPS reason, and always include $^\circ$ on angle answers.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Parallel Lines ($\parallel$):** Straight lines in the same plane that remain the same distance apart and carry matching arrow marks on diagrams.
 - **Transversal:** A straight line that cuts across two or more other lines.

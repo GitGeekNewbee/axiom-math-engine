@@ -5,7 +5,7 @@ Whenever a builder checks that the corner of a brick wall is truly square ($90^\
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Right-Angled Triangle**: A triangle containing one interior angle equal to $90^\circ$, marked on a diagram with a small square corner symbol.
 - **Hypotenuse ($c$)**: The **longest side** of a right-angled triangle. It always sits directly opposite the $90^\circ$ right angle.

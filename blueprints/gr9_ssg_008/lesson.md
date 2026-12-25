@@ -2,7 +2,7 @@
 
 Euclidean Geometry builds every calculation on exact angle relationships. In South African CAPS exams, every geometric equation must carry its accepted reason in brackets on the **same line**, and every angle answer must include the degree symbol ($^\circ$). In this lesson, you will master angle notation, perpendicular complementary angles, angles on a straight line, vertically opposite angles, and angles around a point.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Ray:** A straight line path that starts at one fixed endpoint and continues forever in one direction (shown by one arrow).
 - **Vertex:** The corner point where two rays or line segments meet; its capital letter always sits in the middle of a three-letter angle name.

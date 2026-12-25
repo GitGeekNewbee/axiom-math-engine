@@ -2,7 +2,7 @@
 
 In Grade 9, you will often be given a table of input ($x$) and output ($y$) values—or a flow diagram with a missing rule—and asked to write the algebraic equation connecting $y$ and $x$. Using your $T_n = dn + c$ method for constant differences makes linear rules effortless, and checking differences immediately reveals when a rule is **quadratic** ($y = x^2 \pm c$).
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Linear Rule ($y = mx + c$):** A function whose outputs change by a **constant difference** $m$ every time $x$ increases by $1$.
 - **Gradient / Multiplier ($m$):** The constant rate of change in $y$ when $x$ increases by $1$ ($m = y_2 - y_1$ for consecutive inputs).

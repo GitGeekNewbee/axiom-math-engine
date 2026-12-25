@@ -2,7 +2,7 @@
 
 When multiplying, dividing, or raising algebraic powers to another power, you can simplify expressions quickly using five **Laws of Exponents**. Mastering these laws prevents the classic mistakes of multiplying identical bases together or misreading a zero exponent.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Product Law ($a^m \times a^n = a^{m+n}$):** When multiplying powers with the **same base**, keep the base and **add** the exponents.
 - **Quotient Law ($\frac{a^m}{a^n} = a^{m-n}$):** When dividing powers with the **same base**, keep the base and **subtract** the exponents.

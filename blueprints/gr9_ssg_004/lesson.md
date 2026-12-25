@@ -6,7 +6,7 @@ Architects, mapmakers, and photographers use **similar triangles** every time th
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Similar ($\mid\mid\mid$)**: Having the **exact same shape**, even if the sizes are different. One triangle is an exact enlargement or reduction of the other (possibly turned or flipped).
 - **Equiangular**: Having all three pairs of corresponding interior angles equal. In SA CAPS, the short reason for equiangular triangles is $\angle\angle\angle$.

@@ -2,7 +2,7 @@
 
 Two binomial patterns occur so frequently in Grade 9 algebra and factorisation that you should recognise them on sight: **squaring a binomial** using **Square–Double–Square** (`S-D-S`) and multiplying **identical brackets with opposite signs** ("Twins With a Mood"), which creates a **Difference of Two Squares**.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Square of a Binomial ($(T_1 \pm T_2)^2$):** A binomial multiplied by itself: $(T_1 \pm T_2)(T_1 \pm T_2)$. Its expansion always produces a **three-term** trinomial: $T_1^2 \pm 2(T_1)(T_2) + T_2^2$.
 - **Square–Double–Square (`S-D-S`):** The classroom shortcut for squaring a binomial: **S**quare the first term, **D**ouble the product of the two terms (keeping the sign), and **S**quare the last term (always positive!).

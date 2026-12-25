@@ -5,7 +5,7 @@ Quadrilaterals appear everywhere—from roof trusses and tile patterns to bridge
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Quadrilateral**: Any closed four-sided polygon. The four interior angles of every quadrilateral always add up to $360^\circ$.
 - **Diagonal**: A straight line segment joining two opposite (non-adjacent) vertices inside a polygon.

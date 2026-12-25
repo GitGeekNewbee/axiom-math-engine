@@ -2,7 +2,7 @@
 
 When denominators are linear binomials such as $(x + 2)$ and $(x - 1)$, each binomial acts as a **single indivisible factor** held together by invisible brackets. Before building your LCD, always scan the denominators for two Grade 9 shortcuts: **sign-change opposites** like $(4 - x) = -(x - 4)$ and a numerical **Highest Common Factor (HCF)** like $2x - 6 = 2(x - 3)$. Finally, expand and collect like terms in the numerator, and **always keep the final denominator in factored form**.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Linear Binomial Denominator:** A two-term denominator of degree $1$, such as $(x + 2)$, $(x - 3)$, or $(2x - 6)$.
 - **Highest Common Factor (HCF):** The largest number or algebraic factor that divides cleanly into every term of an expression (for example, the HCF of $2x - 6$ is $2$, giving $2(x - 3)$).

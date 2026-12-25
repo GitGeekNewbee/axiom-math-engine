@@ -2,7 +2,7 @@
 
 When solving an equation that contains fractions with numbers in the denominators, do **not** try to solve inside the fractions! Instead, follow the South African board method: first write every standalone whole number as a fraction over $1$, find the Lowest Common Denominator ($\text{LCD}$), and **multiply every single term on both the Left-Hand Side ($\text{LHS}$) and the Right-Hand Side ($\text{RHS}$) by $\frac{\text{LCD}}{1}$**, cancelling each denominator to $1$. Always wrap multi-term numerators in brackets so a minus sign in front of a fraction never traps you.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Lowest Common Denominator (LCD):** The smallest positive whole number that every denominator in the equation divides into evenly.
 - **Left-Hand Side (LHS) and Right-Hand Side (RHS):** The expressions to the left and right of the equals sign in an equation.

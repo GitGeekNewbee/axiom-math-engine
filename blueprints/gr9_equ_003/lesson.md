@@ -2,7 +2,7 @@
 
 Division by zero is **undefined** in mathematics. Whenever an equation has a variable in a denominator (such as $\frac{4}{x}$ or $\frac{x}{x - 2}$), your very first step must be to apply the **Zero-Denominator Test** and state the **domain restriction** showing which value of $x$ would make any denominator equal to $0$. Next, apply the South African board method: write every whole number over $1$, multiply every term by $\frac{\text{LCD}}{1}$ with cancellation, solve the resulting linear equation, and check your candidate answer against the restriction — if it equals a restricted value, there is **No Solution**.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Undefined Expression:** Any fraction whose denominator equals $0$ (for example, $\frac{2}{0}$ is undefined, so $\frac{x}{x - 2}$ is undefined when $x = 2$).
 - **Zero-Denominator Test:** Setting each denominator containing $x$ equal to $0$ and solving for $x$ to discover which value causes division by zero and must be excluded.

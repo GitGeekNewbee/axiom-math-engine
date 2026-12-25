@@ -6,7 +6,7 @@ Land surveyors measure the width of a flowing river without stepping into the wa
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Nested Parallel Triangles**: A smaller triangle tucked inside a larger triangle sharing one apex angle, with an internal line segment drawn **parallel** to the outer base ($ST \parallel QR$).
 - **Bowtie (Hourglass) Triangles**: Two triangles meeting at a single central crossing vertex where two straight lines intersect, forming vertically opposite angles at the centre and alternate angles when the outer bases are parallel.

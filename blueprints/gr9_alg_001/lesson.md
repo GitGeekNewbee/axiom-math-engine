@@ -2,7 +2,7 @@
 
 Algebra uses letters to represent unknown or changing numbers so that one expression can describe infinitely many calculations. Before you can simplify expressions or solve equations, you must read algebraic conventions accurately, substitute negative numbers inside brackets, and collect **like terms** without altering their exponents.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Variable:** A letter (such as $x$, $y$, or $a$) that represents an unknown or changing number.
 - **Constant Term:** A term with a fixed numerical value and no variable attached (such as $+2$ in $-3x^4 + 5x^3 - 2x^2 - 8x + 2$).

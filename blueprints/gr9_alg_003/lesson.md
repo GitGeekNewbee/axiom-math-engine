@@ -2,7 +2,7 @@
 
 When two binomials are multiplied together—such as $(x + 5)(x + 2)$ or $(2x - 3)(3x - 1)$—**every** term in the first bracket must multiply **every** term in the second bracket. Using **F-O-I-L** (First–Outer–Inner–Last) for binomials and **double distribution** ("Double Rainbow") for binomial $\times$ trinomial guarantees you never miss a middle term.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Binomial:** An algebraic expression with exactly **two** terms (such as $2x - 3$).
 - **F-O-I-L Method:** A structured checklist for multiplying two binomials $(a + b)(c + d)$: multiply **F**irst terms ($ac$), **O**uter terms ($ad$), **I**nner terms ($bc$), and **L**ast terms ($bd$), then collect the middle like terms.

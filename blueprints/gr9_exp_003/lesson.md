@@ -2,7 +2,7 @@
 
 When an exponent turns negative—or when a power sits inside a square root or cube root—you can still write every final answer cleanly using **positive exponents** only. The secret is understanding reciprocals for negative exponents and exponent division for roots.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Reciprocal:** Flipping a fraction upside down (turning numerator and denominator around). For example, the reciprocal of $\frac{2}{3}$ is $\frac{3}{2}$, and the reciprocal of $x^2$ is $\frac{1}{x^2}$.
 - **Negative Exponent Law ($a^{-n} = \frac{1}{a^n}$):** A negative exponent shows the **reciprocal**. To make a negative exponent positive, move **only that base** across the fraction line (from top to bottom, or from bottom to top).

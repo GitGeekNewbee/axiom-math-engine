@@ -5,7 +5,7 @@ Honeycomb cells are regular hexagons ($120^\circ$ per corner), stop signs are re
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Polygon ($n$-gon)**: A closed flat ($2\text{D}$) shape bounded by $n$ straight sides, where $n \ge 3$.
 - **Convex Polygon**: A polygon in which every interior angle is strictly less than $180^\circ$ and all diagonals lie inside the shape.

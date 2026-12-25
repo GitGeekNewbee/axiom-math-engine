@@ -6,7 +6,7 @@ Engineers, builders, and designers rely on **congruent triangles** whenever two 
 
 ---
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Congruent ($\equiv$)**: Having the **exact same shape and exact same size**. If you cut out one triangle, it fits perfectly on top of the other after turning (rotating) or flipping (reflecting).
 - **Corresponding Vertices**: Vertices that match each other in the exact same position in a congruence statement. In $\triangle ABC \equiv \triangle EFD$, $A \leftrightarrow E$, $B \leftrightarrow F$, and $C \leftrightarrow D$.

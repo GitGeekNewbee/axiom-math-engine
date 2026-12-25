@@ -8,7 +8,7 @@ $$= \frac{2}{3}$$
 
 you simplify algebraic fractions by factorising the numerator and denominator completely and cancelling **identical factors**. Remember the golden classroom rule: **never cancel terms separated by $+$ or $-$ — only cancel identical factors**.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Algebraic Fraction:** A fraction whose numerator, denominator, or both contain algebraic expressions with variables.
 - **Factor vs. Term:** Terms are joined by $+$ or $-$ signs (for example, $x^2$ and $-9$ in $x^2 - 9$). Factors are multiplied together (for example, $(x + 3)$ and $(x - 3)$ in $(x + 3)(x - 3)$).

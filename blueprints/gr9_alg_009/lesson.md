@@ -2,7 +2,7 @@
 
 A monic quadratic trinomial has the standard form $x^2 + bx + c$. Factorising it into two binomial brackets $(x + p)(x + q)$ is the reverse of F-O-I-L expansion: you search for two integers $p$ and $q$ that **multiply to give $c$** and **add to give $b$**. Work your factor pairs out on pen and paper and always check your brackets by mental F-O-I-L!
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Monic Quadratic Trinomial ($x^2 + bx + c$):** A three-term polynomial of degree $2$ arranged in descending powers of $x$ whose leading coefficient is $1$.
 - **Factor Pair of $c$:** Two integers whose product equals the constant term $c$ and whose sum equals the middle coefficient $b$.

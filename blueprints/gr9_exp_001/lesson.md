@@ -2,7 +2,7 @@
 
 Scientists and economists often work with enormous numbers like $450\ 000\ 000$ or tiny decimals like $0{,}0000045$. **Scientific notation** writes any positive number neatly in the form $a \times 10^n$ so you can read its size immediately from the exponent $n$.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Scientific Notation:** Writing a number in the form $a \times 10^n$, where $1 \le a < 10$ (the **mantissa** $a$ has exactly **one non-zero digit** before the decimal comma) and $n$ is an integer.
 - **Standard Notation:** The ordinary way of writing a number (for example, $89\ 000$ or $0{,}0045$).

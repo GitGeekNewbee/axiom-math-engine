@@ -2,7 +2,7 @@
 
 Algebra turns real-world word sentences into clean equations you can solve step by step. In Grade 9 CAPS, every word problem is assessed across **three explicit stages**: (1) **Set Up the Equation** in $x$, (2) **Solve Step by Step** showing every balancing line down to $x = \dots$, and (3) **State the Final Answer in Context** with full numbers or units.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Variable Ledger (`Let ... be x`):** A written statement declaring what the letter $x$ represents before writing any equation (usually choosing the smaller unknown as $x$).
 - **Consecutive Integers:** Whole numbers that follow one after another in steps of $1$, written algebraically as $x$, $x + 1$, and $x + 2$.

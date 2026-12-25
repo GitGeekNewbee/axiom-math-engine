@@ -2,7 +2,7 @@
 
 In the previous lessons, you **used** straight lines and parallel lines to find unknown angles. Now you work in reverse (**converse**): you **use given angles to prove** whether three points lie on a straight line or whether two lines are parallel. **NB:** In a converse proof, diagrams must **never** show parallel arrows on lines that you are still trying to prove parallel!
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Converse Rule:** A reverse geometric test that uses known angle sizes to prove a line property (straightness or parallelism).
 - **Collinear Points:** Three or more points that lie on the exact same straight line.

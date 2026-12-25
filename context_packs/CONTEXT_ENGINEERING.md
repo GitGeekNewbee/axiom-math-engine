@@ -209,7 +209,7 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
   - Treat multi-line step counts as flexible ranges so valid extra CAPS steps never trigger premature `Final` warnings.
 - **Pre-Swarm Hygiene (Worked-Example Exclusion, EFAL Glossary & Step Width):**
   - Exclude all `lesson.md` worked-example number/parameter tuples in generators so live practice seeds never duplicate a lesson worked example.
-  - Define every rule or prompt abbreviation and technical term in the EFAL Key Cards (`Key Vocabulary` / `Core Rules`).
+  - Define every rule or prompt abbreviation and technical term in the Key Vocabulary cards (`Key Vocabulary` / `Core Rules`).
   - Keep every solution step (`modelled_steps` and `solution_steps_template`) `<= 95` characters to avoid horizontal card overflow.
 - **Forward-Compatible Node-Count Test Assertions:** Always assert `>= N` (never `== N`) on compiled curriculum node counts in wave test suites so later waves do not break earlier tests.
 - **Wave 5A Blueprint + SA CAPS Statement & Reason Picker Contract (Phase 1A Hardened Backend Standard):**

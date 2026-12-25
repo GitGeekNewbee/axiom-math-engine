@@ -2,7 +2,7 @@
 
 An algebraic equation is like a balanced scale: the Left-Hand Side ($\text{LHS}$) must always remain equal to the Right-Hand Side ($\text{RHS}$). Whatever inverse operation you apply to one side, you must apply to the exact same extent to the other side. In Grade 9 CAPS, you will solve linear equations with variables on both sides, single brackets, negative signs in front of brackets, and nested brackets, then verify your solution by checking that $\text{LHS} = \text{RHS}$.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Linear Equation:** An equation in which the highest exponent of the variable is $1$ (for example, $5x + 2 = 2x + 11$).
 - **Coefficient:** The number in front of a variable that multiplies it (for example, in $5x$ the coefficient is $5$, and in $-x$ the coefficient is $-1$).

@@ -2,7 +2,7 @@
 
 Triangles are the building blocks of Euclidean Geometry. In Grade 9 CAPS, you classify every triangle by both its **sides** and its **angles**, then apply four core triangle theorems to calculate missing angles, find equal sides, and solve algebraic equations. Always write the accepted South African CAPS reason in brackets on the **same line** as your equation, and include the degree symbol ($^\circ$) on every angle answer.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **LHS (Left-Hand Side):** The expression written to the left of the equals sign ($=$) in an equation.
 - **RHS (Right-Hand Side):** The expression written to the right of the equals sign ($=$) in an equation.

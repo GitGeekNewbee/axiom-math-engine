@@ -167,7 +167,7 @@ def get_phase_profile(grade: int) -> dict[str, Any]:
                 "You speak isiZulu/Sesotho/Afrikaans/isiXhosa at home and learn Maths in English. "
                 "Long English sentences, formal high-school algebra jargon, and skipped arithmetic "
                 "steps confuse you quickly. You need concrete examples, simple everyday SA words, "
-                "and clear EFAL Key Cards for every maths term."
+                "and clear Key Vocabulary cards for every maths term."
             ),
             "examiner_profile": (
                 f"South African CAPS Intermediate Phase (Grade {grade}) Mathematics Examiner and "
@@ -3333,7 +3333,7 @@ async def run_agent4_efal_learner(
         "You are auditing a South African CAPS Mathematics micro-lesson (`lesson.md`) and 6 practice "
         "prompts (Q1-Q5) for Axiom. Flag ONLY genuine, concrete defects:\n"
         "1. `jargon_flags`: Unexplained mathematical or English jargon in `lesson.md` or prompts, "
-        "or important terms used in the lesson/prompts that are missing from `## Key Vocabulary (EFAL Key Cards)`.\n"
+        "or important terms used in the lesson/prompts that are missing from `## Key Vocabulary`.\n"
         "2. `instruction_clarity_flags`: Ambiguous instructions (e.g., unclear rounding, unclear units, "
         "unclear input format, confusing phrasing for an EFAL learner, OR geometry prompt/reason ambiguity "
         "where multiple valid SA CAPS geometric reasons or algebraic setups could apply without clear "

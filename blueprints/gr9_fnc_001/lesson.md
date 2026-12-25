@@ -2,7 +2,7 @@
 
 A **function** is a mathematical rule that takes each **input** value ($x$), processes it, and produces one unique **output** value ($y$). You can represent this machine as an equation ($y = mx + c$), a flow diagram, or a list of ordered pairs $(x; y)$ on the Cartesian plane.
 
-## Key Vocabulary (EFAL Key Cards)
+## Key Vocabulary
 
 - **Input ($x$):** The starting value fed into a rule, also called the **independent variable**.
 - **Output ($y$):** The result produced after applying the rule to the input, also called the **dependent variable** (because $y$ depends on $x$).
