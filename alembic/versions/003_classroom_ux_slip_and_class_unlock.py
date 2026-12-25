@@ -18,8 +18,15 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Add 1-slip retry telemetry columns, profile cohort_key, and class_node_unlocks table."""
-    offline = bool(op.get_context().as_sql)
-    inspector = None if offline else sa.inspect(op.get_bind())
+    ctx = op.get_context()
+    offline = bool(ctx.as_sql)
+    bind = None if offline else op.get_bind()
+    dialect_name = bind.dialect.name if bind is not None else ctx.dialect.name
+    if dialect_name == "postgresql":
+        op.execute(
+            "ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(128)"
+        )
+    inspector = None if bind is None else sa.inspect(bind)
 
     profile_cols = (
         set()
