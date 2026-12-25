@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Literal
 
 import jwt
@@ -23,11 +23,13 @@ from app.config import get_settings
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     ActiveProblemSession,
+    ClassNodeUnlock,
     FSRSReviewEvent,
     LearnerNodeState,
     LearnerStrandOverride,
     MacroStrandEnum,
     Profile,
+    utc_now,
 )
 from app.db.session import get_db_session
 from app.generators.geometry_proofs.templates import DBE_REASONS, render_single_line_proof_step
@@ -56,6 +58,28 @@ class TeacherGradeOverrideResponse(BaseModel):
     macro_strand: MacroStrandEnum
     effective_grade_ceiling: int
     newly_unlocked_node_ids: list[str]
+
+
+class TeacherClassUnlockRequest(BaseModel):
+    unlocked: bool = True
+    grade: int = Field(default=9, ge=4, le=12)
+    cohort_key: str = Field(default="default", min_length=1, max_length=64)
+
+
+class TeacherClassUnlockResponse(BaseModel):
+    node_id: str
+    grade: int
+    cohort_key: str
+    teacher_unlocked: bool
+    unlocked_by_teacher_id: uuid.UUID
+    updated_at: datetime
+
+
+class ClassUnlockListResponse(BaseModel):
+    grade: int
+    cohort_key: str
+    unlocked_node_ids: list[str]
+    unlocks: list[TeacherClassUnlockResponse]
 
 
 class PrintStudioWorksheetItem(BaseModel):
@@ -519,6 +543,110 @@ async def set_teacher_grade_override(
         macro_strand=payload.macro_strand,
         effective_grade_ceiling=ceilings[payload.macro_strand],
         newly_unlocked_node_ids=newly_unlocked,
+    )
+
+
+@router.get("/class-unlocks", response_model=ClassUnlockListResponse)
+async def list_class_node_unlocks(
+    grade: int = Query(default=9, ge=4, le=12),
+    cohort_key: str = Query(default="default", min_length=1, max_length=64),
+    _claims: dict = Depends(require_teacher_role),
+    db: AsyncSession = Depends(get_db_session),
+) -> ClassUnlockListResponse:
+    """List active class-level teacher node unlocks for a grade and cohort (separate from Teacher God Mode)."""
+    normalized_cohort = cohort_key.strip() or "default"
+    res = await db.execute(
+        select(ClassNodeUnlock)
+        .where(
+            ClassNodeUnlock.enrolled_grade == grade,
+            ClassNodeUnlock.cohort_key == normalized_cohort,
+            ClassNodeUnlock.is_unlocked.is_(True),
+        )
+        .order_by(ClassNodeUnlock.node_id)
+    )
+    rows = list(res.scalars().all())
+    items = [
+        TeacherClassUnlockResponse(
+            node_id=row.node_id,
+            grade=int(row.enrolled_grade),
+            cohort_key=row.cohort_key,
+            teacher_unlocked=bool(row.is_unlocked),
+            unlocked_by_teacher_id=row.unlocked_by_teacher_id,
+            updated_at=row.updated_at,
+        )
+        for row in rows
+    ]
+    return ClassUnlockListResponse(
+        grade=grade,
+        cohort_key=normalized_cohort,
+        unlocked_node_ids=[item.node_id for item in items],
+        unlocks=items,
+    )
+
+
+@router.put("/class-unlocks/{node_id}", response_model=TeacherClassUnlockResponse)
+async def set_class_node_unlock(
+    payload: TeacherClassUnlockRequest,
+    request: Request,
+    node_id: str = Path(...),
+    claims: dict = Depends(require_teacher_role),
+    db: AsyncSession = Depends(get_db_session),
+) -> TeacherClassUnlockResponse:
+    """Toggle 'Unlock for Class' on any curriculum node (grants access only, never mutates mastery)."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    if not graph.has_node(node_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Curriculum node '{node_id}' not found",
+        )
+
+    sub_claim = claims.get("sub")
+    if sub_claim is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Teacher identity missing from JWT sub claim",
+        )
+    try:
+        teacher_id = uuid.UUID(str(sub_claim))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid JWT subject claim",
+        ) from exc
+
+    normalized_cohort = payload.cohort_key.strip() or "default"
+    now = utc_now()
+    existing = await db.get(
+        ClassNodeUnlock,
+        (node_id, payload.grade, normalized_cohort),
+    )
+    if existing is None:
+        row = ClassNodeUnlock(
+            node_id=node_id,
+            enrolled_grade=payload.grade,
+            cohort_key=normalized_cohort,
+            is_unlocked=payload.unlocked,
+            unlocked_by_teacher_id=teacher_id,
+            unlocked_at=now,
+            updated_at=now,
+        )
+        db.add(row)
+    else:
+        existing.is_unlocked = payload.unlocked
+        existing.unlocked_by_teacher_id = teacher_id
+        existing.updated_at = now
+        if payload.unlocked:
+            existing.unlocked_at = now
+        row = existing
+
+    await db.flush()
+    return TeacherClassUnlockResponse(
+        node_id=row.node_id,
+        grade=int(row.enrolled_grade),
+        cohort_key=row.cohort_key,
+        teacher_unlocked=bool(row.is_unlocked),
+        unlocked_by_teacher_id=row.unlocked_by_teacher_id,
+        updated_at=row.updated_at,
     )
 
 

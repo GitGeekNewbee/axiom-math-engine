@@ -82,6 +82,7 @@ async def sync_offline_events(
             graph,
             db,
             server_received_at=utc_now(),
+            current_user=current_user,
         )
         results.append(resp)
         if was_dup:

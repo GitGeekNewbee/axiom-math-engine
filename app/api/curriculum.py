@@ -14,7 +14,11 @@ from app.adaptive.router import (
     compute_strand_ceiling_statuses,
     get_effective_grade_ceilings,
 )
-from app.api.practice import _load_or_init_learner_states
+from app.api.practice import (
+    _get_incomplete_prerequisite_ids,
+    _load_or_init_learner_states,
+    _load_teacher_unlocked_node_ids,
+)
 from app.config import get_settings
 from app.core.auth import (
     AuthenticatedUser,
@@ -49,6 +53,9 @@ class LearnerNodeOverlay(BaseModel):
     retrievability: float
     fsrs_stability: float
     implicit_credit_buffer: float
+    teacher_unlocked: bool = False
+    has_incomplete_prerequisites: bool = False
+    incomplete_prerequisite_ids: list[str] = Field(default_factory=list)
 
 
 class CurriculumFrontierResponse(BaseModel):
@@ -229,6 +236,9 @@ async def get_curriculum_frontier(
     overrides = list(ov_result.scalars().all())
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+    teacher_unlocked_ids = await _load_teacher_unlocked_node_ids(
+        db, profile.enrolled_grade, profile.cohort_key
+    )
     strand_statuses = compute_strand_ceiling_statuses(graph, states, ceilings)
 
     now = datetime.now(UTC)
@@ -253,10 +263,23 @@ async def get_curriculum_frontier(
         )
 
     overlays: list[LearnerNodeOverlay] = []
-    for node in graph.all_nodes:
+    seen_overlay_ids: set[str] = set()
+    ordered_nodes = [
+        *graph.all_nodes,
+        *(bp.node for bp in graph.all_blueprint_nodes),
+    ]
+    for node in ordered_nodes:
+        if node.id in seen_overlay_ids:
+            continue
+        seen_overlay_ids.add(node.id)
         st = states.get(node.id)
         if st is None:
             continue
+        effective_strand = (
+            graph.get_blueprint_node(node.id).node.macro_strand
+            if graph.has_blueprint_node(node.id)
+            else node.macro_strand
+        )
         r_val = 0.0
         if st.last_reviewed_at is not None and st.fsrs_stability > 0.0:
             last_rev = st.last_reviewed_at
@@ -264,15 +287,33 @@ async def get_curriculum_frontier(
                 last_rev = last_rev.replace(tzinfo=UTC)
             elapsed = max(0.0, (now - last_rev).total_seconds() / 86400.0)
             r_val = compute_retrievability(st.fsrs_stability, elapsed)
+        is_teacher_unlocked = (
+            node.id in teacher_unlocked_ids
+            and node.grade <= ceilings.get(effective_strand, 12)
+        )
+        incomplete_prereqs = _get_incomplete_prerequisite_ids(
+            graph,
+            node.id,
+            states,
+            compiled_only=graph.has_blueprint_node(node.id),
+        )
+        effective_status = (
+            NodeStatusEnum.UNLOCKED
+            if st.status == NodeStatusEnum.LOCKED.value and is_teacher_unlocked
+            else NodeStatusEnum(st.status)
+        )
         overlays.append(
             LearnerNodeOverlay(
                 node_id=node.id,
                 grade=node.grade,
-                macro_strand=node.macro_strand,
-                status=NodeStatusEnum(st.status),
+                macro_strand=effective_strand,
+                status=effective_status,
                 retrievability=r_val,
                 fsrs_stability=st.fsrs_stability,
                 implicit_credit_buffer=st.implicit_credit_buffer,
+                teacher_unlocked=is_teacher_unlocked,
+                has_incomplete_prerequisites=bool(incomplete_prereqs),
+                incomplete_prerequisite_ids=incomplete_prereqs,
             )
         )
 

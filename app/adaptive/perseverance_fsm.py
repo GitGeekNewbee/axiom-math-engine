@@ -231,6 +231,7 @@ def advance_perseverance_fsm(
     guided_retry_in_streak: bool = False,
     mastery_policy: MasteryPolicy | None = None,
     allow_guided_correction: bool = False,
+    is_slip_retry: bool = False,
 ) -> FSMTransitionResult:
     """Execute the deterministic 11-row Productive Perseverance state machine transition."""
     current_state = FSMStateEnum(session.fsm_state)
@@ -301,7 +302,7 @@ def advance_perseverance_fsm(
         session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
         session.error_count_in_state = 1
         session.socratic_step_index = 0
-        if node_state.status == NodeStatusEnum.UNLOCKED.value:
+        if node_state.status in {NodeStatusEnum.UNLOCKED.value, NodeStatusEnum.LOCKED.value}:
             node_state.status = NodeStatusEnum.IN_PROGRESS.value
         return FSMTransitionResult(
             next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
@@ -310,9 +311,40 @@ def advance_perseverance_fsm(
             socratic_step_index=0,
         )
 
-    # State S1_SOCRATIC_RETRY (second attempt on the same problem)
+    # State S1_SOCRATIC_RETRY (second attempt on the same problem, or capped 1-slip retry)
     if current_state == FSMStateEnum.S1_SOCRATIC_RETRY:
         _apply_streak_miss(repeat_in_same_problem=True)
+        if is_slip_retry:
+            session.slip_retry_available = False
+            session.used_slip_retry = True
+            if node_state.status in {
+                NodeStatusEnum.UNLOCKED.value,
+                NodeStatusEnum.LOCKED.value,
+            }:
+                node_state.status = NodeStatusEnum.IN_PROGRESS.value
+            if is_correct:
+                # Quick typing-slip recovery: complete cleanly without step-by-step form
+                # and record FSRS rating=2 while keeping unassisted streak integrity intact.
+                apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)
+                session.fsm_state = FSMStateEnum.COMPLETED.value
+                session.error_count_in_state = 0
+                return FSMTransitionResult(
+                    next_fsm_state=FSMStateEnum.COMPLETED,
+                    xp_awarded=XP_S3_TRANSFER_PASS,
+                    fsrs_rating=2,
+                    socratic_step_index=0,
+                )
+            # Slip retry also wrong: strictly capped at 1 slip -> transition immediately
+            # into S1_SOCRATIC_RETRY (step-by-step working flow) with no hint escalation.
+            session.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+            session.error_count_in_state = 1
+            session.socratic_step_index = 0
+            return FSMTransitionResult(
+                next_fsm_state=FSMStateEnum.S1_SOCRATIC_RETRY,
+                xp_awarded=XP_PENALTY_OR_INTERCEPT,
+                fsrs_rating=None,
+                socratic_step_index=0,
+            )
         if is_correct:
             # Assisted pass: never counts toward the streak; a fresh transfer rep follows.
             apply_explicit_fsrs_review(node_state, rating=2, review_time=review_time)

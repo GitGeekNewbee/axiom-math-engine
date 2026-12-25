@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 
 import sympy
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -40,6 +40,7 @@ from app.curriculum.loader import BlueprintNodeRecord
 from app.db.models import (
     ActiveProblemSession,
     AssessmentModalityEnum,
+    ClassNodeUnlock,
     EvaluationStatusEnum,
     FSMStateEnum,
     FSRSReviewEvent,
@@ -108,6 +109,15 @@ EXPONENTIAL_EQUATION_NODE_IDS: frozenset[str] = frozenset(
 # Sent in the existing optional ``reason_code`` field when a hint was revealed
 # before a correct answer, so the server can treat the pass as assisted.
 HINT_ASSISTED_REASON_CODE = "HINT_ASSISTED"
+
+# Classroom UX Policy 1: Capped 1-Slip Retry Fork (typed/non-MCQ Attempt 1 only)
+SLIP_RETRY_BANNER = (
+    "Not quite yet. Did you make a quick slip, or would you like to work through it step by step?"
+)
+MCQ_UI_INPUT_TYPES: frozenset[str] = frozenset(
+    {"single_select_mcq", "multi_select_chips"}
+)
+DEFAULT_COHORT_KEY = "default"
 _SIMPLE_EXP_EQ_RE = re.compile(
     r"\$\s*(\d+)\s*\^\s*\{?\s*([a-zA-Z])\s*\}?\s*=\s*(\d+)\s*\$"
 )
@@ -358,6 +368,64 @@ def _required_streak_for_node(node_id: str) -> int:
     return policy.streak_required if policy is not None else KP_MASTERY_STREAK
 
 
+def _is_mcq_question(
+    ui_input_type: str,
+    assessment_modality: str | None = None,
+) -> bool:
+    """Return True for multiple-choice / chip-selection tasks where 1-slip retry is disabled."""
+    return (
+        ui_input_type in MCQ_UI_INPUT_TYPES
+        or assessment_modality == AssessmentModalityEnum.CONCEPTUAL_MC.value
+    )
+
+
+async def _load_teacher_unlocked_node_ids(
+    db: AsyncSession,
+    enrolled_grade: int,
+    cohort_key: str | None = None,
+) -> set[str]:
+    """Return active class-level teacher-unlocked node IDs for a learner's grade and cohort."""
+    cohort_keys = {DEFAULT_COHORT_KEY}
+    if cohort_key and cohort_key.strip():
+        cohort_keys.add(cohort_key.strip())
+    res = await db.execute(
+        select(ClassNodeUnlock.node_id).where(
+            ClassNodeUnlock.enrolled_grade == int(enrolled_grade),
+            ClassNodeUnlock.cohort_key.in_(sorted(cohort_keys)),
+            ClassNodeUnlock.is_unlocked.is_(True),
+        )
+    )
+    return {str(nid) for nid in res.scalars().all()}
+
+
+def _get_incomplete_prerequisite_ids(
+    graph: ImmutableCAPSGraph,
+    node_id: str,
+    states: dict[str, LearnerNodeState],
+    *,
+    compiled_only: bool = False,
+) -> list[str]:
+    """Return prerequisite node IDs for ``node_id`` that are not yet MASTERED."""
+    if graph.has_blueprint_node(node_id):
+        bp = graph.get_blueprint_node(node_id)
+        if compiled_only:
+            compiled_ids = {b.node.id for b in graph.compiled_blueprint_nodes}
+            prereq_ids = [p for p in bp.prerequisite_ids if p in compiled_ids]
+        else:
+            prereq_ids = list(bp.prerequisite_ids)
+    elif graph.has_node(node_id):
+        prereq_ids = list(graph.get_prerequisites(node_id))
+    else:
+        return []
+
+    return [
+        pid
+        for pid in prereq_ids
+        if states.get(pid) is None
+        or states[pid].status != NodeStatusEnum.MASTERED.value
+    ]
+
+
 def _enforce_node_access_guard(
     *,
     learner_id: uuid.UUID,
@@ -366,6 +434,7 @@ def _enforce_node_access_guard(
     ceilings: dict[MacroStrandEnum, int],
     macro_strand_override: MacroStrandEnum | None = None,
     current_user: AuthenticatedUser | None = None,
+    teacher_unlocked_node_ids: set[str] | None = None,
 ) -> None:
     """Reject access to LOCKED nodes or nodes exceeding the learner's effective grade ceiling."""
     if _is_inspector_learner(learner_id):
@@ -377,6 +446,11 @@ def _enforce_node_access_guard(
         macro_strand_override if macro_strand_override is not None else node.macro_strand
     )
     effective_ceiling = ceilings.get(effective_strand, 12)
+    is_teacher_unlocked = bool(
+        teacher_unlocked_node_ids and node.id in teacher_unlocked_node_ids
+    )
+    if is_teacher_unlocked and node.grade <= effective_ceiling:
+        return
     if (
         node_state is None
         or node_state.status == NodeStatusEnum.LOCKED.value
@@ -428,6 +502,9 @@ class PracticeNextResponse(BaseModel):
     part_grading_modes: list[str] | None = None
     variable_ledger: list[str] | None = None
     allow_direct_final_answer: bool = False
+    teacher_unlocked: bool = False
+    has_incomplete_prerequisites: bool = False
+    incomplete_prerequisite_ids: list[str] = Field(default_factory=list)
     task_type: str = "LESSON"
     is_spaced_repetition_review: bool = False
     strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum]
@@ -687,6 +764,8 @@ class PracticeSubmitRequest(BaseModel):
     raw_input: str
     reason_code: str | None = None
     hint_assisted: bool = False
+    is_slip_retry: bool = False
+    retry_mode: Literal["default", "step_by_step", "slip_retry"] | None = None
     response_time_ms: int | None = Field(default=None, ge=0)
     event_id: uuid.UUID
     client_timestamp: datetime
@@ -726,6 +805,27 @@ class PracticeSubmitResponse(BaseModel):
     retry_working_prompt: dict[str, Any] | None = None
     line_diagnostics: list[LineDiagnosticResponse] | None = None
     error_category: str | None = None
+    retry_fork_active: bool = False
+    slip_retry_available: bool = False
+    used_slip_retry: bool = False
+    slip_retry_banner: str | None = None
+
+
+class PracticeRetryChoiceRequest(BaseModel):
+    learner_id: uuid.UUID
+    problem_instance_id: uuid.UUID
+    choice: Literal["step_by_step"] = "step_by_step"
+
+
+class PracticeRetryChoiceResponse(BaseModel):
+    problem_instance_id: uuid.UUID
+    fsm_state: FSMStateEnum
+    retry_fork_active: bool = False
+    slip_retry_available: bool = False
+    used_slip_retry: bool = False
+    slip_retry_banner: str | None = None
+    socratic_prompt: str | None = None
+    retry_working_prompt: dict[str, Any] | None = None
 
 
 class DailyXPPoint(BaseModel):
@@ -754,12 +854,15 @@ class ModuleLessonCard(BaseModel):
     grade: int
     topic_title: str
     macro_strand: str
-    status: str  # "MASTERED", "UNLOCKED", "LOCKED"
+    status: str  # "MASTERED", "IN_PROGRESS", "UNLOCKED", "LOCKED"
     progress_pct: int
     consecutive_passes: int
     passes_target: int
     xp_reward: int
     prerequisites: list[PrerequisiteSummary]
+    teacher_unlocked: bool = False
+    has_incomplete_prerequisites: bool = False
+    incomplete_prerequisite_ids: list[str] = Field(default_factory=list)
 
 
 class LearnerDashboardResponse(BaseModel):
@@ -988,6 +1091,8 @@ def _build_practice_next_response(
     seed: int,
     task_type: str | None = None,
     is_spaced_repetition_review: bool = False,
+    teacher_unlocked: bool = False,
+    incomplete_prerequisite_ids: list[str] | None = None,
 ) -> PracticeNextResponse:
     bp = (
         graph.get_blueprint_node(target_node.id)
@@ -1052,6 +1157,9 @@ def _build_practice_next_response(
         part_grading_modes=bundle.part_grading_modes,
         variable_ledger=bundle.variable_ledger,
         allow_direct_final_answer=allow_direct,
+        teacher_unlocked=teacher_unlocked,
+        has_incomplete_prerequisites=bool(incomplete_prerequisite_ids),
+        incomplete_prerequisite_ids=list(incomplete_prerequisite_ids or ()),
         task_type=resolved_task_type,
         is_spaced_repetition_review=is_spaced_repetition_review,
         strand_ceiling_status=strand_ceiling_status,
@@ -1142,6 +1250,9 @@ async def get_learner_dashboard(
     overrides = list(ov_result.scalars().all())
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+    teacher_unlocked_ids = await _load_teacher_unlocked_node_ids(
+        db, profile.enrolled_grade, profile.cohort_key
+    )
 
     # Query all review events for this learner
     ev_result = await db.execute(
@@ -1217,7 +1328,8 @@ async def get_learner_dashboard(
             for k in (1, 2, 3, 4)
         )
         has_mastered_child = any(
-            states.get(succ_id)
+            succ_id not in teacher_unlocked_ids
+            and states.get(succ_id)
             and states[succ_id].status == NodeStatusEnum.MASTERED.value
             for succ_id in bp.unlocks
         )
@@ -1381,18 +1493,34 @@ async def get_learner_dashboard(
                 )
             )
 
+        is_teacher_unlocked = (
+            nid in teacher_unlocked_ids
+            and node.grade <= ceilings.get(node.macro_strand, 12)
+        )
+        incomplete_prereq_ids = [
+            p.node_id for p in prereq_summaries if not p.is_mastered
+        ]
+        effective_status_str = (
+            NodeStatusEnum.UNLOCKED.value
+            if status_str == NodeStatusEnum.LOCKED.value and is_teacher_unlocked
+            else status_str
+        )
+
         lessons.append(
             ModuleLessonCard(
                 node_id=nid,
                 grade=node.grade,
                 topic_title=_get_node_display_title(node),
                 macro_strand=node.macro_strand.value,
-                status=status_str,
+                status=effective_status_str,
                 progress_pct=progress_pct,
                 consecutive_passes=min(target_passes, consec_passes),
                 passes_target=target_passes,
                 xp_reward=30 if node.grade == 9 else 25,
                 prerequisites=prereq_summaries,
+                teacher_unlocked=is_teacher_unlocked,
+                has_incomplete_prerequisites=bool(incomplete_prereq_ids),
+                incomplete_prerequisite_ids=incomplete_prereq_ids,
             )
         )
 
@@ -1520,6 +1648,9 @@ async def get_next_practice_problem(
     overrides = list(ov_result.scalars().all())
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, learner_id, ceilings)
+    teacher_unlocked_ids = await _load_teacher_unlocked_node_ids(
+        db, profile.enrolled_grade, profile.cohort_key
+    )
 
     server_now = utc_now()
     if node_id is not None:
@@ -1541,6 +1672,19 @@ async def get_next_practice_problem(
             ceilings=ceilings,
             macro_strand_override=bp_override_strand,
             current_user=current_user,
+            teacher_unlocked_node_ids=teacher_unlocked_ids,
+        )
+        effective_strand = (
+            bp_override_strand
+            if bp_override_strand is not None
+            else target_node.macro_strand
+        )
+        is_teacher_unlocked = (
+            target_node.id in teacher_unlocked_ids
+            and target_node.grade <= ceilings.get(effective_strand, 12)
+        )
+        incomplete_prereq_ids = _get_incomplete_prerequisite_ids(
+            graph, target_node.id, states, compiled_only=True
         )
         due_review_ids = get_due_review_node_ids(
             graph, states, ceilings, server_now, compiled_only=True
@@ -1583,6 +1727,8 @@ async def get_next_practice_problem(
             seed=seed,
             task_type=resolved_task_type,
             is_spaced_repetition_review=is_due_review,
+            teacher_unlocked=is_teacher_unlocked,
+            incomplete_prerequisite_ids=incomplete_prereq_ids,
         )
 
     decision = select_next_practice_node(
@@ -1623,6 +1769,19 @@ async def get_next_practice_problem(
     db.add(session_row)
     await db.flush()
 
+    routed_bp_strand = (
+        graph.get_blueprint_node(target_node.id).node.macro_strand
+        if graph.has_blueprint_node(target_node.id)
+        else target_node.macro_strand
+    )
+    routed_teacher_unlocked = (
+        target_node.id in teacher_unlocked_ids
+        and target_node.grade <= ceilings.get(routed_bp_strand, 12)
+    )
+    routed_incomplete_prereqs = _get_incomplete_prerequisite_ids(
+        graph, target_node.id, states, compiled_only=True
+    )
+
     return _build_practice_next_response(
         graph=graph,
         target_node=target_node,
@@ -1633,6 +1792,8 @@ async def get_next_practice_problem(
         seed=seed,
         task_type=resolved_task_type,
         is_spaced_repetition_review=decision.is_spaced_repetition_review,
+        teacher_unlocked=routed_teacher_unlocked,
+        incomplete_prerequisite_ids=routed_incomplete_prereqs,
     )
 
 
@@ -1693,6 +1854,7 @@ async def submit_practice_attempt(
                 total_xp=profile.total_xp,
                 counted_for_mastery=False,
                 sub_step_verified=False,
+                used_slip_retry=bool(existing_event.used_slip_retry),
             ),
             True,
         )
@@ -1724,6 +1886,9 @@ async def submit_practice_attempt(
     overrides = list(ov_result.scalars().all())
     ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
     states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
+    teacher_unlocked_ids = await _load_teacher_unlocked_node_ids(
+        db, profile.enrolled_grade, profile.cohort_key
+    )
 
     node_record = graph.get_node(session_row.node_id)
     bp_override_strand = (
@@ -1738,6 +1903,7 @@ async def submit_practice_attempt(
         ceilings=ceilings,
         macro_strand_override=bp_override_strand,
         current_user=current_user,
+        teacher_unlocked_node_ids=teacher_unlocked_ids,
     )
     node_state = states[session_row.node_id]
 
@@ -1769,6 +1935,20 @@ async def submit_practice_attempt(
     line_diagnostics_out: list[LineDiagnosticResponse] | None = None
     error_category_out: str | None = None
 
+    is_mcq_question = _is_mcq_question(
+        ui_input_type_str, node_record.assessment_modality.value
+    )
+    requested_slip_retry = bool(
+        payload.is_slip_retry or payload.retry_mode == "slip_retry"
+    )
+    effective_slip_retry = bool(
+        requested_slip_retry
+        and not is_mcq_question
+        and prior_fsm_state == FSMStateEnum.S1_SOCRATIC_RETRY
+        and bool(session_row.slip_retry_available)
+        and not bool(session_row.used_slip_retry)
+    )
+
     is_direct_opted_out = is_direct_final_answer_opted_out(
         node_id=session_row.node_id,
         task_id=sol_data.get("task_id"),
@@ -1776,9 +1956,17 @@ async def submit_practice_attempt(
         assessment_modality=node_record.assessment_modality.value,
     )
     allow_direct = (
-        prior_fsm_state
-        in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+        (
+            prior_fsm_state
+            in {FSMStateEnum.S0_ACTIVE, FSMStateEnum.S3_TRANSFER_PROBLEM}
+            or effective_slip_retry
+        )
         and not is_direct_opted_out
+    )
+    grading_fsm_state = (
+        FSMStateEnum.S0_ACTIVE.value
+        if effective_slip_retry
+        else prior_fsm_state.value
     )
 
     raw_retry_spec = sol_data.get("retry_working_spec") or (
@@ -1825,7 +2013,7 @@ async def submit_practice_attempt(
             statement_reason_spec=sol_data.get("statement_reason_spec"),
             accepted_setups=sol_data.get("accepted_setups"),
             accepted_reasons=sol_data.get("accepted_reasons"),
-            fsm_state=prior_fsm_state.value,
+            fsm_state=grading_fsm_state,
             retry_working_spec=raw_retry_spec,
             allow_direct_final_answer=allow_direct,
             node_id=session_row.node_id,
@@ -2086,7 +2274,8 @@ async def submit_practice_attempt(
                     else:
                         matched_sub_step = False
                         if (
-                            prior_fsm_state
+                            not effective_slip_retry
+                            and prior_fsm_state
                             in {
                                 FSMStateEnum.S1_SOCRATIC_RETRY,
                                 FSMStateEnum.S2_SOCRATIC_GUIDED,
@@ -2281,6 +2470,11 @@ async def submit_practice_attempt(
         has_actionable_line_diagnostics or has_working_steps_required
     )
 
+    effective_slip_retry_fsm = bool(
+        effective_slip_retry
+        and not (eval_status == EvaluationStatusEnum.CORRECT and is_hint_assisted)
+    )
+
     fsm_result = advance_perseverance_fsm(
         session=session_row,
         node_state=node_state,
@@ -2291,6 +2485,44 @@ async def submit_practice_attempt(
         total_socratic_steps=max(1, len(socratic_steps)),
         guided_retry_in_streak=bool(prior_kp_state and prior_kp_state.guided_retry),
         allow_guided_correction=allow_guided_correction,
+        is_slip_retry=effective_slip_retry_fsm,
+    )
+
+    # Policy 1: Capped 1-Slip Retry Fork session bookkeeping
+    event_used_slip_retry = False
+    if eval_status == EvaluationStatusEnum.FORMAT_INTERCEPT:
+        # Zero-penalty SA CAPS notation intercept: preserve existing slip availability.
+        event_used_slip_retry = False
+    elif (
+        prior_fsm_state == FSMStateEnum.S0_ACTIVE
+        and eval_status == EvaluationStatusEnum.INCORRECT
+    ):
+        can_offer_slip = (
+            not is_mcq_question
+            and payload.raw_input.strip() != "SKIPPED_DIAGNOSTIC"
+            and not bool(session_row.used_slip_retry)
+        )
+        session_row.slip_retry_available = can_offer_slip
+        session_row.used_slip_retry = False
+    elif effective_slip_retry:
+        session_row.slip_retry_available = False
+        session_row.used_slip_retry = True
+        event_used_slip_retry = True
+    else:
+        # Learner proceeded via Path A (step by step) or moved past Attempt 1.
+        session_row.slip_retry_available = False
+
+    resp_slip_retry_available = bool(
+        session_row.slip_retry_available and not is_mcq_question
+    )
+    resp_retry_fork_active = bool(
+        resp_slip_retry_available
+        and prior_fsm_state == FSMStateEnum.S0_ACTIVE
+        and eval_status == EvaluationStatusEnum.INCORRECT
+    )
+    resp_used_slip_retry = bool(session_row.used_slip_retry)
+    resp_slip_retry_banner = (
+        SLIP_RETRY_BANNER if resp_slip_retry_available else None
     )
 
     # Preserve MASTERED status if the learner was already mastered and is practicing/testing
@@ -2320,12 +2552,13 @@ async def submit_practice_attempt(
     )
     logger.info(
         "practice_submit_telemetry event_id=%s learner_id=%s node_id=%s cognitive_level=%s "
-        "evaluation_status=%s response_time_ms=%s target_seconds_per_item=%s",
+        "evaluation_status=%s used_slip_retry=%s response_time_ms=%s target_seconds_per_item=%s",
         payload.event_id,
         payload.learner_id,
         session_row.node_id,
         session_row.cognitive_level,
         eval_status.value,
+        event_used_slip_retry,
         payload.response_time_ms,
         target_seconds_per_item,
     )
@@ -2342,6 +2575,7 @@ async def submit_practice_attempt(
         fsrs_rating=fsm_result.fsrs_rating,
         xp_awarded=fsm_result.xp_awarded,
         hint_assisted=is_hint_assisted,
+        used_slip_retry=event_used_slip_retry,
         response_time_ms=persisted_response_time_ms,
         client_timestamp=client_ts,
         server_received_at=server_now,
@@ -2384,6 +2618,16 @@ async def submit_practice_attempt(
     decision = select_next_practice_node(
         graph, states, ceilings, server_now, compiled_only=True
     )
+    node_eff_strand = (
+        bp_override_strand if bp_override_strand is not None else node_record.macro_strand
+    )
+    node_teacher_unlocked = (
+        node_record.id in teacher_unlocked_ids
+        and node_record.grade <= ceilings.get(node_eff_strand, 12)
+    )
+    node_incomplete_prereqs = _get_incomplete_prerequisite_ids(
+        graph, node_record.id, states, compiled_only=True
+    )
 
     if fsm_result.spawn_sibling_transfer:
         sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
@@ -2413,6 +2657,8 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
             strand_ceiling_status=decision.strand_statuses,
             seed=sib_seed,
+            teacher_unlocked=node_teacher_unlocked,
+            incomplete_prerequisite_ids=node_incomplete_prereqs,
         )
     elif fsm_result.spawn_remediation_rep:
         # Two failed attempts: automatic fresh remediation rep at the SAME KP.
@@ -2444,6 +2690,8 @@ async def submit_practice_attempt(
             strand_ceiling_status=decision.strand_statuses,
             seed=l1_seed,
             task_type="REMEDIATION",
+            teacher_unlocked=node_teacher_unlocked,
+            incomplete_prerequisite_ids=node_incomplete_prereqs,
         )
     elif fsm_result.spawn_fresh_rep:
         l2_seed = int(session_row.seed_parameters.get("seed", 0)) + 303
@@ -2473,6 +2721,8 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S0_ACTIVE,
             strand_ceiling_status=decision.strand_statuses,
             seed=l2_seed,
+            teacher_unlocked=node_teacher_unlocked,
+            incomplete_prerequisite_ids=node_incomplete_prereqs,
         )
 
     worked_solution_steps: list[str] | None = None
@@ -2526,8 +2776,104 @@ async def submit_practice_attempt(
             retry_working_prompt=retry_working_prompt_out,
             line_diagnostics=line_diagnostics_out,
             error_category=error_category_out,
+            retry_fork_active=resp_retry_fork_active,
+            slip_retry_available=resp_slip_retry_available,
+            used_slip_retry=resp_used_slip_retry,
+            slip_retry_banner=resp_slip_retry_banner,
         ),
         False,
+    )
+
+
+@router.post("/retry-choice", response_model=PracticeRetryChoiceResponse)
+async def select_practice_retry_choice(
+    payload: PracticeRetryChoiceRequest,
+    request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db_session),
+) -> PracticeRetryChoiceResponse:
+    """Explicit Path A transition from the 1-slip fork into S1_SOCRATIC_RETRY step-by-step working."""
+    enforce_learner_access(payload.learner_id, current_user)
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    session_row = await db.get(ActiveProblemSession, payload.problem_instance_id)
+    if session_row is None or session_row.learner_id != payload.learner_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Active problem session {payload.problem_instance_id} not found",
+        )
+
+    server_now = utc_now()
+    expires_at = session_row.expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if (
+        session_row.fsm_state == FSMStateEnum.COMPLETED.value
+        or (expires_at is not None and expires_at <= server_now)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Practice session is already completed or expired.",
+        )
+
+    session_row.slip_retry_available = False
+    if session_row.fsm_state == FSMStateEnum.S0_ACTIVE.value:
+        session_row.fsm_state = FSMStateEnum.S1_SOCRATIC_RETRY.value
+        session_row.error_count_in_state = max(1, int(session_row.error_count_in_state or 0))
+        session_row.socratic_step_index = 0
+
+    sol_data = dict(session_row.canonical_solution_server_only or {})
+    socratic_steps: list[dict] = list(sol_data.get("socratic_steps") or [])
+    socratic_prompt_str: str | None = None
+    if socratic_steps:
+        idx = min(int(session_row.socratic_step_index or 0), len(socratic_steps) - 1)
+        socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", "")) or None
+
+    raw_retry_spec = sol_data.get("retry_working_spec") or (
+        session_row.seed_parameters.get("retry_working_spec")
+        if isinstance(session_row.seed_parameters, dict)
+        else None
+    )
+    sr_spec_data = sol_data.get("statement_reason_spec")
+    is_two_part_proof_session = (
+        isinstance(sr_spec_data, dict)
+        and str(sr_spec_data.get("mode") or "").strip() == "two_part_proof"
+    )
+    ui_input_type_str = str(sol_data.get("ui_input_type") or "math_input")
+    node_record = graph.get_node(session_row.node_id) if graph.has_node(session_row.node_id) else None
+    is_direct_opted_out = is_direct_final_answer_opted_out(
+        node_id=session_row.node_id,
+        task_id=sol_data.get("task_id"),
+        statement_reason_spec=sr_spec_data,
+        assessment_modality=(
+            node_record.assessment_modality.value if node_record is not None else None
+        ),
+    )
+
+    retry_working_prompt_out: dict[str, Any] | None = None
+    if not is_two_part_proof_session:
+        retry_working_prompt_out = build_client_safe_retry_working_prompt(
+            raw_retry_spec,
+            sr_spec_data,
+        )
+        if (
+            retry_working_prompt_out is None
+            and ui_input_type_str == "multi_line_steps"
+            and not is_direct_opted_out
+        ):
+            retry_working_prompt_out = build_multiline_retry_working_prompt(
+                {**sol_data, "node_id": session_row.node_id}
+            )
+
+    await db.flush()
+    return PracticeRetryChoiceResponse(
+        problem_instance_id=session_row.problem_instance_id,
+        fsm_state=FSMStateEnum(session_row.fsm_state),
+        retry_fork_active=False,
+        slip_retry_available=False,
+        used_slip_retry=bool(session_row.used_slip_retry),
+        slip_retry_banner=None,
+        socratic_prompt=socratic_prompt_str,
+        retry_working_prompt=retry_working_prompt_out,
     )
 
 

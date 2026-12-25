@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     Uuid,
     false,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -135,6 +136,9 @@ class Profile(Base):
     )
     role: Mapped[str] = mapped_column(
         String(32), nullable=False, default="student", server_default="student"
+    )
+    cohort_key: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, default=None
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
@@ -386,6 +390,12 @@ class ActiveProblemSession(Base):
     )
     socratic_step_index: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
     error_count_in_state: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    slip_retry_available: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    used_slip_retry: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     seed_parameters: Mapped[dict[str, Any]] = mapped_column(JSONVariant, nullable=False)
     canonical_solution_server_only: Mapped[dict[str, Any]] = mapped_column(
         JSONVariant, nullable=False
@@ -451,8 +461,41 @@ class FSRSReviewEvent(Base):
     hint_assisted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    used_slip_retry: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     response_time_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     client_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     server_received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+class ClassNodeUnlock(Base):
+    """9. Class/Cohort-Level Teacher Node Unlocks (Grants Access Only, Never Mastery)."""
+
+    __tablename__ = "class_node_unlocks"
+    __table_args__ = (
+        CheckConstraint("enrolled_grade BETWEEN 4 AND 12", name="ck_class_node_unlocks_grade"),
+        Index("idx_class_node_unlocks_grade_cohort", "enrolled_grade", "cohort_key"),
+    )
+
+    node_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("curriculum_nodes.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    enrolled_grade: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    cohort_key: Mapped[str] = mapped_column(
+        String(64), primary_key=True, default="default", server_default="default"
+    )
+    is_unlocked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    unlocked_by_teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    unlocked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )

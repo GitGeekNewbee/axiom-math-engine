@@ -24,6 +24,7 @@ from app.api.practice import compute_streak
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_compiled_blueprints
 from app.db.models import (
+    ClassNodeUnlock,
     CurriculumEdge,
     CurriculumNode,
     EvaluationStatusEnum,
@@ -665,6 +666,14 @@ async def get_mastery_and_trouble_spots(
     student_ids = [s.id for s in students]
     all_events = await _load_student_events(db, student_ids)
     states_by_learner = await _load_student_states(db, student_ids)
+    unlock_res = await db.execute(
+        select(ClassNodeUnlock.node_id).where(
+            ClassNodeUnlock.enrolled_grade == grade,
+            ClassNodeUnlock.cohort_key == "default",
+            ClassNodeUnlock.is_unlocked.is_(True),
+        )
+    )
+    class_unlocked_node_ids = {str(nid) for nid in unlock_res.scalars().all()}
 
     # Gather 30-day events per (learner, node) and wrong answers per node
     events_30d_by_learner_node: dict[tuple[uuid.UUID, str], list[FSRSReviewEvent]] = defaultdict(list)
@@ -771,6 +780,7 @@ async def get_mastery_and_trouble_spots(
                 "locked_count": counts["locked"],
                 "mastery_pct": node_mastery_pct,
                 "mastery_sa": format_sa_pct(node_mastery_pct),
+                "teacher_unlocked": node.node_id in class_unlocked_node_ids,
             }
         )
 
@@ -1035,6 +1045,7 @@ async def get_activity_and_integrity(
             float(round_half_up((correct_cnt / q_count) * 100.0, 1)) if q_count > 0 else None
         )
         hints_used = sum(1 for ev in s_win_events if bool(ev.hint_assisted))
+        slip_retries_used = sum(1 for ev in s_win_events if bool(ev.used_slip_retry))
         socratic_retries = sum(
             1
             for ev in s_win_events
@@ -1161,6 +1172,7 @@ async def get_activity_and_integrity(
                 "accuracy_pct": accuracy_pct,
                 "accuracy_sa": format_sa_pct(accuracy_pct),
                 "hints_used": hints_used,
+                "slip_retries_used": slip_retries_used,
                 "socratic_retries": socratic_retries,
                 "socratic_recoveries": socratic_recoveries,
                 "median_response_time_s": median_rt_s,
@@ -1459,6 +1471,7 @@ async def get_learner_detail_and_parent_email(
     active_minutes = float(round_half_up(capped_ms_sum / 60_000.0, 1))
     active_days = len({_event_timestamp_utc(ev).astimezone(SAST_TZ).date() for ev in win_events})
     hints_used = sum(1 for ev in win_events if bool(ev.hint_assisted))
+    slip_retries_used = sum(1 for ev in win_events if bool(ev.used_slip_retry))
     format_intercepts = sum(
         1
         for ev in win_events
@@ -1535,6 +1548,7 @@ async def get_learner_detail_and_parent_email(
                 "raw_input": ev.raw_input,
                 "xp_awarded": int(ev.xp_awarded or 0),
                 "hint_assisted": bool(ev.hint_assisted),
+                "used_slip_retry": bool(ev.used_slip_retry),
                 "response_time_ms": int(ev.response_time_ms or 0),
                 "response_time_s": rt_s,
                 "response_time_sa": format_sa_seconds(rt_s),
@@ -1588,6 +1602,7 @@ async def get_learner_detail_and_parent_email(
             "streak_days": streak_days,
             "streak_freeze_active": streak_freeze_active,
             "hints_used": hints_used,
+            "slip_retries_used": slip_retries_used,
             "format_intercepts": format_intercepts,
             "socratic_recoveries": socratic_recoveries,
             "mastered_nodes_count": len(mastered_nodes),
