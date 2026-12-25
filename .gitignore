@@ -40,3 +40,7 @@ coverage.xml
 Thumbs.db
 .vscode/
 .idea/
+
+# Agent hook logs
+.agents/hook_last_run.log
+

@@ -1,0 +1,25 @@
+{
+  "axiom-blueprint-lint": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && .venv\\Scripts\\python.exe scripts\\lint_blueprint.py 1>&2 && echo {}",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "axiom-stop-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "cd .. && .venv\\Scripts\\python.exe .agents\\scripts\\axiom_stop_gate.py",
+        "timeout": 240
+      }
+    ]
+  }
+}
