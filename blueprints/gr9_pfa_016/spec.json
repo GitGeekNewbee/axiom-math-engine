@@ -1,0 +1,139 @@
+{
+  "node_id": "gr9_pfa_016",
+  "title": "Gradient and Special Lines",
+  "grade": 9,
+  "term": 3,
+  "topic": "Patterns, Functions and Algebra",
+  "generator_module": "generators.grade9.gr9_pfa_016",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pfa_gradient_from_graph",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "x1": {"derived": "x1"},
+            "y1": {"derived": "y1"},
+            "x2": {"derived": "x2"},
+            "y2": {"derived": "y2"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["x1 != x2"]
+          },
+          "prompt_template": "Read the coordinates of points $A$ and $B$ from the straight-line graph below (horizontal $x$-value first, vertical $y$-value second) and calculate the gradient $m$ of the line. Give your answer as an integer, a simplified fraction (for example, $-1/2$), or a terminating decimal using a decimal comma (for example, $-0,5$).",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Read the horizontal ($x$) coordinate first and the vertical ($y$) coordinate second for both marked points: $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
+            "Apply the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
+            "$m = [[ans_display]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pfa_gradient_from_points_or_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "x1": {"derived": "x1"},
+            "y1": {"derived": "y1"},
+            "x2": {"derived": "x2"},
+            "y2": {"derived": "y2"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["x1 != x2"]
+          },
+          "prompt_template": "Calculate the gradient $m$ of the straight line passing through $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Identify the ordered pairs $(x_1\\ ;\\ y_1)$ and $(x_2\\ ;\\ y_2)$, keeping $x$ first and $y$ second.",
+            "Substitute into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ and simplify carefully.",
+            "$m = [[ans_display]]$"
+          ]
+        }
+      ]
+    },
+    "q5_special_lines": {
+      "tasks": [
+        {
+          "task_id": "pfa_special_lines_horiz_vert",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the special straight line and determine the required gradient or equation.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Check whether the $y$-values stay constant (horizontal line $y = c$, gradient $0$) or the $x$-values stay constant (vertical line $x = k$, gradient undefined).",
+            "Write the final result clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q6_hots_applications": {
+      "tasks": [
+        {
+          "task_id": "pfa_gradient_unknown_and_steepness",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Apply the gradient formula to determine the required value.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute the known coordinates and gradient into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
+            "Solve step by step with one equals sign per line.",
+            "The required value is $[[ans_display]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "inverted_gradient_formula",
+      "applies_to_tasks": [
+        "pfa_gradient_from_graph",
+        "pfa_gradient_from_points_or_table"
+      ],
+      "trigger_condition": "submitted_value is not None and inv_float is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - inv_float) < 1e-6",
+      "feedback": "Check the order in the gradient formula: vertical change $\\Delta y$ goes in the numerator and horizontal change $\\Delta x$ goes in the denominator ($m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, not $\\dfrac{\\Delta x}{\\Delta y}$)."
+    },
+    {
+      "trap_id": "wrong_gradient_sign",
+      "applies_to_tasks": [
+        "pfa_gradient_from_graph",
+        "pfa_gradient_from_points_or_table",
+        "pfa_gradient_unknown_and_steepness"
+      ],
+      "trigger_condition": "submitted_value is not None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
+      "feedback": "Check the sign of your gradient: subtract the coordinates in the same order ($y_2 - y_1$ over $x_2 - x_1$) and watch subtracting a negative number."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fnc_002", "gr9_int_002"],
+  "prerequisite_weights": {
+    "gr9_fnc_002": 0.5,
+    "gr9_int_002": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_fnc_002": 0.35,
+    "gr9_int_002": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

@@ -3290,6 +3290,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             if (
                 grading_mode == GradingMode.SYMBOLIC_EXACT
                 and ui_input_type == "math_input"
+                and not any("=" in str(c) for c in bundle.canonical_expr_strings)
                 and not is_geometry_angle_math_task(
                     bundle.canonical_expr_strings,
                     task_id=bundle.task_id,
