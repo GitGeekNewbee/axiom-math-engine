@@ -5,7 +5,6 @@ from app.db.models import AssessmentModalityEnum, MacroStrandEnum, PhaseEnum
 GET_TRIG_ANALYTICAL_NODE_IDS: frozenset[str] = frozenset(
     {
         "gr8_pfa_012",
-        "gr9_pfa_016",
         "gr8_ssg_011",
         "gr8_ssg_012",
         "gr8_ssg_013",

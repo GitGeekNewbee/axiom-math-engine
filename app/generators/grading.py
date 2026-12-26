@@ -3619,10 +3619,22 @@ def grade_symbolic_exact(
     ):
         user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
         user_clean = user_str.strip()
+        if ui_input_type != "single_select_mcq":
+            scope_msg = detect_off_grade_caps_probe(user_clean)
+            if scope_msg is not None:
+                return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+            if re.search(r"\d+\.\d+", user_clean):
+                return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         if correct_option_id and user_clean.upper() == correct_option_id.upper():
             return GradingOutcome(True, "MATCH")
-        if _normalize_text_choice(user_clean) == _normalize_text_choice(target_answers[0]):
+        norm_target = _normalize_text_choice(target_answers[0])
+        norm_user = _normalize_text_choice(user_clean)
+        if norm_user == norm_target:
             return GradingOutcome(True, "MATCH")
+        if norm_target == "undefined":
+            stripped_prefix = re.sub(r"^(?:m|gradient)\s*=\s*", "", norm_user).strip()
+            if stripped_prefix == "undefined":
+                return GradingOutcome(True, "MATCH")
         return GradingOutcome(
             False,
             "VALUE_MISMATCH",
@@ -3636,6 +3648,48 @@ def grade_symbolic_exact(
     )
     expected_arity = len(target_answers)
     effective_targets = [str(t) for t in target_answers]
+
+    # Single-equation symbolic targets (e.g., special lines y = c or x = k)
+    if expected_arity == 1 and "=" in effective_targets[0] and not require_deg:
+        scope_msg = detect_off_grade_caps_probe(user_str)
+        if scope_msg is not None:
+            return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+        if re.search(r"\d+\.\d+", user_str):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
+        u_clean = _strip_math_decorations(user_str)
+        u_parts = [p.strip() for p in u_clean.split("=")]
+        if len(u_parts) != 2 or not u_parts[0] or not u_parts[1]:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Write the full equation with one '=' sign (for example, y = 3 or x = -2).",
+            )
+        try:
+            u_lhs_p = parse_sa_input(u_parts[0], expected_arity=1, allow_decimal_point=False)
+            u_rhs_p = parse_sa_input(u_parts[1], expected_arity=1, allow_decimal_point=False)
+        except ValueError as exc:
+            return GradingOutcome(False, "VALUE_MISMATCH", str(exc))
+        if u_lhs_p.is_format_intercept or u_rhs_p.is_format_intercept:
+            return GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                u_lhs_p.format_hint_message or u_rhs_p.format_hint_message or _SA_DECIMAL_COMMA_HINT,
+            )
+        t_sides = _parse_equation_sides(effective_targets[0], allow_decimal_point=True)
+        if (
+            t_sides is None
+            or not u_lhs_p.parsed_items
+            or not u_rhs_p.parsed_items
+        ):
+            return GradingOutcome(False, "VALUE_MISMATCH", "Could not compare equation sides.")
+        u_diff = sympy.simplify(u_lhs_p.parsed_items[0] - u_rhs_p.parsed_items[0])
+        t_diff = sympy.simplify(t_sides[0] - t_sides[1])
+        if u_diff == 0 or t_diff == 0 or u_diff.free_symbols != t_diff.free_symbols:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Check the variable and value in your equation.")
+        ratio = sympy.simplify(u_diff / t_diff)
+        if not ratio.free_symbols and ratio != 0:
+            return GradingOutcome(True, "MATCH")
+        return GradingOutcome(False, "VALUE_MISMATCH", "Your equation does not match the line.")
 
     if expected_arity == 1 and "=" not in effective_targets[0]:
         u_stripped = re.sub(r"^\$+|\$+$", "", user_str.strip()).strip()
