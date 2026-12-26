@@ -3760,6 +3760,29 @@ def grade_symbolic_exact(
         target_exprs=target_parse.parsed_items or (),
         required_form=required_form,
     )
+    if (
+        not outcome.is_correct
+        and expected_arity == 2
+        and user_parse.parsed_items
+        and target_parse.parsed_items
+        and len(user_parse.parsed_items) == 2
+        and len(target_parse.parsed_items) == 2
+    ):
+        u0, u1 = user_parse.parsed_items
+        t0, t1 = target_parse.parsed_items
+        try:
+            if (
+                sympy.simplify(t0 - t1) != 0
+                and sympy.simplify(u0 - t1) == 0
+                and sympy.simplify(u1 - t0) == 0
+            ):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    "Check the order of your coordinates: always write the horizontal x-value first and the vertical y-value second in (x ; y) form.",
+                )
+        except Exception:
+            pass
     if outcome.is_correct and require_deg and not _has_degree_symbol(raw_user_for_deg):
         return _missing_degree_outcome(str(target_answers[0]))
     return outcome

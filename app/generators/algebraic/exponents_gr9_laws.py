@@ -684,7 +684,8 @@ _EQ_RULE_9 = (
 )
 
 
-@register_node_generator("gr9_pfa_014")
+# Legacy uncompiled exponential equations generator (compiled node lives at gr9_exp_004;
+# gr9_pfa_014 is registered by generators.grade9.gr9_pfa_014).
 class Grade9ExponentialEquationsGenerator(_RetryingGenerator):
     """Exponential equations involving reciprocals, zero exponents and composite bases."""
 

@@ -106,7 +106,7 @@ SCI_NOTATION_NODE_IDS: frozenset[str] = frozenset(
     {"gr8_nor_012", "gr9_nor_009", "gr9_nor_010", "gr9_exp_001"}
 )
 EXPONENTIAL_EQUATION_NODE_IDS: frozenset[str] = frozenset(
-    {"gr8_pfa_009", "gr9_pfa_014", "gr9_exp_004"}
+    {"gr8_pfa_009", "gr9_exp_004"}
 )
 # Sent in the existing optional ``reason_code`` field when a hint was revealed
 # before a correct answer, so the server can treat the pass as assisted.
@@ -152,7 +152,6 @@ NODE_DISPLAY_TITLES: dict[str, str] = {
     "gr9_nor_008": "Combined Operations with Exponent Laws",
     "gr9_nor_009": "Scientific Notation — Small Decimals",
     "gr9_nor_010": "Calculations in Scientific Notation",
-    "gr9_pfa_014": "Grade 9 Exponential Equations",
 }
 
 
