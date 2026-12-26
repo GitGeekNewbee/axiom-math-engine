@@ -6,7 +6,21 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.curriculum.loader import NodeRecord
+from app.generators.cartesian_spec import CartesianDiagramSpec
 from app.notation.ast_forms import RequiredASTForm
+
+
+def _validate_optional_diagram_spec(
+    value: dict[str, Any] | CartesianDiagramSpec | None,
+) -> dict[str, Any] | None:
+    """Validate and serialise ``kind='cartesian'`` specs strictly while preserving Euclidean dicts."""
+    if value is None:
+        return None
+    if isinstance(value, CartesianDiagramSpec):
+        return value.to_spec_dict()
+    if isinstance(value, dict) and value.get("kind") == "cartesian":
+        return CartesianDiagramSpec.model_validate(value).to_spec_dict()
+    return value
 
 
 class MultipleChoiceOption(BaseModel):
@@ -159,6 +173,13 @@ class InteractiveWorkedExample(BaseModel):
     notebook_steps: list["NotebookStep"] | None = None
     diagram_spec: dict[str, Any] | None = None
 
+    @field_validator("diagram_spec", mode="before")
+    @classmethod
+    def _validate_worked_example_diagram_spec(
+        cls, v: dict[str, Any] | CartesianDiagramSpec | None
+    ) -> dict[str, Any] | None:
+        return _validate_optional_diagram_spec(v)
+
     @field_validator("faded_step_prompt_latex")
     @classmethod
     def _validate_contains_square(cls, v: str) -> str:
@@ -178,6 +199,13 @@ class GeneratedProblemBundle(BaseModel):
     expect_integer: bool = False
     visual_payload: VisualPayload | None = None
     diagram_spec: dict[str, Any] | None = None
+
+    @field_validator("diagram_spec", mode="before")
+    @classmethod
+    def _validate_bundle_diagram_spec(
+        cls, v: dict[str, Any] | CartesianDiagramSpec | None
+    ) -> dict[str, Any] | None:
+        return _validate_optional_diagram_spec(v)
     statement_reason_spec: StatementReasonSpec | None = None
     proof_line_prompt: EuclideanProofLinePrompt | None = None
     mc_options: list[MultipleChoiceOption] | None = None
