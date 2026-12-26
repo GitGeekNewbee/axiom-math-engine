@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from generators.grade9._cartesian_preview import build_cartesian_preview_topologies
 from generators.grade9._geometry_preview import (
     PREVIEW_CONCEPT_IDS,
     UnknownConceptError,
@@ -121,3 +122,19 @@ async def get_geometry_preview_sheet(
         telemetry=GeometryContactSheetTelemetry(**sheet["telemetry"]),
         diagrams=[GeometryPreviewItem(**item) for item in sheet["diagrams"]],
     )
+
+
+class CartesianPreviewResponse(BaseModel):
+    """Response payload for GET /v1/dev/cartesian-preview."""
+
+    seed: int
+    diagrams: list[GeometryPreviewItem]
+
+
+@router.get("/cartesian-preview", response_model=CartesianPreviewResponse)
+async def get_cartesian_preview(
+    seed: int = Query(1, ge=0, le=1_000_000),
+) -> CartesianPreviewResponse:
+    """Return 6 deterministic, seeded Grade 9 Linear Graphs Cartesian diagram_spec v1.0 previews."""
+    items = [GeometryPreviewItem(**item) for item in build_cartesian_preview_topologies(seed)]
+    return CartesianPreviewResponse(seed=seed, diagrams=items)
