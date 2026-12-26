@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Pre-flight linter for Axiom node blueprints (lesson.md + spec.json).
 Run from repo root:
@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 UTF8_BOM = b"\xef\xbb\xbf"
 DECIMAL_GRADING_MODES = {"currency_rounded", "numeric_rounded"}
 GEOMETRY_DIAGRAM_FENCE_TAG = "geometry-diagram"
+CARTESIAN_DIAGRAM_FENCE_TAG = "cartesian-diagram"
 REQUIRED_LESSON_DIAGRAM_KEYS: tuple[str, ...] = (
     "version",
     "kind",
@@ -468,7 +469,60 @@ def lint_lesson_md(md_path: Path, *, node_id: str | None = None) -> list[str]:
     effective_node_id = node_id if node_id is not None else md_path.parent.name
     if is_geometry_blueprint_node(effective_node_id):
         errors.extend(check_geometry_lesson_diagrams(content, node_id=effective_node_id))
+    errors.extend(check_cartesian_lesson_diagrams(content))
 
+    return errors
+
+
+def check_cartesian_lesson_diagrams(content: str) -> list[str]:
+    """Validate every fenced ``cartesian-diagram`` JSON block via ``validate_cartesian_spec``."""
+    errors: list[str] = []
+    lines = content.splitlines()
+    in_cart = False
+    block_start = 0
+    buf: list[str] = []
+
+    for idx, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not in_cart and stripped == f"```{CARTESIAN_DIAGRAM_FENCE_TAG}":
+            in_cart = True
+            block_start = idx
+            buf = []
+            continue
+        if in_cart:
+            if stripped.startswith("```"):
+                raw_json = "\n".join(buf).strip()
+                try:
+                    parsed = json.loads(raw_json)
+                except json.JSONDecodeError as exc:
+                    errors.append(
+                        f"lesson.md line {block_start}: Invalid JSON inside "
+                        f"```{CARTESIAN_DIAGRAM_FENCE_TAG}``` block: {exc.msg}."
+                    )
+                else:
+                    if not isinstance(parsed, dict):
+                        errors.append(
+                            f"lesson.md line {block_start}: ```{CARTESIAN_DIAGRAM_FENCE_TAG}``` "
+                            "block must contain a JSON object."
+                        )
+                    else:
+                        if str(REPO_ROOT) not in sys.path:
+                            sys.path.insert(0, str(REPO_ROOT))
+                        from generators.grade9._cartesian_layout import validate_cartesian_spec
+
+                        for verr in validate_cartesian_spec(parsed):
+                            errors.append(
+                                f"lesson.md line {block_start}: cartesian-diagram validation failed: {verr}"
+                            )
+                in_cart = False
+                buf = []
+            else:
+                buf.append(line)
+
+    if in_cart:
+        errors.append(
+            f"lesson.md line {block_start}: Unclosed ```{CARTESIAN_DIAGRAM_FENCE_TAG}``` block."
+        )
     return errors
 
 

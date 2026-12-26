@@ -1637,8 +1637,17 @@ _GEOM_DIAGRAM_UNIT_RE = re.compile(r"(?<=[0-9)])\s*(?:mm|cm|km|m)\b", flags=re.I
 
 
 def _collect_diagram_valid_ids(spec: Mapping[str, Any]) -> set[str]:
-    """Collect all valid vertex, segment, and angle IDs from a ``diagram_spec``."""
+    """Collect all valid vertex, segment, angle, or Cartesian element/highlight IDs from a ``diagram_spec``."""
     valid_ids: set[str] = set()
+    if spec.get("kind") == "cartesian":
+        for group_key in ("lines", "points", "annotations"):
+            for item in spec.get(group_key) or []:
+                if isinstance(item, Mapping):
+                    for id_key in ("id", "highlightId"):
+                        val = item.get(id_key)
+                        if isinstance(val, str) and val.strip():
+                            valid_ids.add(val.strip())
+        return valid_ids
     points = spec.get("points")
     if isinstance(points, Mapping):
         valid_ids.update(str(k) for k in points.keys())
@@ -1790,13 +1799,14 @@ def check_geometry_contract_guard(
         is_valid_caps_reason,
         normalise_caps_reason,
     )
+    from generators.grade9._cartesian_layout import validate_cartesian_spec
     from generators.grade9._geometry_layout import validate_diagram_spec
 
     resolved_node = node_id if node_id is not None else bundle.node_id
     resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
     findings: list[AuditFinding] = []
 
-    # (a) Validate every non-None diagram_spec via validate_diagram_spec(spec) == [].
+    # (a) Validate every non-None diagram_spec via validate_cartesian_spec or validate_diagram_spec.
     diagram_targets: list[tuple[str, dict[str, Any] | None]] = [
         ("bundle.diagram_spec", bundle.diagram_spec),
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
@@ -1805,13 +1815,15 @@ def check_geometry_contract_guard(
     for label, spec in diagram_targets:
         if spec is None:
             continue
-        spec_errors = validate_diagram_spec(spec)
+        is_cartesian = isinstance(spec, Mapping) and spec.get("kind") == "cartesian"
+        spec_errors = validate_cartesian_spec(spec) if is_cartesian else validate_diagram_spec(spec)
+        guard_name = "cartesian_diagram_spec" if is_cartesian else "geometry_diagram_spec"
         for err in spec_errors:
             findings.append(
                 AuditFinding(
                     node_id=resolved_node,
                     tier=resolved_tier,
-                    guard="geometry_diagram_spec",
+                    guard=guard_name,
                     seed=seed,
                     detail=f"{label}: {err}",
                     metric=f"{label}: {err}",
@@ -1868,8 +1880,8 @@ def check_geometry_contract_guard(
                             )
                         )
 
-    # (c) Zero variable-vs-vertex letter clashes (case-insensitive).
-    if isinstance(bundle.diagram_spec, Mapping):
+    # (c) Zero variable-vs-vertex letter clashes (Euclidean diagrams only).
+    if isinstance(bundle.diagram_spec, Mapping) and bundle.diagram_spec.get("kind") != "cartesian":
         vertex_letters = _collect_diagram_vertex_letters(bundle.diagram_spec)
         unknown_vars = _collect_bundle_unknown_variables(bundle, bundle.diagram_spec)
         clashes = sorted(vertex_letters & unknown_vars)
@@ -1890,7 +1902,11 @@ def check_geometry_contract_guard(
             )
 
     for ex_label, ex_obj in (("worked_example", we), ("twin_example", twin_example)):
-        if ex_obj is None or not isinstance(ex_obj.diagram_spec, Mapping):
+        if (
+            ex_obj is None
+            or not isinstance(ex_obj.diagram_spec, Mapping)
+            or ex_obj.diagram_spec.get("kind") == "cartesian"
+        ):
             continue
         ex_vertices = _collect_diagram_vertex_letters(ex_obj.diagram_spec)
         ex_unknowns = _extract_unknown_vars_from_latex_math(ex_obj.example_prompt_sa_latex or "")
@@ -2067,7 +2083,7 @@ def check_geometry_unequal_angle_arcs(
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
         ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
     ):
-        if spec is None:
+        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") == "cartesian"):
             continue
         for err in validate_unequal_angle_markings(spec):
             findings.append(
@@ -2107,7 +2123,7 @@ def check_geometry_diagonal_label_placement(
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
         ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
     ):
-        if spec is None:
+        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") == "cartesian"):
             continue
         for err in validate_internal_diagonal_label_placement(spec):
             findings.append(

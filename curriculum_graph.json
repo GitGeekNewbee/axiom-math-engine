@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 53,
-  "edge_count": 107,
+  "node_count": 54,
+  "edge_count": 109,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -397,6 +397,16 @@
       "prerequisite_id": "gr9_exp_001",
       "target_id": "gr9_pat_003",
       "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_fnc_002",
+      "target_id": "gr9_pfa_015",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_pfa_015",
+      "weight": 0.5
     },
     {
       "prerequisite_id": "gr9_num_004",
@@ -1235,7 +1245,9 @@
         "gr9_fnc_001": 0.35,
         "gr9_pat_002": 0.3
       },
-      "unlocks": []
+      "unlocks": [
+        "gr9_pfa_015"
+      ]
     },
     "gr9_pat_003": {
       "node_id": "gr9_pat_003",
@@ -2026,7 +2038,8 @@
         "gr9_ssg_008",
         "gr9_equ_002",
         "gr9_equ_004",
-        "gr9_equ_005"
+        "gr9_equ_005",
+        "gr9_pfa_015"
       ]
     },
     "gr9_ssg_008": {
@@ -2603,6 +2616,42 @@
       "fire_credit_weights": {
         "gr9_equ_001": 0.45,
         "gr9_alg_001": 0.25
+      },
+      "unlocks": []
+    },
+    "gr9_pfa_015": {
+      "node_id": "gr9_pfa_015",
+      "title": "Intercepts of Straight-Line Graphs",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_015",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_fnc_002",
+        "gr9_equ_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_fnc_002",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_fnc_002": 0.35,
+        "gr9_equ_001": 0.35
       },
       "unlocks": []
     }
