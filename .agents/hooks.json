@@ -1,4 +1,18 @@
 {
+  "axiom-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/scripts/axiom_hook_runner.py --hook safety_guard",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
   "axiom-blueprint-lint": {
     "PostToolUse": [
       {
@@ -6,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd .. && .venv\\Scripts\\python.exe scripts\\lint_blueprint.py 1>&2 && echo {}",
+            "command": "python .agents/scripts/axiom_hook_runner.py --hook post_blueprint_lint",
             "timeout": 30
           }
         ]
@@ -17,8 +31,8 @@
     "Stop": [
       {
         "type": "command",
-        "command": "cd .. && .venv\\Scripts\\python.exe .agents\\scripts\\axiom_stop_gate.py",
-        "timeout": 240
+        "command": "python .agents/scripts/axiom_hook_runner.py --hook stop_gate",
+        "timeout": 180
       }
     ]
   }

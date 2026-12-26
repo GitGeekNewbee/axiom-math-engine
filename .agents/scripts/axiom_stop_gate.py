@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Antigravity Stop hook gate for Axiom Math Engine.
+"""Antigravity Stop hook gate for Axiom Math Engine (Cross-Platform).
 
 Runs fast, zero-token deterministic checks in strict order before allowing the
 agent loop to stop. Logs every run to ``.agents/hook_last_run.log`` and caps
@@ -17,6 +17,7 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -24,11 +25,9 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 AGENTS_DIR = REPO_ROOT / ".agents"
 LOG_PATH = AGENTS_DIR / "hook_last_run.log"
-VENV_PYTHON = REPO_ROOT / ".venv" / "Scripts" / "python.exe"
-VENV_RUFF = REPO_ROOT / ".venv" / "Scripts" / "ruff.exe"
 
 MAX_EXECUTION_NUM = 5
-TOTAL_BUDGET_SECONDS = 225.0
+TOTAL_BUDGET_SECONDS = 165.0
 MAX_REASON_OUTPUT_CHARS = 1800
 
 NON_RETRYABLE_REASONS = frozenset(
@@ -45,8 +44,18 @@ NON_RETRYABLE_REASONS = frozenset(
 )
 
 
+@dataclass(frozen=True)
+class ChangedWorkspaceFiles:
+    """Categorised modified, staged, and untracked files detected via ``git status``."""
+
+    py_files: list[str]
+    blueprint_dirs: list[str]
+    node_ids: list[str]
+    pytest_targets: list[str]
+
+
 def _configure_stdio_utf8() -> None:
-    """Ensure stdin/stdout/stderr use UTF-8 on Windows consoles."""
+    """Ensure stdin/stdout/stderr use UTF-8 across Linux, macOS, and Windows."""
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if callable(reconfigure):
@@ -56,54 +65,30 @@ def _configure_stdio_utf8() -> None:
                 pass
 
 
+def detect_project_python(repo_root: Path = REPO_ROOT) -> Path:
+    """Auto-detect the project Python executable in cross-platform priority order.
+
+    Priority:
+    1. ``<repo_root>/.venv/bin/python`` (Linux / macOS)
+    2. ``<repo_root>/.venv/Scripts/python.exe`` (Windows)
+    3. ``Path(sys.executable)``
+    """
+    candidates = (
+        repo_root / ".venv" / "bin" / "python",
+        repo_root / ".venv" / "Scripts" / "python.exe",
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return Path(sys.executable)
+
+
 def _resolve_lint_blueprint_script(repo_root: Path) -> Path:
     """Resolve root ``lint_blueprint.py`` if present, else ``scripts/lint_blueprint.py``."""
     root_candidate = repo_root / "lint_blueprint.py"
     if root_candidate.is_file():
         return root_candidate
     return repo_root / "scripts" / "lint_blueprint.py"
-
-
-def _collect_changed_python_files(
-    repo_root: Path, env: dict[str, str]
-) -> tuple[list[str], str | None]:
-    """Detect modified, staged, and untracked existing ``.py`` files via git."""
-    try:
-        proc = subprocess.run(
-            ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
-            cwd=str(repo_root),
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=15.0,
-            check=False,
-        )
-    except (subprocess.TimeoutExpired, OSError) as exc:
-        return [], f"git status failed: {exc}"
-
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout).strip()
-        return [], f"git status exited {proc.returncode}: {detail}"
-
-    py_files: set[str] = set()
-    entries = proc.stdout.split("\0")
-    idx = 0
-    while idx < len(entries):
-        entry = entries[idx]
-        idx += 1
-        if len(entry) < 4:
-            continue
-        status_xy = entry[:2]
-        rel_path = entry[3:]
-        if "R" in status_xy or "C" in status_xy:
-            idx += 1
-        candidate = repo_root / rel_path
-        if candidate.suffix.lower() == ".py" and candidate.is_file():
-            py_files.add(rel_path)
-
-    return sorted(py_files), None
 
 
 def _build_pytest_targets(repo_root: Path, changed_py_files: list[str]) -> list[str]:
@@ -140,29 +125,161 @@ def _build_pytest_targets(repo_root: Path, changed_py_files: list[str]) -> list[
     return targets
 
 
+def _collect_changed_workspace_files(
+    repo_root: Path, env: dict[str, str]
+) -> tuple[ChangedWorkspaceFiles | None, str | None]:
+    """Detect modified, staged, and untracked Python, blueprint, node, and test files via git."""
+    try:
+        proc = subprocess.run(
+            ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+            cwd=str(repo_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15.0,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return None, f"git status failed: {exc}"
+
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        return None, f"git status exited {proc.returncode}: {detail}"
+
+    py_files: set[str] = set()
+    blueprint_dirs: set[str] = set()
+    node_ids: set[str] = set()
+
+    entries = proc.stdout.split("\0")
+    idx = 0
+    while idx < len(entries):
+        entry = entries[idx]
+        idx += 1
+        if len(entry) < 4:
+            continue
+        status_xy = entry[:2]
+        rel_path = entry[3:].replace("\\", "/")
+        if "R" in status_xy or "C" in status_xy:
+            idx += 1
+
+        candidate = repo_root / rel_path
+        parts = Path(rel_path).parts
+
+        if candidate.suffix.lower() == ".py" and candidate.is_file():
+            py_files.add(Path(rel_path).as_posix())
+
+        if len(parts) >= 2 and parts[0] == "blueprints":
+            node_id = parts[1]
+            bp_dir = repo_root / "blueprints" / node_id
+            if bp_dir.is_dir():
+                blueprint_dirs.add(f"blueprints/{node_id}")
+                node_ids.add(node_id)
+
+        if (
+            len(parts) >= 3
+            and parts[0] == "generators"
+            and candidate.suffix.lower() == ".py"
+            and not candidate.stem.startswith("_")
+        ):
+            stem_node_id = candidate.stem
+            bp_dir = repo_root / "blueprints" / stem_node_id
+            if bp_dir.is_dir():
+                blueprint_dirs.add(f"blueprints/{stem_node_id}")
+                node_ids.add(stem_node_id)
+
+    sorted_py = sorted(py_files)
+    pytest_targets = _build_pytest_targets(repo_root, sorted_py)
+    return (
+        ChangedWorkspaceFiles(
+            py_files=sorted_py,
+            blueprint_dirs=sorted(blueprint_dirs),
+            node_ids=sorted(node_ids),
+            pytest_targets=pytest_targets,
+        ),
+        None,
+    )
+
+
+def _build_dag_validation_cmd(python_exe: Path, repo_root: Path) -> list[str]:
+    """Build the read-only DAG audit command, preferring local ``axiom_local.db`` SQLite."""
+    dag_script = repo_root / "scripts" / "validate_curriculum_dag.py"
+    local_sqlite = repo_root / "axiom_local.db"
+    if local_sqlite.is_file():
+        sqlite_url = f"sqlite+aiosqlite:///{local_sqlite.resolve().as_posix()}"
+        return [str(python_exe), str(dag_script), "--database-url", sqlite_url]
+    return [str(python_exe), str(dag_script)]
+
+
 def _build_check_specs(
-    repo_root: Path, changed_py_files: list[str], pytest_targets: list[str]
-) -> list[tuple[str, list[str] | None, float]]:
-    """Build the ordered list of fast, zero-token deterministic gate checks."""
+    repo_root: Path,
+    python_exe: Path,
+    changed: ChangedWorkspaceFiles,
+) -> list[tuple[str, list[str] | None, float, str]]:
+    """Build the ordered list of 5 fast, zero-token deterministic gate checks."""
     lint_script = _resolve_lint_blueprint_script(repo_root)
     verify_script = repo_root / "verify_node.py"
-    dag_script = repo_root / "scripts" / "validate_curriculum_dag.py"
 
     ruff_cmd: list[str] | None = (
-        [str(VENV_RUFF), "check", *changed_py_files] if changed_py_files else None
+        [str(python_exe), "-m", "ruff", "check", *changed.py_files]
+        if changed.py_files
+        else None
     )
+    lint_targets = changed.blueprint_dirs if changed.blueprint_dirs else ["blueprints"]
+    lint_cmd: list[str] = [str(python_exe), str(lint_script), *lint_targets]
+
+    verify_cmd: list[str] | None = (
+        [str(python_exe), str(verify_script), *changed.node_ids]
+        if changed.node_ids
+        else None
+    )
+    dag_cmd = _build_dag_validation_cmd(python_exe, repo_root)
     pytest_cmd: list[str] | None = (
-        [str(VENV_PYTHON), "-m", "pytest", "-q", "-m", "not redteam_llm", *pytest_targets]
-        if pytest_targets
+        [
+            str(python_exe),
+            "-m",
+            "pytest",
+            "-q",
+            "-m",
+            "not redteam_llm",
+            *changed.pytest_targets,
+        ]
+        if changed.pytest_targets
         else None
     )
 
     return [
-        ("ruff check (changed .py files)", ruff_cmd, 30.0),
-        ("scripts/lint_blueprint.py", [str(VENV_PYTHON), str(lint_script)], 30.0),
-        ("verify_node.py", [str(VENV_PYTHON), str(verify_script)], 60.0),
-        ("scripts/validate_curriculum_dag.py", [str(VENV_PYTHON), str(dag_script)], 30.0),
-        ('pytest -q -m "not redteam_llm" (scoped targets)', pytest_cmd, 150.0),
+        (
+            "ruff check (changed .py files)",
+            ruff_cmd,
+            30.0,
+            "SKIPPED: no modified, staged, or untracked .py files",
+        ),
+        (
+            "scripts/lint_blueprint.py",
+            lint_cmd,
+            30.0,
+            "SKIPPED: no blueprint directories found",
+        ),
+        (
+            "verify_node.py (changed nodes)",
+            verify_cmd,
+            60.0,
+            "SKIPPED: no modified, staged, or untracked curriculum nodes",
+        ),
+        (
+            "scripts/validate_curriculum_dag.py",
+            dag_cmd,
+            30.0,
+            "SKIPPED: no DAG validator target",
+        ),
+        (
+            'pytest -q -m "not redteam_llm" (scoped targets)',
+            pytest_cmd,
+            135.0,
+            "SKIPPED: no pytest targets found",
+        ),
     ]
 
 
@@ -175,7 +292,7 @@ def _build_utf8_env() -> dict[str, str]:
 
 
 def _read_hook_payload() -> tuple[dict[str, Any], str | None]:
-    """Parse JSON payload from stdin, returning (payload, error_message)."""
+    """Parse JSON payload from stdin, returning ``(payload, error_message)``."""
     try:
         raw = sys.stdin.read()
     except Exception as exc:
@@ -219,11 +336,11 @@ def main() -> int:
     _configure_stdio_utf8()
     started_at = time.monotonic()
     timestamp = datetime.now(UTC).isoformat()
+    python_exe = detect_project_python(REPO_ROOT)
     log_lines: list[str] = [
         f"=== Axiom Stop Gate Run @ {timestamp} ===",
         f"repo_root={REPO_ROOT}",
-        f"python={VENV_PYTHON}",
-        f"ruff={VENV_RUFF}",
+        f"python={python_exe}",
     ]
 
     try:
@@ -266,34 +383,29 @@ def main() -> int:
             _write_log(log_lines)
             return _emit({})
 
-        if not VENV_PYTHON.is_file() or not VENV_RUFF.is_file():
+        if not python_exe.is_file():
             log_lines.append(
-                f"ERROR: Missing venv executable (python_exists={VENV_PYTHON.is_file()}, "
-                f"ruff_exists={VENV_RUFF.is_file()}). Failing open with {{}}."
+                f"ERROR: Python executable not found at {python_exe}. Failing open with {{}}."
             )
             _write_log(log_lines)
             return _emit({})
 
         env = _build_utf8_env()
-        changed_py_files, git_err = _collect_changed_python_files(REPO_ROOT, env)
-        if git_err:
+        changed, git_err = _collect_changed_workspace_files(REPO_ROOT, env)
+        if git_err or changed is None:
             log_lines.append(f"ERROR: {git_err}. Failing open with {{}}.")
             _write_log(log_lines)
             return _emit({})
 
-        pytest_targets = _build_pytest_targets(REPO_ROOT, changed_py_files)
-        log_lines.append(f"changed_py_files={changed_py_files}")
-        log_lines.append(f"pytest_targets={pytest_targets}")
-        checks = _build_check_specs(REPO_ROOT, changed_py_files, pytest_targets)
+        log_lines.append(f"changed_py_files={changed.py_files}")
+        log_lines.append(f"changed_blueprint_dirs={changed.blueprint_dirs}")
+        log_lines.append(f"changed_node_ids={changed.node_ids}")
+        log_lines.append(f"pytest_targets={changed.pytest_targets}")
+        checks = _build_check_specs(REPO_ROOT, python_exe, changed)
 
-        for idx, (label, cmd, step_timeout) in enumerate(checks, start=1):
+        for idx, (label, cmd, step_timeout, skip_msg) in enumerate(checks, start=1):
             log_lines.append(f"\n--- Step {idx}/{len(checks)}: {label} ---")
             if cmd is None:
-                skip_msg = (
-                    "SKIPPED: no modified, staged, or untracked .py files"
-                    if idx == 1
-                    else "SKIPPED: no pytest targets found"
-                )
                 log_lines.append(skip_msg)
                 continue
 
@@ -325,7 +437,9 @@ def main() -> int:
                 )
             except subprocess.TimeoutExpired as exc:
                 step_dur = time.monotonic() - step_start
-                log_lines.append(f"TIMEOUT after {step_dur:.2f}s (limit={effective_timeout:.1f}s)")
+                log_lines.append(
+                    f"TIMEOUT after {step_dur:.2f}s (limit={effective_timeout:.1f}s)"
+                )
                 if exc.stdout:
                     log_lines.append(f"stdout:\n{exc.stdout}")
                 if exc.stderr:
@@ -361,7 +475,9 @@ def main() -> int:
                 return _emit({"decision": "continue", "reason": reason})
 
         total_dur = time.monotonic() - started_at
-        log_lines.append(f"\nALL {len(checks)} CHECKS PASSED in {total_dur:.2f}s. DECISION: {{}}")
+        log_lines.append(
+            f"\nALL {len(checks)} CHECKS PASSED in {total_dur:.2f}s. DECISION: {{}}"
+        )
         _write_log(log_lines)
         return _emit({})
 
