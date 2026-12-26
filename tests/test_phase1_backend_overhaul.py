@@ -98,7 +98,7 @@ def test_all_53_grade9_nodes_have_valid_sequential_atp_metadata_and_no_calculus_
     """All 53 Grade 9 blueprints have valid atp_term (1..4), non-empty atp_unit, unique 1..53 atp_order, and zero 'Calculus' labels."""
     graph_json = json.loads(Path("curriculum_graph.json").read_text(encoding="utf-8"))
     compiled_ids = set(graph_json["nodes"].keys())
-    assert len(compiled_ids) == 53
+    assert len(compiled_ids) == 54
     assert set(GRADE_9_ATP_METADATA.keys()) == compiled_ids
 
     orders: list[int] = []
@@ -109,9 +109,9 @@ def test_all_53_grade9_nodes_have_valid_sequential_atp_metadata_and_no_calculus_
         assert isinstance(meta.atp_unit, str) and meta.atp_unit.strip()
         orders.append(meta.atp_order)
 
-    assert sorted(orders) == list(range(1, 54))
+    assert sorted(orders) == list(range(1, 55))
 
-    # Every directed edge in the 53-node Grade 9 DAG must respect ATP teaching order
+    # Every directed edge in the 54-node Grade 9 DAG must respect ATP teaching order
     for edge in graph_json["edges"]:
         u, v = edge["prerequisite_id"], edge["target_id"]
         assert GRADE_9_ATP_METADATA[u].atp_order < GRADE_9_ATP_METADATA[v].atp_order, (
@@ -132,9 +132,9 @@ def test_all_53_grade9_nodes_have_valid_sequential_atp_metadata_and_no_calculus_
         == "Functions, Patterns and Calculus"
     )
 
-    # ImmutableCAPSGraph compiled blueprints are ordered strictly by atp_order 1..53
+    # ImmutableCAPSGraph compiled blueprints are ordered strictly by atp_order 1..54
     graph_orders = [GRADE_9_ATP_METADATA[bp.node.id].atp_order for bp in caps_graph.compiled_blueprint_nodes]
-    assert graph_orders == list(range(1, 54))
+    assert graph_orders == list(range(1, 55))
 
 
 @pytest.mark.asyncio
@@ -175,7 +175,7 @@ async def test_atp_metadata_and_strand_rename_exposed_across_teacher_and_learner
     assert r_mastery.status_code == 200
     mastery_data = r_mastery.json()
     mastery_orders = [n["atp_order"] for n in mastery_data["nodes"]]
-    assert mastery_orders == list(range(1, 54))
+    assert mastery_orders == list(range(1, 55))
     assert all(n["atp_term"] in (1, 2, 3, 4) and n["atp_unit"] for n in mastery_data["nodes"])
     for sp in mastery_data["strand_progress"]:
         assert "calculus" not in sp["label"].lower()
@@ -194,7 +194,7 @@ async def test_atp_metadata_and_strand_rename_exposed_across_teacher_and_learner
     assert r_unlocks.status_code == 200
     unlock_data = r_unlocks.json()
     assert unlock_data["unlocked_node_ids"] == ["gr9_num_001", "gr9_ssg_008"]
-    assert [t["atp_order"] for t in unlock_data["topics"]] == list(range(1, 54))
+    assert [t["atp_order"] for t in unlock_data["topics"]] == list(range(1, 55))
     assert all("calculus" not in t["strand"].lower() for t in unlock_data["topics"])
 
     # 3. Learner dashboard payload
@@ -205,7 +205,7 @@ async def test_atp_metadata_and_strand_rename_exposed_across_teacher_and_learner
     )
     assert r_dash.status_code == 200
     dash_data = r_dash.json()
-    assert [lesson["atp_order"] for lesson in dash_data["lessons"]] == list(range(1, 54))
+    assert [lesson["atp_order"] for lesson in dash_data["lessons"]] == list(range(1, 55))
     assert [lesson["node_id"] for lesson in dash_data["lessons"]] == [
         n["node_id"] for n in mastery_data["nodes"]
     ]
@@ -215,7 +215,7 @@ async def test_atp_metadata_and_strand_rename_exposed_across_teacher_and_learner
     r_bp = await async_client.get("/v1/curriculum/blueprints", headers=student_headers)
     assert r_bp.status_code == 200
     bp_nodes = r_bp.json()["nodes"]
-    assert [b["atp_order"] for b in bp_nodes] == list(range(1, 54))
+    assert [b["atp_order"] for b in bp_nodes] == list(range(1, 55))
     assert all("calculus" not in b["strand"].lower() for b in bp_nodes)
 
 

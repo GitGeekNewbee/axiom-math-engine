@@ -1,0 +1,150 @@
+{
+  "node_id": "gr9_pfa_015",
+  "title": "Intercepts of Straight-Line Graphs",
+  "grade": 9,
+  "term": 3,
+  "topic": "Patterns, Functions and Algebra",
+  "generator_module": "generators.grade9.gr9_pfa_015",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pfa_read_intercept_from_graph",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "axis": {"choices": ["x", "y"]},
+            "x_int": {"choices": [-4, -3, -2, -1, 1, 2, 3, 4]},
+            "y_int": {"choices": [-4, -3, -2, -1, 1, 2, 3, 4]},
+            "target_x": {"derived": "x_int if axis == 'x' else 0"},
+            "target_y": {"derived": "0 if axis == 'x' else y_int"},
+            "constraints": ["x_int != 0", "y_int != 0"]
+          },
+          "prompt_template": "Use the straight-line graph below to find the $[[axis]]$-intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Locate where the straight line crosses the $[[axis]]$-axis.",
+            "Read the horizontal ($x$) coordinate first and the vertical ($y$) coordinate second.",
+            "The $[[axis]]$-intercept is $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pfa_intercept_from_slope_intercept",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "axis": {"choices": ["x", "y"]},
+            "eq_display": {"derived": "eq_display"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0", "c != 0"]
+          },
+          "prompt_template": "Calculate the $[[axis]]$-intercept of the straight line $[[eq_display]]$. Give your answer as a single number.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute $0$ for the other variable in $[[eq_display]]$.",
+            "Solve the resulting linear equation for $[[axis]]$.",
+            "$[[axis]] = [[ans_display]]$"
+          ]
+        }
+      ]
+    },
+    "q5_standard_form": {
+      "tasks": [
+        {
+          "task_id": "pfa_intercept_from_standard_form",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "axis": {"choices": ["x", "y"]},
+            "eq_display": {"derived": "eq_display"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["a != 0", "b != 0", "c != 0"]
+          },
+          "prompt_template": "Given the standard-form equation $[[eq_display]]$, determine the $[[axis]]$-intercept as a single number.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute $0$ for the other variable in $[[eq_display]]$.",
+            "Divide both sides carefully, checking the sign.",
+            "$[[axis]] = [[ans_display]]$"
+          ]
+        }
+      ]
+    },
+    "q6_hots_applications": {
+      "tasks": [
+        {
+          "task_id": "pfa_intercepts_application_hots",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "prompt_text": {"derived": "prompt_text"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Apply straight-line intercepts: [[prompt_text]]",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Apply the intercept condition ($y = 0$ on the $x$-axis, or $x$ equals $0$ on the $y$-axis).",
+            "Solve step by step to find the required value.",
+            "The required value is $[[ans_display]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_intercept_coordinates",
+      "applies_to_tasks": ["pfa_read_intercept_from_graph"],
+      "trigger_condition": "submitted_value is not None and submitted_value == target_y and submitted_c == target_x",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-value first and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
+    },
+    {
+      "trap_id": "wrong_sign_on_x_intercept",
+      "applies_to_tasks": [
+        "pfa_intercept_from_slope_intercept",
+        "pfa_intercept_from_standard_form",
+        "pfa_intercepts_application_hots"
+      ],
+      "trigger_condition": "submitted_value is not None and abs(submitted_value + ans_float) < 1e-6",
+      "feedback": "Check the sign when you move the constant term across the equals sign or divide by a negative coefficient."
+    },
+    {
+      "trap_id": "used_c_as_x_intercept",
+      "applies_to_tasks": ["pfa_intercept_from_slope_intercept"],
+      "trigger_condition": "axis == 'x' and submitted_value is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - c) < 1e-6",
+      "feedback": "The constant term $c$ gives the $y$-intercept (where $x = 0$). For the $x$-intercept, substitute $y = 0$ and solve for $x$."
+    },
+    {
+      "trap_id": "used_m_as_intercept",
+      "applies_to_tasks": ["pfa_intercept_from_slope_intercept"],
+      "trigger_condition": "submitted_value is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - m) < 1e-6",
+      "feedback": "The coefficient $m$ is the gradient (steepness), not an intercept. Substitute $0$ for the other variable to find the intercept."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fnc_002", "gr9_equ_001"],
+  "prerequisite_weights": {
+    "gr9_fnc_002": 0.5,
+    "gr9_equ_001": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_fnc_002": 0.35,
+    "gr9_equ_001": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

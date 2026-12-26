@@ -82,6 +82,8 @@ _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     ("gr9_ssg_003", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_004", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_015", 2, "Geometry of 2D Shapes"),
+    # Term 3 — Patterns, Functions and Algebra (Linear Graphs & Intercepts)
+    ("gr9_pfa_015", 3, "Patterns, Functions and Algebra"),
 )
 
 GRADE_9_ATP_METADATA: dict[str, CAPSNodeATPMetadata] = {
