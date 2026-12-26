@@ -652,7 +652,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if not args.database_url:
+    database_url = args.database_url
+    if not database_url:
+        local_sqlite = REPO_ROOT / "axiom_local.db"
+        if local_sqlite.is_file():
+            database_url = f"sqlite+aiosqlite:///{local_sqlite.resolve().as_posix()}"
+
+    if not database_url:
         print(
             "[FAIL] DATABASE_URL is not set in .env or environment (pass --database-url).",
             file=sys.stderr,
@@ -660,7 +666,7 @@ def main() -> int:
         return 1
 
     return run_audit(
-        database_url=args.database_url,
+        database_url=database_url,
         graph_path=args.graph_path,
         data_dir=args.data_dir,
     )
