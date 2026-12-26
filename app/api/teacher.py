@@ -20,6 +20,7 @@ from app.api.practice import (
     _load_or_init_learner_states,
 )
 from app.config import get_settings
+from app.curriculum.atp import get_atp_metadata, get_atp_sort_key, get_strand_label
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     ActiveProblemSession,
@@ -33,6 +34,12 @@ from app.db.models import (
 )
 from app.db.session import get_db_session
 from app.generators.geometry_proofs.templates import DBE_REASONS, render_single_line_proof_step
+from app.services.print_studio_normaliser import (
+    is_number_set_classification_item,
+    normalise_print_memo_text,
+    normalise_print_prompt,
+    standardise_number_set_memo_answers,
+)
 from app.services.problem_generator import generate_problem_for_node
 from app.services.teacher_analytics import (
     get_activity_and_integrity,
@@ -68,11 +75,31 @@ class TeacherClassUnlockRequest(BaseModel):
 
 class TeacherClassUnlockResponse(BaseModel):
     node_id: str
+    title: str | None = None
     grade: int
     cohort_key: str
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
+    strand: str | None = None
     teacher_unlocked: bool
     unlocked_by_teacher_id: uuid.UUID
     updated_at: datetime
+
+
+class ClassUnlockTopicItem(BaseModel):
+    node_id: str
+    title: str
+    grade: int
+    term: int | None = None
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
+    macro_strand: str
+    strand: str
+    teacher_unlocked: bool
+    unlocked_by_teacher_id: uuid.UUID | None = None
+    updated_at: datetime | None = None
 
 
 class ClassUnlockListResponse(BaseModel):
@@ -80,6 +107,7 @@ class ClassUnlockListResponse(BaseModel):
     cohort_key: str
     unlocked_node_ids: list[str]
     unlocks: list[TeacherClassUnlockResponse]
+    topics: list[ClassUnlockTopicItem] = Field(default_factory=list)
 
 
 class PrintStudioWorksheetItem(BaseModel):
@@ -114,7 +142,11 @@ class PrintStudioPackResponse(BaseModel):
     title: str
     topic: str
     grade: int
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     macro_strand: MacroStrandEnum
+    strand: str | None = None
     kp: int
     kp_counts: dict[str, int]
     count: int
@@ -548,39 +580,90 @@ async def set_teacher_grade_override(
 
 @router.get("/class-unlocks", response_model=ClassUnlockListResponse)
 async def list_class_node_unlocks(
+    request: Request,
     grade: int = Query(default=9, ge=4, le=12),
     cohort_key: str = Query(default="default", min_length=1, max_length=64),
     _claims: dict = Depends(require_teacher_role),
     db: AsyncSession = Depends(get_db_session),
 ) -> ClassUnlockListResponse:
-    """List active class-level teacher node unlocks for a grade and cohort (separate from Teacher God Mode)."""
+    """List active class-level teacher node unlocks and ATP-ordered grade topics (separate from Teacher God Mode)."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
     normalized_cohort = cohort_key.strip() or "default"
     res = await db.execute(
-        select(ClassNodeUnlock)
-        .where(
+        select(ClassNodeUnlock).where(
             ClassNodeUnlock.enrolled_grade == grade,
             ClassNodeUnlock.cohort_key == normalized_cohort,
             ClassNodeUnlock.is_unlocked.is_(True),
         )
-        .order_by(ClassNodeUnlock.node_id)
     )
     rows = list(res.scalars().all())
-    items = [
-        TeacherClassUnlockResponse(
-            node_id=row.node_id,
-            grade=int(row.enrolled_grade),
-            cohort_key=row.cohort_key,
-            teacher_unlocked=bool(row.is_unlocked),
-            unlocked_by_teacher_id=row.unlocked_by_teacher_id,
-            updated_at=row.updated_at,
+    rows.sort(key=lambda r: get_atp_sort_key(r.node_id, grade=int(r.enrolled_grade)))
+    unlock_by_node = {row.node_id: row for row in rows}
+
+    items: list[TeacherClassUnlockResponse] = []
+    for row in rows:
+        bp = graph.get_blueprint_node(row.node_id) if graph.has_blueprint_node(row.node_id) else None
+        node = bp.node if bp is not None else (graph.get_node(row.node_id) if graph.has_node(row.node_id) else None)
+        atp = get_atp_metadata(row.node_id)
+        items.append(
+            TeacherClassUnlockResponse(
+                node_id=row.node_id,
+                title=bp.title if bp is not None else (node.micro_concept if node is not None else row.node_id),
+                grade=int(row.enrolled_grade),
+                cohort_key=row.cohort_key,
+                atp_term=atp.atp_term if atp is not None else (bp.term if bp is not None else None),
+                atp_unit=atp.atp_unit if atp is not None else (node.topic if node is not None else None),
+                atp_order=atp.atp_order if atp is not None else (bp.display_order if bp is not None else None),
+                strand=(
+                    get_strand_label(node.macro_strand, grade=int(row.enrolled_grade))
+                    if node is not None
+                    else None
+                ),
+                teacher_unlocked=bool(row.is_unlocked),
+                unlocked_by_teacher_id=row.unlocked_by_teacher_id,
+                updated_at=row.updated_at,
+            )
         )
-        for row in rows
-    ]
+
+    grade_bps = sorted(
+        (bp for bp in graph.compiled_blueprint_nodes if bp.node.grade == grade),
+        key=lambda bp: get_atp_sort_key(
+            bp.node.id,
+            grade=bp.node.grade,
+            term=bp.term,
+            display_order=bp.display_order,
+        ),
+    )
+    topics: list[ClassUnlockTopicItem] = []
+    for bp in grade_bps:
+        nid = bp.node.id
+        atp = get_atp_metadata(nid)
+        unlock_row = unlock_by_node.get(nid)
+        topics.append(
+            ClassUnlockTopicItem(
+                node_id=nid,
+                title=bp.title,
+                grade=bp.node.grade,
+                term=bp.term,
+                atp_term=atp.atp_term if atp is not None else bp.term,
+                atp_unit=atp.atp_unit if atp is not None else bp.node.topic,
+                atp_order=atp.atp_order if atp is not None else bp.display_order,
+                macro_strand=bp.node.macro_strand.value,
+                strand=get_strand_label(bp.node.macro_strand, grade=bp.node.grade),
+                teacher_unlocked=unlock_row is not None,
+                unlocked_by_teacher_id=(
+                    unlock_row.unlocked_by_teacher_id if unlock_row is not None else None
+                ),
+                updated_at=unlock_row.updated_at if unlock_row is not None else None,
+            )
+        )
+
     return ClassUnlockListResponse(
         grade=grade,
         cohort_key=normalized_cohort,
         unlocked_node_ids=[item.node_id for item in items],
         unlocks=items,
+        topics=topics,
     )
 
 
@@ -640,10 +723,18 @@ async def set_class_node_unlock(
         row = existing
 
     await db.flush()
+    bp = graph.get_blueprint_node(row.node_id) if graph.has_blueprint_node(row.node_id) else None
+    node = bp.node if bp is not None else graph.get_node(row.node_id)
+    atp = get_atp_metadata(row.node_id)
     return TeacherClassUnlockResponse(
         node_id=row.node_id,
+        title=bp.title if bp is not None else node.micro_concept,
         grade=int(row.enrolled_grade),
         cohort_key=row.cohort_key,
+        atp_term=atp.atp_term if atp is not None else (bp.term if bp is not None else None),
+        atp_unit=atp.atp_unit if atp is not None else node.topic,
+        atp_order=atp.atp_order if atp is not None else (bp.display_order if bp is not None else None),
+        strand=get_strand_label(node.macro_strand, grade=int(row.enrolled_grade)),
         teacher_unlocked=bool(row.is_unlocked),
         unlocked_by_teacher_id=row.unlocked_by_teacher_id,
         updated_at=row.updated_at,
@@ -691,18 +782,28 @@ async def get_teacher_activity(
 @router.get("/leaderboard")
 async def get_teacher_leaderboard(
     request: Request,
-    window: Literal["week", "term"] = Query(default="week"),
-    sort_by: Literal["mastered_nodes", "socratic_recoveries", "streak_days", "xp"] = Query(
-        default="mastered_nodes"
-    ),
+    window: Literal["week", "weekly", "term", "year"] = Query(default="weekly"),
+    sort_by: Literal[
+        "mastered_nodes", "socratic_recoveries", "streak_days", "daily_streak", "xp"
+    ]
+    | None = Query(default=None),
+    rank_by: Literal[
+        "mastered_nodes", "socratic_recoveries", "streak_days", "daily_streak", "xp"
+    ]
+    | None = Query(default=None),
     grade: int = Query(default=9, ge=4, le=12),
     _claims: dict = Depends(require_teacher_role),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    """Return the student-only educator leaderboard across a week (7 days) or term (90 days)."""
+    """Return the student-only educator leaderboard across weekly (7d), term (90d), or year (365d) windows."""
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
     return await get_educator_leaderboard(
-        db, window=window, sort_by=sort_by, grade=grade, graph=graph
+        db,
+        window=window,
+        sort_by=sort_by,
+        rank_by=rank_by,
+        grade=grade,
+        graph=graph,
     )
 
 
@@ -824,13 +925,24 @@ async def generate_print_studio_pack(
         kp_counts[str(kp_level)] += 1
         ui_type = str(bundle.ui_input_type or "math_input")
         is_mcq = ui_type == "single_select_mcq"
+        printed_mc_options = (
+            [opt.model_dump(mode="json") for opt in bundle.mc_options]
+            if is_mcq and bundle.mc_options
+            else None
+        )
+        has_printed_mc = bool(printed_mc_options)
+        print_safe_prompt = normalise_print_prompt(
+            bundle.prompt_sa_latex,
+            ui_input_type=ui_type,
+            has_printed_mc_options=has_printed_mc,
+        )
         safe_sr_spec = _client_safe_statement_reason_spec(bundle.statement_reason_spec)
         worksheet_items.append(
             PrintStudioWorksheetItem(
                 item_number=item_idx,
                 kp=kp_level,
                 seed=used_seed,
-                prompt_sa_latex=bundle.prompt_sa_latex,
+                prompt_sa_latex=print_safe_prompt,
                 ui_input_type=ui_type,
                 diagram_spec=bundle.diagram_spec,
                 visual_payload=(
@@ -838,11 +950,7 @@ async def generate_print_studio_pack(
                     if bundle.visual_payload is not None
                     else None
                 ),
-                mc_options=(
-                    [opt.model_dump(mode="json") for opt in bundle.mc_options]
-                    if is_mcq and bundle.mc_options
-                    else None
-                ),
+                mc_options=printed_mc_options,
                 statement_reason_spec=(
                     safe_sr_spec.model_dump(mode="json") if safe_sr_spec is not None else None
                 ),
@@ -854,21 +962,44 @@ async def generate_print_studio_pack(
             )
         )
 
+        raw_canonical_list = [str(ans) for ans in (bundle.canonical_expr_strings or [])]
+        is_num_set_item = is_number_set_classification_item(
+            raw_canonical_list,
+            grading_mode=bundle.grading_mode,
+            node_id=node.id,
+        )
         raw_steps = list(bundle.solution_steps_sa_latex or [])
         worked_steps_sa = _format_single_equals_steps(raw_steps) if raw_steps else []
+        worked_steps_sa = [
+            normalise_print_memo_text(
+                step,
+                ui_input_type=ui_type,
+                has_printed_mc_options=has_printed_mc,
+                is_number_set_item=is_num_set_item,
+            )
+            for step in worked_steps_sa
+        ]
 
-        raw_canonical_list = [str(ans) for ans in (bundle.canonical_expr_strings or [])]
         has_json_proof = False
         has_embedded_reason = False
         canonical_sa: list[str] = []
-        for raw_ans in raw_canonical_list:
-            if _is_proof_rows_json(raw_ans):
-                has_json_proof = True
-                continue
-            formatted_ans, embedded_reason = _split_and_format_pipe_answer(raw_ans, ui_type)
-            if embedded_reason:
-                has_embedded_reason = True
-            canonical_sa.append(formatted_ans)
+        number_set_std = standardise_number_set_memo_answers(
+            raw_canonical_list,
+            grading_mode=bundle.grading_mode,
+            node_id=node.id,
+        )
+        if number_set_std is not None:
+            canonical_sa, number_set_final_sa = number_set_std
+        else:
+            number_set_final_sa = None
+            for raw_ans in raw_canonical_list:
+                if _is_proof_rows_json(raw_ans):
+                    has_json_proof = True
+                    continue
+                formatted_ans, embedded_reason = _split_and_format_pipe_answer(raw_ans, ui_type)
+                if embedded_reason:
+                    has_embedded_reason = True
+                canonical_sa.append(formatted_ans)
 
         is_json_proof_only = has_json_proof and not canonical_sa
 
@@ -882,7 +1013,9 @@ async def generate_print_studio_pack(
 
         reason_sa = _resolve_reason_sa(bundle.expected_reason_code, bundle.accepted_reasons)
 
-        if is_json_proof_only:
+        if number_set_final_sa is not None:
+            final_answer_sa = number_set_final_sa
+        elif is_json_proof_only:
             final_answer_sa = worked_steps_sa[-1] if worked_steps_sa else "See worked proof above."
             canonical_sa = [final_answer_sa]
         elif is_mcq and correct_opt_label:
@@ -909,17 +1042,33 @@ async def generate_print_studio_pack(
             elif final_answer_sa:
                 worked_steps_sa = [final_answer_sa]
 
-        socratic_payload = [
-            {
-                "step_index": step.step_index,
-                "hint_sa_latex": step.hint_sa_latex,
-                "expected_sub_answer_exprs": [
-                    _format_sa_canonical_answer(str(expr), "math_input")
-                    for expr in step.expected_sub_answer_exprs
-                ],
-            }
-            for step in (bundle.socratic_steps or [])
-        ]
+        socratic_payload = []
+        for step in bundle.socratic_steps or []:
+            formatted_sub_answers: list[str] = []
+            for expr in step.expected_sub_answer_exprs:
+                expr_str = str(expr)
+                if is_num_set_item:
+                    sub_std = standardise_number_set_memo_answers(
+                        [expr_str],
+                        grading_mode=bundle.grading_mode,
+                        node_id=node.id,
+                    )
+                    if sub_std is not None:
+                        formatted_sub_answers.append(sub_std[1])
+                        continue
+                formatted_sub_answers.append(_format_sa_canonical_answer(expr_str, "math_input"))
+            socratic_payload.append(
+                {
+                    "step_index": step.step_index,
+                    "hint_sa_latex": normalise_print_memo_text(
+                        step.hint_sa_latex,
+                        ui_input_type=ui_type,
+                        has_printed_mc_options=has_printed_mc,
+                        is_number_set_item=is_num_set_item,
+                    ),
+                    "expected_sub_answer_exprs": formatted_sub_answers,
+                }
+            )
 
         memo_items.append(
             PrintStudioMemoItem(
@@ -938,13 +1087,18 @@ async def generate_print_studio_pack(
         )
 
     first_active_kp = next((lvl for lvl, cnt in generation_plan if cnt > 0), kp)
+    atp = get_atp_metadata(node.id)
 
     return PrintStudioPackResponse(
         node_id=node.id,
         title=bp.title if bp is not None else (node.micro_concept or node.topic),
         topic=node.topic,
         grade=int(node.grade),
+        atp_term=atp.atp_term if atp is not None else (bp.term if bp is not None else None),
+        atp_unit=atp.atp_unit if atp is not None else node.topic,
+        atp_order=atp.atp_order if atp is not None else (bp.display_order if bp is not None else None),
         macro_strand=node.macro_strand,
+        strand=get_strand_label(node.macro_strand, grade=int(node.grade)),
         kp=first_active_kp,
         kp_counts=kp_counts,
         count=len(worksheet_items),

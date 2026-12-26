@@ -25,6 +25,7 @@ from app.core.auth import (
     enforce_learner_access,
     get_optional_current_user,
 )
+from app.curriculum.atp import get_atp_metadata, get_atp_sort_key, get_strand_label
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.db.models import (
     LearnerStrandOverride,
@@ -39,6 +40,7 @@ router = APIRouter(prefix="/v1/curriculum", tags=["curriculum"])
 
 class StrandFrontierStatus(BaseModel):
     macro_strand: MacroStrandEnum
+    strand: str
     effective_grade_ceiling: int
     ceiling_status: StrandCeilingStatusEnum
     mastered_count: int
@@ -49,6 +51,10 @@ class LearnerNodeOverlay(BaseModel):
     node_id: str
     grade: int
     macro_strand: MacroStrandEnum
+    strand: str
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     status: NodeStatusEnum
     retrievability: float
     fsrs_stability: float
@@ -70,8 +76,12 @@ class CompiledBlueprintSummary(BaseModel):
     title: str
     grade: int
     term: int
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     topic: str
     macro_strand: MacroStrandEnum
+    strand: str
     generator_module: str
     working_mode: str
     calculator_policy: str
@@ -99,8 +109,12 @@ class NodeLessonResponse(BaseModel):
     title: str
     grade: int
     term: int
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     topic: str
     macro_strand: MacroStrandEnum
+    strand: str
     working_mode: str
     calculator_policy: str
     mastery_streak_required: int
@@ -143,32 +157,47 @@ async def list_compiled_blueprints(
     """Return all compiled Wave 1+ curriculum blueprints with prerequisites and FIRe weights."""
     _require_curriculum_read_access(current_user)
     graph: ImmutableCAPSGraph = request.app.state.caps_graph
-    items = [
-        CompiledBlueprintSummary(
-            node_id=bp.node.id,
-            title=bp.title,
+    sorted_bps = sorted(
+        graph.all_blueprint_nodes,
+        key=lambda bp: get_atp_sort_key(
+            bp.node.id,
             grade=bp.node.grade,
             term=bp.term,
-            topic=bp.node.topic,
-            macro_strand=bp.node.macro_strand,
-            generator_module=bp.generator_module,
-            working_mode=bp.working_mode,
-            calculator_policy=bp.calculator_policy,
-            mastery_streak_required=bp.mastery_streak_required,
-            streak_reset_policy=bp.streak_reset_policy,
-            review_reps_required=bp.review_reps_required,
-            is_diagnostic_anchor=bp.is_diagnostic_anchor,
-            prerequisite_ids=list(bp.prerequisite_ids),
-            prerequisite_weights=dict(bp.prerequisite_weights),
-            fire_credit_weights=dict(bp.fire_credit_weights),
-            unlocks=list(bp.unlocks),
-            target_seconds_per_item=bp.target_seconds_per_item,
             display_order=bp.display_order,
-            is_compiled=bp.is_compiled,
-            has_lesson_markdown=bool(bp.lesson_markdown),
+        ),
+    )
+    items = []
+    for bp in sorted_bps:
+        atp = get_atp_metadata(bp.node.id)
+        items.append(
+            CompiledBlueprintSummary(
+                node_id=bp.node.id,
+                title=bp.title,
+                grade=bp.node.grade,
+                term=bp.term,
+                atp_term=atp.atp_term if atp is not None else bp.term,
+                atp_unit=atp.atp_unit if atp is not None else bp.node.topic,
+                atp_order=atp.atp_order if atp is not None else bp.display_order,
+                topic=bp.node.topic,
+                macro_strand=bp.node.macro_strand,
+                strand=get_strand_label(bp.node.macro_strand, grade=bp.node.grade),
+                generator_module=bp.generator_module,
+                working_mode=bp.working_mode,
+                calculator_policy=bp.calculator_policy,
+                mastery_streak_required=bp.mastery_streak_required,
+                streak_reset_policy=bp.streak_reset_policy,
+                review_reps_required=bp.review_reps_required,
+                is_diagnostic_anchor=bp.is_diagnostic_anchor,
+                prerequisite_ids=list(bp.prerequisite_ids),
+                prerequisite_weights=dict(bp.prerequisite_weights),
+                fire_credit_weights=dict(bp.fire_credit_weights),
+                unlocks=list(bp.unlocks),
+                target_seconds_per_item=bp.target_seconds_per_item,
+                display_order=bp.display_order,
+                is_compiled=bp.is_compiled,
+                has_lesson_markdown=bool(bp.lesson_markdown),
+            )
         )
-        for bp in graph.all_blueprint_nodes
-    ]
     return BlueprintCatalogResponse(node_count=len(items), nodes=items)
 
 
@@ -192,13 +221,18 @@ async def get_node_lesson(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Lesson markdown file missing for node '{node_id}'.",
         )
+    atp = get_atp_metadata(bp.node.id)
     return NodeLessonResponse(
         node_id=bp.node.id,
         title=bp.title,
         grade=bp.node.grade,
         term=bp.term,
+        atp_term=atp.atp_term if atp is not None else bp.term,
+        atp_unit=atp.atp_unit if atp is not None else bp.node.topic,
+        atp_order=atp.atp_order if atp is not None else bp.display_order,
         topic=bp.node.topic,
         macro_strand=bp.node.macro_strand,
+        strand=get_strand_label(bp.node.macro_strand, grade=bp.node.grade),
         working_mode=bp.working_mode,
         calculator_policy=bp.calculator_policy,
         mastery_streak_required=bp.mastery_streak_required,
@@ -255,6 +289,7 @@ async def get_curriculum_frontier(
         strand_summaries.append(
             StrandFrontierStatus(
                 macro_strand=strand,
+                strand=get_strand_label(strand, grade=profile.enrolled_grade),
                 effective_grade_ceiling=ceiling,
                 ceiling_status=strand_statuses[strand],
                 mastered_count=mastered_cnt,
@@ -264,9 +299,18 @@ async def get_curriculum_frontier(
 
     overlays: list[LearnerNodeOverlay] = []
     seen_overlay_ids: set[str] = set()
+    sorted_bp_nodes = sorted(
+        graph.all_blueprint_nodes,
+        key=lambda bp: get_atp_sort_key(
+            bp.node.id,
+            grade=bp.node.grade,
+            term=bp.term,
+            display_order=bp.display_order,
+        ),
+    )
     ordered_nodes = [
+        *(bp.node for bp in sorted_bp_nodes),
         *graph.all_nodes,
-        *(bp.node for bp in graph.all_blueprint_nodes),
     ]
     for node in ordered_nodes:
         if node.id in seen_overlay_ids:
@@ -275,11 +319,9 @@ async def get_curriculum_frontier(
         st = states.get(node.id)
         if st is None:
             continue
-        effective_strand = (
-            graph.get_blueprint_node(node.id).node.macro_strand
-            if graph.has_blueprint_node(node.id)
-            else node.macro_strand
-        )
+        bp_rec = graph.get_blueprint_node(node.id) if graph.has_blueprint_node(node.id) else None
+        effective_strand = bp_rec.node.macro_strand if bp_rec is not None else node.macro_strand
+        atp = get_atp_metadata(node.id)
         r_val = 0.0
         if st.last_reviewed_at is not None and st.fsrs_stability > 0.0:
             last_rev = st.last_reviewed_at
@@ -307,6 +349,10 @@ async def get_curriculum_frontier(
                 node_id=node.id,
                 grade=node.grade,
                 macro_strand=effective_strand,
+                strand=get_strand_label(effective_strand, grade=node.grade),
+                atp_term=atp.atp_term if atp is not None else (bp_rec.term if bp_rec is not None else None),
+                atp_unit=atp.atp_unit if atp is not None else node.topic,
+                atp_order=atp.atp_order if atp is not None else (bp_rec.display_order if bp_rec is not None else None),
                 status=effective_status,
                 retrievability=r_val,
                 fsrs_stability=st.fsrs_stability,

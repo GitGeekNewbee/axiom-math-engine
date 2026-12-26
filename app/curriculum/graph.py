@@ -6,6 +6,7 @@ from pathlib import Path
 
 import networkx as nx
 
+from app.curriculum.atp import get_atp_sort_key
 from app.curriculum.loader import (
     BlueprintNodeRecord,
     EdgeRecord,
@@ -80,8 +81,12 @@ class ImmutableCAPSGraph:
 
         def _bp_pedagogical_key(nid: str) -> tuple[int, int, int, str]:
             rec = self._blueprint_records[nid]
-            order_val = rec.display_order if rec.display_order is not None else 10_000
-            return (rec.node.grade, rec.term, order_val, nid)
+            return get_atp_sort_key(
+                nid,
+                grade=rec.node.grade,
+                term=rec.term,
+                display_order=rec.display_order,
+            )
 
         self._blueprint_topo_order: tuple[str, ...] = (
             tuple(nx.lexicographical_topological_sort(self._blueprint_graph, key=_bp_pedagogical_key))

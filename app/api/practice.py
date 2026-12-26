@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adaptive.fsrs_fire import compute_retrievability
 from app.adaptive.perseverance_fsm import (
     KP_MASTERY_STREAK,
     KpMasteryState,
@@ -35,6 +36,7 @@ from app.core.auth import (
     get_optional_current_user,
     require_inspector_access,
 )
+from app.curriculum.atp import get_atp_metadata, get_atp_sort_key, get_strand_label
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import BlueprintNodeRecord
 from app.db.models import (
@@ -478,20 +480,48 @@ def _enforce_node_access_guard(
         )
 
 
-def _dashboard_bp_sort_key(bp: BlueprintNodeRecord) -> tuple[int, str, int, str]:
-    """Deterministic dashboard catalog ordering across compiled blueprints."""
-    return (
-        int(bp.term or 0),
-        bp.node.macro_strand.value,
-        bp.display_order if bp.display_order is not None else 10_000,
+def _dashboard_bp_sort_key(bp: BlueprintNodeRecord) -> tuple[int, int, int, str]:
+    """Deterministic DBE CAPS ATP ordering across compiled blueprints."""
+    return get_atp_sort_key(
         bp.node.id,
+        grade=bp.node.grade,
+        term=bp.term,
+        display_order=bp.display_order,
     )
+
+
+def _is_mastered_node_due_for_review(
+    node_state: LearnerNodeState,
+    now_utc: datetime,
+) -> bool:
+    """Return True iff a MASTERED node is currently due for scheduled FSRS spaced review."""
+    if node_state.status != NodeStatusEnum.MASTERED.value:
+        return False
+    if node_state.next_due_at is not None:
+        due_dt = node_state.next_due_at
+        if due_dt.tzinfo is None:
+            due_dt = due_dt.replace(tzinfo=UTC)
+        if due_dt <= now_utc:
+            return True
+    if node_state.last_reviewed_at is not None and (node_state.fsrs_stability or 0.0) > 0.0:
+        last_rev = node_state.last_reviewed_at
+        if last_rev.tzinfo is None:
+            last_rev = last_rev.replace(tzinfo=UTC)
+        elapsed_days = max(0.0, (now_utc - last_rev).total_seconds() / 86400.0)
+        retrievability = compute_retrievability(float(node_state.fsrs_stability), elapsed_days)
+        if retrievability < get_settings().fsrs_retention_threshold:
+            return True
+    return False
 
 
 class PracticeNextResponse(BaseModel):
     problem_instance_id: uuid.UUID | None
     node_id: str | None
     macro_strand: MacroStrandEnum | None
+    strand: str | None = None
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     cognitive_level: int
     fsm_state: FSMStateEnum
     prompt_sa_latex: str | None
@@ -870,6 +900,10 @@ class ModuleLessonCard(BaseModel):
     grade: int
     topic_title: str
     macro_strand: str
+    strand: str | None = None
+    atp_term: int | None = None
+    atp_unit: str | None = None
+    atp_order: int | None = None
     status: str  # "MASTERED", "IN_PROGRESS", "UNLOCKED", "LOCKED"
     progress_pct: int
     consecutive_passes: int
@@ -879,6 +913,41 @@ class ModuleLessonCard(BaseModel):
     teacher_unlocked: bool = False
     has_incomplete_prerequisites: bool = False
     incomplete_prerequisite_ids: list[str] = Field(default_factory=list)
+
+
+class PersonalStandingResponse(BaseModel):
+    rank: int | None
+    mastered_nodes: int
+    xp: int
+    accuracy: float | None
+    nodes_behind_top_5: int
+    xp_behind_top_5: int
+    in_top_5: bool
+
+
+class LearnerLeaderboardEntry(BaseModel):
+    rank: int
+    display_name: str
+    mastered_nodes: int
+    xp: int
+    xp_sa: str
+    accuracy: float | None
+    accuracy_sa: str
+    streak_days: int
+    daily_streak: int
+    socratic_recoveries: int
+    is_current_learner: bool = False
+
+
+class LearnerLeaderboardResponse(BaseModel):
+    grade: int
+    window: str
+    window_days: int
+    sort_by: str
+    generated_at: str
+    total_students: int
+    entries: list[LearnerLeaderboardEntry]
+    personal_standing: PersonalStandingResponse
 
 
 class LearnerDashboardResponse(BaseModel):
@@ -1014,6 +1083,8 @@ def _create_active_session_from_bundle(
     bundle: GeneratedProblemBundle,
     fsm_state: FSMStateEnum = FSMStateEnum.S0_ACTIVE,
     parent_problem_id: uuid.UUID | None = None,
+    *,
+    is_due_review_session: bool = False,
 ) -> ActiveProblemSession:
     return ActiveProblemSession(
         problem_instance_id=uuid.uuid4(),
@@ -1067,6 +1138,7 @@ def _create_active_session_from_bundle(
             "retry_working_spec": bundle.retry_working_spec,
             "accepted_setups": bundle.accepted_setups,
             "accepted_reasons": bundle.accepted_reasons,
+            "is_due_review_session": bool(is_due_review_session),
         },
         required_ast_form=bundle.required_ast_form.value,
         parent_problem_id=parent_problem_id,
@@ -1137,10 +1209,25 @@ def _build_practice_next_response(
     resolved_macro_strand = (
         bp.node.macro_strand if bp is not None else target_node.macro_strand
     )
+    resolved_grade = getattr(
+        target_node,
+        "grade",
+        bp.node.grade if bp is not None else None,
+    )
+    resolved_topic = getattr(
+        target_node,
+        "topic",
+        bp.node.topic if bp is not None else None,
+    )
+    atp = get_atp_metadata(target_node.id)
     return PracticeNextResponse(
         problem_instance_id=problem_instance_id,
         node_id=target_node.id,
         macro_strand=resolved_macro_strand,
+        strand=get_strand_label(resolved_macro_strand, grade=resolved_grade),
+        atp_term=atp.atp_term if atp is not None else (bp.term if bp is not None else None),
+        atp_unit=atp.atp_unit if atp is not None else resolved_topic,
+        atp_order=atp.atp_order if atp is not None else (bp.display_order if bp is not None else None),
         cognitive_level=bundle.cognitive_level,
         fsm_state=fsm_state,
         prompt_sa_latex=bundle.prompt_sa_latex,
@@ -1521,12 +1608,17 @@ async def get_learner_dashboard(
             else status_str
         )
 
+        atp = get_atp_metadata(nid)
         lessons.append(
             ModuleLessonCard(
                 node_id=nid,
                 grade=node.grade,
                 topic_title=_get_node_display_title(node),
                 macro_strand=node.macro_strand.value,
+                strand=get_strand_label(node.macro_strand, grade=node.grade),
+                atp_term=atp.atp_term if atp is not None else bp.term,
+                atp_unit=atp.atp_unit if atp is not None else node.topic,
+                atp_order=atp.atp_order if atp is not None else bp.display_order,
                 status=effective_status_str,
                 progress_pct=progress_pct,
                 consecutive_passes=min(target_passes, consec_passes),
@@ -1567,6 +1659,42 @@ async def get_learner_dashboard(
         next_up_node_id=next_up_node_id,
         next_up_task_type=next_up_task_type,
     )
+
+
+@router.get("/leaderboard", response_model=LearnerLeaderboardResponse)
+async def get_practice_leaderboard(
+    learner_id: uuid.UUID = Query(...),
+    window: Literal["week", "weekly", "term", "year"] = Query(default="weekly"),
+    sort_by: Literal[
+        "mastered_nodes", "socratic_recoveries", "streak_days", "daily_streak", "xp"
+    ]
+    | None = Query(default=None),
+    rank_by: Literal[
+        "mastered_nodes", "socratic_recoveries", "streak_days", "daily_streak", "xp"
+    ]
+    | None = Query(default=None),
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db_session),
+) -> LearnerLeaderboardResponse:
+    """Return Top 5 student standings and private personal_standing across weekly, term, or year windows."""
+    enforce_learner_access(learner_id, current_user)
+    profile = await db.get(Profile, learner_id)
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {learner_id} not found",
+        )
+    from app.services.teacher_analytics import get_learner_leaderboard
+
+    payload = await get_learner_leaderboard(
+        db,
+        learner_id=learner_id,
+        window=window,
+        sort_by=sort_by,
+        rank_by=rank_by,
+        grade=int(profile.enrolled_grade),
+    )
+    return LearnerLeaderboardResponse(**payload)
 
 
 @router.get("/example", response_model=PracticeExampleResponse)
@@ -1728,6 +1856,7 @@ async def get_next_practice_problem(
             learner_id=learner_id,
             bundle=bundle,
             fsm_state=FSMStateEnum.S0_ACTIVE,
+            is_due_review_session=is_due_review,
         )
         db.add(session_row)
         await db.flush()
@@ -1780,6 +1909,7 @@ async def get_next_practice_problem(
         learner_id=learner_id,
         bundle=bundle,
         fsm_state=FSMStateEnum.S0_ACTIVE,
+        is_due_review_session=decision.is_spaced_repetition_review,
     )
     db.add(session_row)
     await db.flush()
@@ -1925,8 +2055,15 @@ async def submit_practice_attempt(
     prior_fsm_state = FSMStateEnum(session_row.fsm_state)
     prior_error_count = int(session_row.error_count_in_state)
     was_already_mastered = node_state.status == NodeStatusEnum.MASTERED.value
+    was_due_review_now = _is_mastered_node_due_for_review(node_state, server_now)
 
     sol_data = dict(session_row.canonical_solution_server_only)
+    is_due_recovery_chain = bool(
+        sol_data.get("is_due_review_session")
+        and session_row.parent_problem_id is not None
+        and prior_fsm_state
+        in {FSMStateEnum.S3_TRANSFER_PROBLEM, FSMStateEnum.S4_DOWNGRADE_L1}
+    )
     expected_arity = int(sol_data.get("expected_arity", 1))
     expect_integer = bool(sol_data.get("expect_integer", False))
     canonical_strs: list[str] = list(sol_data.get("canonical_expr_strings", []))
@@ -2551,7 +2688,15 @@ async def submit_practice_attempt(
     if was_already_mastered and node_state.status != NodeStatusEnum.MASTERED.value:
         node_state.status = NodeStatusEnum.MASTERED.value
 
-    profile.total_xp += fsm_result.xp_awarded
+    # XP Anti-Farming Guard: award full XP for unmastered progression, honest Socratic
+    # recoveries on unmastered nodes, and genuinely due spaced-repetition reviews (including
+    # a due review's recovery chain). Award 0 XP for voluntary non-due replays of already-mastered nodes.
+    if was_already_mastered and not (was_due_review_now or is_due_recovery_chain):
+        effective_xp_awarded = 0
+    else:
+        effective_xp_awarded = fsm_result.xp_awarded
+
+    profile.total_xp += effective_xp_awarded
 
     counted_for_mastery = bool(
         eval_status == EvaluationStatusEnum.CORRECT
@@ -2595,7 +2740,7 @@ async def submit_practice_attempt(
         raw_input=payload.raw_input,
         evaluation_status=eval_status.value,
         fsrs_rating=fsm_result.fsrs_rating,
-        xp_awarded=fsm_result.xp_awarded,
+        xp_awarded=effective_xp_awarded,
         hint_assisted=is_hint_assisted,
         used_slip_retry=event_used_slip_retry,
         response_time_ms=persisted_response_time_ms,
@@ -2671,6 +2816,7 @@ async def submit_practice_attempt(
             bundle=sibling_bundle,
             fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
             parent_problem_id=session_row.problem_instance_id,
+            is_due_review_session=bool(was_due_review_now or is_due_recovery_chain),
         )
         session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(sibling_session)
@@ -2703,6 +2849,7 @@ async def submit_practice_attempt(
             bundle=l1_bundle,
             fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
             parent_problem_id=session_row.problem_instance_id,
+            is_due_review_session=bool(was_due_review_now or is_due_recovery_chain),
         )
         session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(l1_session)
@@ -2791,7 +2938,7 @@ async def submit_practice_attempt(
             socratic_prompt=socratic_prompt_str,
             verified_proof_line=verified_proof,
             next_problem=next_problem_resp,
-            xp_delta=fsm_result.xp_awarded,
+            xp_delta=effective_xp_awarded,
             total_xp=profile.total_xp,
             counted_for_mastery=counted_for_mastery,
             sub_step_verified=False,

@@ -91,9 +91,37 @@ _VISUAL_LINEAR_NZ_C: list[tuple[str, str, str, int, int]] = [
 
 # 8 visual square patterns (4 square tile grids + 4 square dot arrays)
 _VISUAL_SQUARE_CATALOG: list[tuple[str, str, str, int]] = [
-    (f"sq_tiles_{c}", "square tile grids", "square tiles", c) for c in (0, 1, 2, 3)
+    (
+        f"sq_tiles_{c}",
+        (
+            "square tile grids"
+            if c == 0
+            else (
+                "square tile grids with an extra tile"
+                if c == 1
+                else "square tile grids with extra tiles"
+            )
+        ),
+        "square tiles",
+        c,
+    )
+    for c in (0, 1, 2, 3)
 ] + [
-    (f"sq_dots_{c}", "square dot arrays", "dots", c) for c in (0, 1, 2, 3)
+    (
+        f"sq_dots_{c}",
+        (
+            "square dot arrays"
+            if c == 0
+            else (
+                "square dot arrays with an extra dot"
+                if c == 1
+                else "square dot arrays with extra dots"
+            )
+        ),
+        "dots",
+        c,
+    )
+    for c in (0, 1, 2, 3)
 ]
 
 

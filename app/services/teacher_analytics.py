@@ -21,6 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adaptive.fsrs_fire import compute_retrievability
 from app.api.practice import compute_streak
+from app.curriculum.atp import (
+    GET_MACRO_STRAND_LABELS,
+    get_atp_metadata,
+    get_atp_sort_key,
+    get_strand_label,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_compiled_blueprints
 from app.db.models import (
@@ -47,14 +53,7 @@ DEFAULT_TARGET_SECONDS_PER_ITEM = 45.0
 FIRE_OVERDUE_RETRIEVABILITY_THRESHOLD = 0.75
 BATCH_ENTRY_GAP_SECONDS = 15.0
 
-MACRO_STRAND_LABELS: dict[str, str] = {
-    MacroStrandEnum.NUMBERS_ALGEBRA.value: "Numbers and Algebra",
-    MacroStrandEnum.FUNCTIONS_PATTERNS_CALCULUS.value: "Functions, Patterns and Calculus",
-    MacroStrandEnum.EUCLIDEAN_GEOMETRY_MEASUREMENT.value: "Euclidean Geometry and Measurement",
-    MacroStrandEnum.TRIGONOMETRY_ANALYTICAL.value: "Trigonometry and Analytical Geometry",
-    MacroStrandEnum.FINANCE.value: "Finance",
-    MacroStrandEnum.DATA_STATISTICS_PROBABILITY.value: "Data, Statistics and Probability",
-}
+MACRO_STRAND_LABELS: dict[str, str] = dict(GET_MACRO_STRAND_LABELS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +66,9 @@ class _NodeMeta:
     grade: int
     term: int | None
     display_order: int | None
+    atp_term: int | None
+    atp_unit: str | None
+    atp_order: int | None
     target_seconds_per_item: float | None
     prerequisite_ids: tuple[str, ...]
     unlocks: tuple[str, ...]
@@ -188,6 +190,7 @@ async def _load_curriculum_catalog(
 
     for row in db_nodes:
         bp = bp_by_id.get(row.id)
+        atp = get_atp_metadata(row.id)
         if bp is not None:
             meta = _NodeMeta(
                 node_id=bp.node.id,
@@ -198,6 +201,9 @@ async def _load_curriculum_catalog(
                 grade=bp.node.grade,
                 term=bp.term,
                 display_order=bp.display_order,
+                atp_term=atp.atp_term if atp is not None else bp.term,
+                atp_unit=atp.atp_unit if atp is not None else bp.node.topic,
+                atp_order=atp.atp_order if atp is not None else bp.display_order,
                 target_seconds_per_item=bp.target_seconds_per_item,
                 prerequisite_ids=tuple(bp.prerequisite_ids),
                 unlocks=tuple(bp.unlocks),
@@ -210,8 +216,11 @@ async def _load_curriculum_catalog(
                 macro_strand=row.macro_strand,
                 exam_paper=row.exam_paper,
                 grade=int(row.grade),
-                term=None,
-                display_order=None,
+                term=atp.atp_term if atp is not None else None,
+                display_order=atp.atp_order if atp is not None else None,
+                atp_term=atp.atp_term if atp is not None else None,
+                atp_unit=atp.atp_unit if atp is not None else row.topic,
+                atp_order=atp.atp_order if atp is not None else None,
                 target_seconds_per_item=None,
                 prerequisite_ids=tuple(sorted(prereqs_from_db.get(row.id, ()))),
                 unlocks=tuple(sorted(unlocks_from_db.get(row.id, ()))),
@@ -220,6 +229,7 @@ async def _load_curriculum_catalog(
 
     # Ensure every compiled blueprint is represented even if not yet seeded in DB
     for bp in compiled_bps:
+        atp = get_atp_metadata(bp.node.id)
         meta = _NodeMeta(
             node_id=bp.node.id,
             title=bp.title,
@@ -229,6 +239,9 @@ async def _load_curriculum_catalog(
             grade=bp.node.grade,
             term=bp.term,
             display_order=bp.display_order,
+            atp_term=atp.atp_term if atp is not None else bp.term,
+            atp_unit=atp.atp_unit if atp is not None else bp.node.topic,
+            atp_order=atp.atp_order if atp is not None else bp.display_order,
             target_seconds_per_item=bp.target_seconds_per_item,
             prerequisite_ids=tuple(bp.prerequisite_ids),
             unlocks=tuple(bp.unlocks),
@@ -239,12 +252,11 @@ async def _load_curriculum_catalog(
 
     if grade_bp_nodes:
         grade_bp_nodes.sort(
-            key=lambda n: (
-                n.grade,
-                n.term if n.term is not None else 99,
-                n.macro_strand,
-                n.display_order if n.display_order is not None else 10_000,
+            key=lambda n: get_atp_sort_key(
                 n.node_id,
+                grade=n.grade,
+                term=n.term,
+                display_order=n.display_order,
             )
         )
         return grade_bp_nodes, all_meta
@@ -361,11 +373,19 @@ def _compute_top_bottleneck(
         }
         for tid in sorted(blocked_targets[top_prereq_id])
     ]
+    macro_strand_val = meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value
+    node_grade = meta.grade if meta else None
+    strand_label = get_strand_label(macro_strand_val, grade=node_grade)
     return {
         "node_id": top_prereq_id,
         "title": meta.title if meta else top_prereq_id,
         "topic": meta.topic if meta else "Mathematics",
-        "macro_strand": meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value,
+        "macro_strand": macro_strand_val,
+        "macro_strand_label": strand_label,
+        "strand": strand_label,
+        "atp_term": meta.atp_term if meta else None,
+        "atp_unit": meta.atp_unit if meta else None,
+        "atp_order": meta.atp_order if meta else None,
         "blocked_learner_node_links": int(blocked_links_count[top_prereq_id]),
         "affected_learners_count": len(affected_learners[top_prereq_id]),
         "blocked_downstream_nodes": downstream_items,
@@ -761,16 +781,21 @@ async def get_mastery_and_trouble_spots(
             if total_students > 0
             else 0.0
         )
+        strand_label = get_strand_label(node.macro_strand, grade=node.grade)
         node_summaries.append(
             {
                 "node_id": node.node_id,
                 "title": node.title,
                 "topic": node.topic,
                 "macro_strand": node.macro_strand,
-                "macro_strand_label": MACRO_STRAND_LABELS.get(node.macro_strand, node.macro_strand),
+                "macro_strand_label": strand_label,
+                "strand": strand_label,
                 "exam_paper": node.exam_paper,
                 "exam_paper_label": _exam_paper_label(node.exam_paper),
                 "term": node.term,
+                "atp_term": node.atp_term,
+                "atp_unit": node.atp_unit,
+                "atp_order": node.atp_order,
                 "grade": node.grade,
                 "mastered_count": counts["mastered"],
                 "due_review_count": counts["due_review"],
@@ -789,7 +814,8 @@ async def get_mastery_and_trouble_spots(
             node.macro_strand,
             {
                 "macro_strand": node.macro_strand,
-                "label": MACRO_STRAND_LABELS.get(node.macro_strand, node.macro_strand),
+                "label": strand_label,
+                "strand": strand_label,
                 "exam_papers": set(),
                 "node_count": 0,
                 "mastered_cells": 0,
@@ -840,6 +866,7 @@ async def get_mastery_and_trouble_spots(
             {
                 "macro_strand": b["macro_strand"],
                 "label": b["label"],
+                "strand": b["strand"],
                 "exam_paper": papers[0] if len(papers) == 1 else None,
                 "exam_papers": papers,
                 "node_count": b["node_count"],
@@ -929,14 +956,21 @@ async def get_mastery_and_trouble_spots(
             )[:5]
         ]
         meta = all_meta.get(node_id)
+        ts_macro_strand = (
+            meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value
+        )
+        ts_strand_label = get_strand_label(ts_macro_strand, grade=meta.grade if meta else grade)
         trouble_spots.append(
             {
                 "node_id": node_id,
                 "title": meta.title if meta else node_id,
                 "topic": meta.topic if meta else "Mathematics",
-                "macro_strand": (
-                    meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value
-                ),
+                "macro_strand": ts_macro_strand,
+                "macro_strand_label": ts_strand_label,
+                "strand": ts_strand_label,
+                "atp_term": meta.atp_term if meta else None,
+                "atp_unit": meta.atp_unit if meta else None,
+                "atp_order": meta.atp_order if meta else None,
                 "exam_paper": meta.exam_paper if meta else None,
                 "stuck_learners_count": len(stuck_learners),
                 "total_incorrect_attempts": total_incorrect,
@@ -1208,28 +1242,93 @@ async def get_activity_and_integrity(
     }
 
 
-async def get_educator_leaderboard(
-    db: AsyncSession,
-    window: str = "week",
-    sort_by: str = "mastered_nodes",
-    grade: int = 9,
-    *,
-    graph: ImmutableCAPSGraph | None = None,
-    now: datetime | None = None,
-) -> dict[str, Any]:
-    """Rank the full student roster by mastered_nodes, socratic_recoveries, streak_days, or xp."""
-    valid_windows = {"week": 7, "term": 90}
-    if window not in valid_windows:
-        raise ValueError(f"Unsupported leaderboard window '{window}'; expected 'week' or 'term'.")
-    valid_sorts = {"mastered_nodes", "socratic_recoveries", "streak_days", "xp"}
-    if sort_by not in valid_sorts:
-        raise ValueError(
-            f"Unsupported sort_by '{sort_by}'; expected one of {sorted(valid_sorts)}."
-        )
+_LEADERBOARD_WINDOW_SPEC: dict[str, tuple[str, int, str]] = {
+    "week": ("weekly", 7, "xp"),
+    "weekly": ("weekly", 7, "xp"),
+    "term": ("term", 90, "mastered_nodes"),
+    "year": ("year", 365, "mastered_nodes"),
+}
 
-    now_utc = _ensure_utc(now) if now is not None else utc_now()
+_LEADERBOARD_SORT_ALIASES: dict[str, str] = {
+    "mastered_nodes": "mastered_nodes",
+    "socratic_recoveries": "socratic_recoveries",
+    "streak_days": "streak_days",
+    "daily_streak": "streak_days",
+    "xp": "xp",
+}
+
+
+def _resolve_leaderboard_window_and_sort(
+    window: str,
+    sort_by: str | None = None,
+    rank_by: str | None = None,
+) -> tuple[str, int, str]:
+    """Resolve canonical window ('weekly'|'term'|'year'), window_days, and effective sort key."""
+    if window not in _LEADERBOARD_WINDOW_SPEC:
+        raise ValueError(
+            f"Unsupported leaderboard window '{window}'; expected 'weekly', 'term', or 'year'."
+        )
+    canonical_window, window_days, default_sort = _LEADERBOARD_WINDOW_SPEC[window]
+    explicit_sort = rank_by if rank_by is not None else sort_by
+    if explicit_sort is None:
+        effective_sort = default_sort
+    else:
+        if explicit_sort not in _LEADERBOARD_SORT_ALIASES:
+            raise ValueError(
+                f"Unsupported sort_by '{explicit_sort}'; expected one of "
+                f"{sorted(_LEADERBOARD_SORT_ALIASES)}."
+            )
+        effective_sort = _LEADERBOARD_SORT_ALIASES[explicit_sort]
+    return canonical_window, window_days, effective_sort
+
+
+def _leaderboard_sort_key(entry: dict[str, Any], effective_sort: str) -> tuple:
+    """Deterministic tie-breaking key matching pedagogical defaults per window and sort option."""
+    acc_key = float(entry["accuracy"]) if entry["accuracy"] is not None else -1.0
+    if effective_sort == "xp":
+        return (
+            -int(entry["xp"]),
+            -int(entry["mastered_nodes"]),
+            -acc_key,
+            -int(entry["streak_days"]),
+            entry["display_name"],
+        )
+    if effective_sort == "mastered_nodes":
+        return (
+            -int(entry["mastered_nodes"]),
+            -int(entry["xp"]),
+            -acc_key,
+            -int(entry["streak_days"]),
+            entry["display_name"],
+        )
+    if effective_sort == "socratic_recoveries":
+        return (
+            -int(entry["socratic_recoveries"]),
+            -int(entry["mastered_nodes"]),
+            -int(entry["xp"]),
+            -acc_key,
+            -int(entry["streak_days"]),
+            entry["display_name"],
+        )
+    return (
+        -int(entry["streak_days"]),
+        -int(entry["mastered_nodes"]),
+        -int(entry["xp"]),
+        -acc_key,
+        entry["display_name"],
+    )
+
+
+async def _compute_ranked_student_entries(
+    db: AsyncSession,
+    *,
+    window_days: int,
+    effective_sort: str,
+    grade: int,
+    now_utc: datetime,
+) -> list[dict[str, Any]]:
+    """Compute ranked student-only leaderboard entries for a grade and time window."""
     now_sast = now_utc.astimezone(SAST_TZ)
-    window_days = valid_windows[window]
     cutoff_utc = now_utc - timedelta(days=window_days)
 
     students = await _load_students(db, grade=grade)
@@ -1249,6 +1348,7 @@ async def get_educator_leaderboard(
         active_sast_dates: set[date] = set()
         window_xp = 0
         window_questions = 0
+        window_correct = 0
         window_socratic_recoveries = 0
 
         for ev in s_events:
@@ -1258,6 +1358,8 @@ async def get_educator_leaderboard(
             if cutoff_utc <= ev_utc <= now_utc:
                 window_questions += 1
                 window_xp += int(ev.xp_awarded or 0)
+                if ev.evaluation_status == EvaluationStatusEnum.CORRECT.value:
+                    window_correct += 1
                 if (
                     ev.fsm_state == FSMStateEnum.S3_TRANSFER_PROBLEM.value
                     and ev.evaluation_status == EvaluationStatusEnum.CORRECT.value
@@ -1275,6 +1377,11 @@ async def get_educator_leaderboard(
             and st.last_reviewed_at is not None
             and cutoff_utc <= _ensure_utc(st.last_reviewed_at) <= now_utc
         )
+        accuracy_pct = (
+            float(round_half_up((window_correct / window_questions) * 100.0, 1))
+            if window_questions > 0
+            else None
+        )
 
         entries.append(
             {
@@ -1285,34 +1392,176 @@ async def get_educator_leaderboard(
                 "mastered_nodes_in_window": mastered_in_window,
                 "socratic_recoveries": window_socratic_recoveries,
                 "streak_days": streak_days,
+                "daily_streak": streak_days,
                 "streak_freeze_active": streak_freeze_active,
                 "xp": window_xp,
                 "xp_sa": format_sa_thousands(window_xp, decimal_places=0),
                 "total_xp": int(student.total_xp or 0),
                 "questions_answered": window_questions,
+                "accuracy": accuracy_pct,
+                "accuracy_sa": format_sa_pct(accuracy_pct),
             }
         )
 
-    entries.sort(
-        key=lambda e: (
-            -int(e[sort_by]),
-            -int(e["mastered_nodes"]),
-            -int(e["xp"]),
-            -int(e["streak_days"]),
-            e["display_name"],
-        )
-    )
+    entries.sort(key=lambda e: _leaderboard_sort_key(e, effective_sort))
     for rank_idx, entry in enumerate(entries, start=1):
         entry["rank"] = rank_idx
+    return entries
+
+
+async def get_educator_leaderboard(
+    db: AsyncSession,
+    window: str = "weekly",
+    sort_by: str | None = None,
+    grade: int = 9,
+    *,
+    rank_by: str | None = None,
+    graph: ImmutableCAPSGraph | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Rank the full student roster across weekly (7d), term (90d), or year (365d) windows."""
+    canonical_window, window_days, effective_sort = _resolve_leaderboard_window_and_sort(
+        window, sort_by=sort_by, rank_by=rank_by
+    )
+    now_utc = _ensure_utc(now) if now is not None else utc_now()
+    entries = await _compute_ranked_student_entries(
+        db,
+        window_days=window_days,
+        effective_sort=effective_sort,
+        grade=grade,
+        now_utc=now_utc,
+    )
 
     return {
         "grade": grade,
-        "window": window,
+        "window": canonical_window,
         "window_days": window_days,
-        "sort_by": sort_by,
+        "sort_by": effective_sort,
         "generated_at": now_utc.isoformat(),
         "total_students": len(entries),
         "entries": entries,
+    }
+
+
+async def get_learner_leaderboard(
+    db: AsyncSession,
+    learner_id: uuid.UUID,
+    window: str = "weekly",
+    sort_by: str | None = None,
+    *,
+    rank_by: str | None = None,
+    grade: int | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Return Top 5 student-only standings plus private personal_standing for the authenticated learner."""
+    canonical_window, window_days, effective_sort = _resolve_leaderboard_window_and_sort(
+        window, sort_by=sort_by, rank_by=rank_by
+    )
+    now_utc = _ensure_utc(now) if now is not None else utc_now()
+
+    profile = await db.get(Profile, learner_id)
+    effective_grade = (
+        int(grade)
+        if grade is not None
+        else (int(profile.enrolled_grade) if profile is not None else 9)
+    )
+
+    all_entries = await _compute_ranked_student_entries(
+        db,
+        window_days=window_days,
+        effective_sort=effective_sort,
+        grade=effective_grade,
+        now_utc=now_utc,
+    )
+
+    learner_id_str = str(learner_id)
+    my_entry = next((e for e in all_entries if e["learner_id"] == learner_id_str), None)
+
+    if my_entry is not None:
+        my_rank: int | None = int(my_entry["rank"])
+        my_mastered = int(my_entry["mastered_nodes"])
+        my_xp = int(my_entry["xp"])
+        my_accuracy: float | None = my_entry["accuracy"]
+        in_top_5 = my_rank <= 5
+    else:
+        # Privately compute standing metrics even if caller is outside the student cohort
+        cutoff_utc = now_utc - timedelta(days=window_days)
+        ev_rows = list(
+            (
+                await db.execute(
+                    select(FSRSReviewEvent).where(FSRSReviewEvent.learner_id == learner_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        st_rows = list(
+            (
+                await db.execute(
+                    select(LearnerNodeState).where(LearnerNodeState.learner_id == learner_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        my_rank = None
+        my_mastered = sum(1 for st in st_rows if st.status == NodeStatusEnum.MASTERED.value)
+        win_evs = [
+            ev for ev in ev_rows if cutoff_utc <= _event_timestamp_utc(ev) <= now_utc
+        ]
+        my_xp = sum(int(ev.xp_awarded or 0) for ev in win_evs)
+        win_correct = sum(
+            1 for ev in win_evs if ev.evaluation_status == EvaluationStatusEnum.CORRECT.value
+        )
+        my_accuracy = (
+            float(round_half_up((win_correct / len(win_evs)) * 100.0, 1))
+            if win_evs
+            else None
+        )
+        in_top_5 = False
+
+    if in_top_5 or len(all_entries) < 5:
+        nodes_behind_top_5 = 0
+        xp_behind_top_5 = 0
+    else:
+        fifth = all_entries[4]
+        nodes_behind_top_5 = max(0, int(fifth["mastered_nodes"]) - my_mastered)
+        xp_behind_top_5 = max(0, int(fifth["xp"]) - my_xp)
+
+    top_5_entries = [
+        {
+            "rank": int(entry["rank"]),
+            "display_name": entry["display_name"],
+            "mastered_nodes": int(entry["mastered_nodes"]),
+            "xp": int(entry["xp"]),
+            "xp_sa": entry["xp_sa"],
+            "accuracy": entry["accuracy"],
+            "accuracy_sa": entry["accuracy_sa"],
+            "streak_days": int(entry["streak_days"]),
+            "daily_streak": int(entry["daily_streak"]),
+            "socratic_recoveries": int(entry["socratic_recoveries"]),
+            "is_current_learner": entry["learner_id"] == learner_id_str,
+        }
+        for entry in all_entries[:5]
+    ]
+
+    return {
+        "grade": effective_grade,
+        "window": canonical_window,
+        "window_days": window_days,
+        "sort_by": effective_sort,
+        "generated_at": now_utc.isoformat(),
+        "total_students": len(all_entries),
+        "entries": top_5_entries,
+        "personal_standing": {
+            "rank": my_rank,
+            "mastered_nodes": my_mastered,
+            "xp": my_xp,
+            "accuracy": my_accuracy,
+            "nodes_behind_top_5": nodes_behind_top_5,
+            "xp_behind_top_5": xp_behind_top_5,
+            "in_top_5": in_top_5,
+        },
     }
 
 
@@ -1493,15 +1742,21 @@ async def get_learner_detail_and_parent_email(
         if is_overdue:
             overdue_count += 1
         meta = all_meta.get(st.node_id)
+        m_macro = meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value
+        m_grade = meta.grade if meta else int(profile.enrolled_grade)
+        m_strand_label = get_strand_label(m_macro, grade=m_grade)
         mastered_nodes.append(
             {
                 "node_id": st.node_id,
                 "title": meta.title if meta else st.node_id,
                 "topic": meta.topic if meta else "Mathematics",
-                "macro_strand": (
-                    meta.macro_strand if meta else MacroStrandEnum.NUMBERS_ALGEBRA.value
-                ),
-                "grade": meta.grade if meta else int(profile.enrolled_grade),
+                "macro_strand": m_macro,
+                "macro_strand_label": m_strand_label,
+                "strand": m_strand_label,
+                "atp_term": meta.atp_term if meta else None,
+                "atp_unit": meta.atp_unit if meta else None,
+                "atp_order": meta.atp_order if meta else None,
+                "grade": m_grade,
                 "last_reviewed_at": (
                     _ensure_utc(st.last_reviewed_at).isoformat()
                     if st.last_reviewed_at is not None
@@ -1516,12 +1771,24 @@ async def get_learner_detail_and_parent_email(
                 "is_overdue": is_overdue,
             }
         )
-    mastered_nodes.sort(key=lambda m: (m["grade"], m["macro_strand"], m["node_id"]))
+    mastered_nodes.sort(
+        key=lambda m: get_atp_sort_key(
+            m["node_id"],
+            grade=m["grade"],
+            term=m["atp_term"],
+            display_order=m["atp_order"],
+        )
+    )
 
     override_rows = [
         {
             "macro_strand": ov.macro_strand,
-            "macro_strand_label": MACRO_STRAND_LABELS.get(ov.macro_strand, ov.macro_strand),
+            "macro_strand_label": get_strand_label(
+                ov.macro_strand, grade=int(profile.enrolled_grade)
+            ),
+            "strand": get_strand_label(
+                ov.macro_strand, grade=int(profile.enrolled_grade)
+            ),
             "override_max_grade": int(ov.override_max_grade),
             "granted_by_teacher_id": str(ov.granted_by_teacher_id),
             "updated_at": _ensure_utc(ov.updated_at).isoformat(),

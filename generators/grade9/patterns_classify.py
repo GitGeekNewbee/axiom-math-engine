@@ -110,21 +110,49 @@ _VISUAL_LINEAR_CATALOG: list[tuple[str, str, str, int, int]] = [
     for c in (0, 1, 2, 3)
 ]
 
-# 4 visual geometric dot families (doubling / tripling)
+# 4 visual geometric dot families (doubling / tripling; spoiler-free description for classification)
 _VISUAL_GEOM_CATALOG: list[tuple[str, str, str, int, int]] = [
-    ("geom_dots_a1_r2", "doubling dot groups", "dots", 1, 2),
-    ("geom_dots_a2_r2", "doubling dot groups", "dots", 2, 2),
-    ("geom_dots_a3_r2", "doubling dot groups", "dots", 3, 2),
-    ("geom_dots_a1_r3", "tripling dot groups", "dots", 1, 3),
+    ("geom_dots_a1_r2", "growing dot groups", "dots", 1, 2),
+    ("geom_dots_a2_r2", "growing dot groups", "dots", 2, 2),
+    ("geom_dots_a3_r2", "growing dot groups", "dots", 3, 2),
+    ("geom_dots_a1_r3", "growing dot groups", "dots", 1, 3),
 ]
 
 # 9 visual non-linear families (triangular dots + 4 square tile grids + 4 square dot arrays)
 _VISUAL_NONLINEAR_CATALOG: list[tuple[str, str, str, int]] = [
     ("tri_dots", "triangular dot pattern", "dots", 0),
 ] + [
-    (f"sq_tiles_{c}", "square tile grids", "square tiles", c) for c in (0, 1, 2, 3)
+    (
+        f"sq_tiles_{c}",
+        (
+            "square tile grids"
+            if c == 0
+            else (
+                "square tile grids with an extra tile"
+                if c == 1
+                else "square tile grids with extra tiles"
+            )
+        ),
+        "square tiles",
+        c,
+    )
+    for c in (0, 1, 2, 3)
 ] + [
-    (f"sq_dots_{c}", "square dot arrays", "dots", c) for c in (0, 1, 2, 3)
+    (
+        f"sq_dots_{c}",
+        (
+            "square dot arrays"
+            if c == 0
+            else (
+                "square dot arrays with an extra dot"
+                if c == 1
+                else "square dot arrays with extra dots"
+            )
+        ),
+        "dots",
+        c,
+    )
+    for c in (0, 1, 2, 3)
 ]
 
 _STEP_LABELS_BY_TASK: dict[str, list[str]] = {
