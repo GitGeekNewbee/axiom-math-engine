@@ -1,5 +1,5 @@
 # Axiom Context Pack — Engineering & Verification
-_Generated: 2026-12-22 12:21_
+_Generated: 2026-12-26 12:53_
 
 
 ---
@@ -15,7 +15,7 @@ The following files are verified and locked. Do **not** edit, overwrite, or refa
 - `C:\Users\Hagan\Desktop\axiom-frontend\lib\api.ts`
 - `C:\Users\Hagan\Desktop\axiom-frontend\components\SaLatexMath.tsx`
 
-*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `ast_forms.py`, `socratic_diagnostics.py`, `app/api/auth.py`, `app/core/auth.py`, `verify_node.py`, `qa_swarm.py`, `app/page.tsx`, `lib/auth.ts`, `GoogleSignInGate.tsx`, `CopyrightFooter.tsx`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
+*(Note: `grading.py`, `spec_engine.py`, `sa_lexer.py`, `ast_forms.py`, `socratic_diagnostics.py`, `app/curriculum/atp.py`, `app/services/print_studio_normaliser.py`, `app/api/auth.py`, `app/core/auth.py`, `verify_node.py`, `qa_swarm.py`, `app/page.tsx`, `lib/auth.ts`, `lib/capsStrand.ts`, `GoogleSignInGate.tsx`, `CopyrightFooter.tsx`, `PrintStudioTab.tsx`, `GeometryDiagram.tsx`, `StatementReasonPicker.tsx`, `LessonPlayer.tsx`, and `LearnerDashboard.tsx` may be updated only during their designated Backend Pass 1 or Frontend Pass 2 scopes.)*
 
 ## 2. Server, Shell & Directory Discipline
 - **Never** start, stop, or restart `uvicorn` or `npm run dev`. Both servers run in dedicated user terminals.
@@ -27,11 +27,13 @@ The following files are verified and locked. Do **not** edit, overwrite, or refa
 - **Antigravity CLI (`agy`) Repo Switching:** Always run `/exit` inside `agy` before running `cd` to switch repositories between Pass 1 (`axiom-math-engine`) and Pass 2 (`axiom-frontend`).
 - **Blueprint Directory Layout:** All compiled blueprints live flat under `blueprints/<node_id>/` (`lesson.md` + `spec.json`), never inside nested grade subfolders like `blueprints/grade9/`.
 
-## 3. Master Node Architecture Standard (Waves 1–5B & Pre-Beta Hardening P0.1–P0.4 Complete)
-- **Current Verified Post-Hardening Baseline (Pending Final 4-Point Browser Smoke Test & `v0.6-prebeta-hardened` Tag):** **Pre-Beta Hardening (`P0.1`, `P0.2`, `P0.3`, and `P0.4`) is Complete** across both repositories (building on `v0.5b-wave5b-stable`, `v0.5a-wave5a-stable`, and `v0.4a-wave4a-stable` / `878c075`):
-  - **Verified Curriculum & Test Baselines:** **53** compiled Grade 9 blueprints (`0` lint issues, `107` weighted edges, `0` cycles), **648** curriculum nodes in PostgreSQL, **10** Geometry nodes in topological order (`display_order` 1–10: `gr9_ssg_008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014 -> 003 -> 004 -> 015`), **389/389** passing backend `pytest` tests (**336** sync + **53** async), and frontend passing `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack` (`package.json` build script pinned to `next build --webpack`).
+## 3. Master Node Architecture Standard (`v0.5-prebeta-classroom-ux` Milestone — Verified 26 December 2026)
+- **Current Verified Release Baseline (`v0.5-prebeta-classroom-ux` — Pushed Across Both Repos):** Verified as of **26 December 2026** ahead of the **13 January 2027** Grade 9 live classroom beta at Harvest Combined School:
+  - **Release Commits & Live Endpoints:** Backend (`axiom-math-engine`, `main`) commit `23fd178` live at `https://axiom-math-engine-364807343834.us-central1.run.app` (OpenAPI live with `/v1/practice/leaderboard`; curriculum endpoints auth-protected); Frontend (`axiom-frontend`, `main`) commit `bad81d0` live at `https://axiom-frontend-cyan.vercel.app` (HTTP 200).
+  - **Database & Migrations:** Latest migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon). Zero schema migrations were added in `v0.5-prebeta-classroom-ux`.
+  - **Verified Curriculum, Test & Build Baselines:** `pytest -q -m "not redteam_llm"` **493 passed, 0 failed**; `scripts/validate_curriculum_dag.py` **PASS** (**53/53** compiled Grade 9 nodes, **107/107** weighted prerequisite edges, `0` cycles, `0` self-loops, `0` dangling edges); `verify_node.py` (200 seeds, KP1–KP4) on `gr9_pat_001`–`gr9_pat_003` **0 findings**; `ruff` **0 errors** across all modified/added files; **10** Geometry nodes in topological order (`display_order` 1–10: `gr9_ssg_008 -> 009 -> 010 -> 001 -> 005 -> 002 -> 014 -> 003 -> 004 -> 015`); frontend passing `npx tsc --noEmit` (**0 errors**), `npm run lint` (**0 errors/warnings**), and `npm run build` (Next.js `16.4.5` `--webpack`, **7/7** static pages generated); and **8/8** manual desktop & `360 px` mobile smoke checks passed.
   - **Completed Wave 5B Geometry Spine (`display_order` 8–10):** `gr9_ssg_003` (Congruent Triangles), `gr9_ssg_004` (Similar Triangles: Conditions, Order and Proportional Ratios), and `gr9_ssg_015` (Proving and Applying Similar Triangles: Nested, Bowtie, Flipped and Indirect Measurement).
-  - **Pre-Launch Checkpoint:** Only the final 4-point browser smoke test and creating the `v0.6-prebeta-hardened` annotated tag across both repositories remain before beta launch.
+  - **Next Pre-Beta Queue (13 January 2027 Launch):** (1) Final pre-beta security, POPIA, and Neon production hygiene check; (2) Classroom beta launch runbook for 13 January 2027 (learner onboarding, class unlocks, fallback checks); (3) Live classroom beta observation & post-Week-1 telemetry review.
 
 Every compiled node must follow the current `spec_engine.py` + `blueprints/<node_id>/` + `generators/grade9/` standard (reference examples: `gr9_alg_001`–`gr9_alg_009`, algebraic-fraction reference nodes `gr9_alg_010`–`gr9_alg_013`, algebraic-equation reference nodes `gr9_equ_001`–`gr9_equ_005`, `gr9_fnc_002`, `gr9_exp_004`):
 - **4 Knowledge Points (`cognitive_level` 1, 2, 3, 4)** with deterministic task rotation and strict occurrence-count incrementing across repeated tier slots (zero 5-streak duplicate collisions).
@@ -99,9 +101,11 @@ Every compiled node must follow the current `spec_engine.py` + `blueprints/<node
     - **Markdown `<ol>` Integrity:** When placing display math blocks (`$$...$$`) inside numbered lists in `lesson.md`, indent the block properly so list numbering does not reset to `1.`.
     - **SA CAPS Terminology Precision:** Use *"negative integer"* (never *"negative whole number"*, because SA CAPS defines whole numbers as $\mathbb{N}_0 = \{0, 1, 2, \dots\}$).
     - **MCQ Answer Diversity:** No `single_select_mcq` tier may resolve to the same correct option text across all seeds; rotate `sub_variant` pools so distractors and correct answers genuinely vary.
-- **South African CAPS Notation Compliance:**
-  - Use South African / British English spelling (`factorise`, `normalise`, `categorise`, `programme`, `analyse`).
-  - Use decimal commas `{,}` in all LaTeX and display previews (lenient `,` or `.` grading).
+- **South African CAPS Notation & Classroom Safety Compliance (Locked Guardrails):**
+  - Use South African / British English spelling (`factorise`, `normalise`, `categorise`, `personalisation`, `programme`, `standardise`, `analyse`) and refer to school staff as **teachers** or **educators** (never "colleagues").
+  - **Strict SA Decimal Comma Enforcement:** Use decimal commas (`,` / `{,}`) in all LaTeX, display previews, and learner inputs; enforce `FORMAT_INTERCEPT` on decimal points (`.`) with zero FSRS penalty, and enforce `ROUND_HALF_UP` rounding everywhere.
+  - **Paper-First Attempt 1 & Capped 1-Slip Retry Fork:** Keep paper-first bare final answers on Attempt 1 (opted out on `gr9_equ_003` domain restrictions and formal geometry proofs) and enforce the capped 1-slip retry fork (`used_slip_retry`, disabled on MCQs).
+  - **Zero Spoiler Leaks, Zero Input Echo & Clean Headings:** Enforce zero Attempt-1 spoiler leaks, zero raw learner input echo in feedback, and `## Key Vocabulary` headings (never display `"EFAL"` in learner or teacher UI).
   - Strictly **one `=` sign per line** in all worked solutions, `solution_steps_template` entries, and tables — with the sole linter/validator exemption allowing two `=` signs on one line *only* when joined by `\text{or}` or ` or ` (e.g., `$2x + 1 = 0 \quad \text{or} \quad x - 3 = 0$`).
   - Never place raw `$` currency symbols inside `$ ... $` math blocks (use `\text{R}` or `\text{USD}\,`).
   - Use `\times` for numerical multiplication, wrap negative second factors in brackets (`-6 \times (-3) = 18`), write variables in alphabetical order (`2ab`), and arrange final polynomials in descending powers.
@@ -119,38 +123,47 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
 5. **PostgreSQL Seeding Gate:** `.\scripts\Invoke-AxiomGate.ps1 -Mode Seed` (interactive confirmation wrapper around `scripts\seed_curriculum.py`; requires exact uppercase `YES`).
 6. **Standalone Gate Commands (when running individual checks):**
    - **200-Seed Verification (All Gates & Layer 1 Guards):** `cmd /c ".venv\Scripts\python.exe verify_node.py <wave_ids> --seeds 200"`.
-   - **Full Backend Test Suite (Sync + Async):** Stop `uvicorn` first, then run `cmd /c ".venv\Scripts\python.exe -m pytest -q -m \"not asyncio\""` and `cmd /c ".venv\Scripts\python.exe -m pytest -q -m asyncio"` (`0` failures; verified Post-Hardening baseline: **389/389** passing tests — **336** sync + **53** async).
+   - **Full Backend Test Suite & DAG Audit:** Stop `uvicorn` first, then run `cmd /c ".venv\Scripts\python.exe -m pytest -q -m \"not redteam_llm\""` (`0` failures; verified `v0.5-prebeta-classroom-ux` baseline: **493 passed, 0 failed**), `cmd /c ".venv\Scripts\python.exe scripts\validate_curriculum_dag.py"` (**PASS**: 53/53 compiled Grade 9 nodes, 107/107 weighted edges, 0 cycles, 0 self-loops, 0 dangling edges), and `ruff` (**0 errors**).
    - **5-Agent QA Swarm (New Wave Nodes Only):** `.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes <wave_ids> --concurrency 1` (`0` `BLOCK`, `0` criticals, `100%` Blind Solver agreement; fall back to `--model gemini-3.6-flash` or `gemini-3.5-flash-lite` during `503`/`429` spikes, and manually verify any `flash-lite` Blind Solver `CRITICAL` flags against SymPy before editing generators).
-   - **Frontend Build Gates (Next.js `16.4.5` + `@tailwindcss/postcss` + `postcss.config.mjs`):** `cmd /c "npx tsc --noEmit"`, `cmd /c "npm run lint"`, and `cmd /c "npx next build --webpack"` (`package.json` build script pinned to `next build --webpack`; **never** Turbopack).
+   - **Frontend Build Gates (Next.js `16.4.5` + `@tailwindcss/postcss` + `postcss.config.mjs`):** `cmd /c "npx tsc --noEmit"` (0 errors), `cmd /c "npm run lint"` (0 errors/warnings), and `cmd /c "npm run build"` (Next.js `16.4.5` `--webpack`, **7/7** static pages generated; `package.json` build script pinned to `next build --webpack`; **never** Turbopack).
 
-## 5. Pre-Beta Hardening Architecture Contracts & Tracked Backlog
+## 5. Pre-Beta & Classroom UX Architecture Contracts (`v0.5-prebeta-classroom-ux`) & Queue
 
-### 5.1 Shipped Pre-Beta Hardening Modules & Contracts (P0.1–P0.4 Complete)
-- **Backend Modules & Contracts:**
-  - **Schema Migration (`alembic/versions/002_pre_beta_hardening.py`):** Additive migration adding OIDC identity columns and unique indexes (`profiles.email`, `profiles.google_sub`, `profiles.role`) alongside review tracking columns (`fsrs_review_events.problem_instance_id` nullable + `fsrs_review_events.hint_assisted`).
+### 5.1 Shipped Modules & Locked Contracts (`v0.5-prebeta-classroom-ux` — Live 26 December 2026)
+- **Backend Modules & Contracts (`axiom-math-engine`, `main` `23fd178`):**
+  - **Schema Migrations (`002_pre_beta_hardening` & `003_classroom_ux_slip_and_class_unlock`):** Latest migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon; zero new migrations added in `v0.5-prebeta-classroom-ux`). Covers OIDC identity columns (`profiles.email`, `profiles.google_sub`, `profiles.role`), review tracking (`fsrs_review_events.problem_instance_id`, `hint_assisted`), capped 1-slip retry (`used_slip_retry`), and class-level topic unlocks.
+  - **Deterministic DBE CAPS Grade 9 ATP Pacing & Strand Rename (`app/curriculum/atp.py`):** Assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..53`, topologically aligned to all 107 edges) across all 53 Grade 9 nodes. Grade 9 `FUNCTIONS_PATTERNS_CALCULUS` maps to **`"Patterns, Functions and Algebra"`** on all human-readable strand labels (`strand`, `macro_strand_label`, `label`); zero `"Calculus"` strings in Grade 9 payloads.
+  - **Grouped Class Topic Unlocks (`GET /v1/teacher/class-unlocks`):** Exposes ATP-ordered `topics[]` so teachers can unlock/lock whole CAPS units or individual topics while preserving **Access ≠ Mastery** (unfinished prerequisites stay visibly **In Progress**).
+  - **Print Studio Print-Safe Normaliser (`app/services/print_studio_normaliser.py`):** Rewrites non-MCQ digital verbs (`"Select all..."` → `"List all..."`, etc.) **only** on printable packs (never altering interactive practice or grading) and standardises number-set memo answers (`gr9_num_001`, etc.) to blackboard-bold LaTeX ($\mathbb{N}, \mathbb{N}_0, \mathbb{Z}, \mathbb{Q}, \mathbb{Q}', \mathbb{R}$).
+  - **3-Window Leaderboards, Personal Year Standing & XP Anti-Farming (`app/api/practice.py`, `app/api/teacher.py`):** `GET /v1/teacher/leaderboard` and `GET /v1/practice/leaderboard` support `window=weekly|term|year` (`weekly` → `xp`; `term` & `year` → `mastered_nodes`, tie-broken by `xp`, `accuracy`, `streak_days`) with teacher helper copy. Learner endpoint returns opt-in Top 5 plus private `personal_standing` (`rank`, `mastered_nodes`, `xp`, `accuracy`, `nodes_behind_top_5`, `xp_behind_top_5`, `in_top_5`). **XP Anti-Farming Guard:** Full XP on unmastered nodes and due spaced reviews (`next_due_at <= server_now` or FSRS retrievability < `0,90`); `0` XP on voluntary replays of already-mastered, non-due nodes (grading and worked steps still function normally).
+  - **Pattern Diagram Wording Alignment (`generators/grade9/patterns_classify.py`, `generators/grade9/geometric_nonlinear_patterns.py`):** Shifted-square pattern wording aligned to deterministic diagrams (`gr9_pat_001`–`gr9_pat_003` pass 200-seed `verify_node.py` KP1–KP4 with 0 findings).
   - **Authentication & Fail-Closed Security (`app/api/auth.py`, `app/core/auth.py`, `app/config.py`):** `@harvestschools.org.za` Google Workspace OIDC via `POST /v1/auth/google` and `GET /v1/auth/me`, signed Axiom Bearer JWT issuance/validation, learner ownership and teacher/admin role guards across practice, placement, sync, curriculum, and teacher routes, plus fail-closed `APP_ENV=production` defaults (`REQUIRE_AUTH=true`, `ENABLE_INSPECTOR_ENDPOINTS=false`, `ENABLE_DEV_ROUTES=false`) and env-gated `/inspector/*` and `/dev/*` endpoints.
   - **Tier 1 Socratic Diagnostics (`app/generators/socratic_diagnostics.py`):** 100% deterministic SymPy/AST error-diff Socratic engine (`AX-002`) and per-line multi-step diagnostics (`AX-003`) with zero LLM calls in the request path.
-  - **QA Item #13 (`allow_direct_final_answer`):** Flexible Attempt 1 direct final answer transitioning to strict Retry Diagnostic Breakdown on failure, explicitly opted out for `gr9_equ_003` (domain restrictions) and formal `two_part_proof` / Euclidean geometry proof tasks.
+  - **Paper-First Attempt 1 & 1-Slip Retry Fork:** Flexible Attempt 1 bare final answer (`allow_direct_final_answer`, opted out for `gr9_equ_003` domain restrictions and formal `two_part_proof` / Euclidean geometry proofs) plus capped 1-slip retry fork (`used_slip_retry`, disabled on MCQs).
   - **Guided Correction Anti-Spoiler (`AX-017`):** `S1_SOCRATIC_RETRY` → `S2_SOCRATIC_GUIDED` keeps `socratic_step_index = 0` (Hint 1 anti-spoiler) so Hint 2 / Step 2 is never prematurely revealed, and transitions directly to `S3_TRANSFER_PROBLEM` once a full valid answer passes grading.
-  - **Unified DAG Frontier & FSRS Review Engine (`app/adaptive/router.py`, `app/adaptive/fsrs_fire.py`, `app/api/practice.py`):** `compiled_only=True` unified DAG frontier routing over all **53** compiled blueprints (replacing the legacy 11-node spine), overdue FSRS `REVIEW` queue (`task_type`) wired into routing and dashboard delivery, and FSRS `rating=1` lapse decay.
-  - **Canonical FIRe Weight Reconciliation:** Reconciled `fire_credit_weights` with compiled graph encompassing weights and enabled FIRe implicit credit propagation on `S3` transfer passes.
+  - **Unified DAG Frontier & FSRS Review Engine (`app/adaptive/router.py`, `app/adaptive/fsrs_fire.py`, `app/api/practice.py`):** `compiled_only=True` unified DAG frontier routing over all **53** compiled blueprints, overdue FSRS `REVIEW` queue (`task_type`) wired into routing and dashboard delivery, canonical `fire_credit_weights` reconciliation with `S3` FIRe implicit credit propagation, and FSRS `rating=1` lapse decay.
   - **Streak & Historical XP Integrity (`AX-008`, `AX-014`):** `AX-008` implements passive weekend grace plus 1 earned weekday grace day per 6 consecutive active days; `AX-014` reconciles only genuinely unlogged `profile.total_xp` (never dumping historical XP older than 7 days into the active 7-day dashboard window).
-- **Frontend Modules & Contracts (`axiom-frontend`):**
-  - `lib/auth.ts`: Client-side JWT session management and authenticated API header integration.
-  - `components/GoogleSignInGate.tsx`: `@harvestschools.org.za` Google Workspace sign-in gate.
-  - `components/CopyrightFooter.tsx`: South African Copyright Act 98 of 1978 attribution footer with zero watermark.
-  - **Env-Gated Dev Surfaces:** Inspector controls and `/dev/geometry-preview` are environment-gated so learner/beta builds render zero developer chrome.
-  - **Unified Learner Dashboard:** Driven by the unified compiled blueprint catalogue with the **Up Next / Spaced Review** queue; hardcoded fake peer/league leaderboard removed.
-  - **Build Tooling Pin:** `package.json` `build` script is pinned to `next build --webpack` (**never** Turbopack).
+- **Frontend Modules & Contracts (`axiom-frontend`, `main` `bad81d0`):**
+  - `lib/capsStrand.ts`: Maps Grade 9 `FUNCTIONS_PATTERNS_CALCULUS` to **`"Patterns, Functions and Algebra"`** (zero `"Calculus"` strings in Grade 9 UI).
+  - **Teacher Dashboard Mastery & Class Unlocks:** Term 1–4 + Full Year CAPS ATP Pacing Roadmap with expandable unit rows and secondary `Paper 1 / Paper 2` revision filter; Grouped Class Topic Unlocks with Term filter pills, collapsible CAPS Unit accordions, one-click `Unlock Unit` / `Lock Unit`, and individual topic switches.
+  - **Print Studio Workbook Mode (`PrintStudioTab.tsx` + `.print-workbook-mode` CSS):** Omits blank write-on lines by default so 8–12 questions fit on one A4 page, with an off-by-default `Include write-on lines` checkbox and `break-inside: avoid` on question blocks.
+  - **Mobile-First Learn Dashboard:** Slim `56px` single-row mobile header (`Axiom` + initials menu), thin single-line Teacher Preview banner, Personalised Hero Strip + "You Are Here" CTA, `My Path` | `Progress & Ranks` 2-tab split, 4-column Term bar + auto-expanding CAPS Unit accordions, 4 unmistakable lesson states, and zero developer jargon.
+  - **Pattern Diagrams & Active Lesson Hardening (`GeometryDiagram.tsx`, `LessonPlayer.tsx`, `StatementReasonPicker.tsx`):** `GeometryDiagram.tsx` renders `dots[]`, `captions[]`, and respects `hideLabel: true` with explicit responsive `viewBox` (never bails out when `points: {}` if `dots`/`captions` exist). Programmatic `.focus()` in `LessonPlayer.tsx` and `StatementReasonPicker.tsx` is strictly gated behind `window.matchMedia("(pointer: fine)").matches`, with mobile smooth-scroll to the Practice Question card, horizontally scrollable Maths Symbols row, and compact single-line mobile Stage progress strip.
+  - **Auth, Legal & Build Tooling:** `lib/auth.ts`, `components/GoogleSignInGate.tsx` (`@harvestschools.org.za`), `components/CopyrightFooter.tsx` (SA Copyright Act 98 of 1978, zero watermark), env-gated Inspector & `/dev/geometry-preview`, and `package.json` `build` pinned to `next build --webpack` (**never** Turbopack).
 
-### 5.2 Tracked Post-Beta & Term 1 Backlog
-- **`AX-007`:** Live Teacher Dashboard.
-- **`AX-009a`:** Visual Knowledge Graph + Heatmap.
-- **`AX-009b`:** Non-Interference & Timed Quizzes.
-- **`AX-011`:** Print Studio.
-- **`AX-012`:** Pre-existing `verify_node.py` flags on `gr9_equ_003` & `gr9_alg_002`.
-- **`AX-013`:** Wire `placement.py` to compiled blueprints.
-- **Curriculum Expansion:** Remaining Grade 9 Term 3–4 CAPS nodes.
+### 5.2 Next Immediate Priorities (Pre-Beta Queue for 13 January 2027) & Post-Beta Backlog
+- **Pre-Beta Queue (Ahead of 13 January 2027 Launch at Harvest Combined School):**
+  1. Final pre-beta security, POPIA, and Neon production hygiene check.
+  2. Classroom beta launch runbook for 13 January 2027 (learner onboarding, class unlocks, fallback checks).
+  3. Live classroom beta observation & post-Week-1 telemetry review.
+- **Tracked Post-Beta & Term 1 Backlog:**
+  - **`AX-007` (Core Shipped in `v0.5-prebeta-classroom-ux`):** Teacher ATP Mastery Roadmap, Grouped Class Unlocks, and 3-Window Leaderboard are live; deeper intervention alerts follow post-beta.
+  - **`AX-011` (Shipped in `v0.5-prebeta-classroom-ux`):** Print Studio Workbook Mode and print-safe LaTeX memoranda are live.
+  - **`AX-009a`:** Visual Knowledge Graph + Heatmap.
+  - **`AX-009b`:** Non-Interference & Timed Quizzes.
+  - **`AX-012`:** Pre-existing `verify_node.py` flags on `gr9_equ_003` & `gr9_alg_002`.
+  - **`AX-013`:** Wire `placement.py` to compiled blueprints.
+  - **Curriculum Expansion:** Remaining Grade 9 Term 3–4 CAPS nodes.
 
 ---
 
@@ -163,8 +176,8 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
   - **Single Source of Truth for Example Tabs:** `LessonPlayer` owns active Example 1–4 tab selection and `/v1/practice/example` fetching (keyed by `node_id + kp + seed` with `AbortController` guards).
   - The left-hand Worked Example must never display the exact same task variant as the live right-hand practice question.
   - Never use boilerplate labels like `Step 1: Follow the worked calculation.` or duplicate step labels.
-- **Stage Flow, Mastery State & EFAL Layout:**
-  - Render `lesson.md` as stepped Key Cards (Key Vocabulary, Core Rules, Worked Examples, Watch Out) with a secondary Full Page toggle.
+- **Stage Flow, Mastery State & Key Vocabulary Layout:**
+  - Render `lesson.md` as stepped Key Cards (`## Key Vocabulary`, Core Rules, Worked Examples, Watch Out) with a secondary Full Page toggle. Never display the label `"EFAL"` in learner or teacher UI.
   - Auto-open Lesson Notes / Study Cards on Stage 1 only; Stages 2–4 stay in Practice mode (with `← Review Lesson` available on demand).
   - **Prevent Stage 4 Mastery Loops (`page.tsx` & `LessonPlayer.tsx`):** Preserve `pendingCorrectKeyRef` in `app/page.tsx` so `fetchDashboard()` does not double-count a newly persisted pass before the learner clicks `Continue to Next Question →`, and keep Inspector Mode `S4` progress calculation aligned with `NodeProgressHeader` so completing Stage 4 Q5 surfaces `Complete Lesson & View Summary →`.
   - **Dynamic Term Headers & Title Case UI:** Compute compiled term ranges dynamically (`Terms 1–2`, etc.) in `LearnerDashboard.tsx` and `page.tsx` instead of hardcoding `"Term 1"`, and never apply Tailwind `uppercase` classes to headings.
@@ -207,9 +220,9 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
   - Avoid vertical scrollbars on tall `\dfrac` prompts/previews (`overflow-y-hidden` + vertical padding).
   - Keep `whitespace-nowrap` on short Variable Ledger algebra expressions.
   - Treat multi-line step counts as flexible ranges so valid extra CAPS steps never trigger premature `Final` warnings.
-- **Pre-Swarm Hygiene (Worked-Example Exclusion, EFAL Glossary & Step Width):**
+- **Pre-Swarm Hygiene (Worked-Example Exclusion, Key Vocabulary Glossary & Step Width):**
   - Exclude all `lesson.md` worked-example number/parameter tuples in generators so live practice seeds never duplicate a lesson worked example.
-  - Define every rule or prompt abbreviation and technical term in the Key Vocabulary cards (`Key Vocabulary` / `Core Rules`).
+  - Define every rule or prompt abbreviation and technical term in the Key Vocabulary cards (`## Key Vocabulary` / `Core Rules`; never display `"EFAL"` in learner or teacher UI).
   - Keep every solution step (`modelled_steps` and `solution_steps_template`) `<= 95` characters to avoid horizontal card overflow.
 - **Forward-Compatible Node-Count Test Assertions:** Always assert `>= N` (never `== N`) on compiled curriculum node counts in wave test suites so later waves do not break earlier tests.
 - **Wave 5A Blueprint + SA CAPS Statement & Reason Picker Contract (Phase 1A Hardened Backend Standard):**
@@ -234,8 +247,15 @@ A wave is not complete until all gates pass. Run `.\scripts\Invoke-AxiomGate.ps1
     5. **`StatementReasonPicker.tsx` Proof Rendering & Parsing Contract:** Supports `\equiv` / `\mid\mid\mid` KaTeX rendering, `splitStatementReasonPipe` (`|||`-safe pipe parsing), and unnumbered `proof_header_latex` headers + consolidated Same-Line Previews.
   - **Diagram-to-Prompt 1-to-1 Rule:** Never reference numbered angle subscripts (`\hat{M}_1`, `\hat{M}_2`, etc.) in prompt text or hints unless those exact subscripts are drawn on the `DiagramSpec`.
   - **Hint 1 Anti-Spoiler Rule:** `socratic_steps[0]` (Hint 1) must prompt the learner toward the geometric relationship or setup and must **never** reveal the final numerical or angle answer.
-- **Pre-Beta Hardening Guardrails (P0.1–P0.4 — Never Regress):**
-  - **QA Item #13 (`allow_direct_final_answer`) & Explicit Opt-Outs:** Flexible Attempt 1 direct final answer transitions to strict Retry Diagnostic Breakdown on error, with explicit opt-outs enforced for `gr9_equ_003` (domain restrictions) and formal `two_part_proof` / Euclidean geometry proofs.
+- **Locked Guardrails & Classroom UX Contracts (`v0.5-prebeta-classroom-ux` — Non-Negotiable Invariants):**
+  - **Strict SA Notation & Proof Formatting:** Strict South African decimal comma (`,`) enforcement (`FORMAT_INTERCEPT` on `.`), `ROUND_HALF_UP` rounding, and same-line geometric proof reasons.
+  - **Paper-First Attempt 1 & Capped 1-Slip Retry Fork:** Paper-first bare final answer on Attempt 1 (with explicit opt-outs for `gr9_equ_003` domain restrictions and formal `two_part_proof` / Euclidean geometry proofs) and capped 1-slip retry fork (`used_slip_retry`, disabled on MCQs).
+  - **Anti-Spoiler, Privacy & Vocabulary Hygiene:** Zero Attempt-1 spoiler leaks, zero raw learner input echo, and `## Key Vocabulary` headings (never display `"EFAL"` in learner or teacher UI).
+  - **Deterministic DBE CAPS Grade 9 ATP Pacing & Strand Rename:** `app/curriculum/atp.py` assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..53`, topologically aligned to all 107 edges) across all 53 Grade 9 nodes. Grade 9 `FUNCTIONS_PATTERNS_CALCULUS` maps to **`"Patterns, Functions and Algebra"`** on all human-readable strand labels (`strand`, `macro_strand_label`, `label`, and frontend `lib/capsStrand.ts`) — zero `"Calculus"` strings in Grade 9 UI or payloads. Teacher Dashboard Mastery tab uses a Term 1–4 + Full Year CAPS ATP Pacing Roadmap with expandable unit rows and a secondary `Paper 1 / Paper 2` revision filter.
+  - **Grouped Class Topic Unlocks (Access ≠ Mastery):** `GET /v1/teacher/class-unlocks` exposes ATP-ordered `topics[]`; frontend groups by Term filter pills and collapsible CAPS Unit accordions with one-click `Unlock Unit` / `Lock Unit` controls alongside individual topic switches. Unfinished prerequisites stay visibly **In Progress**.
+  - **Print Studio Workbook Mode & Print-Safe Normaliser:** Backend `app/services/print_studio_normaliser.py` rewrites non-MCQ digital verbs (`"Select all..."` → `"List all..."`, etc.) **only** on printable packs (never altering interactive practice or grading) and standardises number-set memo answers (`gr9_num_001`, etc.) to blackboard-bold LaTeX ($\mathbb{N}, \mathbb{N}_0, \mathbb{Z}, \mathbb{Q}, \mathbb{Q}', \mathbb{R}$). Frontend `PrintStudioTab.tsx` + `.print-workbook-mode` CSS omit blank write-on lines by default so 8–12 questions fit on one A4 page, with an off-by-default `Include write-on lines` checkbox and `break-inside: avoid` on question blocks.
+  - **3-Window Leaderboard, Personal Year Standing & XP Anti-Farming:** Both Teacher (`GET /v1/teacher/leaderboard`) and Learner (`GET /v1/practice/leaderboard`) endpoints support `window=weekly|term|year` with pedagogical defaults (`weekly` → `xp`; `term` & `year` → `mastered_nodes`, tie-broken by `xp`, `accuracy`, `streak_days`) and teacher helper copy. Learner endpoint returns opt-in Top 5 plus private `personal_standing` (`rank`, `mastered_nodes`, `xp`, `accuracy`, `nodes_behind_top_5`, `xp_behind_top_5`, `in_top_5`). **XP Anti-Farming Guard (`app/api/practice.py`):** Full XP on unmastered nodes and due spaced reviews (`next_due_at <= server_now` or FSRS retrievability < `0,90`); `0` XP on voluntary replays of already-mastered, non-due nodes (grading and worked steps still function normally).
+  - **Mobile-First Learn Dashboard & Active Lesson Hardening:** Slim `56px` single-row mobile header (`Axiom` + initials menu), thin single-line Teacher Preview banner, Personalised Hero Strip + "You Are Here" CTA, `My Path` | `Progress & Ranks` 2-tab split, 4-column Term bar + auto-expanding CAPS Unit accordions, 4 unmistakable lesson states, and zero developer jargon. `GeometryDiagram.tsx` renders `dots[]`, `captions[]`, and respects `hideLabel: true` with explicit responsive `viewBox` (never bails out when `points: {}` if `dots`/`captions` exist); shifted-square pattern wording aligned in `patterns_classify.py` and `geometric_nonlinear_patterns.py`. Programmatic `.focus()` in `LessonPlayer.tsx` and `StatementReasonPicker.tsx` is strictly gated behind `window.matchMedia("(pointer: fine)").matches`, with mobile smooth-scroll to the Practice Question card, horizontally scrollable Maths Symbols row, and compact single-line mobile Stage progress strip.
   - **Tier 1 SymPy/AST Error-Diff & Per-Line Diagnostics (`app/generators/socratic_diagnostics.py`):** Keep error-diff Socratic questioning (`AX-002`) and per-line multi-step feedback (`AX-003`) 100% deterministic with zero LLM calls in the request path.
   - **`S1 -> S2` Guided Correction Anti-Spoiler (`AX-017`):** Keep `socratic_step_index = 0` when transitioning `S1_SOCRATIC_RETRY` → `S2_SOCRATIC_GUIDED` so Hint 2 / Step 2 is never spoiled prematurely, and transition directly to `S3_TRANSFER_PROBLEM` once a full valid answer passes grading.
   - **Unified DAG Frontier (`compiled_only=True`) & FSRS Lapse Decay:** Route strictly over the unified compiled blueprint DAG (all 53 compiled blueprints), keep overdue FSRS `REVIEW` (`task_type`) items wired into active routing and the dashboard queue, and preserve `rating=1` lapse decay so forgotten skills resurface on shortened intervals.
