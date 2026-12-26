@@ -56,7 +56,7 @@ def test_gr9_pfa_015_curriculum_wiring_atp_and_strands() -> None:
     assert entry["term"] == 3
     assert entry["topic"] == "Patterns, Functions and Algebra"
     assert entry["generator_module"] == "generators.grade9.gr9_pfa_015"
-    assert set(entry["prerequisite_ids"]) == {"gr9_fnc_002", "gr9_equ_001"}
+    assert set(entry["prerequisite_ids"]) == {"gr9_pfa_014", "gr9_equ_001"}
 
     atp = get_atp_metadata(NODE_ID)
     assert atp is not None

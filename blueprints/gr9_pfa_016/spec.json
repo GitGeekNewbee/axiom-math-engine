@@ -124,13 +124,13 @@
       "feedback": "Check the sign of your gradient: subtract the coordinates in the same order ($y_2 - y_1$ over $x_2 - x_1$) and watch subtracting a negative number."
     }
   ],
-  "prerequisite_ids": ["gr9_fnc_002", "gr9_int_002"],
+  "prerequisite_ids": ["gr9_pfa_014", "gr9_int_002"],
   "prerequisite_weights": {
-    "gr9_fnc_002": 0.5,
+    "gr9_pfa_014": 0.5,
     "gr9_int_002": 0.5
   },
   "fire_credit_weights": {
-    "gr9_fnc_002": 0.35,
+    "gr9_pfa_014": 0.35,
     "gr9_int_002": 0.35
   },
   "is_diagnostic_anchor": true,

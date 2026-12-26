@@ -135,13 +135,13 @@
       "feedback": "The coefficient $m$ is the gradient (steepness), not an intercept. Substitute $0$ for the other variable to find the intercept."
     }
   ],
-  "prerequisite_ids": ["gr9_fnc_002", "gr9_equ_001"],
+  "prerequisite_ids": ["gr9_pfa_014", "gr9_equ_001"],
   "prerequisite_weights": {
-    "gr9_fnc_002": 0.5,
+    "gr9_pfa_014": 0.5,
     "gr9_equ_001": 0.5
   },
   "fire_credit_weights": {
-    "gr9_fnc_002": 0.35,
+    "gr9_pfa_014": 0.35,
     "gr9_equ_001": 0.35
   },
   "is_diagnostic_anchor": true,

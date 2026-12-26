@@ -63,7 +63,7 @@ def test_gr9_pfa_016_curriculum_wiring_atp_and_strand_alignment() -> None:
     assert entry["term"] == 3
     assert entry["topic"] == "Patterns, Functions and Algebra"
     assert entry["generator_module"] == "generators.grade9.gr9_pfa_016"
-    assert set(entry["prerequisite_ids"]) == {"gr9_fnc_002", "gr9_int_002"}
+    assert set(entry["prerequisite_ids"]) == {"gr9_pfa_014", "gr9_int_002"}
 
     atp_15 = get_atp_metadata("gr9_pfa_015")
     atp_16 = get_atp_metadata(NODE_ID)

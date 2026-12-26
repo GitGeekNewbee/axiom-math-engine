@@ -1,0 +1,154 @@
+{
+  "node_id": "gr9_pfa_014",
+  "title": "Plotting Coordinates From Tables on the Cartesian Plane",
+  "grade": 9,
+  "term": 3,
+  "topic": "Patterns, Functions and Algebra",
+  "generator_module": "generators.grade9.gr9_pfa_014",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pfa_read_coords_all_quadrants",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Use the Cartesian plane below to write down the exact coordinates of point $[[point_label]]$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Start at the origin $O(0\\ ;\\ 0)$ and move horizontally along the $x$-axis to align with point $[[point_label]]$: $x = [[target_x]]$.",
+            "Move vertically parallel to the $y$-axis to reach point $[[point_label]]$: $y = [[target_y]]$.",
+            "Write the ordered pair with $x$ first and $y$ second: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pfa_table_to_ordered_pair",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Use the linear rule $[[eq_display]]$ and the input–output table to find the missing output or ordered pair $(x\\ ;\\ y)$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute the given domain value $x$ into $[[eq_display]]$.",
+            "Evaluate the output (range) value $y$ carefully, watching negative signs.",
+            "Write the required value or ordered pair clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q5_graph_table_connection": {
+      "tasks": [
+        {
+          "task_id": "pfa_read_table_from_graph",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Use the plotted points on the Cartesian plane to find the missing table value or ordered pair $(x\\ ;\\ y)$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Locate the given domain value $x$ on the horizontal $x$-axis.",
+            "Move vertically to the plotted point and read its vertical $y$-coordinate.",
+            "Write the final answer clearly: $[[ans_display]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_identify_plotted_point",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_letter": {"choices": ["A", "B", "C", "D"]},
+            "constraints": []
+          },
+          "prompt_template": "Which labelled point on the Cartesian plane represents the given table entry $(x\\ ;\\ y)$?",
+          "target_answer": "[[target_letter]]",
+          "solution_steps_template": [
+            "Start at the origin $O(0\\ ;\\ 0)$ and move horizontally to the given $x$-value (domain).",
+            "Move vertically to the given $y$-value (range) and read the matching point label.",
+            "The matching plotted point is $[[target_letter]]$."
+          ]
+        }
+      ]
+    },
+    "q6_hots_applications": {
+      "tasks": [
+        {
+          "task_id": "pfa_point_on_line_and_translation",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Use the linear equation or Cartesian translation to determine the missing coordinate value or image coordinates.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute the known coordinate into the linear equation, or apply the horizontal shift to $x$ and vertical shift to $y$.",
+            "Solve step by step with one equals sign per line.",
+            "The required answer is $[[ans_display]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_xy_coordinates",
+      "applies_to_tasks": [
+        "pfa_read_coords_all_quadrants",
+        "pfa_table_to_ordered_pair",
+        "pfa_read_table_from_graph",
+        "pfa_point_on_line_and_translation"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and submitted_value == target_y and submitted_c == target_x",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-value (input) first and the vertical $y$-value (output) second in $(x\\ ;\\ y)$ form."
+    },
+    {
+      "trap_id": "wrong_sign_coordinate",
+      "applies_to_tasks": [
+        "pfa_table_to_ordered_pair",
+        "pfa_read_table_from_graph",
+        "pfa_point_on_line_and_translation"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
+      "feedback": "Check your sign carefully: left of the $y$-axis has negative $x$, below the $x$-axis has negative $y$, and watch negative products during substitution."
+    }
+  ],
+  "prerequisite_ids": ["gr9_fnc_001", "gr9_fnc_002"],
+  "prerequisite_weights": {
+    "gr9_fnc_001": 0.5,
+    "gr9_fnc_002": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_fnc_001": 0.35,
+    "gr9_fnc_002": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}
