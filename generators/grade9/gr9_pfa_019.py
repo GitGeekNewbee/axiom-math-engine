@@ -1,20 +1,18 @@
-"""Standalone micro-generator for gr9_pfa_019: Parallel and Perpendicular Lines.
+"""Standalone micro-generator for gr9_pfa_019: Determining the Equation of a Straight Line (Wave 6 Capstone).
 
 Covers a 4-KP Grade 9 CAPS mastery progression using the Stage 0 deterministic
 Cartesian Plane Renderer (``kind: "cartesian"`` v1.0):
-  - KP 1: Identifying parallel, perpendicular, or neither from pairs of linear
-          equations (standard y = mx + c, rearranged 2y = 4x - 6 / ax + by = c,
-          and horizontal/vertical special-line pairs) and identifying parallel
-          or perpendicular labelled lines (A, B, C) on a Cartesian plane
-  - KP 2: Finding parallel or perpendicular gradients (integers and clean
-          fractions) from standard or rearranged equations, and solving for an
-          unknown gradient parameter k
-  - KP 3: Determining the equation of a line parallel to a given line (from an
-          equation, a validated Cartesian diagram, or a special horizontal /
-          vertical line) passing through a given point P(x_1 ; y_1)
-  - KP 4: Determining the equation of a line perpendicular to a given line
-          (from an equation, two points A and B, a validated Cartesian diagram,
-          or a special horizontal/vertical line) passing through P(x_1 ; y_1)
+  - KP 1: Method 1 — Determining y = mx + c from a validated Cartesian graph
+          with y-intercept (0 ; c) and a second grid point, origin line y = mx,
+          half-integer gradient, or two intercepts (a ; 0) and (0 ; b)
+  - KP 2: Method 2 — Determining y = mx + c given gradient m (integer or clean
+          half-integer/fraction) and one point (x_1 ; y_1) across any quadrant
+  - KP 3: Method 3 — Determining y = mx + c from two general points (neither on
+          the y-axis) or a 4-column linear table of values
+  - KP 4: Capstone MOTS/HOTS — Determining the equation (y = mx + c, y = c, or
+          x = k) of a line parallel or perpendicular to a given line through
+          P(x_1 ; y_1), AND integrated multi-line Cartesian exam graphs showing
+          parallel lines f and g plus a horizontal/vertical special line h
 """
 
 from __future__ import annotations
@@ -57,53 +55,53 @@ NODE_ID = "gr9_pfa_019"
 
 _RULE_SUMMARY_BY_KP: dict[int, str] = {
     1: (
-        "**Identifying Parallel, Perpendicular, or Neither:**\n"
-        "1. Rearrange each equation into standard form $y = mx + c$ on paper before reading its gradient.\n"
-        "2. **Parallel lines** have equal gradients ($m_1 = m_2$, with $c_1 \\neq c_2$), or both are vertical ($x = k_1$ and $x = k_2$).\n"
-        "3. **Perpendicular lines** satisfy $m_1 \\times m_2 = -1$, or consist of one horizontal line ($y = c$) and one vertical line ($x = k$)."
+        "**Method 1 — Equation From a Graph, $y$-Intercept + Point, or Two Intercepts:**\n"
+        "1. Read $c$ directly from the $y$-intercept $(0\\ ;\\ c)$ on the Cartesian plane.\n"
+        "2. Calculate the gradient $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ using $(0\\ ;\\ c)$ and the second marked point.\n"
+        "3. Substitute $m$ and $c$ into standard form $y = mx + c$."
     ),
     2: (
-        "**Finding Parallel/Perpendicular Gradients and Unknown $k$:**\n"
-        "1. Isolate $y$ in $y = mx + c$ form to read the gradient $m_1$ accurately.\n"
-        "2. For a **parallel** line, keep $m_2 = m_1$; for a **perpendicular** line, take the negative reciprocal ($m_1 \\times m_2 = -1$).\n"
-        "3. When solving for an unknown parameter $k$, set up $m_1 = m_2$ or $m_1 \\times m_2 = -1$ and solve with one equals sign per line."
+        "**Method 2 — Equation Given Gradient $m$ and One Point $(x_1\\ ;\\ y_1)$:**\n"
+        "1. Write standard form $y = mx + c$ and substitute the given gradient $m$.\n"
+        "2. Substitute $(x_1\\ ;\\ y_1)$ using brackets around negative numbers and solve for $c$ with one equals sign per line.\n"
+        "3. Write the complete equation in standard form $y = mx + c$."
     ),
     3: (
-        "**Determining the Equation of a Parallel Line Through a Point:**\n"
-        "1. Identify $m_1$ from the reference line (rearranging to $y = mx + c$ or calculating from two marked grid points) and set $m_2 = m_1$.\n"
-        "2. Substitute $m_2$ and the given point $P(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$ on paper.\n"
-        "3. For special lines: a line parallel to $y = c_1$ through $(a\\ ;\\ b)$ is $y = b$; a line parallel to $x = k_1$ through $(a\\ ;\\ b)$ is $x = a$."
+        "**Method 3 — Equation From Two General Points or a Table of Values:**\n"
+        "1. Choose two distinct points $(x_1\\ ;\\ y_1)$ and $(x_2\\ ;\\ y_2)$ and calculate $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.\n"
+        "2. Substitute $m$ and either point into $y = mx + c$ to solve for $c$ with one equals sign per line.\n"
+        "3. Write the final equation clearly in standard form $y = mx + c$."
     ),
     4: (
-        "**Determining the Equation of a Perpendicular Line Through a Point:**\n"
-        "1. Find $m_1$ from the reference line (equation, two points, or graph) and compute $m_2 = -\\dfrac{1}{m_1}$ so that $m_1 \\times m_2 = -1$.\n"
-        "2. Substitute $m_2$ and $P(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$ with one equals sign per line.\n"
-        "3. For special lines: a line perpendicular to horizontal $y = c_1$ through $(a\\ ;\\ b)$ is vertical $x = a$, and a line perpendicular to vertical $x = k_1$ is horizontal $y = b$."
+        "**Capstone — Parallel/Perpendicular Lines Through a Point and Integrated Multi-Line Graphs:**\n"
+        "1. Rewrite any equation not yet in standard form into $y = mx + c$ first, then apply $m_2 = m_1$ (parallel) or $m_1 \\times m_2 = -1$ (perpendicular).\n"
+        "2. Substitute $m_2$ and $P(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$ (or write $y = b$ / $x = a$ for horizontal/vertical special lines).\n"
+        "3. On integrated multi-line graphs, use $m_g = m_f$ for parallel lines and set $y = 0$ to find $x$-intercepts in $(x\\ ;\\ y)$ form."
     ),
 }
 
 _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     1: [
-        ("pfa_par_perp_classify", "classify_standard_pair"),
-        ("pfa_par_perp_classify", "classify_rearranged_pair"),
-        ("pfa_par_perp_classify", "classify_special_pair"),
-        ("pfa_par_perp_graph_match", "graph_identify_par_perp"),
+        ("pfa_eq_method1_graph_or_intercepts", "method1_graph_int"),
+        ("pfa_eq_method1_graph_or_intercepts", "method1_graph_origin"),
+        ("pfa_eq_method1_graph_or_intercepts", "method1_graph_half"),
+        ("pfa_eq_method1_graph_or_intercepts", "method1_two_intercepts"),
     ],
     2: [
-        ("pfa_par_perp_gradient_and_k", "grad_from_standard_eq"),
-        ("pfa_par_perp_gradient_and_k", "grad_from_rearranged_eq"),
-        ("pfa_par_perp_gradient_and_k", "solve_unknown_k"),
+        ("pfa_eq_method2_grad_and_point", "method2_grad_point_int"),
+        ("pfa_eq_method2_grad_and_point", "method2_grad_point_frac"),
     ],
     3: [
-        ("pfa_eq_parallel_line", "parallel_from_eq"),
-        ("pfa_eq_parallel_line", "parallel_from_diagram"),
-        ("pfa_eq_parallel_line", "parallel_special_line"),
+        ("pfa_eq_method3_two_points_table", "method3_two_points_int"),
+        ("pfa_eq_method3_two_points_table", "method3_table_of_values"),
+        ("pfa_eq_method3_two_points_table", "method3_two_points_half"),
+        ("pfa_eq_method3_two_points_table", "method3_table_of_values"),
     ],
     4: [
-        ("pfa_eq_perpendicular_line", "perp_from_eq"),
-        ("pfa_eq_perpendicular_line", "perp_from_two_points"),
-        ("pfa_eq_perpendicular_line", "perp_from_diagram"),
-        ("pfa_eq_perpendicular_line", "perp_special_line"),
+        ("pfa_eq_capstone_par_perp", "capstone_parallel_through_pt"),
+        ("pfa_eq_capstone_par_perp", "capstone_perp_through_pt"),
+        ("pfa_eq_capstone_multiline_eq", "capstone_multiline_eq_g"),
+        ("pfa_eq_capstone_multiline_intercept", "capstone_multiline_intercept_a"),
     ],
 }
 
@@ -122,7 +120,6 @@ def _is_terminating_sa(frac: Fraction) -> bool:
 
 
 def _frac_to_sa_str(frac: Fraction) -> str:
-    """Canonical SA CAPS scalar string: integer, terminating comma decimal, or simplified fraction."""
     if frac.denominator == 1:
         return str(frac.numerator)
     if _is_terminating_sa(frac):
@@ -147,7 +144,6 @@ def _frac_to_sa_latex(frac: Fraction) -> str:
 
 
 def _format_eq_canonical(m: Fraction, c: Fraction) -> str:
-    """Canonical SA CAPS linear equation string accepted by grade_symbolic_exact."""
     if m == 0:
         return f"y = {_frac_to_sa_str(c)}"
     if m == 1:
@@ -168,13 +164,7 @@ def _format_eq_canonical(m: Fraction, c: Fraction) -> str:
     return f"y = {mx_part} - {_frac_to_sa_str(abs(c))}"
 
 
-def _format_eq_rhs_canonical(m: Fraction, c: Fraction) -> str:
-    full = _format_eq_canonical(m, c)
-    return full.split("=", 1)[1].strip()
-
-
 def _format_eq_latex(m: Fraction, c: Fraction) -> str:
-    """Clean LaTeX linear equation string with SA decimal commas '{,}' or \\dfrac."""
     if m == 0:
         return f"y = {_frac_to_sa_latex(c)}"
     if m == 1:
@@ -182,7 +172,7 @@ def _format_eq_latex(m: Fraction, c: Fraction) -> str:
     elif m == -1:
         mx_part = "-x"
     else:
-        mx_part = f"{_frac_to_sa_latex(m)}x"
+        mx_part = f"{_frac_to_dfrac_latex(m)}x"
 
     if c == 0:
         return f"y = {mx_part}"
@@ -192,50 +182,44 @@ def _format_eq_latex(m: Fraction, c: Fraction) -> str:
 
 
 def _format_eq_diagram_label(m: Fraction, c: Fraction) -> str:
-    """Diagram label string (SA comma decimals or parenthesised fractions, zero Anglo dots)."""
     return _format_eq_canonical(m, c)
 
 
 def _format_rearranged_eq_latex(m: Fraction, c: Fraction, style: str, mult: int = 2) -> str:
-    """Format y = mx + c in rearranged form: 'by_eq_ax_c' (e.g. 2y = 4x - 6) or 'ax_by_eq_d' (e.g. 2x + y = 5)."""
-    # Clear denominators using lcm-like product with mult
-    den = m.denominator
-    if c.denominator != 1:
-        den = den * c.denominator if den != c.denominator else den
-    by = den * (mult if den == 1 else 1)
-    ax_rhs = int(m * by)  # by * y = ax_rhs * x + d_rhs
-    d_rhs = int(c * by)
+    denom = m.denominator
+    b = denom * mult if denom == 1 else denom
+    a = int(m * b)
+    d = int(c * b)
 
     def _term(coeff: int, var: str, first: bool = True) -> str:
-        if coeff == 0:
-            return ""
-        sign = "" if first and coeff > 0 else (" - " if not first and coeff < 0 else (" + " if not first else "-"))
-        mag = abs(coeff)
-        body = var if mag == 1 else f"{mag}{var}"
-        return f"{sign}{body}"
+        if first:
+            if coeff == 1:
+                return var
+            if coeff == -1:
+                return f"-{var}"
+            return f"{coeff}{var}"
+        if coeff == 1:
+            return f"+ {var}"
+        if coeff == -1:
+            return f"- {var}"
+        if coeff > 0:
+            return f"+ {coeff}{var}"
+        return f"- {abs(coeff)}{var}"
 
-    if style == "by_eq_ax_c":
-        lhs = f"{by}y" if by != 1 else "y"
-        rhs_x = _term(ax_rhs, "x", first=True)
-        if d_rhs == 0:
+    if style == "by_equals":
+        lhs = _term(b, "y", first=True)
+        rhs_x = _term(a, "x", first=True)
+        if d == 0:
             rhs = rhs_x
-        elif d_rhs > 0:
-            rhs = f"{rhs_x} + {d_rhs}"
+        elif d > 0:
+            rhs = f"{rhs_x} + {d}"
         else:
-            rhs = f"{rhs_x} - {abs(d_rhs)}"
+            rhs = f"{rhs_x} - {abs(d)}"
         return f"{lhs} = {rhs}"
 
-    # style == "ax_by_eq_d": move x term to LHS -> (-ax_rhs)x + by*y = d_rhs
-    # Keep leading x coefficient positive when possible
-    lhs_x_coeff = -ax_rhs
-    lhs_y_coeff = by
-    rhs_const = d_rhs
-    if lhs_x_coeff < 0:
-        lhs_x_coeff = -lhs_x_coeff
-        lhs_y_coeff = -lhs_y_coeff
-        rhs_const = -rhs_const
-    lhs = _term(lhs_x_coeff, "x", first=True) + _term(lhs_y_coeff, "y", first=False)
-    return f"{lhs} = {rhs_const}"
+    lhs_y = _term(b, "y", first=True)
+    lhs_x = _term(-a, "x", first=False)
+    return f"{lhs_y} {lhs_x} = {d}"
 
 
 def _sa_coord_latex(x_val: int | Fraction, y_val: int | Fraction) -> str:
@@ -251,11 +235,14 @@ def _bracket_neg(val: int | Fraction) -> str:
     return s
 
 
-def _perp_setup_latex(m1: Fraction) -> str:
-    """Unsimplified LaTeX setup for m2 = -1 / m1 that evaluates exactly without spoiling '-1/3'."""
-    if m1.denominator == 1:
-        return f"(-1) \\times \\dfrac{{1}}{{{_bracket_neg(m1.numerator)}}}"
-    return f"-1 \\div {_bracket_neg(m1)}"
+def _format_table_markdown(xs: list[int], ys: list[Fraction]) -> str:
+    x_cells = " | ".join(f"${v}$" for v in xs)
+    y_cells = " | ".join(f"${_frac_to_sa_latex(v)}$" for v in ys)
+    return (
+        f"| $x$ (input) | {x_cells} |\n"
+        f"| :--- | :---: | :---: | :---: | :---: |\n"
+        f"| $y$ (output) | {y_cells} |"
+    )
 
 
 def _make_axes_config(x_tick_step: int = 1, y_tick_step: int = 1) -> dict[str, Any]:
@@ -276,330 +263,255 @@ def _make_axes_config(x_tick_step: int = 1, y_tick_step: int = 1) -> dict[str, A
 def _compute_tight_domain(points: list[tuple[int, int]]) -> dict[str, int]:
     xs = [p[0] for p in points] + [0]
     ys = [p[1] for p in points] + [0]
-    x_min = min(-4, min(xs) - 1)
-    x_max = max(4, max(xs) + 1)
-    y_min = min(-4, min(ys) - 1)
-    y_max = max(4, max(ys) + 1)
-    x_step = 1 if (x_max - x_min) <= 10 else 2
-    y_step = 1 if (y_max - y_min) <= 10 else 2
+    x_min = min(-4, min(xs) - 2)
+    x_max = max(4, max(xs) + 2)
+    y_min = min(-4, min(ys) - 2)
+    y_max = max(4, max(ys) + 2)
     return {
         "xMin": x_min,
         "xMax": x_max,
         "yMin": y_min,
         "yMax": y_max,
-        "xStep": x_step,
-        "yStep": y_step,
+        "xStep": 1,
+        "yStep": 1,
     }
+
+
+def _safe_build_single_line_diagram(
+    *,
+    m: Fraction | None,
+    c: Fraction | None,
+    vertical_x: int | None,
+    line_label: str | None,
+    points_data: list[tuple[str, int, int, str, str]],
+    alt_text: str,
+) -> dict[str, Any]:
+    """Build a guaranteed-valid 1-line Cartesian diagram spec with fallback domains."""
+    pts_for_dom = [(p[1], p[2]) for p in points_data]
+    base_dom = _compute_tight_domain(pts_for_dom)
+    candidates = [
+        base_dom,
+        {
+            "xMin": base_dom["xMin"] - 1,
+            "xMax": base_dom["xMax"] + 1,
+            "yMin": base_dom["yMin"] - 1,
+            "yMax": base_dom["yMax"] + 1,
+            "xStep": 1,
+            "yStep": 1,
+        },
+        {
+            "xMin": min(-6, base_dom["xMin"]),
+            "xMax": max(6, base_dom["xMax"]),
+            "yMin": min(-6, base_dom["yMin"]),
+            "yMax": max(6, base_dom["yMax"]),
+            "xStep": 1,
+            "yStep": 1,
+        },
+    ]
+    for dom in candidates:
+        x_span = dom["xMax"] - dom["xMin"]
+        y_span = dom["yMax"] - dom["yMin"]
+        if x_span > 20 or y_span > 20:
+            continue
+        axes = _make_axes_config(
+            x_tick_step=2 if x_span > 10 else 1,
+            y_tick_step=2 if y_span > 10 else 1,
+        )
+        if vertical_x is not None:
+            line = make_cartesian_line(
+                "line_1", domain=dom, vertical_x=vertical_x, label=line_label, color_role="primary"
+            )
+        else:
+            assert m is not None and c is not None
+            line = make_cartesian_line(
+                "line_1",
+                domain=dom,
+                slope=float(m),
+                y_intercept=float(c),
+                label=line_label,
+                color_role="primary",
+            )
+        points = [
+            make_cartesian_point(pid, px, py, label=plbl, show_coords=True, color_role=prole)
+            for pid, px, py, plbl, prole in points_data
+        ]
+        try:
+            spec = build_cartesian_spec(
+                domain=dom, axes=axes, lines=[line], points=points, alt_text=alt_text
+            )
+            if validate_cartesian_spec(spec) == []:
+                return spec
+        except Exception:
+            pass
+
+    # Clean unlabeled-line fallback
+    dom = base_dom
+    x_span = dom["xMax"] - dom["xMin"]
+    y_span = dom["yMax"] - dom["yMin"]
+    axes = _make_axes_config(
+        x_tick_step=2 if x_span > 10 else 1,
+        y_tick_step=2 if y_span > 10 else 1,
+    )
+    if vertical_x is not None:
+        line = make_cartesian_line("line_1", domain=dom, vertical_x=vertical_x, color_role="primary")
+    else:
+        assert m is not None and c is not None
+        line = make_cartesian_line(
+            "line_1", domain=dom, slope=float(m), y_intercept=float(c), color_role="primary"
+        )
+    points = [
+        make_cartesian_point(pid, px, py, label=plbl, show_coords=True, color_role=prole)
+        for pid, px, py, plbl, prole in points_data
+    ]
+    return build_cartesian_spec(
+        domain=dom, axes=axes, lines=[line], points=points, alt_text=alt_text
+    )
 
 
 def _safe_build_pair_diagram(
     *,
-    domain: dict[str, int],
-    lines: list[dict[str, Any]],
-    points: list[dict[str, Any]],
+    line1_spec: tuple[str, Fraction | None, Fraction | None, int | None, str],
+    line2_spec: tuple[str, Fraction | None, Fraction | None, int | None, str],
+    highlight_points: list[tuple[str, int, int, str, str]],
     alt_text: str,
 ) -> dict[str, Any]:
-    """Build a Cartesian diagram and fall back cleanly to unlabelled lines if needed for zero collisions."""
-    axes = _make_axes_config(domain["xStep"], domain["yStep"])
-    spec = build_cartesian_spec(
-        domain=domain,
-        axes=axes,
-        lines=lines,
-        points=points,
-        alt_text=alt_text,
-    )
-    if validate_cartesian_spec(spec) == []:
-        return spec
-
-    # Fallback: widen domain by 1 unit on all sides
-    wider = {
-        "xMin": domain["xMin"] - 1,
-        "xMax": domain["xMax"] + 1,
-        "yMin": domain["yMin"] - 1,
-        "yMax": domain["yMax"] + 1,
-        "xStep": 2 if (domain["xMax"] - domain["xMin"] + 2) > 10 else 1,
-        "yStep": 2 if (domain["yMax"] - domain["yMin"] + 2) > 10 else 1,
-    }
-    rebuilt_lines: list[dict[str, Any]] = []
-    for ln in lines:
-        if ln.get("verticalX") is not None:
-            rebuilt_lines.append(
-                make_cartesian_line(
-                    ln["id"],
-                    domain=wider,
-                    vertical_x=ln["verticalX"],
-                    label=ln.get("label"),
-                    style=ln.get("style", "solid"),
-                    color_role=ln.get("colorRole", "primary"),
-                )
-            )
-        else:
-            rebuilt_lines.append(
-                make_cartesian_line(
-                    ln["id"],
-                    domain=wider,
-                    slope=ln["slope"],
-                    y_intercept=ln["yIntercept"],
-                    label=ln.get("label"),
-                    style=ln.get("style", "solid"),
-                    color_role=ln.get("colorRole", "primary"),
-                )
-            )
-    spec_wide = build_cartesian_spec(
-        domain=wider,
-        axes=_make_axes_config(wider["xStep"], wider["yStep"]),
-        lines=rebuilt_lines,
-        points=points,
-        alt_text=alt_text,
-    )
-    if validate_cartesian_spec(spec_wide) == []:
-        return spec_wide
-
-    # Second fallback: shorten line labels to L1 / L2 while preserving all points
-    short_lines: list[dict[str, Any]] = []
-    for idx, ln in enumerate(rebuilt_lines, start=1):
-        short_lbl = ln.get("label") if ln.get("label") in ("A", "B", "C") else f"L{idx}"
-        if ln.get("verticalX") is not None:
-            short_lines.append(
-                make_cartesian_line(
-                    ln["id"],
-                    domain=wider,
-                    vertical_x=ln["verticalX"],
-                    label=short_lbl,
-                    style=ln.get("style", "solid"),
-                    color_role=ln.get("colorRole", "primary"),
-                )
-            )
-        else:
-            short_lines.append(
-                make_cartesian_line(
-                    ln["id"],
-                    domain=wider,
-                    slope=ln["slope"],
-                    y_intercept=ln["yIntercept"],
-                    label=short_lbl,
-                    style=ln.get("style", "solid"),
-                    color_role=ln.get("colorRole", "primary"),
-                )
-            )
-    return build_cartesian_spec(
-        domain=wider,
-        axes=_make_axes_config(wider["xStep"], wider["yStep"]),
-        lines=short_lines,
-        points=points,
-        alt_text=alt_text,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Precomputed Deterministic Parameter Pools (Collision-Free & Non-Degenerate)
-# ---------------------------------------------------------------------------
-
-
-@lru_cache(maxsize=1)
-def _kp1_graph_match_pool() -> list[dict[str, Any]]:
-    """Pre-validated 3-line Cartesian diagrams (lines A, B, C) for KP 1 graph matching."""
-    pool: list[dict[str, Any]] = []
-    # (m_ref, c_ref, m_neither, c_par, c_perp, c_neither)
-    templates = [
-        (Fraction(2), Fraction(1), Fraction(-2), Fraction(-2), Fraction(3), Fraction(0)),
-        (Fraction(-2), Fraction(1), Fraction(2), Fraction(-3), Fraction(2), Fraction(0)),
-        (Fraction(1), Fraction(-2), Fraction(2), Fraction(2), Fraction(1), Fraction(-1)),
-        (Fraction(-1), Fraction(2), Fraction(-2), Fraction(-2), Fraction(1), Fraction(0)),
-        (Fraction(1, 2), Fraction(1), Fraction(-1, 2), Fraction(-2), Fraction(2), Fraction(0)),
-        (Fraction(-1, 2), Fraction(-1), Fraction(1, 2), Fraction(2), Fraction(-2), Fraction(0)),
-        (Fraction(3), Fraction(-1), Fraction(-3), Fraction(2), Fraction(1), Fraction(0)),
-        (Fraction(-3), Fraction(1), Fraction(3), Fraction(-2), Fraction(-1), Fraction(0)),
-    ]
-    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-    axes = _make_axes_config(1, 1)
-    perms = [
-        ("A", "B", "C"),
-        ("B", "C", "A"),
-        ("C", "A", "B"),
-        ("A", "C", "B"),
-        ("B", "A", "C"),
-        ("C", "B", "A"),
-    ]
-    for m_ref, c_ref, m_nei, c_par, c_perp, c_nei in templates:
-        m_perp = Fraction(-1, 1) / m_ref
-        for ask_rel in ("parallel", "perpendicular"):
-            for lbl_par, lbl_perp, lbl_nei in perms:
-                lines_meta = [
-                    (lbl_par, m_ref, c_par, "primary"),
-                    (lbl_perp, m_perp, c_perp, "secondary"),
-                    (lbl_nei, m_nei, c_nei, "accent"),
-                ]
-                lines_meta.sort(key=lambda item: item[0])
-                c_lines = [
-                    make_cartesian_line(
-                        f"line_{lbl.lower()}",
-                        domain=domain,
-                        slope=float(m_v),
-                        y_intercept=float(c_v),
-                        label=lbl,
-                        color_role=role,
-                    )
-                    for lbl, m_v, c_v, role in lines_meta
-                ]
-                spec = build_cartesian_spec(
-                    domain=domain,
-                    axes=axes,
-                    lines=c_lines,
-                    points=[],
-                    alt_text=(
-                        "Cartesian plane showing three labelled straight lines A, B, and C "
-                        f"for identifying which line is {ask_rel} to {_format_eq_diagram_label(m_ref, c_ref)}."
-                    ),
-                )
-                if validate_cartesian_spec(spec) == []:
-                    target_letter = lbl_par if ask_rel == "parallel" else lbl_perp
-                    pool.append(
-                        {
-                            "m_ref": m_ref,
-                            "c_ref": c_ref,
-                            "m_par": m_ref,
-                            "c_par": c_par,
-                            "m_perp": m_perp,
-                            "c_perp": c_perp,
-                            "m_nei": m_nei,
-                            "c_nei": c_nei,
-                            "ask_rel": ask_rel,
-                            "target_letter": target_letter,
-                            "lbl_par": lbl_par,
-                            "lbl_perp": lbl_perp,
-                            "lbl_nei": lbl_nei,
-                            "diagram_spec": spec,
-                        }
-                    )
-    return pool
-
-
-@lru_cache(maxsize=1)
-def _kp3_diagram_pool() -> list[dict[str, Any]]:
-    """Pre-validated Cartesian diagrams for KP 3 (reference line L with 2 points + point P off L)."""
-    pool: list[dict[str, Any]] = []
+    pts_for_dom = [(p[1], p[2]) for p in highlight_points]
+    base_dom = _compute_tight_domain(pts_for_dom)
     candidates = [
-        # (m, c1, (x_a, y_a), (x_b, y_b), (px, py))
-        (Fraction(2), Fraction(-1), (0, -1), (2, 3), (-2, 1)),
-        (Fraction(2), Fraction(1), (0, 1), (1, 3), (2, -1)),
-        (Fraction(-2), Fraction(1), (0, 1), (2, -3), (-1, -2)),
-        (Fraction(-2), Fraction(-2), (0, -2), (-2, 2), (2, 1)),
-        (Fraction(1), Fraction(-2), (0, -2), (3, 1), (-2, 2)),
-        (Fraction(-1), Fraction(2), (0, 2), (3, -1), (-2, -1)),
-        (Fraction(3), Fraction(-2), (0, -2), (1, 1), (-1, 2)),
-        (Fraction(-3), Fraction(1), (0, 1), (1, -2), (-1, -1)),
-        (Fraction(1, 2), Fraction(-1), (0, -1), (2, 0), (-2, 2)),
-        (Fraction(-1, 2), Fraction(2), (0, 2), (2, 1), (-2, -1)),
-        (Fraction(1, 2), Fraction(2), (0, 2), (-2, 1), (2, -1)),
-        (Fraction(-1, 2), Fraction(-2), (0, -2), (-2, -1), (2, 2)),
+        base_dom,
+        {
+            "xMin": min(-6, base_dom["xMin"]),
+            "xMax": max(6, base_dom["xMax"]),
+            "yMin": min(-6, base_dom["yMin"]),
+            "yMax": max(6, base_dom["yMax"]),
+            "xStep": 1,
+            "yStep": 1,
+        },
     ]
-    for m, c1, pt_a, pt_b, pt_p in candidates:
-        c2 = Fraction(pt_p[1]) - m * Fraction(pt_p[0])
-        if c2 == c1:
+    for dom in candidates:
+        x_span = dom["xMax"] - dom["xMin"]
+        y_span = dom["yMax"] - dom["yMin"]
+        if x_span > 20 or y_span > 20:
             continue
-        domain = _compute_tight_domain([pt_a, pt_b, pt_p])
-        axes = _make_axes_config(domain["xStep"], domain["yStep"])
-        spec = build_cartesian_spec(
-            domain=domain,
-            axes=axes,
-            lines=[
-                make_cartesian_line(
-                    "line_ref",
-                    domain=domain,
-                    slope=float(m),
-                    y_intercept=float(c1),
-                    label="L",
-                    color_role="secondary",
-                )
-            ],
-            points=[
-                make_cartesian_point("pt_a", pt_a[0], pt_a[1], label=format_sa_coord(pt_a[0], pt_a[1]), show_coords=True, color_role="secondary"),
-                make_cartesian_point("pt_b", pt_b[0], pt_b[1], label=format_sa_coord(pt_b[0], pt_b[1]), show_coords=True, color_role="secondary"),
-                make_cartesian_point("pt_p", pt_p[0], pt_p[1], label=f"P{format_sa_coord(pt_p[0], pt_p[1])}", show_coords=True, color_role="accent"),
-            ],
-            alt_text=(
-                f"Cartesian plane showing reference line L through {format_sa_coord(*pt_a)} and "
-                f"{format_sa_coord(*pt_b)}, and point P{format_sa_coord(*pt_p)}."
-            ),
+        axes = _make_axes_config(
+            x_tick_step=2 if x_span > 10 else 1,
+            y_tick_step=2 if y_span > 10 else 1,
         )
-        if validate_cartesian_spec(spec) == []:
-            pool.append(
-                {
-                    "m1": m,
-                    "c1": c1,
-                    "m2": m,
-                    "c2": c2,
-                    "pt_a": pt_a,
-                    "pt_b": pt_b,
-                    "pt_p": pt_p,
-                    "diagram_spec": spec,
-                }
+        lines = []
+        for idx, (lid, m, c, vx, lbl) in enumerate((line1_spec, line2_spec)):
+            role = "primary" if idx == 0 else "secondary"
+            if vx is not None:
+                lines.append(
+                    make_cartesian_line(lid, domain=dom, vertical_x=vx, label=lbl, color_role=role)
+                )
+            else:
+                assert m is not None and c is not None
+                lines.append(
+                    make_cartesian_line(
+                        lid, domain=dom, slope=float(m), y_intercept=float(c), label=lbl, color_role=role
+                    )
+                )
+        points = [
+            make_cartesian_point(pid, px, py, label=plbl, show_coords=True, color_role=prole)
+            for pid, px, py, plbl, prole in highlight_points
+        ]
+        try:
+            spec = build_cartesian_spec(
+                domain=dom, axes=axes, lines=lines, points=points, alt_text=alt_text
             )
-    return pool
+            if validate_cartesian_spec(spec) == []:
+                return spec
+        except Exception:
+            pass
+
+    dom = base_dom
+    axes = _make_axes_config(x_tick_step=2, y_tick_step=2)
+    lines = []
+    for idx, (lid, m, c, vx, _lbl) in enumerate((line1_spec, line2_spec)):
+        role = "primary" if idx == 0 else "secondary"
+        if vx is not None:
+            lines.append(make_cartesian_line(lid, domain=dom, vertical_x=vx, color_role=role))
+        else:
+            assert m is not None and c is not None
+            lines.append(
+                make_cartesian_line(
+                    lid, domain=dom, slope=float(m), y_intercept=float(c), color_role=role
+                )
+            )
+    points = [
+        make_cartesian_point(pid, px, py, label=plbl, show_coords=True, color_role=prole)
+        for pid, px, py, plbl, prole in highlight_points
+    ]
+    return build_cartesian_spec(
+        domain=dom, axes=axes, lines=lines, points=points, alt_text=alt_text
+    )
+
+
+# ---------------------------------------------------------------------------
+# Pre-Validated Integrated Multi-Line Exam Graph Pool (KP 4 Capstone)
+# ---------------------------------------------------------------------------
 
 
 @lru_cache(maxsize=1)
-def _kp4_diagram_pool() -> list[dict[str, Any]]:
-    """Pre-validated Cartesian diagrams for KP 4 (reference line L with 2 points + point P)."""
-    pool: list[dict[str, Any]] = []
-    candidates = [
-        # (m1, c1, (x_a, y_a), (x_b, y_b), (px, py)) -> m2 = -1/m1, c2 integer
-        (Fraction(2), Fraction(-1), (0, -1), (2, 3), (2, -2)),
-        (Fraction(2), Fraction(1), (0, 1), (-2, -3), (2, 2)),
-        (Fraction(-2), Fraction(2), (0, 2), (2, -2), (-2, -1)),
-        (Fraction(-2), Fraction(-1), (0, -1), (-2, 3), (2, -2)),
-        (Fraction(1), Fraction(-2), (0, -2), (3, 1), (-2, 3)),
-        (Fraction(1), Fraction(1), (0, 1), (-3, -2), (2, -1)),
-        (Fraction(-1), Fraction(2), (0, 2), (3, -1), (-2, -2)),
-        (Fraction(-1), Fraction(-1), (0, -1), (-3, 2), (2, 3)),
-        (Fraction(1, 2), Fraction(-1), (0, -1), (2, 0), (-1, 3)),
-        (Fraction(1, 2), Fraction(1), (0, 1), (-2, 0), (1, -3)),
-        (Fraction(-1, 2), Fraction(2), (0, 2), (2, 1), (-1, -3)),
-        (Fraction(-1, 2), Fraction(-1), (0, -1), (-2, 0), (1, 3)),
+def _kp4_multiline_pool() -> list[dict[str, Any]]:
+    """Pre-validated integrated multi-line Cartesian exam graphs with parallel f & g plus special line h."""
+    raw_configs = [
+        # (m, c_f, c_g, h_kind, h_val) where -c_g / m is an integer x-intercept A(ax ; 0)
+        (Fraction(2), Fraction(2), Fraction(-4), "horiz", 4),
+        (Fraction(2), Fraction(4), Fraction(-2), "horiz", -4),
+        (Fraction(-2), Fraction(4), Fraction(-2), "horiz", 3),
+        (Fraction(-2), Fraction(2), Fraction(-4), "vert", -3),
+        (Fraction(1), Fraction(3), Fraction(-2), "horiz", 4),
+        (Fraction(-1), Fraction(3), Fraction(-3), "vert", 4),
+        (Fraction(1), Fraction(-1), Fraction(3), "horiz", -4),
+        (Fraction(-1), Fraction(-2), Fraction(4), "horiz", -4),
+        (Fraction(2), Fraction(-2), Fraction(4), "vert", 3),
+        (Fraction(-2), Fraction(-2), Fraction(4), "horiz", -4),
     ]
-    for m1, c1, pt_a, pt_b, pt_p in candidates:
-        m2 = Fraction(-1, 1) / m1
-        c2 = Fraction(pt_p[1]) - m2 * Fraction(pt_p[0])
-        domain = _compute_tight_domain([pt_a, pt_b, pt_p])
-        axes = _make_axes_config(domain["xStep"], domain["yStep"])
-        spec = build_cartesian_spec(
-            domain=domain,
-            axes=axes,
-            lines=[
-                make_cartesian_line(
-                    "line_ref",
-                    domain=domain,
-                    slope=float(m1),
-                    y_intercept=float(c1),
-                    label="L",
-                    color_role="secondary",
-                )
-            ],
-            points=[
-                make_cartesian_point("pt_a", pt_a[0], pt_a[1], label=format_sa_coord(pt_a[0], pt_a[1]), show_coords=True, color_role="secondary"),
-                make_cartesian_point("pt_b", pt_b[0], pt_b[1], label=format_sa_coord(pt_b[0], pt_b[1]), show_coords=True, color_role="secondary"),
-                make_cartesian_point("pt_p", pt_p[0], pt_p[1], label=f"P{format_sa_coord(pt_p[0], pt_p[1])}", show_coords=True, color_role="accent"),
-            ],
-            alt_text=(
-                f"Cartesian plane showing reference line L through {format_sa_coord(*pt_a)} and "
-                f"{format_sa_coord(*pt_b)}, and point P{format_sa_coord(*pt_p)}."
-            ),
+    dom = {"xMin": -5, "xMax": 5, "yMin": -6, "yMax": 6, "xStep": 1, "yStep": 1}
+    axes = _make_axes_config(2, 2)
+    validated: list[dict[str, Any]] = []
+    for m, c_f, c_g, h_kind, h_val in raw_configs:
+        ax_frac = -c_g / m
+        assert ax_frac.denominator == 1
+        ax = int(ax_frac)
+        if abs(ax) > 4:
+            continue
+        line_f = make_cartesian_line("line_f", domain=dom, slope=float(m), y_intercept=float(c_f), label="f", color_role="primary")
+        line_g = make_cartesian_line("line_g", domain=dom, slope=float(m), y_intercept=float(c_g), label="g", color_role="secondary")
+        if h_kind == "horiz":
+            line_h = make_cartesian_line("line_h", domain=dom, slope=0.0, y_intercept=float(h_val), label="h", color_role="accent")
+            h_eq = f"y = {h_val}"
+        else:
+            line_h = make_cartesian_line("line_h", domain=dom, vertical_x=h_val, label="h", color_role="accent")
+            h_eq = f"x = {h_val}"
+
+        pts = [
+            make_cartesian_point("pt_f0", 0, int(c_f), label=format_sa_coord(0, int(c_f)), show_coords=True, color_role="primary"),
+            make_cartesian_point("pt_g0", 0, int(c_g), label=format_sa_coord(0, int(c_g)), show_coords=True, color_role="secondary"),
+            make_cartesian_point("pt_a", ax, 0, label="A", show_coords=False, color_role="accent"),
+        ]
+        alt = (
+            f"Integrated Cartesian plane showing parallel lines f ({_format_eq_diagram_label(m, c_f)}) "
+            f"and g (y-intercept {format_sa_coord(0, int(c_g))} and x-intercept A), plus special line h ({h_eq})."
         )
+        spec = build_cartesian_spec(domain=dom, axes=axes, lines=[line_f, line_g, line_h], points=pts, alt_text=alt)
         if validate_cartesian_spec(spec) == []:
-            pool.append(
+            validated.append(
                 {
-                    "m1": m1,
-                    "c1": c1,
-                    "m2": m2,
-                    "c2": c2,
-                    "pt_a": pt_a,
-                    "pt_b": pt_b,
-                    "pt_p": pt_p,
+                    "m": m,
+                    "c_f": c_f,
+                    "c_g": c_g,
+                    "h_kind": h_kind,
+                    "h_val": h_val,
+                    "h_eq": h_eq,
+                    "ax": ax,
+                    "ay": 0,
                     "diagram_spec": spec,
                 }
             )
-    return pool
+    assert len(validated) >= 6
+    return validated
 
 
 # ---------------------------------------------------------------------------
@@ -617,1258 +529,696 @@ def _select_cycled_slot(kp_level: int, seed: int | None, rng: random.Random) -> 
 def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     for tier in spec.get("difficulty_ladder", {}).values():
         for task in tier.get("tasks", []):
-            if task.get("task_id") == task_id:
+            if task["task_id"] == task_id:
                 return task
-    raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
+    raise KeyError(f"Task {task_id!r} not found in {NODE_ID} spec.json")
 
 
 def _sample_params(
+    kp_level: int,
     task_id: str,
     sub_variant: str,
-    seed: int | None,
     rng: random.Random,
+    seed: int | None,
 ) -> dict[str, Any]:
     # ------------------------------------------------------------------
-    # KP 1 — Identifying Parallel, Perpendicular, or Neither
+    # KP 1: Method 1 — Graph, y-intercept + point, or two intercepts
     # ------------------------------------------------------------------
-    if sub_variant == "classify_standard_pair":
-        rel = rng.choice(["parallel", "perpendicular", "neither"])
-        m1_choices = [
-            Fraction(2), Fraction(-2), Fraction(3), Fraction(-3),
-            Fraction(1), Fraction(-1), Fraction(1, 2), Fraction(-1, 2),
-            Fraction(2, 3), Fraction(-2, 3), Fraction(3, 2), Fraction(-3, 2),
+    if sub_variant == "method1_graph_int":
+        m = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        c = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
+        x2_cands = [x for x in (-3, -2, -1, 1, 2, 3) if abs(int(m * x + c)) <= 6]
+        x2 = rng.choice(x2_cands)
+        y2 = int(m * x2 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": 0,
+            "y1": int(c),
+            "x2": x2,
+            "y2": y2,
+        }
+
+    if sub_variant == "method1_graph_origin":
+        m = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        c = Fraction(0)
+        x2 = rng.choice([-2, 2]) if abs(int(m)) <= 2 else rng.choice([-1, 1])
+        y2 = int(m * x2)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": 0,
+            "y1": 0,
+            "x2": x2,
+            "y2": y2,
+        }
+
+    if sub_variant == "method1_graph_half":
+        m = rng.choice([Fraction(1, 2), Fraction(-1, 2), Fraction(3, 2), Fraction(-3, 2)])
+        c = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        x2_cands = [x for x in (-4, -2, 2, 4) if abs(int(m * x + c)) <= 6]
+        x2 = rng.choice(x2_cands)
+        y2 = int(m * x2 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": 0,
+            "y1": int(c),
+            "x2": x2,
+            "y2": y2,
+        }
+
+    if sub_variant == "method1_two_intercepts":
+        # (a ; 0) and (0 ; b) with clean gradient m = -b / a
+        pairs = [
+            (2, 4), (-2, 4), (2, -4), (-2, -4),
+            (4, 2), (-4, 2), (4, -2), (-4, -2),
+            (3, 3), (-3, 3), (3, -3), (-3, -3),
+            (2, 6), (-2, 6), (2, -6), (-2, -6),
+            (3, 6), (-3, 6), (3, -6), (-3, -6),
         ]
-        m1 = rng.choice(m1_choices)
-        c1 = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
-        if rel == "parallel":
-            m2 = m1
-            c2 = Fraction(rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != c1]))
-        elif rel == "perpendicular":
-            m2 = Fraction(-1, 1) / m1
-            c2 = Fraction(rng.choice([-4, -3, -2, -1, 0, 1, 2, 3, 4]))
+        a, b = rng.choice(pairs)
+        m = Fraction(-b, a)
+        c = Fraction(b)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": 0,
+            "y1": b,
+            "x2": a,
+            "y2": 0,
+        }
+
+    # ------------------------------------------------------------------
+    # KP 2: Method 2 — Gradient m and one point (x_1 ; y_1)
+    # ------------------------------------------------------------------
+    if sub_variant == "method2_grad_point_int":
+        m = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
+        c = Fraction(rng.choice([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]))
+        x1 = rng.choice([-3, -2, -1, 1, 2, 3])
+        y1 = int(m * x1 + c)
+        while abs(y1) > 9:
+            x1 = rng.choice([-2, -1, 1, 2])
+            y1 = int(m * x1 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": x1,
+            "y1": y1,
+        }
+
+    if sub_variant == "method2_grad_point_frac":
+        m = rng.choice(
+            [
+                Fraction(1, 2), Fraction(-1, 2),
+                Fraction(3, 2), Fraction(-3, 2),
+                Fraction(1, 3), Fraction(-1, 3),
+                Fraction(2, 3), Fraction(-2, 3),
+            ]
+        )
+        c = Fraction(rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]))
+        step = m.denominator
+        x1 = rng.choice([-2 * step, -step, step, 2 * step])
+        y1 = int(m * x1 + c)
+        while abs(y1) > 9:
+            x1 = rng.choice([-step, step])
+            y1 = int(m * x1 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": x1,
+            "y1": y1,
+        }
+
+    # ------------------------------------------------------------------
+    # KP 3: Method 3 — Two general points or 4-column table of values
+    # ------------------------------------------------------------------
+    if sub_variant == "method3_two_points_int":
+        m = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        c = Fraction(rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]))
+        valid_xs = [x for x in (-4, -3, -2, -1, 1, 2, 3, 4) if abs(int(m * x + c)) <= 8]
+        x1, x2 = sorted(rng.sample(valid_xs, 2))
+        y1, y2 = int(m * x1 + c), int(m * x2 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": x1,
+            "y1": y1,
+            "x2": x2,
+            "y2": y2,
+        }
+
+    if sub_variant == "method3_two_points_half":
+        m = rng.choice([Fraction(1, 2), Fraction(-1, 2), Fraction(3, 2), Fraction(-3, 2)])
+        c = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
+        valid_xs = [x for x in (-4, -2, 2, 4) if abs(int(m * x + c)) <= 7]
+        x1, x2 = sorted(rng.sample(valid_xs, 2))
+        y1, y2 = int(m * x1 + c), int(m * x2 + c)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m": m,
+            "c": c,
+            "x1": x1,
+            "y1": y1,
+            "x2": x2,
+            "y2": y2,
+        }
+
+    if sub_variant == "method3_table_of_values":
+        m = rng.choice([Fraction(-2), Fraction(-1), Fraction(1), Fraction(2), Fraction(1, 2), Fraction(-1, 2)])
+        c = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        if m.denominator == 2:
+            xs = [-2, 0, 2, 4]
         else:
-            # Deliberate traps: same sign reciprocal (1/m1) or negative same (-m1 when |m1| != 1)
-            nei_cands = []
-            if abs(m1) != 1:
-                nei_cands.append(-m1)
-                nei_cands.append(Fraction(1, 1) / m1)
-            else:
-                nei_cands.extend([Fraction(2), Fraction(-2), Fraction(1, 2), Fraction(-1, 2)])
-            m2 = rng.choice(nei_cands)
-            c2 = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+            start = rng.choice([-2, -1, 0])
+            xs = [start, start + 1, start + 2, start + 3]
+        ys = [m * x + c for x in xs]
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
-            "rel": rel,
-            "m1": m1,
-            "c1": c1,
-            "m2": m2,
-            "c2": c2,
-            "ans_display": rel,
+            "m": m,
+            "c": c,
+            "xs": xs,
+            "ys": ys,
+            "x1": xs[0],
+            "y1": int(ys[0]),
+            "x2": xs[-1],
+            "y2": int(ys[-1]),
         }
-
-    if sub_variant == "classify_rearranged_pair":
-        rel = rng.choice(["parallel", "perpendicular", "neither"])
-        m1 = rng.choice([Fraction(2), Fraction(-2), Fraction(3), Fraction(-3), Fraction(1, 2), Fraction(-1, 2)])
-        c1 = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-        if rel == "parallel":
-            m2 = m1
-            c2 = Fraction(rng.choice([v for v in (-3, -2, -1, 1, 2, 3) if v != c1]))
-        elif rel == "perpendicular":
-            m2 = Fraction(-1, 1) / m1
-            c2 = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-        else:
-            m2 = rng.choice([-m1, Fraction(1, 1) / m1])
-            c2 = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-        style2 = rng.choice(["by_eq_ax_c", "ax_by_eq_d"])
-        mult2 = rng.choice([2, 3])
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "rel": rel,
-            "m1": m1,
-            "c1": c1,
-            "m2": m2,
-            "c2": c2,
-            "style2": style2,
-            "mult2": mult2,
-            "ans_display": rel,
-        }
-
-    if sub_variant == "classify_special_pair":
-        case = rng.choice(["hh_par", "vv_par", "hv_perp", "vh_perp", "h_slanted_nei", "v_slanted_nei"])
-        if case == "hh_par":
-            c1 = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-            c2 = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != c1])
-            return {"task_id": task_id, "sub_variant": sub_variant, "case": case, "rel": "parallel", "val1": c1, "val2": c2, "ans_display": "parallel"}
-        if case == "vv_par":
-            k1 = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-            k2 = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != k1])
-            return {"task_id": task_id, "sub_variant": sub_variant, "case": case, "rel": "parallel", "val1": k1, "val2": k2, "ans_display": "parallel"}
-        if case in ("hv_perp", "vh_perp"):
-            c_v = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-            k_v = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-            return {"task_id": task_id, "sub_variant": sub_variant, "case": case, "rel": "perpendicular", "val1": c_v, "val2": k_v, "ans_display": "perpendicular"}
-        if case == "h_slanted_nei":
-            c_v = rng.choice([-3, -2, 1, 2, 3])
-            m2 = Fraction(rng.choice([-2, -1, 1, 2]))
-            c2 = Fraction(rng.choice([-2, -1, 1, 2]))
-            return {"task_id": task_id, "sub_variant": sub_variant, "case": case, "rel": "neither", "val1": c_v, "m2": m2, "c2": c2, "ans_display": "neither"}
-        k_v = rng.choice([-3, -2, 1, 2, 3])
-        m2 = Fraction(rng.choice([-2, -1, 1, 2]))
-        c2 = Fraction(rng.choice([-2, -1, 1, 2]))
-        return {"task_id": task_id, "sub_variant": sub_variant, "case": case, "rel": "neither", "val1": k_v, "m2": m2, "c2": c2, "ans_display": "neither"}
-
-    if sub_variant == "graph_identify_par_perp":
-        pool = _kp1_graph_match_pool()
-        chosen = copy.deepcopy(rng.choice(pool))
-        chosen["task_id"] = task_id
-        chosen["sub_variant"] = sub_variant
-        chosen["ans_display"] = chosen["target_letter"]
-        return chosen
 
     # ------------------------------------------------------------------
-    # KP 2 — Finding Parallel/Perpendicular Gradients & Unknown Parameter k
+    # KP 4: Capstone — Parallel/Perp through point & Integrated multi-line
     # ------------------------------------------------------------------
-    if sub_variant == "grad_from_standard_eq":
-        ask_rel = rng.choice(["parallel", "perpendicular"])
-        m1_pool = [
-            Fraction(2), Fraction(-2), Fraction(3), Fraction(-3), Fraction(4), Fraction(-4),
-            Fraction(1), Fraction(-1), Fraction(1, 2), Fraction(-1, 2),
-            Fraction(2, 3), Fraction(-2, 3), Fraction(3, 2), Fraction(-3, 2),
-            Fraction(1, 3), Fraction(-1, 3), Fraction(1, 4), Fraction(-1, 4),
-        ]
-        m1 = rng.choice(m1_pool)
-        c1 = Fraction(rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]))
-        ans_m = m1 if ask_rel == "parallel" else (Fraction(-1, 1) / m1)
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "ask_rel": ask_rel,
-            "m1": m1,
-            "c1": c1,
-            "ans_m": ans_m,
-            "ans_display": _frac_to_sa_str(ans_m),
-        }
+    if sub_variant in ("capstone_parallel_through_pt", "capstone_perp_through_pt"):
+        rel = "parallel" if sub_variant == "capstone_parallel_through_pt" else "perpendicular"
+        is_special = rng.random() < 0.25
+        if is_special:
+            ref_kind = rng.choice(["horiz", "vert"])
+            ref_val = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
+            px = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != ref_val])
+            py = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != ref_val])
+            ans_kind = ref_kind if rel == "parallel" else ("vert" if ref_kind == "horiz" else "horiz")
+            return {
+                "task_id": task_id,
+                "sub_variant": sub_variant,
+                "rel": rel,
+                "is_special": True,
+                "ref_kind": ref_kind,
+                "ref_val": ref_val,
+                "ans_kind": ans_kind,
+                "px": px,
+                "py": py,
+            }
 
-    if sub_variant == "grad_from_rearranged_eq":
-        ask_rel = rng.choice(["parallel", "perpendicular"])
-        m1 = rng.choice([
-            Fraction(2), Fraction(-2), Fraction(3), Fraction(-3),
-            Fraction(1, 2), Fraction(-1, 2), Fraction(3, 2), Fraction(-3, 2),
-            Fraction(2, 3), Fraction(-2, 3),
-        ])
+        m1 = rng.choice([Fraction(2), Fraction(-2), Fraction(3), Fraction(-3), Fraction(1), Fraction(-1), Fraction(1, 2), Fraction(-1, 2)])
         c1 = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
-        style = rng.choice(["by_eq_ax_c", "ax_by_eq_d"])
-        mult = rng.choice([2, 3])
-        ans_m = m1 if ask_rel == "parallel" else (Fraction(-1, 1) / m1)
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "ask_rel": ask_rel,
-            "m1": m1,
-            "c1": c1,
-            "style": style,
-            "mult": mult,
-            "ans_m": ans_m,
-            "ans_display": _frac_to_sa_str(ans_m),
-        }
-
-    if sub_variant == "solve_unknown_k":
-        ask_rel = rng.choice(["parallel", "perpendicular"])
-        form = rng.choice(["direct_kx", "scaled_by_kx"])
-        if form == "direct_kx":
-            m1 = rng.choice([
-                Fraction(2), Fraction(-2), Fraction(3), Fraction(-3), Fraction(4), Fraction(-4),
-                Fraction(1, 2), Fraction(-1, 2), Fraction(2, 3), Fraction(-2, 3), Fraction(3, 2), Fraction(-3, 2),
-            ])
-            c1 = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
-            c2 = Fraction(rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != c1]))
-            target_m2 = m1 if ask_rel == "parallel" else (Fraction(-1, 1) / m1)
-            k_val = target_m2
-            b_coeff = 1
-        else:
-            # b_coeff * y = kx + d2  -> m2 = k / b_coeff -> k = b_coeff * target_m2
-            b_coeff = rng.choice([2, 3])
-            m1 = rng.choice([Fraction(2), Fraction(-2), Fraction(1, 2), Fraction(-1, 2), Fraction(1), Fraction(-1)])
-            if b_coeff == 3:
-                m1 = rng.choice([Fraction(3), Fraction(-3), Fraction(1, 3), Fraction(-1, 3), Fraction(2, 3), Fraction(-2, 3)])
-            c1 = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-            c2 = Fraction(rng.choice([v for v in (-3, -2, -1, 1, 2, 3) if v != c1]))
-            target_m2 = m1 if ask_rel == "parallel" else (Fraction(-1, 1) / m1)
-            k_val = target_m2 * b_coeff
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "ask_rel": ask_rel,
-            "form": form,
-            "b_coeff": b_coeff,
-            "m1": m1,
-            "c1": c1,
-            "c2": c2,
-            "target_m2": target_m2,
-            "ans_m": k_val,
-            "ans_display": _frac_to_sa_str(k_val),
-        }
-
-    # ------------------------------------------------------------------
-    # KP 3 — Determining the Equation of a Parallel Line Through a Point
-    # ------------------------------------------------------------------
-    if sub_variant == "parallel_from_eq":
-        is_rearranged = rng.choice([False, True])
-        m1 = rng.choice([
-            Fraction(2), Fraction(-2), Fraction(3), Fraction(-3),
-            Fraction(1), Fraction(-1), Fraction(1, 2), Fraction(-1, 2),
-            Fraction(3, 2), Fraction(-3, 2), Fraction(2, 3), Fraction(-2, 3),
-        ])
-        c1 = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
-        # Choose px as a multiple of m1.denominator so c2 is a clean integer
-        step = m1.denominator
-        px_choices = [k * step for k in (-2, -1, 1, 2) if -4 <= k * step <= 4]
-        px = rng.choice(px_choices)
-        c2_choices = [v for v in (-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5) if v != c1 and -6 <= int(m1 * px) + v <= 6]
-        c2 = Fraction(rng.choice(c2_choices))
-        py = int(m1 * px + c2)
-        style = rng.choice(["by_eq_ax_c", "ax_by_eq_d"]) if is_rearranged else "standard"
-        mult = rng.choice([2, 3])
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "m1": m1,
-            "c1": c1,
-            "m2": m1,
-            "c2": c2,
-            "pt_p": (px, py),
-            "style": style,
-            "mult": mult,
-            "ans_display": _format_eq_canonical(m1, c2),
-        }
-
-    if sub_variant == "parallel_from_diagram":
-        pool = _kp3_diagram_pool()
-        chosen = copy.deepcopy(rng.choice(pool))
-        chosen["task_id"] = task_id
-        chosen["sub_variant"] = sub_variant
-        chosen["ans_display"] = _format_eq_canonical(chosen["m2"], chosen["c2"])
-        return chosen
-
-    if sub_variant == "parallel_special_line":
-        orient = rng.choice(["horizontal", "vertical"])
-        px = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-        py = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-        if orient == "horizontal":
-            ref_val = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != py])
-            ans = f"y = {py}"
-        else:
-            ref_val = rng.choice([v for v in (-4, -3, -2, -1, 1, 2, 3, 4) if v != px])
-            ans = f"x = {px}"
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "orient": orient,
-            "ref_val": ref_val,
-            "pt_p": (px, py),
-            "ans_display": ans,
-        }
-
-    # ------------------------------------------------------------------
-    # KP 4 — Determining the Equation of a Perpendicular Line Through a Point
-    # ------------------------------------------------------------------
-    if sub_variant == "perp_from_eq":
-        is_rearranged = rng.choice([False, True])
-        m1 = rng.choice([
-            Fraction(2), Fraction(-2), Fraction(1), Fraction(-1),
-            Fraction(1, 2), Fraction(-1, 2),
-            Fraction(2, 3), Fraction(-2, 3), Fraction(3, 2), Fraction(-3, 2),
-        ])
-        m2 = Fraction(-1, 1) / m1
-        c1 = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
+        m2 = m1 if rel == "parallel" else -Fraction(1, 1) / m1
         step = m2.denominator
-        px_choices = [k * step for k in (-2, -1, 1, 2) if -4 <= k * step <= 4]
-        px = rng.choice(px_choices)
-        c2_choices = [v for v in (-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5) if -6 <= int(m2 * px) + v <= 6]
-        c2 = Fraction(rng.choice(c2_choices))
+        px = rng.choice([-2 * step, -step, step, 2 * step])
+        c2 = Fraction(rng.choice([v for v in (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5) if v != int(c1)]))
         py = int(m2 * px + c2)
-        style = rng.choice(["by_eq_ax_c", "ax_by_eq_d"]) if is_rearranged else "standard"
+        while abs(py) > 7:
+            px = rng.choice([-step, step])
+            py = int(m2 * px + c2)
+        use_rearranged = rng.choice([False, True])
+        style = rng.choice(["by_plus_ax", "by_equals"])
         mult = 2
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
+            "rel": rel,
+            "is_special": False,
             "m1": m1,
             "c1": c1,
             "m2": m2,
             "c2": c2,
-            "pt_p": (px, py),
+            "px": px,
+            "py": py,
+            "use_rearranged": use_rearranged,
             "style": style,
             "mult": mult,
-            "ans_display": _format_eq_canonical(m2, c2),
         }
 
-    if sub_variant == "perp_from_two_points":
-        m1 = rng.choice([Fraction(2), Fraction(-2), Fraction(1), Fraction(-1), Fraction(1, 2), Fraction(-1, 2)])
-        m2 = Fraction(-1, 1) / m1
-        dx = m1.denominator * rng.choice([1, 2])
-        dy = int(m1 * dx)
-        xa = rng.choice([-3, -2, -1, 0, 1])
-        ya = rng.choice([-3, -2, -1, 0, 1, 2])
-        xb = xa + dx
-        yb = ya + dy
-        c1 = Fraction(ya) - m1 * Fraction(xa)
-        step = m2.denominator
-        px_choices = [k * step for k in (-2, -1, 1, 2) if -4 <= k * step <= 4]
-        px = rng.choice(px_choices)
-        c2_choices = [v for v in (-4, -3, -2, -1, 0, 1, 2, 3, 4) if -6 <= int(m2 * px) + v <= 6]
-        c2 = Fraction(rng.choice(c2_choices))
-        py = int(m2 * px + c2)
-        return {
-            "task_id": task_id,
-            "sub_variant": sub_variant,
-            "m1": m1,
-            "c1": c1,
-            "m2": m2,
-            "c2": c2,
-            "pt_a": (xa, ya),
-            "pt_b": (xb, yb),
-            "pt_p": (px, py),
-            "ans_display": _format_eq_canonical(m2, c2),
-        }
-
-    if sub_variant == "perp_from_diagram":
-        pool = _kp4_diagram_pool()
-        chosen = copy.deepcopy(rng.choice(pool))
-        chosen["task_id"] = task_id
-        chosen["sub_variant"] = sub_variant
-        chosen["ans_display"] = _format_eq_canonical(chosen["m2"], chosen["c2"])
-        return chosen
-
-    # perp_special_line
-    orient = rng.choice(["horizontal", "vertical"])
-    px = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-    py = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-    ref_val = rng.choice([-4, -3, -2, -1, 1, 2, 3, 4])
-    if orient == "horizontal":
-        ans = f"x = {px}"
-    else:
-        ans = f"y = {py}"
+    # Integrated multi-line graph (eq_g or intercept_a)
+    pool = _kp4_multiline_pool()
+    idx = ((seed - 1) // len(_TIER_SLOTS[kp_level])) % len(pool) if seed is not None else rng.randrange(len(pool))
+    item = pool[idx]
     return {
         "task_id": task_id,
         "sub_variant": sub_variant,
-        "orient": orient,
-        "ref_val": ref_val,
-        "pt_p": (px, py),
-        "ans_display": ans,
+        **item,
     }
 
 
 # ---------------------------------------------------------------------------
-# Rendering Prompts, Solution Steps, Worked Examples & Diagrams
+# Problem Rendering
 # ---------------------------------------------------------------------------
 
 
-def _render_problem_parts(
-    task_id: str,
-    params: dict[str, Any],
-    *,
-    is_worked_example: bool,
-) -> dict[str, Any]:
+def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
     sv = params["sub_variant"]
-    diagram_spec: dict[str, Any] | None = None
-    faded_prompt: str
-    faded_canonical: str
-    modelled: list[WorkedExampleStep] = []
 
     # ------------------------------------------------------------------
-    # KP 1
+    # KP 1: Method 1 — Graph, y-intercept + point, or two intercepts
     # ------------------------------------------------------------------
-    if sv == "classify_standard_pair":
-        m1, c1, m2, c2, rel = params["m1"], params["c1"], params["m2"], params["c2"], params["rel"]
-        eq1 = _format_eq_latex(m1, c1)
-        eq2 = _format_eq_latex(m2, c2)
-        prompt_sa = (
-            f"Compare the gradients of the two straight lines ${eq1}$ and ${eq2}$. "
-            "Classify the relationship between the two lines as **parallel**, **perpendicular**, or **neither**. "
-            "Type only one word: `parallel`, `perpendicular`, or `neither`."
-        )
-        m1_s = _frac_to_sa_latex(m1)
-        m2_s = _frac_to_sa_latex(m2)
-        prod = m1 * m2
-        prod_s = _frac_to_sa_latex(prod)
-        steps_sa = [
-            f"Read both gradients directly from $y = mx + c$: $m_1 = {m1_s}$ and $m_2 = {m2_s}$.",
-            f"Compare the gradients: $m_1 \\times m_2 = {prod_s}$.",
-            f"Therefore, the two lines are **{rel}**.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_s}$",
-                explanation_short="Read the gradient of the first line directly from $y = mx + c$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_2 = {m2_s}$",
-                explanation_short="Read the gradient of the second line directly from $y = mx + c$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$p = {m1_s} \\times {_bracket_neg(m2)}$",
-                explanation_short="Multiply $m_1$ and $m_2$ to find their product $p$ (check if $p = -1$ for perpendicular, or $m_1 = m_2$ for parallel).",
-            ),
-        ]
-        faded_prompt = r"$p = \square$"
-        faded_canonical = _frac_to_sa_str(prod)
-        if is_worked_example:
-            dom = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l1", domain=dom, slope=float(m1), y_intercept=float(c1), label=_format_eq_diagram_label(m1, c1), color_role="primary"),
-                    make_cartesian_line("l2", domain=dom, slope=float(m2), y_intercept=float(c2), label=_format_eq_diagram_label(m2, c2), color_role="secondary"),
-                ],
-                points=[],
-                alt_text=f"Cartesian plane showing lines {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(m2, c2)}.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [rel],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
+    if sv in ("method1_graph_int", "method1_graph_origin", "method1_graph_half", "method1_two_intercepts"):
+        m: Fraction = params["m"]
+        c: Fraction = params["c"]
+        x1, y1, x2, y2 = params["x1"], params["y1"], params["x2"], params["y2"]
+        ans_eq = _format_eq_canonical(m, c)
+        ans_eq_l = _format_eq_latex(m, c)
+        m_l = _frac_to_sa_latex(m)
+        c_l = _frac_to_sa_latex(c)
 
-    if sv == "classify_rearranged_pair":
-        m1, c1, m2, c2, rel = params["m1"], params["c1"], params["m2"], params["c2"], params["rel"]
-        eq1 = _format_eq_latex(m1, c1)
-        eq2_raw = _format_rearranged_eq_latex(m2, c2, params["style2"], params["mult2"])
-        eq2_std = _format_eq_latex(m2, c2)
-        prompt_sa = (
-            f"Rearrange into $y = mx + c$ form on paper if needed, then classify the relationship between "
-            f"${eq1}$ and ${eq2_raw}$ as **parallel**, **perpendicular**, or **neither**. "
-            "Type only one word: `parallel`, `perpendicular`, or `neither`."
-        )
-        m1_s = _frac_to_sa_latex(m1)
-        m2_s = _frac_to_sa_latex(m2)
-        prod = m1 * m2
-        prod_s = _frac_to_sa_latex(prod)
-        steps_sa = [
-            f"The first line is already in standard form: $m_1 = {m1_s}$.",
-            f"Rearrange ${eq2_raw}$ into standard form: ${eq2_std}$, so $m_2 = {m2_s}$.",
-            f"Compare $m_1$ and $m_2$ ($m_1 \\times m_2 = {prod_s}$): the two lines are **{rel}**.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"${eq2_std}$",
-                explanation_short="Rearrange the second equation into $y = mx + c$ form to isolate $y$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_s}$",
-                explanation_short="Read the gradient of the first line and compare with $m_2$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$p = {m1_s} \\times {_bracket_neg(m2)}$",
-                explanation_short="Multiply the two gradients to find their product $p$ (verify whether $p = -1$ or $m_1 = m_2$).",
-            ),
-        ]
-        faded_prompt = r"$p = \square$"
-        faded_canonical = _frac_to_sa_str(prod)
-        if is_worked_example:
-            dom = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l1", domain=dom, slope=float(m1), y_intercept=float(c1), label=_format_eq_diagram_label(m1, c1), color_role="primary"),
-                    make_cartesian_line("l2", domain=dom, slope=float(m2), y_intercept=float(c2), label=_format_eq_diagram_label(m2, c2), color_role="secondary"),
-                ],
-                points=[],
-                alt_text=f"Cartesian plane showing lines {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(m2, c2)}.",
+        if sv == "method1_two_intercepts":
+            prompt = (
+                f"Analyse the straight-line graph on the Cartesian plane below, which crosses the axes at "
+                f"${_sa_coord_latex(x2, y2)}$ and ${_sa_coord_latex(x1, y1)}$.\n\n"
+                f"Determine the equation of the straight line in standard form $y = mx + c$."
             )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [rel],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "classify_special_pair":
-        case, rel = params["case"], params["rel"]
-        dom = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-        if case == "hh_par":
-            v1, v2 = params["val1"], params["val2"]
-            eq1_s, eq2_s = f"y = {v1}", f"y = {v2}"
-            desc = "Both lines are horizontal ($m = 0$) with different $y$-intercepts."
-            we_lines = [
-                make_cartesian_line("l1", domain=dom, slope=0, y_intercept=v1, label=eq1_s, color_role="primary"),
-                make_cartesian_line("l2", domain=dom, slope=0, y_intercept=v2, label=eq2_s, color_role="secondary"),
-            ]
-            hi, lo = max(v1, v2), min(v1, v2)
-            last_step_latex = f"$d = {hi} - {_bracket_neg(lo)}$"
-            last_expl = "Both horizontal lines are parallel and stay a constant vertical distance apart."
-            faded_prompt = r"$d = \square$"
-            faded_canonical = str(hi - lo)
-        elif case == "vv_par":
-            v1, v2 = params["val1"], params["val2"]
-            eq1_s, eq2_s = f"x = {v1}", f"x = {v2}"
-            desc = "Both lines are vertical (undefined gradient) at distinct $x$-values."
-            we_lines = [
-                make_cartesian_line("l1", domain=dom, vertical_x=v1, label=eq1_s, color_role="primary"),
-                make_cartesian_line("l2", domain=dom, vertical_x=v2, label=eq2_s, color_role="secondary"),
-            ]
-            hi, lo = max(v1, v2), min(v1, v2)
-            last_step_latex = f"$d = {hi} - {_bracket_neg(lo)}$"
-            last_expl = "Both vertical lines are parallel and stay a constant horizontal distance apart."
-            faded_prompt = r"$d = \square$"
-            faded_canonical = str(hi - lo)
-        elif case in ("hv_perp", "vh_perp"):
-            v1, v2 = params["val1"], params["val2"]
-            eq1_s = f"y = {v1}" if case == "hv_perp" else f"x = {v2}"
-            eq2_s = f"x = {v2}" if case == "hv_perp" else f"y = {v1}"
-            desc = "One line is horizontal ($y = c$) and the other is vertical ($x = k$), so they meet at $90^\\circ$."
-            we_lines = [
-                make_cartesian_line("l1", domain=dom, slope=0, y_intercept=v1, label=f"y = {v1}", color_role="primary"),
-                make_cartesian_line("l2", domain=dom, vertical_x=v2, label=f"x = {v2}", color_role="secondary"),
-            ]
-            v1_expr = f"0 - {abs(v1)}" if v1 < 0 else f"0 + {v1}"
-            last_step_latex = f"$y = {v1_expr}$"
-            last_expl = "A horizontal line and a vertical line are perpendicular; complete the $y$-coordinate of their intersection."
-            faded_prompt = r"$y = \square$"
-            faded_canonical = str(v1)
-        elif case == "h_slanted_nei":
-            v1, m2, c2 = params["val1"], params["m2"], params["c2"]
-            eq1_s, eq2_s = f"y = {v1}", _format_eq_latex(m2, c2)
-            desc = f"The first line is horizontal ($m_1 = 0$) while the second is slanted ($m_2 = {_frac_to_sa_latex(m2)}$)."
-            we_lines = [
-                make_cartesian_line("l1", domain=dom, slope=0, y_intercept=v1, label=eq1_s, color_role="primary"),
-                make_cartesian_line("l2", domain=dom, slope=float(m2), y_intercept=float(c2), label=_format_eq_diagram_label(m2, c2), color_role="secondary"),
-            ]
-            m2_expr = f"0 - {abs(int(m2))}" if m2 < 0 else f"0 + {int(m2)}"
-            last_step_latex = f"$m_2 = {m2_expr}$"
-            last_expl = "The slanted line has a non-zero gradient, so this pair is neither parallel nor perpendicular."
-            faded_prompt = r"$m_2 = \square$"
-            faded_canonical = _frac_to_sa_str(m2)
         else:
-            v1, m2, c2 = params["val1"], params["m2"], params["c2"]
-            eq1_s, eq2_s = f"x = {v1}", _format_eq_latex(m2, c2)
-            desc = f"The first line is vertical (undefined gradient) while the second is slanted ($m_2 = {_frac_to_sa_latex(m2)}$)."
-            we_lines = [
-                make_cartesian_line("l1", domain=dom, vertical_x=v1, label=eq1_s, color_role="primary"),
-                make_cartesian_line("l2", domain=dom, slope=float(m2), y_intercept=float(c2), label=_format_eq_diagram_label(m2, c2), color_role="secondary"),
-            ]
-            m2_expr = f"0 - {abs(int(m2))}" if m2 < 0 else f"0 + {int(m2)}"
-            last_step_latex = f"$m_2 = {m2_expr}$"
-            last_expl = "The slanted line has a finite gradient, so this pair is neither parallel nor perpendicular."
-            faded_prompt = r"$m_2 = \square$"
-            faded_canonical = _frac_to_sa_str(m2)
-
-        prompt_sa = (
-            f"Analyse the two straight lines ${eq1_s}$ and ${eq2_s}$. "
-            "Classify the relationship between them as **parallel**, **perpendicular**, or **neither**. "
-            "Type only one word: `parallel`, `perpendicular`, or `neither`."
-        )
-        steps_sa = [
-            f"Identify the orientation of each line: ${eq1_s}$ and ${eq2_s}$.",
-            desc,
-            f"Therefore, the two lines are **{rel}**.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"${eq1_s}$",
-                explanation_short="Identify whether the first line is horizontal ($y = c$), vertical ($x = k$), or slanted.",
-            ),
-            WorkedExampleStep(
-                step_latex=last_step_latex,
-                explanation_short=last_expl,
-            ),
-        ]
-        if is_worked_example:
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=we_lines,
-                points=[],
-                alt_text=f"Cartesian plane showing lines {eq1_s} and {eq2_s}.",
+            prompt = (
+                f"Analyse the straight-line graph on the Cartesian plane below, passing through "
+                f"${_sa_coord_latex(x1, y1)}$ and ${_sa_coord_latex(x2, y2)}$.\n\n"
+                f"Determine the equation of the straight line in standard form $y = mx + c$."
             )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [rel],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
 
-    if sv == "graph_identify_par_perp":
-        m_ref, c_ref = params["m_ref"], params["c_ref"]
-        ask_rel = params["ask_rel"]
-        target_letter = params["target_letter"]
-        req_m = m_ref if ask_rel == "parallel" else params["m_perp"]
-        eq_ref_l = _format_eq_latex(m_ref, c_ref)
-        prompt_sa = (
-            f"Consider the reference line $L$: ${eq_ref_l}$. "
-            f"Analyse the three labelled straight lines ($A$, $B$, and $C$) on the Cartesian plane below and identify which line is **{ask_rel}** to Line $L$."
-        )
-        steps_sa = [
-            f"Read the gradient of the reference line $L$: $m_1 = {_frac_to_sa_latex(m_ref)}$.",
-            f"For a {ask_rel} line, the required gradient is $m_2 = {_frac_to_sa_latex(req_m)}$.",
-            f"Checking the slopes on the Cartesian plane shows that **Line {target_letter}** has gradient ${_frac_to_sa_latex(req_m)}$.",
-        ]
-        if ask_rel == "parallel":
-            m_setup = f"$m_2 = 0 + {_bracket_neg(req_m)}$"
-        else:
-            m_setup = f"$m_2 = {_perp_setup_latex(m_ref)}$"
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {_frac_to_sa_latex(m_ref)}$",
-                explanation_short="Read the gradient of the reference line $L$ from its equation.",
-            ),
-            WorkedExampleStep(
-                step_latex=m_setup,
-                explanation_short=f"Calculate the required gradient for a {ask_rel} line, then match that slope to Line $A$, $B$, or $C$.",
-            ),
-        ]
-        faded_prompt = r"$m_2 = \square$"
-        faded_canonical = _frac_to_sa_str(req_m)
-        diagram_spec = copy.deepcopy(params["diagram_spec"])
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [target_letter],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    # ------------------------------------------------------------------
-    # KP 2
-    # ------------------------------------------------------------------
-    if sv in ("grad_from_standard_eq", "grad_from_rearranged_eq"):
-        ask_rel = params["ask_rel"]
-        m1, c1, ans_m = params["m1"], params["c1"], params["ans_m"]
-        eq_std = _format_eq_latex(m1, c1)
-        if sv == "grad_from_rearranged_eq":
-            eq_given = _format_rearranged_eq_latex(m1, c1, params["style"], params["mult"])
-        else:
-            eq_given = eq_std
-
-        prompt_sa = (
-            f"Determine the gradient $m_2$ of a straight line **{ask_rel}** to ${eq_given}$. "
-            "Give your answer as an integer, a simplified fraction (for example, $-2/3$ or $-1/2$), "
-            "or a terminating decimal using a decimal comma (for example, $-0{,}5$)."
-        )
-        m1_l = _frac_to_sa_latex(m1)
-        ans_l = _frac_to_sa_latex(ans_m)
-        m2_setup = (
-            f"$m_2 = 0 + {_bracket_neg(ans_m)}$"
-            if ask_rel == "parallel"
-            else f"$m_2 = {_perp_setup_latex(m1)}$"
-        )
-        if sv == "grad_from_rearranged_eq":
-            steps_sa = [
-                f"Rearrange ${eq_given}$ into standard form: ${eq_std}$, so $m_1 = {m1_l}$.",
-                (
-                    f"Parallel lines share equal gradients: $m_2 = {ans_l}$."
-                    if ask_rel == "parallel"
-                    else f"Apply $m_1 \\times m_2 = -1$ (negative reciprocal): $m_2 = {ans_l}$."
-                ),
-            ]
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"${eq_std}$",
-                    explanation_short="Rearrange the given equation into standard $y = mx + c$ form.",
-                ),
-                WorkedExampleStep(
-                    step_latex=m2_setup,
-                    explanation_short=f"Use $m_1 = {m1_l}$ and apply the {ask_rel} gradient rule to calculate $m_2$.",
-                ),
-            ]
-        else:
-            steps_sa = [
-                f"Read the gradient directly from ${eq_given}$: $m_1 = {m1_l}$.",
-                (
-                    f"Parallel lines have equal gradients: $m_2 = {ans_l}$."
-                    if ask_rel == "parallel"
-                    else f"Perpendicular lines satisfy $m_1 \\times m_2 = -1$: $m_2 = {ans_l}$."
-                ),
-            ]
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"$m_1 = {m1_l}$",
-                    explanation_short="Read the gradient $m_1$ directly from $y = mx + c$.",
-                ),
-                WorkedExampleStep(
-                    step_latex=m2_setup,
-                    explanation_short=f"Apply the {ask_rel} gradient rule to compute $m_2$.",
-                ),
-            ]
-        faded_prompt = r"$m_2 = \square$"
-        faded_canonical = _frac_to_sa_str(ans_m)
-        if is_worked_example:
-            dom = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-            c_demo = Fraction(0) if c1 != 0 else Fraction(2)
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l1", domain=dom, slope=float(m1), y_intercept=float(c1), label="L1", style="dashed", color_role="secondary"),
-                    make_cartesian_line("l2", domain=dom, slope=float(ans_m), y_intercept=float(c_demo), label="L2", style="solid", color_role="primary"),
-                ],
-                points=[],
-                alt_text=f"Cartesian plane comparing reference line L1 and {ask_rel} line L2.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [_frac_to_sa_str(ans_m)],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "solve_unknown_k":
-        ask_rel = params["ask_rel"]
-        m1, c1, c2 = params["m1"], params["c1"], params["c2"]
-        b_coeff = params["b_coeff"]
-        k_val = params["ans_m"]
-        target_m2 = params["target_m2"]
-        eq1 = _format_eq_latex(m1, c1)
-        c2_int = int(c2)
-        d2 = c2_int * b_coeff
-        d2_term = f" + {d2}" if d2 > 0 else f" - {abs(d2)}"
-        eq2 = f"y = kx{d2_term}" if b_coeff == 1 else f"{b_coeff}y = kx{d2_term}"
-
-        prompt_sa = (
-            f"The straight lines ${eq1}$ and ${eq2}$ are **{ask_rel}**. "
-            "Determine the exact value of $k$. "
-            "Give only the value (for example, $-3$, $1/2$, or $-0{,}5$)."
-        )
-        m1_l = _frac_to_sa_latex(m1)
-        m2_l = _frac_to_sa_latex(target_m2)
-        k_l = _frac_to_sa_latex(k_val)
-        if b_coeff == 1:
-            steps_sa = [
-                f"Read the gradients of both lines: $m_1 = {m1_l}$ and $m_2 = k$.",
-                (
-                    f"Since the lines are parallel ($m_1 = m_2$), $k = {k_l}$."
-                    if ask_rel == "parallel"
-                    else f"Since the lines are perpendicular ($m_1 \\times m_2 = -1$), $k = {k_l}$."
-                ),
-            ]
-            k_setup = (
-                f"$k = 0 + {_bracket_neg(k_val)}$"
-                if ask_rel == "parallel"
-                else f"$k = {_perp_setup_latex(m1)}$"
-            )
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"$m_1 = {m1_l}$",
-                    explanation_short="Read $m_1$ from the first line in $y = mx + c$ form.",
-                ),
-                WorkedExampleStep(
-                    step_latex=k_setup,
-                    explanation_short=f"Apply the {ask_rel} gradient condition to solve for $k$.",
-                ),
-            ]
-        else:
-            steps_sa = [
-                f"Rearrange ${eq2}$ by dividing by ${b_coeff}$ to get $m_2 = \\dfrac{{k}}{{{b_coeff}}}$.",
-                f"From ${eq1}$, $m_1 = {m1_l}$, so the required {ask_rel} gradient is $m_2 = {m2_l}$.",
-                f"Solve $\\dfrac{{k}}{{{b_coeff}}} = {m2_l}$ to obtain $k = {k_l}$.",
-            ]
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"$m_2 = \\dfrac{{k}}{{{b_coeff}}}$",
-                    explanation_short=f"Divide ${eq2}$ by ${b_coeff}$ to express $m_2$ in terms of $k$.",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$k = {b_coeff} \\times {_bracket_neg(target_m2)}$",
-                    explanation_short=f"Multiply the required {ask_rel} gradient $m_2 = {m2_l}$ by ${b_coeff}$ to solve for $k$.",
-                ),
-            ]
-        faded_prompt = r"$k = \square$"
-        faded_canonical = _frac_to_sa_str(k_val)
-        if is_worked_example:
-            dom = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l1", domain=dom, slope=float(m1), y_intercept=float(c1), label="L1", style="dashed", color_role="secondary"),
-                    make_cartesian_line("l2", domain=dom, slope=float(target_m2), y_intercept=float(c2), label="L2", style="solid", color_role="primary"),
-                ],
-                points=[],
-                alt_text=f"Cartesian plane showing {ask_rel} lines L1 and L2.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [_frac_to_sa_str(k_val)],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    # ------------------------------------------------------------------
-    # KP 3 — Equation of a Parallel Line Through a Point
-    # ------------------------------------------------------------------
-    if sv == "parallel_from_eq":
-        m1, c1, m2, c2 = params["m1"], params["c1"], params["m2"], params["c2"]
-        px, py = params["pt_p"]
-        eq_std = _format_eq_latex(m1, c1)
-        eq_given = eq_std if params["style"] == "standard" else _format_rearranged_eq_latex(m1, c1, params["style"], params["mult"])
-        ans_can = _format_eq_canonical(m2, c2)
-        ans_lat = _format_eq_latex(m2, c2)
-        m2_l = _frac_to_sa_latex(m2)
-        prod_px = _frac_to_sa_latex(m2 * px)
-        c2_l = _frac_to_sa_latex(c2)
-
-        prompt_sa = (
-            f"Determine the equation of the straight line **parallel** to ${eq_given}$ "
-            f"that passes through the point $P{_sa_coord_latex(px, py)}$. "
-            "Write your final answer in the form $y = mx + c$."
-        )
-        steps_sa = [
-            (
-                f"Read the gradient directly from ${eq_given}$: $m_1 = {m2_l}$."
-                if params["style"] == "standard"
-                else f"Rearrange ${eq_given}$ into standard form ${eq_std}$ to read $m_1 = {m2_l}$."
-            ),
-            f"Parallel lines share the same gradient: $m_2 = {m2_l}$.",
-            f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = {m2_l}x + c$: ${py} = {m2_l}({_bracket_neg(px)}) + c$, so ${py} = {prod_px} + c$, giving $c = {c2_l}$.",
-            f"Write the final equation: ${ans_lat}$.",
-        ]
-        mx_val = int(m2 * px)
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_2 = {m2_l}$",
-                explanation_short="Parallel lines have equal gradients ($m_2 = m_1$).",
-            ),
-            WorkedExampleStep(
-                step_latex=f"${py} = {m2_l}({_bracket_neg(px)}) + c$",
-                explanation_short=f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = mx + c$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$c = {py} - {_bracket_neg(mx_val)}$",
-                explanation_short="Isolate $c$ to find the $y$-intercept and finish writing $y = mx + c$.",
-            ),
-        ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(int(c2))
-        if is_worked_example:
-            dom = _compute_tight_domain([(px, py), (0, int(c1)), (0, int(c2))])
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l_ref", domain=dom, slope=float(m1), y_intercept=float(c1), label="L1", style="dashed", color_role="secondary"),
-                    make_cartesian_line("l_par", domain=dom, slope=float(m2), y_intercept=float(c2), label="L2", style="solid", color_role="primary"),
-                ],
-                points=[
-                    make_cartesian_point("pt_p", px, py, label=f"P{format_sa_coord(px, py)}", show_coords=True, color_role="accent"),
-                ],
-                alt_text=f"Cartesian plane showing reference line L1 and parallel line L2 passing through P{format_sa_coord(px, py)}.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "parallel_from_diagram":
-        m2, c2 = params["m2"], params["c2"]
-        pt_a, pt_b, pt_p = params["pt_a"], params["pt_b"], params["pt_p"]
-        ans_can = _format_eq_canonical(m2, c2)
-        ans_lat = _format_eq_latex(m2, c2)
-        m2_l = _frac_to_sa_latex(m2)
-        c2_l = _frac_to_sa_latex(c2)
-        px, py = pt_p
-        mx_val = int(m2 * px)
-        prompt_sa = (
-            f"Analyse the reference line $L$ on the Cartesian plane below. "
-            f"Determine the equation of the straight line **parallel** to Line $L$ that passes through $P{_sa_coord_latex(px, py)}$. "
-            "Write your answer in the form $y = mx + c$."
-        )
-        steps_sa = [
-            f"Calculate the gradient of Line $L$ using ${_sa_coord_latex(*pt_a)}$ and ${_sa_coord_latex(*pt_b)}$: $m_1 = \\dfrac{{{pt_b[1]} - {_bracket_neg(pt_a[1])}}}{{{pt_b[0]} - {_bracket_neg(pt_a[0])}}} = {m2_l}$.",
-            f"Because the required line is parallel to $L$, $m_2 = {m2_l}$.",
-            f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = {m2_l}x + c$ to solve for $c$: $c = {c2_l}$.",
-            f"Write the final equation: ${ans_lat}$.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m2_l}$",
-                explanation_short="Calculate the gradient of reference line $L$ from the two marked points.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"${py} = {m2_l}({_bracket_neg(px)}) + c$",
-                explanation_short=f"Use $m_2 = m_1$ and substitute $P{_sa_coord_latex(px, py)}$ into $y = mx + c$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$c = {py} - {_bracket_neg(mx_val)}$",
-                explanation_short="Isolate $c$ to finish writing $y = mx + c$.",
-            ),
-        ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(int(c2))
-        diagram_spec = copy.deepcopy(params["diagram_spec"])
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "parallel_special_line":
-        orient, ref_val = params["orient"], params["ref_val"]
-        px, py = params["pt_p"]
-        ans_can = params["ans_display"]
-        if orient == "horizontal":
-            ref_eq = f"y = {ref_val}"
-            prompt_sa = (
-                f"Determine the equation of the straight line **parallel** to the horizontal line ${ref_eq}$ "
-                f"that passes through $P{_sa_coord_latex(px, py)}$. Write the full equation."
-            )
-            steps_sa = [
-                f"${ref_eq}$ is a horizontal line, so any line parallel to it is also horizontal ($y = c$).",
-                f"Since the line passes through $P{_sa_coord_latex(px, py)}$, its constant $y$-coordinate is ${py}$.",
-                f"Write the final equation: ${ans_can}$.",
-            ]
-            py_expr = f"0 - {abs(py)}" if py < 0 else f"0 + {py}"
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"${ref_eq}$",
-                    explanation_short="Recognise that the reference line is horizontal, so the parallel line is also horizontal.",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$y = {py_expr}$",
-                    explanation_short=f"Read the constant $y$-coordinate of $P{_sa_coord_latex(px, py)}$ to form $y = c$.",
-                ),
-            ]
-            faded_prompt = r"$y = \square$"
-            faded_canonical = str(py)
-        else:
-            ref_eq = f"x = {ref_val}"
-            prompt_sa = (
-                f"Determine the equation of the straight line **parallel** to the vertical line ${ref_eq}$ "
-                f"that passes through $P{_sa_coord_latex(px, py)}$. Write the full equation."
-            )
-            steps_sa = [
-                f"${ref_eq}$ is a vertical line, so any line parallel to it is also vertical ($x = k$).",
-                f"Since the line passes through $P{_sa_coord_latex(px, py)}$, its constant $x$-coordinate is ${px}$.",
-                f"Write the final equation: ${ans_can}$.",
-            ]
-            px_expr = f"0 - {abs(px)}" if px < 0 else f"0 + {px}"
-            modelled = [
-                WorkedExampleStep(
-                    step_latex=f"${ref_eq}$",
-                    explanation_short="Recognise that the reference line is vertical, so the parallel line is also vertical.",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$x = {px_expr}$",
-                    explanation_short=f"Read the constant $x$-coordinate of $P{_sa_coord_latex(px, py)}$ to form $x = k$.",
-                ),
-            ]
-            faded_prompt = r"$x = \square$"
-            faded_canonical = str(px)
-
-        if is_worked_example:
-            dom = _compute_tight_domain([(px, py), (ref_val if orient == "vertical" else 0, ref_val if orient == "horizontal" else 0)])
-            if orient == "horizontal":
-                we_lines = [
-                    make_cartesian_line("l_ref", domain=dom, slope=0, y_intercept=ref_val, label=ref_eq, style="dashed", color_role="secondary"),
-                    make_cartesian_line("l_ans", domain=dom, slope=0, y_intercept=py, label=ans_can, style="solid", color_role="primary"),
-                ]
-            else:
-                we_lines = [
-                    make_cartesian_line("l_ref", domain=dom, vertical_x=ref_val, label=ref_eq, style="dashed", color_role="secondary"),
-                    make_cartesian_line("l_ans", domain=dom, vertical_x=px, label=ans_can, style="solid", color_role="primary"),
-                ]
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=we_lines,
-                points=[
-                    make_cartesian_point("pt_p", px, py, label=f"P{format_sa_coord(px, py)}", show_coords=True, color_role="accent"),
-                ],
-                alt_text=f"Cartesian plane showing parallel special lines {ref_eq} and {ans_can} through P{format_sa_coord(px, py)}.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    # ------------------------------------------------------------------
-    # KP 4 — Equation of a Perpendicular Line Through a Point
-    # ------------------------------------------------------------------
-    if sv == "perp_from_eq":
-        m1, c1, m2, c2 = params["m1"], params["c1"], params["m2"], params["c2"]
-        px, py = params["pt_p"]
-        eq_std = _format_eq_latex(m1, c1)
-        eq_given = eq_std if params["style"] == "standard" else _format_rearranged_eq_latex(m1, c1, params["style"], params["mult"])
-        ans_can = _format_eq_canonical(m2, c2)
-        ans_lat = _format_eq_latex(m2, c2)
-        m1_l = _frac_to_sa_latex(m1)
-        m2_l = _frac_to_sa_latex(m2)
-        mx_val = int(m2 * px)
-        prod_px = _frac_to_sa_latex(m2 * px)
-        c2_l = _frac_to_sa_latex(c2)
-
-        prompt_sa = (
-            f"Determine the equation of the straight line **perpendicular** to ${eq_given}$ "
-            f"that passes through the point $P{_sa_coord_latex(px, py)}$. "
-            "Write your final answer in the form $y = mx + c$."
-        )
-        steps_sa = [
-            (
-                f"Read the gradient of the given line: $m_1 = {m1_l}$."
-                if params["style"] == "standard"
-                else f"Rearrange ${eq_given}$ into standard form ${eq_std}$ to read $m_1 = {m1_l}$."
-            ),
-            f"Apply $m_1 \\times m_2 = -1$ (negative reciprocal): $m_2 = {m2_l}$.",
-            f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = {m2_l}x + c$: ${py} = {m2_l}({_bracket_neg(px)}) + c$, so ${py} = {prod_px} + c$, giving $c = {c2_l}$.",
-            f"Write the final equation: ${ans_lat}$.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_l}$",
-                explanation_short="Read $m_1$ from the reference line in $y = mx + c$ form.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_2 = {m2_l}$",
-                explanation_short="Compute the negative reciprocal so that $m_1 \\times m_2 = -1$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$c = {py} - {_bracket_neg(mx_val)}$",
-                explanation_short=f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = mx + c$ and isolate $c$.",
-            ),
-        ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(int(c2))
-        if is_worked_example:
-            dom = _compute_tight_domain([(px, py), (0, int(c1)), (0, int(c2))])
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l_ref", domain=dom, slope=float(m1), y_intercept=float(c1), label="L1", style="dashed", color_role="secondary"),
-                    make_cartesian_line("l_perp", domain=dom, slope=float(m2), y_intercept=float(c2), label="L2", style="solid", color_role="primary"),
-                ],
-                points=[
-                    make_cartesian_point("pt_p", px, py, label=f"P{format_sa_coord(px, py)}", show_coords=True, color_role="accent"),
-                ],
-                alt_text=f"Cartesian plane showing reference line L1 and perpendicular line L2 passing through P{format_sa_coord(px, py)}.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "perp_from_two_points":
-        m1, c1, m2, c2 = params["m1"], params["c1"], params["m2"], params["c2"]
-        pt_a, pt_b, pt_p = params["pt_a"], params["pt_b"], params["pt_p"]
-        px, py = pt_p
-        mx_val = int(m2 * px)
-        ans_can = _format_eq_canonical(m2, c2)
-        ans_lat = _format_eq_latex(m2, c2)
-        m1_l = _frac_to_sa_latex(m1)
-        m2_l = _frac_to_sa_latex(m2)
-        c2_l = _frac_to_sa_latex(c2)
-
-        prompt_sa = (
-            f"Line $AB$ passes through $A{_sa_coord_latex(*pt_a)}$ and $B{_sa_coord_latex(*pt_b)}$. "
-            f"Determine the equation of the straight line **perpendicular** to $AB$ that passes through $P{_sa_coord_latex(px, py)}$. "
-            "Write your answer in the form $y = mx + c$."
-        )
-        steps_sa = [
-            f"Calculate the gradient of $AB$: $m_1 = \\dfrac{{{pt_b[1]} - {_bracket_neg(pt_a[1])}}}{{{pt_b[0]} - {_bracket_neg(pt_a[0])}}} = {m1_l}$.",
-            f"Calculate the perpendicular gradient using $m_1 \\times m_2 = -1$: $m_2 = {m2_l}$.",
-            f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = {m2_l}x + c$ to solve for $c$: $c = {c2_l}$.",
-            f"Write the final equation: ${ans_lat}$.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_l}$",
-                explanation_short="Calculate the gradient of line $AB$ using $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_2 = {m2_l}$",
-                explanation_short="Take the negative reciprocal so that $m_1 \\times m_2 = -1$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$c = {py} - {_bracket_neg(mx_val)}$",
-                explanation_short=f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = mx + c$ and isolate $c$.",
-            ),
-        ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(int(c2))
-        if is_worked_example:
-            dom = _compute_tight_domain([pt_a, pt_b, pt_p])
-            diagram_spec = _safe_build_pair_diagram(
-                domain=dom,
-                lines=[
-                    make_cartesian_line("l_ab", domain=dom, slope=float(m1), y_intercept=float(c1), label="AB", style="dashed", color_role="secondary"),
-                    make_cartesian_line("l_perp", domain=dom, slope=float(m2), y_intercept=float(c2), label="L2", style="solid", color_role="primary"),
-                ],
-                points=[
-                    make_cartesian_point("pt_p", px, py, label=f"P{format_sa_coord(px, py)}", show_coords=True, color_role="accent"),
-                ],
-                alt_text=f"Cartesian plane showing line AB and perpendicular line L2 through P{format_sa_coord(px, py)}.",
-            )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    if sv == "perp_from_diagram":
-        m1, m2, c2 = params["m1"], params["m2"], params["c2"]
-        pt_a, pt_b, pt_p = params["pt_a"], params["pt_b"], params["pt_p"]
-        px, py = pt_p
-        mx_val = int(m2 * px)
-        ans_can = _format_eq_canonical(m2, c2)
-        ans_lat = _format_eq_latex(m2, c2)
-        m1_l = _frac_to_sa_latex(m1)
-        m2_l = _frac_to_sa_latex(m2)
-        c2_l = _frac_to_sa_latex(c2)
-
-        prompt_sa = (
-            f"Analyse the reference line $L$ on the Cartesian plane below. "
-            f"Determine the equation of the straight line **perpendicular** to Line $L$ that passes through $P{_sa_coord_latex(px, py)}$. "
-            "Write your answer in the form $y = mx + c$."
-        )
-        steps_sa = [
-            f"Calculate the gradient of Line $L$ from ${_sa_coord_latex(*pt_a)}$ and ${_sa_coord_latex(*pt_b)}$: $m_1 = {m1_l}$.",
-            f"Apply $m_1 \\times m_2 = -1$ to find the perpendicular gradient: $m_2 = {m2_l}$.",
-            f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = {m2_l}x + c$ to solve for $c$: $c = {c2_l}$.",
-            f"Write the final equation: ${ans_lat}$.",
-        ]
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_l}$",
-                explanation_short="Calculate $m_1$ from the two marked points on reference line $L$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_2 = {m2_l}$",
-                explanation_short="Apply the negative reciprocal rule ($m_1 \\times m_2 = -1$).",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$c = {py} - {_bracket_neg(mx_val)}$",
-                explanation_short=f"Substitute $P{_sa_coord_latex(px, py)}$ into $y = mx + c$ and isolate $c$.",
-            ),
-        ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(int(c2))
-        diagram_spec = copy.deepcopy(params["diagram_spec"])
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_can],
-            "steps_sa": steps_sa,
-            "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
-            "diagram_spec": diagram_spec,
-        }
-
-    # perp_special_line
-    orient, ref_val = params["orient"], params["ref_val"]
-    px, py = params["pt_p"]
-    ans_can = params["ans_display"]
-    if orient == "horizontal":
-        ref_eq = f"y = {ref_val}"
-        prompt_sa = (
-            f"Determine the equation of the straight line **perpendicular** to the horizontal line ${ref_eq}$ "
-            f"that passes through $P{_sa_coord_latex(px, py)}$. Write the full equation."
-        )
-        steps_sa = [
-            f"${ref_eq}$ is a horizontal line, so any line perpendicular to it must be **vertical** ($x = k$).",
-            f"Passing through $P{_sa_coord_latex(px, py)}$ fixes the $x$-coordinate at ${px}$.",
-            f"Write the final equation: ${ans_can}$.",
-        ]
-        px_expr = f"0 - {abs(px)}" if px < 0 else f"0 + {px}"
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"${ref_eq}$",
-                explanation_short="A line perpendicular to a horizontal line is vertical ($x = k$).",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$x = {px_expr}$",
-                explanation_short=f"Read the constant $x$-coordinate of $P{_sa_coord_latex(px, py)}$ to form $x = k$.",
-            ),
-        ]
-        faded_prompt = r"$x = \square$"
-        faded_canonical = str(px)
-    else:
-        ref_eq = f"x = {ref_val}"
-        prompt_sa = (
-            f"Determine the equation of the straight line **perpendicular** to the vertical line ${ref_eq}$ "
-            f"that passes through $P{_sa_coord_latex(px, py)}$. Write the full equation."
-        )
-        steps_sa = [
-            f"${ref_eq}$ is a vertical line, so any line perpendicular to it must be **horizontal** ($y = c$).",
-            f"Passing through $P{_sa_coord_latex(px, py)}$ fixes the $y$-coordinate at ${py}$.",
-            f"Write the final equation: ${ans_can}$.",
-        ]
-        py_expr = f"0 - {abs(py)}" if py < 0 else f"0 + {py}"
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"${ref_eq}$",
-                explanation_short="A line perpendicular to a vertical line is horizontal ($y = c$).",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$y = {py_expr}$",
-                explanation_short=f"Read the constant $y$-coordinate of $P{_sa_coord_latex(px, py)}$ to form $y = c$.",
-            ),
-        ]
-        faded_prompt = r"$y = \square$"
-        faded_canonical = str(py)
-
-    if is_worked_example:
-        dom = _compute_tight_domain([(px, py), (ref_val if orient == "vertical" else 0, ref_val if orient == "horizontal" else 0)])
-        if orient == "horizontal":
-            we_lines = [
-                make_cartesian_line("l_ref", domain=dom, slope=0, y_intercept=ref_val, label=ref_eq, style="dashed", color_role="secondary"),
-                make_cartesian_line("l_ans", domain=dom, vertical_x=px, label=ans_can, style="solid", color_role="primary"),
-            ]
-        else:
-            we_lines = [
-                make_cartesian_line("l_ref", domain=dom, vertical_x=ref_val, label=ref_eq, style="dashed", color_role="secondary"),
-                make_cartesian_line("l_ans", domain=dom, slope=0, y_intercept=py, label=ans_can, style="solid", color_role="primary"),
-            ]
-        diagram_spec = _safe_build_pair_diagram(
-            domain=dom,
-            lines=we_lines,
-            points=[
-                make_cartesian_point("pt_p", px, py, label=f"P{format_sa_coord(px, py)}", show_coords=True, color_role="accent"),
+        diag = _safe_build_single_line_diagram(
+            m=m,
+            c=c,
+            vertical_x=None,
+            line_label=None,
+            points_data=[
+                ("p1", x1, y1, format_sa_coord(x1, y1), "accent"),
+                ("p2", x2, y2, format_sa_coord(x2, y2), "primary"),
             ],
-            alt_text=f"Cartesian plane showing perpendicular special lines {ref_eq} and {ans_can} through P{format_sa_coord(px, py)}.",
+            alt_text=f"Cartesian plane showing a straight line passing through {format_sa_coord(x1, y1)} and {format_sa_coord(x2, y2)}.",
         )
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"$c = {c_l}$",
+                explanation_short=f"Read the $y$-intercept directly from ${_sa_coord_latex(x1, y1)}$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
+                explanation_short="Substitute the two marked points into the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
+            ),
+        ]
+        faded_prompt = r"$m = \square$"
+        faded_canonical = _frac_to_sa_str(m)
+        sol = [
+            f"Read the $y$-intercept from ${_sa_coord_latex(x1, y1)}$: $c = {c_l}$.",
+            f"Calculate the gradient: $m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$, so $m = {m_l}$.",
+            f"Substitute $m = {m_l}$ and $c = {c_l}$ into $y = mx + c$: ${ans_eq_l}$.",
+        ]
+        return {
+            "prompt_sa": prompt,
+            "target_list": [ans_eq],
+            "ans_display": ans_eq,
+            "modelled": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "solution_steps": sol,
+            "diagram_spec": diag,
+            "we_diagram_spec": copy.deepcopy(diag),
+            "seed_extra": {"m_val": float(m), "c_val": float(c)},
+        }
+
+    # ------------------------------------------------------------------
+    # KP 2: Method 2 — Gradient m and one point (x_1 ; y_1)
+    # ------------------------------------------------------------------
+    if sv in ("method2_grad_point_int", "method2_grad_point_frac"):
+        m: Fraction = params["m"]
+        c: Fraction = params["c"]
+        x1, y1 = params["x1"], params["y1"]
+        ans_eq = _format_eq_canonical(m, c)
+        ans_eq_l = _format_eq_latex(m, c)
+        m_l = _frac_to_sa_latex(m)
+        c_l = _frac_to_sa_latex(c)
+        mx1 = int(m * x1)
+
+        prompt = (
+            f"A straight line has gradient $m = {m_l}$ and passes through the point ${_sa_coord_latex(x1, y1)}$.\n\n"
+            f"Determine the equation of the straight line in standard form $y = mx + c$."
+        )
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$",
+                explanation_short=f"Substitute $m = {m_l}$ and the point ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"$c = {y1} - {_bracket_neg(mx1)}$",
+                explanation_short="Simplify the product and isolate $c$ with strictly one equals sign per line.",
+            ),
+        ]
+        faded_prompt = r"$c = \square$"
+        faded_canonical = _frac_to_sa_str(c)
+        sol = [
+            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$: ${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$.",
+            f"Simplify: ${y1} = {mx1} + c$, so $c = {c_l}$.",
+            f"Write the final equation in standard form: ${ans_eq_l}$.",
+        ]
+        we_diag = _safe_build_single_line_diagram(
+            m=m,
+            c=c,
+            vertical_x=None,
+            line_label=_format_eq_diagram_label(m, c),
+            points_data=[
+                ("p1", x1, y1, format_sa_coord(x1, y1), "accent"),
+                ("p0", 0, int(c), format_sa_coord(0, int(c)), "secondary"),
+            ],
+            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} through {format_sa_coord(x1, y1)}.",
+        )
+        return {
+            "prompt_sa": prompt,
+            "target_list": [ans_eq],
+            "ans_display": ans_eq,
+            "modelled": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "solution_steps": sol,
+            "diagram_spec": None,
+            "we_diagram_spec": we_diag,
+            "seed_extra": {"m_val": float(m), "c_val": float(c)},
+        }
+
+    # ------------------------------------------------------------------
+    # KP 3: Method 3 — Two general points or 4-column table of values
+    # ------------------------------------------------------------------
+    if sv in ("method3_two_points_int", "method3_two_points_half", "method3_table_of_values"):
+        m: Fraction = params["m"]
+        c: Fraction = params["c"]
+        x1, y1, x2, y2 = params["x1"], params["y1"], params["x2"], params["y2"]
+        ans_eq = _format_eq_canonical(m, c)
+        ans_eq_l = _format_eq_latex(m, c)
+        m_l = _frac_to_sa_latex(m)
+        c_l = _frac_to_sa_latex(c)
+        mx1 = int(m * x1)
+
+        if sv == "method3_table_of_values":
+            table_md = _format_table_markdown(params["xs"], params["ys"])
+            prompt = (
+                f"The table below gives ordered pairs lying on a straight line:\n\n"
+                f"{table_md}\n\n"
+                f"Determine the equation of the straight line in standard form $y = mx + c$."
+            )
+        else:
+            prompt = (
+                f"A straight line passes through the two points $A{_sa_coord_latex(x1, y1)}$ and $B{_sa_coord_latex(x2, y2)}$.\n\n"
+                f"Determine the equation of the straight line in standard form $y = mx + c$."
+            )
+
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
+                explanation_short=f"Calculate the gradient $m$ between ${_sa_coord_latex(x1, y1)}$ and ${_sa_coord_latex(x2, y2)}$ to get $m = {m_l}$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$",
+                explanation_short=f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"$c = {y1} - {_bracket_neg(mx1)}$",
+                explanation_short="Isolate $c$ with strictly one equals sign per line.",
+            ),
+        ]
+        faded_prompt = r"$c = \square$"
+        faded_canonical = _frac_to_sa_str(c)
+        sol = [
+            f"Calculate the gradient: $m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$, so $m = {m_l}$.",
+            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$: ${y1} = {mx1} + c$, so $c = {c_l}$.",
+            f"Write the final equation in standard form: ${ans_eq_l}$.",
+        ]
+        we_diag = _safe_build_single_line_diagram(
+            m=m,
+            c=c,
+            vertical_x=None,
+            line_label=_format_eq_diagram_label(m, c),
+            points_data=[
+                ("p1", x1, y1, format_sa_coord(x1, y1), "primary"),
+                ("p2", x2, y2, format_sa_coord(x2, y2), "accent"),
+            ],
+            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} through {format_sa_coord(x1, y1)} and {format_sa_coord(x2, y2)}.",
+        )
+        return {
+            "prompt_sa": prompt,
+            "target_list": [ans_eq],
+            "ans_display": ans_eq,
+            "modelled": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "solution_steps": sol,
+            "diagram_spec": None,
+            "we_diagram_spec": we_diag,
+            "seed_extra": {"m_val": float(m), "c_val": float(c)},
+        }
+
+    # ------------------------------------------------------------------
+    # KP 4: Capstone — Parallel/Perp through point & Integrated multi-line
+    # ------------------------------------------------------------------
+    if sv in ("capstone_parallel_through_pt", "capstone_perp_through_pt"):
+        rel = params["rel"]
+        px, py = params["px"], params["py"]
+        pt_l = _sa_coord_latex(px, py)
+        if params["is_special"]:
+            ref_kind, ref_val = params["ref_kind"], params["ref_val"]
+            ans_kind = params["ans_kind"]
+            ref_eq = f"y = {ref_val}" if ref_kind == "horiz" else f"x = {ref_val}"
+            ans_eq = f"y = {py}" if ans_kind == "horiz" else f"x = {px}"
+            prompt = (
+                f"Determine the exact equation of the straight line **{rel}** to ${ref_eq}$ "
+                f"that passes through the point $P{pt_l}$."
+            )
+            if ans_kind == "horiz":
+                val_setup = f"$y = 0 + {py}$" if py > 0 else f"$y = 0 - {abs(py)}$"
+                faded_prompt = r"$y = \square$"
+                faded_canonical = str(py)
+                l2_spec = ("l2", Fraction(0), Fraction(py), None, ans_eq)
+            else:
+                val_setup = f"$x = 0 + {px}$" if px > 0 else f"$x = 0 - {abs(px)}$"
+                faded_prompt = r"$x = \square$"
+                faded_canonical = str(px)
+                l2_spec = ("l2", None, None, px, ans_eq)
+            l1_spec = (
+                ("l1", Fraction(0), Fraction(ref_val), None, ref_eq)
+                if ref_kind == "horiz"
+                else ("l1", None, None, ref_val, ref_eq)
+            )
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"${ref_eq}$",
+                    explanation_short=(
+                        "Recognise the reference line as horizontal (parallel to the $x$-axis)."
+                        if ref_kind == "horiz"
+                        else "Recognise the reference line as vertical (parallel to the $y$-axis)."
+                    ),
+                ),
+                WorkedExampleStep(
+                    step_latex=val_setup,
+                    explanation_short=f"Use the constant coordinate of $P{pt_l}$ for the required {ans_kind} line.",
+                ),
+            ]
+            sol = [
+                f"The reference line ${ref_eq}$ is {'horizontal' if ref_kind == 'horiz' else 'vertical'}.",
+                f"A line {rel} to it through $P{pt_l}$ is {'horizontal' if ans_kind == 'horiz' else 'vertical'}: ${ans_eq}$.",
+            ]
+            we_diag = _safe_build_pair_diagram(
+                line1_spec=l1_spec,
+                line2_spec=l2_spec,
+                highlight_points=[("p1", px, py, f"P{format_sa_coord(px, py)}", "accent")],
+                alt_text=f"Cartesian plane showing {ref_eq} and {ans_eq} passing through P{format_sa_coord(px, py)}.",
+            )
+            return {
+                "prompt_sa": prompt,
+                "target_list": [ans_eq],
+                "ans_display": ans_eq,
+                "modelled": modelled,
+                "faded_prompt": faded_prompt,
+                "faded_canonical": faded_canonical,
+                "solution_steps": sol,
+                "diagram_spec": None,
+                "we_diagram_spec": we_diag,
+                "seed_extra": {"rel": rel, "is_special": True, "m_val": None, "c_val": None},
+            }
+
+        m1: Fraction = params["m1"]
+        c1: Fraction = params["c1"]
+        m2: Fraction = params["m2"]
+        c2: Fraction = params["c2"]
+        eq_given = (
+            _format_rearranged_eq_latex(m1, c1, params["style"], params["mult"])
+            if params["use_rearranged"]
+            else _format_eq_latex(m1, c1)
+        )
+        eq_std = _format_eq_latex(m1, c1)
+        ans_eq = _format_eq_canonical(m2, c2)
+        ans_eq_l = _format_eq_latex(m2, c2)
+        m1_l = _frac_to_sa_latex(m1)
+        m2_l = _frac_to_sa_latex(m2)
+        c2_l = _frac_to_sa_latex(c2)
+        m2x = int(m2 * px)
+        prompt = (
+            f"Determine the equation in standard form $y = mx + c$ of the straight line **{rel}** to "
+            f"${eq_given}$ that passes through the point $P{pt_l}$."
+        )
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"$m_2 = {m2_l}$",
+                explanation_short=(
+                    f"From ${eq_std}$, $m_1 = {m1_l}$; parallel lines share $m_2 = m_1$."
+                    if rel == "parallel"
+                    else f"From ${eq_std}$, $m_1 = {m1_l}$; perpendicular lines satisfy $m_1 \\times m_2 = -1$."
+                ),
+            ),
+            WorkedExampleStep(
+                step_latex=f"${py} = {_frac_to_dfrac_latex(m2)}({px}) + c$",
+                explanation_short=f"Substitute $m_2 = {m2_l}$ and $P{pt_l}$ into $y = mx + c$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"$c = {py} - {_bracket_neg(m2x)}$",
+                explanation_short="Isolate $c$ with strictly one equals sign per line.",
+            ),
+        ]
+        faded_prompt = r"$c = \square$"
+        faded_canonical = _frac_to_sa_str(c2)
+        sol = [
+            f"In standard form, the reference line is ${eq_std}$ ($m_1 = {m1_l}$), so $m_2 = {m2_l}$.",
+            f"Substitute $m_2 = {m2_l}$ and $P{pt_l}$ into $y = mx + c$: ${py} = {m2x} + c$, so $c = {c2_l}$.",
+            f"The required equation is ${ans_eq_l}$.",
+        ]
+        we_diag = _safe_build_pair_diagram(
+            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
+            line2_spec=("l2", m2, c2, None, _format_eq_diagram_label(m2, c2)),
+            highlight_points=[("p1", px, py, f"P{format_sa_coord(px, py)}", "accent")],
+            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m1, c1)} and {rel} line {_format_eq_diagram_label(m2, c2)} through P{format_sa_coord(px, py)}.",
+        )
+        return {
+            "prompt_sa": prompt,
+            "target_list": [ans_eq],
+            "ans_display": ans_eq,
+            "modelled": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "solution_steps": sol,
+            "diagram_spec": None,
+            "we_diagram_spec": we_diag,
+            "seed_extra": {"m_val": float(m2), "c_val": float(c2), "rel": rel},
+        }
+
+    # Integrated multi-line graph: eq of g OR coordinates of intercept A
+    m: Fraction = params["m"]
+    c_f: Fraction = params["c_f"]
+    c_g: Fraction = params["c_g"]
+    h_eq: str = params["h_eq"]
+    ax: int = params["ax"]
+    ay: int = params["ay"]
+    eq_f_l = _format_eq_latex(m, c_f)
+    eq_g_can = _format_eq_canonical(m, c_g)
+    eq_g_l = _format_eq_latex(m, c_g)
+    m_l = _frac_to_sa_latex(m)
+    c_g_int = int(c_g)
+    spec_copy = copy.deepcopy(params["diagram_spec"])
+
+    if sv == "capstone_multiline_eq_g":
+        prompt = (
+            f"In the integrated Cartesian plane below, line $f$ has equation ${eq_f_l}$, "
+            f"line $g$ is **parallel** to line $f$ and crosses the $y$-axis at ${_sa_coord_latex(0, c_g_int)}$, "
+            f"and line $h$ is the special line ${h_eq}$.\n\n"
+            f"Determine the equation of line $g$ in standard form $y = mx + c$."
+        )
+        c_setup = f"$c = 0 + {c_g_int}$" if c_g_int > 0 else f"$c = 0 - {abs(c_g_int)}$"
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"$m_g = {m_l}$",
+                explanation_short="Because $g \\parallel f$, line $g$ has the exact same gradient as line $f$.",
+            ),
+            WorkedExampleStep(
+                step_latex=c_setup,
+                explanation_short=f"Read the $y$-intercept $c$ of line $g$ directly from ${_sa_coord_latex(0, c_g_int)}$.",
+            ),
+        ]
+        faded_prompt = r"$c = \square$"
+        faded_canonical = str(c_g_int)
+        sol = [
+            f"Since $g \\parallel f$ and $f$ is ${eq_f_l}$, the gradient of $g$ is $m_g = {m_l}$.",
+            f"Read the $y$-intercept of $g$ from the graph: $c = {c_g_int}$.",
+            f"Therefore, the equation of line $g$ is ${eq_g_l}$.",
+        ]
+        return {
+            "prompt_sa": prompt,
+            "target_list": [eq_g_can],
+            "ans_display": eq_g_can,
+            "modelled": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "solution_steps": sol,
+            "diagram_spec": spec_copy,
+            "we_diagram_spec": copy.deepcopy(params["diagram_spec"]),
+            "seed_extra": {"m_val": float(m), "c_val": float(c_g)},
+        }
+
+    # capstone_multiline_intercept_a
+    prompt = (
+        f"In the integrated Cartesian plane below, line $f$ has equation ${eq_f_l}$, "
+        f"line $g$ is **parallel** to line $f$ with $y$-intercept ${_sa_coord_latex(0, c_g_int)}$, "
+        f"and line $h$ is the special line ${h_eq}$.\n\n"
+        f"Determine the exact coordinates of point $A$ (the $x$-intercept of line $g$) in South African $(x\\ ;\\ y)$ form."
+    )
+    m_int = int(m)
+    neg_cg = -c_g_int
+    if abs(m_int) > 1:
+        x_setup = f"$x = \\dfrac{{{neg_cg}}}{{{m_int}}}$"
+    elif m_int == 1:
+        x_setup = f"$x = 0 - {c_g_int}$" if c_g_int > 0 else f"$x = 0 + {abs(c_g_int)}$"
+    else:
+        x_setup = f"$x = 0 + {c_g_int}$" if c_g_int > 0 else f"$x = 0 - {abs(c_g_int)}$"
+    modelled = [
+        WorkedExampleStep(
+            step_latex=f"${eq_g_l}$",
+            explanation_short=f"Since $g \\parallel f$ and $g$ passes through ${_sa_coord_latex(0, c_g_int)}$, write the equation of $g$.",
+        ),
+        WorkedExampleStep(
+            step_latex=f"$0 = {eq_g_l.split('=', 1)[1].strip()}$",
+            explanation_short="At the $x$-intercept $A$, substitute $y = 0$.",
+        ),
+        WorkedExampleStep(
+            step_latex=x_setup,
+            explanation_short="Solve for the $x$-coordinate of point $A$.",
+        ),
+    ]
+    faded_prompt = r"$x = \square$"
+    faded_canonical = str(ax)
+    sol = [
+        f"Since $g \\parallel f$ with $y$-intercept ${_sa_coord_latex(0, c_g_int)}$, line $g$ has equation ${eq_g_l}$.",
+        f"Set $y = 0$ to find the $x$-intercept $A$: $0 = {eq_g_l.split('=', 1)[1].strip()}$, so $x = {ax}$.",
+        f"Therefore, point $A$ has coordinates ${_sa_coord_latex(ax, ay)}$.",
+    ]
     return {
-        "prompt_sa": prompt_sa,
-        "target_list": [ans_can],
-        "steps_sa": steps_sa,
+        "prompt_sa": prompt,
+        "target_list": [str(ax), str(ay)],
+        "ans_display": format_sa_coord(ax, ay),
         "modelled": modelled,
         "faded_prompt": faded_prompt,
         "faded_canonical": faded_canonical,
-        "diagram_spec": diagram_spec,
+        "solution_steps": sol,
+        "diagram_spec": spec_copy,
+        "we_diagram_spec": copy.deepcopy(params["diagram_spec"]),
+        "seed_extra": {"target_x": ax, "target_y": ay},
     }
 
 
@@ -1879,7 +1229,7 @@ def _build_worked_example(kp_level: int, we_rendered: dict[str, Any]) -> Interac
         modelled_steps=we_rendered["modelled"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_canonical"],
-        diagram_spec=we_rendered["diagram_spec"],
+        diagram_spec=we_rendered["we_diagram_spec"],
     )
 
 
@@ -1894,282 +1244,204 @@ def _build_distractors_and_misconceptions(
     rng: random.Random,
 ) -> tuple[list[dict[str, str]], str, dict[str, str], list[SocraticStepServerOnly]]:
     sv = params["sub_variant"]
-    target = target_list[0]
     misconceptions: dict[str, str] = {}
 
-    if sv in ("classify_standard_pair", "classify_rearranged_pair", "classify_special_pair"):
-        choices = ["parallel", "perpendicular", "neither"]
-        distractors = [c for c in choices if c != target] + ["coincident"]
-        mc_options, correct_opt = build_mc_options(target, distractors[:3], rng)
-        misconceptions["parallel"] = (
-            "Check whether both lines truly share the exact same gradient ($m_1 = m_2$) after rearranging into $y = mx + c$."
-        )
-        misconceptions["perpendicular"] = (
-            "Verify whether $m_1 \\times m_2 = -1$ (negative reciprocals), or whether one line is horizontal and the other is vertical."
-        )
-        misconceptions["neither"] = (
-            "Double-check the gradients in $y = mx + c$ form: test both $m_1 = m_2$ and $m_1 \\times m_2 = -1$."
-        )
-        hint1 = (
-            "First write both equations in standard form $y = mx + c$ (or identify horizontal/vertical special lines) so you can compare $m_1$ and $m_2$."
-        )
-        hint2 = (
-            "Test whether $m_1 = m_2$ (parallel), $m_1 \\times m_2 = -1$ (perpendicular), or neither condition holds."
-        )
-
-    elif sv == "graph_identify_par_perp":
-        mc_options = [
-            {"option_id": "A", "label_sa_latex": "Line A"},
-            {"option_id": "B", "label_sa_latex": "Line B"},
-            {"option_id": "C", "label_sa_latex": "Line C"},
-            {"option_id": "D", "label_sa_latex": "None of the lines"},
+    if sv == "capstone_multiline_intercept_a":
+        ax, ay = params["ax"], params["ay"]
+        target_str = format_sa_coord(ax, ay)
+        cands = [
+            format_sa_coord(ay, ax),
+            format_sa_coord(-ax, ay),
+            format_sa_coord(ax, int(params["c_g"])),
+            format_sa_coord(0, int(params["c_g"])),
         ]
-        correct_opt = target
-        for opt_lbl in ("A", "B", "C"):
-            if opt_lbl != target:
-                misconceptions[opt_lbl] = (
-                    f"Compare the gradient of Line {opt_lbl} against the required {params['ask_rel']} gradient."
-                )
-        misconceptions["D"] = "One of the labelled lines A, B, or C has the exact required gradient."
+        uniq = []
+        for s in cands:
+            if s != target_str and s not in uniq:
+                uniq.append(s)
+        mc_options, correct_opt = build_mc_options(target_str, uniq[:3], rng)
+        misconceptions[format_sa_coord(ay, ax)] = (
+            "Check coordinate order: write the horizontal $x$-value first and $y = 0$ second in $(x\\ ;\\ y)$ form."
+        )
+        misconceptions[format_sa_coord(-ax, ay)] = (
+            "Check the sign when isolating $x$ from $0 = mx + c$."
+        )
         hint1 = (
-            "Read the gradient $m_1$ of the reference line $L$ from its equation, then decide what gradient $m_2$ is needed."
+            "First write the equation of line $g$ using the gradient of parallel line $f$ and the $y$-intercept of $g$."
         )
         hint2 = (
-            "Use two clear grid points on each labelled line ($A$, $B$, and $C$) to check which line matches the required gradient."
+            "At the $x$-intercept $A$, substitute $y = 0$ into the equation of line $g$ and solve for $x$, then write $(x\\ ;\\ 0)$."
         )
-
-    elif sv in ("grad_from_standard_eq", "grad_from_rearranged_eq", "solve_unknown_k"):
-        ans_m: Fraction = params["ans_m"]
-        m1: Fraction = params["m1"]
-        cands: list[str] = []
-        for alt in (-ans_m, m1, -m1, Fraction(1, 1) / m1, ans_m + 1, ans_m - 1, ans_m + 2):
-            s = _frac_to_sa_str(alt)
-            if s != target and s not in cands:
-                cands.append(s)
-        mc_options, correct_opt = build_mc_options(target, cands[:3], rng)
-        neg_ans = _frac_to_sa_str(-ans_m)
-        if neg_ans != target:
-            misconceptions[neg_ans] = (
-                "Check the sign carefully: for perpendicular lines, you must invert the gradient AND change its sign ($m_1 \\times m_2 = -1$)."
-            )
-        m1_s = _frac_to_sa_str(m1)
-        if m1_s != target:
-            misconceptions[m1_s] = (
-                "Remember that $m_2 = m_1$ applies to parallel lines, whereas perpendicular lines require $m_1 \\times m_2 = -1$."
-            )
-        neg_m1_s = _frac_to_sa_str(-m1)
-        if neg_m1_s != target:
-            misconceptions[neg_m1_s] = (
-                "Changing the sign alone is not enough for perpendicular lines: you must also invert the gradient (negative reciprocal)."
-            )
-        hint1 = (
-            "Rearrange any given equation into $y = mx + c$ form on paper first so you can read $m_1$ accurately."
-        )
-        hint2 = (
-            "Apply $m_2 = m_1$ for parallel lines, or $m_1 \\times m_2 = -1$ (negative reciprocal) for perpendicular lines."
-        )
-
-    elif sv in ("parallel_special_line", "perp_special_line"):
-        px, py = params["pt_p"]
+    elif sv in ("capstone_parallel_through_pt", "capstone_perp_through_pt") and params.get("is_special"):
+        px, py = params["px"], params["py"]
+        target = target_list[0]
+        cands = [f"y = {py}", f"x = {px}", f"y = {px}", f"x = {py}", f"y = {-py}", f"x = {-px}", f"y = {py + 1}", f"x = {px + 1}"]
+        uniq: list[str] = []
+        for s in cands:
+            if s != target and s not in uniq:
+                uniq.append(s)
+        mc_options, correct_opt = build_mc_options(target, uniq[:3], rng)
         swapped = f"x = {py}" if target.startswith("y") else f"y = {px}"
-        other_coord = f"y = {px}" if target.startswith("y") else f"x = {py}"
-        other_var = f"x = {px}" if target.startswith("y") else f"y = {py}"
-        cands = []
-        for cand in (
-            swapped,
-            other_coord,
-            other_var,
-            f"y = {params['ref_val']}",
-            f"x = {params['ref_val']}",
-            f"y = {py + 2}",
-            f"x = {px + 2}",
-        ):
-            if cand != target and cand not in cands:
-                cands.append(cand)
-        mc_options, correct_opt = build_mc_options(target, cands[:3], rng)
         misconceptions[swapped] = (
-            "Check whether the required line is horizontal ($y = c$) or vertical ($x = k$) and match the correct coordinate of $P$."
-        )
-        misconceptions[other_var] = (
-            "Remember: parallel keeps the same orientation (horizontal $\\parallel$ horizontal), while perpendicular switches between horizontal and vertical."
+            "Check horizontal vs vertical special lines: horizontal lines have equation $y = c$ and vertical lines have equation $x = k$."
         )
         hint1 = (
-            "First decide whether the required line is horizontal ($y = c$) or vertical ($x = k$)."
+            "Identify whether the reference line is horizontal ($y = c$) or vertical ($x = k$), and whether the required line has the same or perpendicular orientation."
         )
         hint2 = (
-            "Match the constant coordinate of point $P(x\\ ;\\ y)$ to write either $y = b$ (horizontal) or $x = a$ (vertical)."
+            "Use the constant $y$-coordinate for a horizontal line or the constant $x$-coordinate for a vertical line through the given point."
         )
-
     else:
-        # Slanted equation targets (KP 3 & KP 4)
-        m1: Fraction = params["m1"]
-        m2: Fraction = params["m2"]
-        c2: Fraction = params["c2"]
-        cands = []
+        target = target_list[0]
+        m: Fraction = params.get("m2") if "m2" in params else params["m"]
+        c: Fraction = params.get("c2") if "c2" in params else (params.get("c_g") if "c_g" in params else params["c"])
+        cands_eq: list[str] = []
         for alt_m, alt_c in (
-            (-m2, c2),
-            (m2, -c2 if c2 != 0 else c2 + 2),
-            (m1 if m1 != m2 else m2 + 1, c2),
-            (m2, params["c1"] if params.get("c1") != c2 else c2 + 1),
-            (Fraction(1, 1) / m1 if abs(m1) != 1 else -m2, c2),
-            (m2, c2 + 2),
-            (m2, c2 - 2),
-            (-m2, c2 + 1),
-            (m2 + 1, c2),
+            (-m, c),
+            (m, -c),
+            (c, m),
+            (m, c + 1),
+            (m, c - 1),
+            (-m, -c),
         ):
             eq_s = _format_eq_canonical(alt_m, alt_c)
-            if eq_s != target and eq_s not in cands:
-                cands.append(eq_s)
-        mc_options, correct_opt = build_mc_options(target, cands[:3], rng)
-        neg_m_eq = _format_eq_canonical(-m2, c2)
+            if eq_s != target and eq_s not in cands_eq:
+                cands_eq.append(eq_s)
+        mc_options, correct_opt = build_mc_options(target, cands_eq[:3], rng)
+        neg_m_eq = _format_eq_canonical(-m, c)
         if neg_m_eq != target:
             misconceptions[neg_m_eq] = (
-                "Check the sign of your gradient $m_2$: verify whether you applied $m_2 = m_1$ (parallel) or $m_1 \\times m_2 = -1$ (perpendicular)."
+                "Check the sign of your gradient $m$: rising lines have positive gradient and falling lines have negative gradient."
             )
-        if params.get("c1") is not None and params["c1"] != c2:
-            old_c_eq = _format_eq_canonical(m2, params["c1"])
-            if old_c_eq != target:
-                misconceptions[old_c_eq] = (
-                    "Do not keep the $y$-intercept from the original line: substitute the given point $P(x_1\\ ;\\ y_1)$ into $y = m_2 x + c$ to solve for the new $c$."
-                )
-        if sv.startswith("parallel"):
-            hint1 = (
-                "Find the gradient $m_1$ of the reference line first, then set $m_2 = m_1$ because parallel lines have equal gradients."
+        neg_c_eq = _format_eq_canonical(m, -c)
+        if neg_c_eq != target:
+            misconceptions[neg_c_eq] = (
+                "Check the sign of $c$ when solving $y = mx + c$ on paper."
             )
+        if sv.startswith("method1"):
+            hint1 = "Read the $y$-intercept $c$ directly where the line crosses the $y$-axis, then compute $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
+            hint2 = "Substitute both $m$ and $c$ into standard form $y = mx + c$."
+        elif sv.startswith("method2"):
+            hint1 = "Start with standard form $y = mx + c$ and substitute the given gradient $m$ and point $(x_1\\ ;\\ y_1)$."
+            hint2 = "Solve for $c$ with one equals sign per line, then write the complete equation $y = mx + c$."
+        elif sv.startswith("method3"):
+            hint1 = "First choose two distinct points $(x_1\\ ;\\ y_1)$ and $(x_2\\ ;\\ y_2)$ and calculate $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
+            hint2 = "Substitute $m$ and either point into $y = mx + c$ to solve for $c$, then write the full equation."
+        elif sv == "capstone_multiline_eq_g":
+            hint1 = "Parallel lines $f$ and $g$ share the exact same gradient. Read $m_f$ from the equation of $f$."
+            hint2 = "Combine $m_g = m_f$ with the $y$-intercept of $g$ from the graph to write $y = mx + c$."
         else:
-            hint1 = (
-                "Find the gradient $m_1$ of the reference line first, then apply $m_1 \\times m_2 = -1$ (negative reciprocal) to get $m_2$."
-            )
-        hint2 = (
-            "Substitute $m_2$ and the coordinates of point $P(x_1\\ ;\\ y_1)$ into $y = mx + c$ on paper to solve for $c$, then write the complete equation."
-        )
+            hint1 = "Rewrite the reference line into standard form $y = mx + c$ first if needed, then find $m_2$ using the parallel or perpendicular rule."
+            hint2 = "Substitute $m_2$ and the given point $P(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$."
 
     socratic_steps = [
         SocraticStepServerOnly(
-            step_index=0,
+            step_index=1,
             hint_sa_latex=hint1,
             expected_sub_answer_exprs=target_list,
-            expected_arity=1,
         ),
         SocraticStepServerOnly(
-            step_index=1,
+            step_index=2,
             hint_sa_latex=hint2,
             expected_sub_answer_exprs=target_list,
-            expected_arity=1,
         ),
+    ]
+    def _fmt_mc_label(lbl: str) -> str:
+        if "$" in lbl:
+            return lbl
+        if all(ch.isalpha() or ch.isspace() for ch in lbl):
+            return f"$\\text{{{lbl}}}$"
+        return f"${lbl.replace(',', '{,}')}$"
+
+    mc_options = [
+        {
+            "option_id": opt["option_id"] if isinstance(opt, dict) else opt.option_id,
+            "label_sa_latex": _fmt_mc_label(
+                opt["label_sa_latex"] if isinstance(opt, dict) else opt.label_sa_latex
+            ),
+        }
+        for opt in mc_options
     ]
     return mc_options, correct_opt, misconceptions, socratic_steps
 
 
-# ---------------------------------------------------------------------------
-# Distinct Worked Example Sampling
-# ---------------------------------------------------------------------------
-
-
 def _sample_distinct_worked_example_params(
+    kp_level: int,
     task_id: str,
     sub_variant: str,
-    kp_level: int,
-    seed: int | None,
-    *,
-    active_params: dict[str, Any],
-    active_target: tuple[str, ...],
+    active_target: list[str],
     active_prompt: str,
+    seed: int | None,
+    salt: int,
 ) -> dict[str, Any]:
-    for retry in range(80):
-        cand_seed = (seed + 11 + retry * 3) if seed is not None else None
-        cand_rng = make_rng(NODE_ID, kp_level, seed, salt=811 + retry)
-        cand_params = _sample_params(task_id, sub_variant, cand_seed, cand_rng)
-        cand_rendered = _render_problem_parts(task_id, cand_params, is_worked_example=True)
-        if (
-            cand_params != active_params
-            and tuple(cand_rendered["target_list"]) != active_target
-            and cand_rendered["faded_canonical"] not in active_target
-            and cand_rendered["prompt_sa"] != active_prompt
-        ):
-            return cand_params
-
-    return _sample_params(task_id, sub_variant, None, make_rng(NODE_ID, kp_level, seed, salt=997))
-
-
-# ---------------------------------------------------------------------------
-# Registered Generator Class
-# ---------------------------------------------------------------------------
+    we_rng = make_rng(f"{NODE_ID}_we_{salt}", kp_level, seed)
+    for attempt in range(40):
+        cand_seed = None if seed is None else seed + salt * 100 + attempt + 1
+        cand = _sample_params(kp_level, task_id, sub_variant, we_rng, cand_seed)
+        rendered = _render_problem_parts(cand)
+        if rendered["prompt_sa"] != active_prompt and rendered["target_list"] != active_target:
+            return rendered
+    cand = _sample_params(kp_level, task_id, sub_variant, we_rng, None)
+    return _render_problem_parts(cand)
 
 
 @register_node_generator(NODE_ID)
-class ParallelAndPerpendicularLinesGenerator(QuestionGenerator):
-    """Atomic micro-generator for gr9_pfa_019: Parallel and Perpendicular Lines."""
+class Gr9Pfa019Generator(QuestionGenerator):
+    """Atomic micro-generator for gr9_pfa_019: Determining the Equation of a Straight Line (Wave 6 Capstone)."""
 
     def generate(
         self,
         node: NodeRecord,
-        cognitive_level: int = 2,
+        cognitive_level: int = 1,
         seed: int | None = None,
         is_placement_mc: bool = False,
     ) -> GeneratedProblemBundle:
-        spec = load_node_spec(NODE_ID)
         kp_level = max(1, min(4, int(cognitive_level)))
         rng = make_rng(NODE_ID, kp_level, seed)
+        spec = load_node_spec(NODE_ID)
+
         task_id, sub_variant = _select_cycled_slot(kp_level, seed, rng)
-        task = _find_task_by_id(spec, task_id)
+        task_def = _find_task_by_id(spec, task_id)
 
-        params = _sample_params(task_id, sub_variant, seed, rng)
-        rendered = _render_problem_parts(task_id, params, is_worked_example=False)
-
-        we_params = _sample_distinct_worked_example_params(
-            task_id,
-            sub_variant,
-            kp_level,
-            seed,
-            active_params=params,
-            active_target=tuple(rendered["target_list"]),
-            active_prompt=rendered["prompt_sa"],
-        )
-        we_rendered = _render_problem_parts(task_id, we_params, is_worked_example=True)
-        worked_example = _build_worked_example(kp_level, we_rendered)
+        params = _sample_params(kp_level, task_id, sub_variant, rng, seed)
+        rendered = _render_problem_parts(params)
+        target_list = rendered["target_list"]
 
         mc_options, correct_opt, misconceptions, socratic_steps = _build_distractors_and_misconceptions(
-            params, rendered["target_list"], rng
+            params, target_list, rng
         )
-
-        for c_str in rendered["target_list"]:
+        for c_str in target_list:
             misconceptions.pop(c_str, None)
-
         fallback_idx = 1
         while len(misconceptions) < 2:
             alt_key = f"fallback_choice_{fallback_idx}"
-            if alt_key not in rendered["target_list"] and alt_key not in misconceptions:
+            if alt_key not in target_list and alt_key not in misconceptions:
                 misconceptions[alt_key] = (
-                    "Check the gradient relationship ($m_1 = m_2$ for parallel or $m_1 \\times m_2 = -1$ for perpendicular) and recheck your substitution on paper."
+                    "Double-check your gradient $m$ and $y$-intercept $c$ substitution in $y = mx + c$ with one equals sign per line."
                 )
             fallback_idx += 1
 
-        seed_params_safe: dict[str, Any] = {}
-        for k, v in params.items():
-            if k == "diagram_spec":
-                continue
-            if isinstance(v, Fraction):
-                seed_params_safe[k] = _frac_to_sa_str(v)
-            elif isinstance(v, tuple):
-                seed_params_safe[k] = list(v)
-            else:
-                seed_params_safe[k] = v
+        we_rendered = _sample_distinct_worked_example_params(
+            kp_level, task_id, sub_variant, target_list, rendered["prompt_sa"], seed, salt=1
+        )
+        worked_example = _build_worked_example(kp_level, we_rendered)
 
-        m1_raw = params.get("m1")
-        ans_m_raw = params.get("ans_m")
-        seed_params_safe["m1_val"] = float(m1_raw) if isinstance(m1_raw, Fraction) else None
-        seed_params_safe["ans_float"] = float(ans_m_raw) if isinstance(ans_m_raw, Fraction) else None
+        seed_parameters: dict[str, Any] = {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "ans_display": rendered["ans_display"],
+            **rendered["seed_extra"],
+        }
 
         return build_spec_bundle(
             node_id=NODE_ID,
             cognitive_level=kp_level,
             seed=seed,
-            task=task,
-            params=seed_params_safe,
+            task=task_def,
+            params=seed_parameters,
             prompt_sa_latex=rendered["prompt_sa"],
-            canonical_expr_strings=rendered["target_list"],
-            solution_steps_sa_latex=rendered["steps_sa"],
+            canonical_expr_strings=target_list,
+            solution_steps_sa_latex=rendered["solution_steps"],
             variable_ledger=None,
             mc_options=mc_options,
             correct_option_id=correct_opt,

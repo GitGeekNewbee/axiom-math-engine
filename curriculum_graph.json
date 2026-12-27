@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
   "node_count": 59,
-  "edge_count": 117,
+  "edge_count": 116,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -434,14 +434,9 @@
       "weight": 1.0
     },
     {
-      "prerequisite_id": "gr9_pfa_016",
-      "target_id": "gr9_pfa_018",
-      "weight": 0.5
-    },
-    {
       "prerequisite_id": "gr9_pfa_017",
       "target_id": "gr9_pfa_018",
-      "weight": 0.5
+      "weight": 1.0
     },
     {
       "prerequisite_id": "gr9_pfa_018",
@@ -2772,8 +2767,7 @@
         "gr9_equ_001": 0.35
       },
       "unlocks": [
-        "gr9_pfa_017",
-        "gr9_pfa_018"
+        "gr9_pfa_017"
       ]
     },
     "gr9_pfa_017": {
@@ -2810,7 +2804,7 @@
     },
     "gr9_pfa_018": {
       "node_id": "gr9_pfa_018",
-      "title": "Determining the Equation of a Straight Line",
+      "title": "Parallel Lines, Perpendicular Lines, and Testing Points (LHS = RHS)",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
@@ -2825,22 +2819,16 @@
       "display_order": null,
       "is_compiled": true,
       "prerequisite_ids": [
-        "gr9_pfa_016",
         "gr9_pfa_017"
       ],
       "prerequisite_edges": [
         {
-          "prerequisite_id": "gr9_pfa_016",
-          "weight": 0.5
-        },
-        {
           "prerequisite_id": "gr9_pfa_017",
-          "weight": 0.5
+          "weight": 1.0
         }
       ],
       "fire_credit_weights": {
-        "gr9_pfa_016": 0.35,
-        "gr9_pfa_017": 0.35
+        "gr9_pfa_017": 0.5
       },
       "unlocks": [
         "gr9_pfa_019"
@@ -2848,7 +2836,7 @@
     },
     "gr9_pfa_019": {
       "node_id": "gr9_pfa_019",
-      "title": "Parallel and Perpendicular Lines",
+      "title": "Determining the Equation of a Straight Line",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
