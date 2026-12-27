@@ -1,6 +1,6 @@
 {
   "node_id": "gr9_pfa_015",
-  "title": "Intercepts of Straight-Line Graphs",
+  "title": "Standard Form (y = mx + c), Gradient, and the Gradient-Intercept Method",
   "grade": 9,
   "term": 3,
   "topic": "Patterns, Functions and Algebra",
@@ -14,24 +14,38 @@
     "q1_q2_fluency": {
       "tasks": [
         {
-          "task_id": "pfa_read_intercept_from_graph",
+          "task_id": "pfa_read_m_c_standard_form",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "axis": {"choices": ["x", "y"]},
-            "x_int": {"choices": [-4, -3, -2, -1, 1, 2, 3, 4]},
-            "y_int": {"choices": [-4, -3, -2, -1, 1, 2, 3, 4]},
-            "target_x": {"derived": "x_int if axis == 'x' else 0"},
-            "target_y": {"derived": "0 if axis == 'x' else y_int"},
-            "constraints": ["x_int != 0", "y_int != 0"]
+            "eq_display": {"derived": "eq_display"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
           },
-          "prompt_template": "Use the straight-line graph below to find the $[[axis]]$-intercept in South African $(x\\ ;\\ y)$ form.",
-          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "prompt_template": "Read the required gradient $m$ or $y$-intercept from the standard-form straight-line equation $[[eq_display]]$.",
+          "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Locate where the straight line crosses the $[[axis]]$-axis.",
-            "Read the horizontal ($x$) coordinate first and the vertical ($y$) coordinate second.",
-            "The $[[axis]]$-intercept is $([[target_x]]\\ ;\\ [[target_y]])$."
+            "Compare $[[eq_display]]$ directly with standard form $y = mx + c$.",
+            "Read the coefficient of $x$ for the gradient $m$, and the constant term $c$ for the $y$-intercept $(0\\ ;\\ c)$.",
+            "The required answer is $[[ans_display]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_classify_gradient_type",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_type": {"choices": ["positive", "negative", "zero", "undefined"]},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the straight-line graph on the Cartesian plane below and classify its gradient as positive, negative, zero, or undefined.",
+          "target_answer": "[[target_type]]",
+          "solution_steps_template": [
+            "Trace the straight line from left to right across the Cartesian plane.",
+            "Rising left to right is positive, falling left to right is negative, horizontal is zero, and vertical is undefined.",
+            "The gradient of the line is **[[target_type]]**."
           ]
         }
       ]
@@ -39,67 +53,86 @@
     "q3_q4_standard": {
       "tasks": [
         {
-          "task_id": "pfa_intercept_from_slope_intercept",
+          "task_id": "pfa_calc_gradient",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "axis": {"choices": ["x", "y"]},
-            "eq_display": {"derived": "eq_display"},
+            "x1": {"derived": "x1"},
+            "y1": {"derived": "y1"},
+            "x2": {"derived": "x2"},
+            "y2": {"derived": "y2"},
             "ans_display": {"derived": "ans_display"},
-            "constraints": ["m != 0", "c != 0"]
+            "constraints": ["x1 != x2"]
           },
-          "prompt_template": "Calculate the $[[axis]]$-intercept of the straight line $[[eq_display]]$. Give your answer as a single number.",
+          "prompt_template": "Calculate the exact gradient $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ of the straight line passing through $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Substitute $0$ for the other variable in $[[eq_display]]$.",
-            "Solve the resulting linear equation for $[[axis]]$.",
-            "$[[axis]] = [[ans_display]]$"
+            "Identify the two points $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
+            "Substitute into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ and simplify carefully.",
+            "$m = [[ans_display]]$"
           ]
         }
       ]
     },
-    "q5_standard_form": {
+    "q5_rewrite_standard_form": {
       "tasks": [
         {
-          "task_id": "pfa_intercept_from_standard_form",
+          "task_id": "pfa_rewrite_standard_form",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "axis": {"choices": ["x", "y"]},
             "eq_display": {"derived": "eq_display"},
             "ans_display": {"derived": "ans_display"},
-            "constraints": ["a != 0", "b != 0", "c != 0"]
+            "constraints": []
           },
-          "prompt_template": "Given the standard-form equation $[[eq_display]]$, determine the $[[axis]]$-intercept as a single number.",
+          "prompt_template": "Rewrite the equation $[[eq_display]]$ into standard form $y = mx + c$ and determine the required value or equation.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Substitute $0$ for the other variable in $[[eq_display]]$.",
-            "Divide both sides carefully, checking the sign.",
-            "$[[axis]] = [[ans_display]]$"
+            "Isolate the $y$-term on the left-hand side of $[[eq_display]]$.",
+            "Divide every term by the coefficient of $y$ to obtain standard form $y = mx + c$.",
+            "The required answer is $[[ans_display]]$."
           ]
         }
       ]
     },
-    "q6_hots_applications": {
+    "q6_gradient_intercept_method": {
       "tasks": [
         {
-          "task_id": "pfa_intercepts_application_hots",
+          "task_id": "pfa_grad_int_step_point",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "prompt_text": {"derived": "prompt_text"},
-            "ans_display": {"derived": "ans_display"},
-            "constraints": ["m != 0"]
+            "eq_display": {"derived": "eq_display"},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
           },
-          "prompt_template": "Apply straight-line intercepts: [[prompt_text]]",
-          "target_answer": "[[ans_display]]",
+          "prompt_template": "Using the Gradient-Intercept Method for $[[eq_display]]$, start at the $y$-intercept $(0\\ ;\\ c)$ and step once by run ($\\Delta x$) and rise ($\\Delta y$) to find the coordinates $(x\\ ;\\ y)$ of the next plotted point.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
           "solution_steps_template": [
-            "Apply the intercept condition ($y = 0$ on the $x$-axis, or $x$ equals $0$ on the $y$-axis).",
-            "Solve step by step to find the required value.",
-            "The required value is $[[ans_display]]$."
+            "Ensure the equation is in standard form $y = mx + c$ to identify the $y$-intercept $(0\\ ;\\ c)$ and gradient $m$.",
+            "From $(0\\ ;\\ c)$, move right by $\\Delta x$ and vertically by $\\Delta y$.",
+            "The next plotted point is $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "pfa_match_eq_to_line",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_letter": {"choices": ["A", "B", "C"]},
+            "constraints": []
+          },
+          "prompt_template": "Use the Gradient-Intercept Method to match the given linear equation to the correct plotted straight line ($A$, $B$, or $C$) on the Cartesian plane.",
+          "target_answer": "[[target_letter]]",
+          "solution_steps_template": [
+            "Write the equation in standard form $y = mx + c$ to read its $y$-intercept $(0\\ ;\\ c)$ and gradient $m$.",
+            "Check which plotted line cuts the $y$-axis at $(0\\ ;\\ c)$ and matches the direction and steepness of $m$.",
+            "The matching straight line is Line $[[target_letter]]$."
           ]
         }
       ]
@@ -107,42 +140,39 @@
   },
   "trap_diagnostics": [
     {
-      "trap_id": "swapped_intercept_coordinates",
-      "applies_to_tasks": ["pfa_read_intercept_from_graph"],
-      "trigger_condition": "submitted_value is not None and submitted_value == target_y and submitted_c == target_x",
+      "trap_id": "swapped_xy_coordinates",
+      "applies_to_tasks": [
+        "pfa_read_m_c_standard_form",
+        "pfa_grad_int_step_point"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and submitted_value == target_y and submitted_c == target_x",
       "feedback": "Check the order of your coordinates: always write the horizontal $x$-value first and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
     },
     {
-      "trap_id": "wrong_sign_on_x_intercept",
+      "trap_id": "inverted_gradient_formula",
+      "applies_to_tasks": ["pfa_calc_gradient"],
+      "trigger_condition": "submitted_value is not None and inv_float is not None and ans_float is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - inv_float) < 1e-6",
+      "feedback": "Check the order in the gradient formula: vertical rise ($\\Delta y = y_2 - y_1$) goes in the numerator and horizontal run ($\\Delta x = x_2 - x_1$) goes in the denominator."
+    },
+    {
+      "trap_id": "wrong_sign_gradient_or_intercept",
       "applies_to_tasks": [
-        "pfa_intercept_from_slope_intercept",
-        "pfa_intercept_from_standard_form",
-        "pfa_intercepts_application_hots"
+        "pfa_read_m_c_standard_form",
+        "pfa_calc_gradient",
+        "pfa_rewrite_standard_form"
       ],
-      "trigger_condition": "submitted_value is not None and abs(submitted_value + ans_float) < 1e-6",
-      "feedback": "Check the sign when you move the constant term across the equals sign or divide by a negative coefficient."
-    },
-    {
-      "trap_id": "used_c_as_x_intercept",
-      "applies_to_tasks": ["pfa_intercept_from_slope_intercept"],
-      "trigger_condition": "axis == 'x' and submitted_value is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - c) < 1e-6",
-      "feedback": "The constant term $c$ gives the $y$-intercept (where $x = 0$). For the $x$-intercept, substitute $y = 0$ and solve for $x$."
-    },
-    {
-      "trap_id": "used_m_as_intercept",
-      "applies_to_tasks": ["pfa_intercept_from_slope_intercept"],
-      "trigger_condition": "submitted_value is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - m) < 1e-6",
-      "feedback": "The coefficient $m$ is the gradient (steepness), not an intercept. Substitute $0$ for the other variable to find the intercept."
+      "trigger_condition": "submitted_value is not None and submitted_c is None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
+      "feedback": "Check your sign carefully when moving terms across the equals sign or dividing by the coefficient of $y$."
     }
   ],
-  "prerequisite_ids": ["gr9_pfa_014", "gr9_equ_001"],
+  "prerequisite_ids": ["gr9_pfa_014", "gr9_int_002"],
   "prerequisite_weights": {
     "gr9_pfa_014": 0.5,
-    "gr9_equ_001": 0.5
+    "gr9_int_002": 0.5
   },
   "fire_credit_weights": {
     "gr9_pfa_014": 0.35,
-    "gr9_equ_001": 0.35
+    "gr9_int_002": 0.35
   },
   "is_diagnostic_anchor": true,
   "mastery_streak_required": 5,

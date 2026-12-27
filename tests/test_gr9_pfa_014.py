@@ -4,17 +4,20 @@ Covers:
   1. Curriculum wiring (curriculum_graph.json, Term 3 ATP directly before gr9_pfa_015 and
      gr9_pfa_016, FUNCTIONS_PATTERNS_CALCULUS / "Patterns, Functions and Algebra" strand,
      prerequisites gr9_fnc_001 & gr9_fnc_002, and unlocks gr9_pfa_015 & gr9_pfa_016).
-  2. All 4 Knowledge Points (KP 1–KP 4) generation, determinism, and zero degenerate points.
-  3. 200-seed Cartesian diagram validation (validate_cartesian_spec(spec) == []) across
+  2. Zero transformation geometry regression guard: confirms ZERO translation / P' terms
+     appear in blueprints/gr9_pfa_014/lesson.md, spec.json, or generators/grade9/gr9_pfa_014.py.
+  3. All 4 Knowledge Points (KP 1–KP 4) generation, determinism, and zero degenerate points.
+  4. 200-seed Cartesian diagram validation (validate_cartesian_spec(spec) == []) across
      bundle.diagram_spec, worked_example.diagram_spec, and every fenced cartesian-diagram
-     block in blueprints/gr9_pfa_014/lesson.md.
-  4. Strict South African CAPS grading:
-     - Accepts (x ; y) semicolon coordinate pairs, decimal commas (1,5 / -2,5), and letter MCQs.
+     block in blueprints/gr9_pfa_014/lesson.md (including Quadrant I–IV callout labels).
+  5. Strict South African CAPS grading:
+     - Accepts (x ; y) semicolon coordinate pairs, integer/rearranged/fractional Table Method
+       answers, quadrant/axis MCQs, plotted-point MCQs, and table-to-line MCQs.
      - Explicitly catches swapped (y ; x) coordinates with targeted horizontal-first feedback.
      - Unconditionally rejects Anglo decimal points (1.5) and Anglo coordinate commas (2, 3)
        with FORMAT_INTERCEPT.
      - Rejects off-grade FET probes cleanly without echoing raw learner input.
-  5. Pedagogy & notation invariants (## Key Vocabulary heading, zero raw round(), spoiler-free Hint 1).
+  6. Pedagogy & notation invariants (## Key Vocabulary heading, zero raw round(), spoiler-free Hint 1).
 """
 
 from __future__ import annotations
@@ -45,7 +48,7 @@ def _make_node() -> NodeRecord:
         topic="Patterns, Functions and Algebra",
         macro_strand=MacroStrandEnum.FUNCTIONS_PATTERNS_CALCULUS,
         exam_paper=None,
-        micro_concept="Plotting Coordinates From Tables on the Cartesian Plane",
+        micro_concept="The Cartesian Plane, Plotting Points, and the Table Method",
         assessment_modality=AssessmentModalityEnum.SYMPY_SYMBOLIC,
     )
 
@@ -60,11 +63,11 @@ def test_gr9_pfa_014_curriculum_wiring_atp_entry_bridge_and_strands() -> None:
     assert entry["grade"] == 9
     assert entry["term"] == 3
     assert entry["topic"] == "Patterns, Functions and Algebra"
+    assert entry["title"] == "The Cartesian Plane, Plotting Points, and the Table Method"
     assert entry["generator_module"] == "generators.grade9.gr9_pfa_014"
     assert set(entry["prerequisite_ids"]) == {"gr9_fnc_001", "gr9_fnc_002"}
     assert set(entry["unlocks"]) == {"gr9_pfa_015", "gr9_pfa_016"}
 
-    # Confirm gr9_pfa_015 and gr9_pfa_016 both require gr9_pfa_014
     assert "gr9_pfa_014" in graph["nodes"]["gr9_pfa_015"]["prerequisite_ids"]
     assert "gr9_pfa_014" in graph["nodes"]["gr9_pfa_016"]["prerequisite_ids"]
 
@@ -82,8 +85,23 @@ def test_gr9_pfa_014_curriculum_wiring_atp_entry_bridge_and_strands() -> None:
     assert get_strand_label(macro, grade=9) == "Patterns, Functions and Algebra"
 
 
+def test_gr9_pfa_014_zero_transformation_geometry_regression() -> None:
+    """Confirm ZERO translation / reflection / rotation / P' notation exists in gr9_pfa_014."""
+    forbidden_re = re.compile(r"(?:translat|reflect|rotat|\bP')", flags=re.IGNORECASE)
+    for rel_path in (
+        "blueprints/gr9_pfa_014/lesson.md",
+        "blueprints/gr9_pfa_014/spec.json",
+        "generators/grade9/gr9_pfa_014.py",
+    ):
+        text = (REPO_ROOT / rel_path).read_text(encoding="utf-8")
+        # Exclude the benign English word "rotated" used for list rotation in Python code
+        cleaned = re.sub(r"\brotated\b", "", text)
+        matches = forbidden_re.findall(cleaned)
+        assert matches == [], f"Found forbidden transformation geometry term(s) {matches} in {rel_path}"
+
+
 def test_gr9_pfa_014_lesson_headings_and_cartesian_diagrams() -> None:
-    """lesson.md has ## Key Vocabulary and every fenced cartesian-diagram passes validate_cartesian_spec."""
+    """lesson.md has ## Key Vocabulary, Quadrant I–IV callouts, and valid cartesian-diagram blocks."""
     lesson_path = REPO_ROOT / "blueprints" / NODE_ID / "lesson.md"
     content = lesson_path.read_text(encoding="utf-8")
     assert "## Key Vocabulary" in content
@@ -91,11 +109,17 @@ def test_gr9_pfa_014_lesson_headings_and_cartesian_diagrams() -> None:
 
     blocks = re.findall(r"```cartesian-diagram\s*\n(.*?)\n```", content, flags=re.DOTALL)
     assert len(blocks) >= 4, f"Expected at least 4 Cartesian diagrams in lesson.md, got {len(blocks)}"
+    quadrant_labels_seen: set[str] = set()
     for idx, raw in enumerate(blocks, start=1):
         spec = json.loads(raw)
         assert spec.get("kind") == "cartesian"
         errors = validate_cartesian_spec(spec)
         assert errors == [], f"lesson.md cartesian-diagram #{idx} failed validation: {errors}"
+        for ann in spec.get("annotations", []):
+            if ann.get("type") == "callout":
+                quadrant_labels_seen.add(str(ann.get("text", "")))
+
+    assert {"Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV"}.issubset(quadrant_labels_seen)
 
 
 def test_gr9_pfa_014_no_raw_python_round_in_generator() -> None:
@@ -136,7 +160,6 @@ def test_gr9_pfa_014_200_seed_cartesian_and_contract_sweep(kp_level: int) -> Non
                 assert errors == [], f"KP{kp_level} seed={seed} {label} failed: {errors}"
                 diagrams_checked += 1
 
-        # Hint 1 must never reveal exact coordinate answer verbatim
         hint1 = bundle.socratic_steps[0].hint_sa_latex
         if len(bundle.canonical_expr_strings) == 2:
             tx, ty = bundle.canonical_expr_strings
@@ -165,7 +188,6 @@ def test_gr9_pfa_014_kp1_coordinate_grading_and_swapped_slip_detection() -> None
             )
             assert outcome.is_correct, f"Expected {valid_input!r} accepted, got {outcome}"
 
-        # Anglo comma pair rejected with FORMAT_INTERCEPT
         anglo_outcome = grade_submission(
             f"({tx}, {ty})",
             bundle.canonical_expr_strings,
@@ -177,7 +199,6 @@ def test_gr9_pfa_014_kp1_coordinate_grading_and_swapped_slip_detection() -> None
         assert not anglo_outcome.is_correct
         assert anglo_outcome.reason == "FORMAT_INTERCEPT"
 
-        # Anglo decimal point inside coordinate pair rejected with FORMAT_INTERCEPT
         dot_outcome = grade_submission(
             "(1.5 ; 2)",
             bundle.canonical_expr_strings,
@@ -189,7 +210,6 @@ def test_gr9_pfa_014_kp1_coordinate_grading_and_swapped_slip_detection() -> None
         assert not dot_outcome.is_correct
         assert dot_outcome.reason == "FORMAT_INTERCEPT"
 
-        # Swapped (y ; x) explicitly caught with targeted horizontal-first feedback
         if tx != ty:
             swapped_outcome = grade_submission(
                 f"({ty} ; {tx})",
@@ -204,77 +224,73 @@ def test_gr9_pfa_014_kp1_coordinate_grading_and_swapped_slip_detection() -> None
             assert f"{ty};{tx}" in bundle.misconception_diagnostics
 
 
-def test_gr9_pfa_014_kp2_table_decimal_comma_and_ordered_pair_grading() -> None:
-    """KP 2 accepts SA decimal commas and (x ; y) ordered pairs, and rejects Anglo decimal points."""
+def test_gr9_pfa_014_kp2_quadrant_axis_and_plotted_point_mcq_grading() -> None:
+    """KP 2 grades Quadrant I–IV, axis/origin, and labelled point A/B/C/D MCQs cleanly."""
     node = _make_node()
-    # Seed 1: table_missing_y_int; Seed 2: table_to_ordered_pair; Seed 3: table_missing_y_half
-    b_int = generate_problem_for_node(node, cognitive_level=2, seed=1)
-    assert len(b_int.canonical_expr_strings) == 1
-    assert grade_submission(
-        b_int.canonical_expr_strings[0],
-        b_int.canonical_expr_strings,
-        grading_mode=b_int.grading_mode,
-        required_form=b_int.required_ast_form,
-        task_id=b_int.seed_parameters.get("task_id"),
-        seed_parameters=b_int.seed_parameters,
-    ).is_correct
+    # Seeds 1 (quadrant), 2 (axis/origin), 3 (labelled plotted point A/B/C/D)
+    for seed in (1, 2, 3):
+        bundle = generate_problem_for_node(node, cognitive_level=2, seed=seed)
+        assert bundle.ui_input_type == "single_select_mcq"
+        assert bundle.correct_option_id is not None
+        ok = grade_submission(
+            bundle.correct_option_id,
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            required_form=bundle.required_ast_form,
+            ui_input_type=bundle.ui_input_type,
+            correct_option_id=bundle.correct_option_id,
+            task_id=bundle.seed_parameters.get("task_id"),
+            seed_parameters=bundle.seed_parameters,
+        )
+        assert ok.is_correct, f"KP2 seed={seed} canonical {bundle.correct_option_id!r} failed: {ok}"
 
-    b_pair = generate_problem_for_node(node, cognitive_level=2, seed=2)
-    assert len(b_pair.canonical_expr_strings) == 2
-    tx, ty = b_pair.canonical_expr_strings
-    assert grade_submission(
-        f"({tx} ; {ty})",
-        b_pair.canonical_expr_strings,
-        grading_mode=b_pair.grading_mode,
-        required_form=b_pair.required_ast_form,
-        task_id=b_pair.seed_parameters.get("task_id"),
-        seed_parameters=b_pair.seed_parameters,
-    ).is_correct
-    swapped = grade_submission(
-        f"({ty} ; {tx})",
-        b_pair.canonical_expr_strings,
-        grading_mode=b_pair.grading_mode,
-        required_form=b_pair.required_ast_form,
-        task_id=b_pair.seed_parameters.get("task_id"),
-        seed_parameters=b_pair.seed_parameters,
-    )
-    assert not swapped.is_correct
-    assert "horizontal x-value first" in (swapped.detail_message or "").lower()
-
-    b_half = generate_problem_for_node(node, cognitive_level=2, seed=3)
-    ans_half = b_half.canonical_expr_strings[0]
-    assert "," in ans_half, f"Expected decimal-comma answer on KP2 seed=3, got {ans_half!r}"
-    assert grade_submission(
-        ans_half,
-        b_half.canonical_expr_strings,
-        grading_mode=b_half.grading_mode,
-        required_form=b_half.required_ast_form,
-        task_id=b_half.seed_parameters.get("task_id"),
-        seed_parameters=b_half.seed_parameters,
-    ).is_correct
-    dot_res = grade_submission(
-        ans_half.replace(",", "."),
-        b_half.canonical_expr_strings,
-        grading_mode=b_half.grading_mode,
-        required_form=b_half.required_ast_form,
-        task_id=b_half.seed_parameters.get("task_id"),
-        seed_parameters=b_half.seed_parameters,
-    )
-    assert not dot_res.is_correct
-    assert dot_res.reason == "FORMAT_INTERCEPT"
+        wrong_opt = next(o.option_id for o in bundle.mc_options if o.option_id != bundle.correct_option_id)
+        bad = grade_submission(
+            wrong_opt,
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            required_form=bundle.required_ast_form,
+            ui_input_type=bundle.ui_input_type,
+            correct_option_id=bundle.correct_option_id,
+            task_id=bundle.seed_parameters.get("task_id"),
+            seed_parameters=bundle.seed_parameters,
+        )
+        assert not bad.is_correct
 
 
-def test_gr9_pfa_014_kp3_and_kp4_grading_mcq_translation_and_invalid_inputs() -> None:
-    """KP 3 (table-graph & point letter MCQ) and KP 4 (missing k & translation) grade cleanly."""
+def test_gr9_pfa_014_kp3_and_kp4_table_method_and_line_matching_grading() -> None:
+    """KP 3 (integer & rearranged tables) and KP 4 (fractional tables & line matching) grade cleanly."""
     node = _make_node()
-    # KP 3: seeds 1 (missing table y), 2 (coord for domain x), 3 (identify letter A/B/C/D)
+    # KP 3: seeds 1 (missing y), 2 (ordered pair), 3 (rearranged eq)
     for seed in (1, 2, 3):
         bundle = generate_problem_for_node(node, cognitive_level=3, seed=seed)
-        assert bundle.diagram_spec is not None
         if len(bundle.canonical_expr_strings) == 2:
-            raw_ok = f"({bundle.canonical_expr_strings[0]} ; {bundle.canonical_expr_strings[1]})"
+            tx, ty = bundle.canonical_expr_strings
+            raw_ok = f"({tx} ; {ty})"
         else:
             raw_ok = bundle.canonical_expr_strings[0]
+        ok = grade_submission(
+            raw_ok,
+            bundle.canonical_expr_strings,
+            grading_mode=bundle.grading_mode,
+            required_form=bundle.required_ast_form,
+            task_id=bundle.seed_parameters.get("task_id"),
+            seed_parameters=bundle.seed_parameters,
+        )
+        assert ok.is_correct, f"KP3 seed={seed} canonical {raw_ok!r} failed: {ok}"
+
+    # KP 4: seeds 1 (frac missing y), 2 (single-fraction ordered pair), 3 (match table to line A/B/C)
+    for seed in (1, 2, 3):
+        bundle = generate_problem_for_node(node, cognitive_level=4, seed=seed)
+        if bundle.ui_input_type == "single_select_mcq":
+            assert bundle.diagram_spec is not None
+            raw_ok = bundle.correct_option_id or bundle.canonical_expr_strings[0]
+        elif len(bundle.canonical_expr_strings) == 2:
+            tx, ty = bundle.canonical_expr_strings
+            raw_ok = f"({tx} ; {ty})"
+        else:
+            raw_ok = bundle.canonical_expr_strings[0]
+
         ok = grade_submission(
             raw_ok,
             bundle.canonical_expr_strings,
@@ -285,47 +301,27 @@ def test_gr9_pfa_014_kp3_and_kp4_grading_mcq_translation_and_invalid_inputs() ->
             task_id=bundle.seed_parameters.get("task_id"),
             seed_parameters=bundle.seed_parameters,
         )
-        assert ok.is_correct, f"KP3 seed={seed} canonical {raw_ok!r} failed: {ok}"
-
-    # KP 4: seeds 1 (missing x), 2 (missing y), 3 (translation on plane)
-    for seed in (1, 2, 3):
-        bundle = generate_problem_for_node(node, cognitive_level=4, seed=seed)
-        if len(bundle.canonical_expr_strings) == 2:
-            tx, ty = bundle.canonical_expr_strings
-            raw_ok = f"({tx} ; {ty})"
-            assert bundle.diagram_spec is not None
-        else:
-            raw_ok = bundle.canonical_expr_strings[0]
-        ok = grade_submission(
-            raw_ok,
-            bundle.canonical_expr_strings,
-            grading_mode=bundle.grading_mode,
-            required_form=bundle.required_ast_form,
-            task_id=bundle.seed_parameters.get("task_id"),
-            seed_parameters=bundle.seed_parameters,
-        )
         assert ok.is_correct, f"KP4 seed={seed} canonical {raw_ok!r} failed: {ok}"
 
-        # Anglo decimal point always rejected
-        dot_res = grade_submission(
-            "2.5",
-            bundle.canonical_expr_strings,
-            grading_mode=bundle.grading_mode,
-            required_form=bundle.required_ast_form,
-            task_id=bundle.seed_parameters.get("task_id"),
-            seed_parameters=bundle.seed_parameters,
-        )
-        assert not dot_res.is_correct
-        assert dot_res.reason == "FORMAT_INTERCEPT"
+        if bundle.ui_input_type != "single_select_mcq":
+            dot_res = grade_submission(
+                "2.5",
+                bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                required_form=bundle.required_ast_form,
+                task_id=bundle.seed_parameters.get("task_id"),
+                seed_parameters=bundle.seed_parameters,
+            )
+            assert not dot_res.is_correct
+            assert dot_res.reason == "FORMAT_INTERCEPT"
 
-        # Off-grade FET probe rejected cleanly without echoing raw input
-        probe_res = grade_submission(
-            "take the derivative dy/dx",
-            bundle.canonical_expr_strings,
-            grading_mode=bundle.grading_mode,
-            required_form=bundle.required_ast_form,
-            task_id=bundle.seed_parameters.get("task_id"),
-            seed_parameters=bundle.seed_parameters,
-        )
-        assert not probe_res.is_correct
-        assert "derivative" not in (probe_res.detail_message or "").lower()
+            probe_res = grade_submission(
+                "take the derivative dy/dx",
+                bundle.canonical_expr_strings,
+                grading_mode=bundle.grading_mode,
+                required_form=bundle.required_ast_form,
+                task_id=bundle.seed_parameters.get("task_id"),
+                seed_parameters=bundle.seed_parameters,
+            )
+            assert not probe_res.is_correct
+            assert "derivative" not in (probe_res.detail_message or "").lower()
