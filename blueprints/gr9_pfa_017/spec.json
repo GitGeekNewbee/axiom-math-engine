@@ -1,0 +1,154 @@
+{
+  "node_id": "gr9_pfa_017",
+  "title": "Sketching and Interpreting Straight-Line Graphs",
+  "grade": 9,
+  "term": 3,
+  "topic": "Patterns, Functions and Algebra",
+  "generator_module": "generators.grade9.gr9_pfa_017",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pfa_sketch_table_method",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Sketch the straight line $[[eq_display]]$ in your exercise book using the table method, then determine the missing output value or ordered pair $(x\\ ;\\ y)$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Substitute the given domain value $x$ into $[[eq_display]]$.",
+            "Calculate the output (range) value $y$ carefully on paper, watching negative signs.",
+            "Write the required value or ordered pair $(x\\ ;\\ y)$ clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pfa_dual_intercept_match_graph",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "target_letter": {"choices": ["A", "B", "C"]},
+            "constraints": ["x_int != 0", "y_int != 0"]
+          },
+          "prompt_template": "Use the dual-intercept method in your exercise book to find the $x$- and $y$-intercepts of $[[eq_display]]$, then identify which labelled line ($A$, $B$, or $C$) matches the equation.",
+          "target_answer": "[[target_letter]]",
+          "solution_steps_template": [
+            "Find the $y$-intercept by substituting $x = 0$ into $[[eq_display]]$.",
+            "Find the $x$-intercept by substituting $y = 0$ into $[[eq_display]]$.",
+            "Match both intercepts to the labelled straight lines on the Cartesian plane: Line $[[target_letter]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_dual_intercept_second_intercept",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": ["x_int != 0", "y_int != 0"]
+          },
+          "prompt_template": "To sketch $[[eq_display]]$ using the dual-intercept method, find the exact second intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Substitute $0$ for the other variable in $[[eq_display]]$.",
+            "Solve step by step with one equals sign per line.",
+            "Write the intercept in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q5_gradient_intercept_special": {
+      "tasks": [
+        {
+          "task_id": "pfa_gradient_intercept_and_special",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Use the gradient–intercept method or special-line properties in your exercise book to determine the required coordinates or equation.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "For the gradient–intercept method, start at the $y$-intercept $(0\\ ;\\ c)$ and step horizontally by run $\\Delta x$ and vertically by rise $\\Delta y$.",
+            "For special lines, check whether $y$ stays constant (horizontal line) or $x$ stays constant (vertical line).",
+            "Write the final result clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q6_hots_intersection": {
+      "tasks": [
+        {
+          "task_id": "pfa_intersection_interpretation",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the two straight-line graphs on the Cartesian plane below and determine their point of intersection in South African $(x\\ ;\\ y)$ form or the $x$-value where the two graphs are equal.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Locate where the two straight lines cross on the Cartesian plane and read the horizontal $x$-coordinate first and the vertical $y$-coordinate second.",
+            "Verify algebraically on paper by setting the two equations equal ($f(x) = g(x)$) with one equals sign per line.",
+            "Write the final answer clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_xy_coordinates",
+      "applies_to_tasks": [
+        "pfa_sketch_table_method",
+        "pfa_dual_intercept_second_intercept",
+        "pfa_gradient_intercept_and_special",
+        "pfa_intersection_interpretation"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and submitted_value == target_y and submitted_c == target_x",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-value first and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
+    },
+    {
+      "trap_id": "wrong_sign_answer",
+      "applies_to_tasks": [
+        "pfa_sketch_table_method",
+        "pfa_intersection_interpretation"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
+      "feedback": "Check your signs carefully when substituting negative values or moving terms across the equals sign."
+    }
+  ],
+  "prerequisite_ids": ["gr9_pfa_015", "gr9_pfa_016"],
+  "prerequisite_weights": {
+    "gr9_pfa_015": 0.5,
+    "gr9_pfa_016": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_pfa_015": 0.35,
+    "gr9_pfa_016": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

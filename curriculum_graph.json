@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 56,
-  "edge_count": 113,
+  "node_count": 57,
+  "edge_count": 115,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -399,6 +399,16 @@
       "weight": 0.4
     },
     {
+      "prerequisite_id": "gr9_fnc_001",
+      "target_id": "gr9_pfa_014",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_fnc_002",
+      "target_id": "gr9_pfa_014",
+      "weight": 0.5
+    },
+    {
       "prerequisite_id": "gr9_pfa_014",
       "target_id": "gr9_pfa_015",
       "weight": 0.5
@@ -406,6 +416,26 @@
     {
       "prerequisite_id": "gr9_equ_001",
       "target_id": "gr9_pfa_015",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_014",
+      "target_id": "gr9_pfa_016",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_int_002",
+      "target_id": "gr9_pfa_016",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_015",
+      "target_id": "gr9_pfa_017",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_016",
+      "target_id": "gr9_pfa_017",
       "weight": 0.5
     },
     {
@@ -547,26 +577,6 @@
       "prerequisite_id": "gr9_ssg_005",
       "target_id": "gr9_ssg_015",
       "weight": 0.25
-    },
-    {
-      "prerequisite_id": "gr9_pfa_014",
-      "target_id": "gr9_pfa_016",
-      "weight": 0.5
-    },
-    {
-      "prerequisite_id": "gr9_int_002",
-      "target_id": "gr9_pfa_016",
-      "weight": 0.5
-    },
-    {
-      "prerequisite_id": "gr9_fnc_001",
-      "target_id": "gr9_pfa_014",
-      "weight": 0.5
-    },
-    {
-      "prerequisite_id": "gr9_fnc_002",
-      "target_id": "gr9_pfa_014",
-      "weight": 0.5
     }
   ],
   "nodes": {
@@ -2641,78 +2651,6 @@
       },
       "unlocks": []
     },
-    "gr9_pfa_015": {
-      "node_id": "gr9_pfa_015",
-      "title": "Intercepts of Straight-Line Graphs",
-      "grade": 9,
-      "term": 3,
-      "topic": "Patterns, Functions and Algebra",
-      "generator_module": "generators.grade9.gr9_pfa_015",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 60,
-      "display_order": null,
-      "is_compiled": true,
-      "prerequisite_ids": [
-        "gr9_pfa_014",
-        "gr9_equ_001"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_pfa_014",
-          "weight": 0.5
-        },
-        {
-          "prerequisite_id": "gr9_equ_001",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_pfa_014": 0.35,
-        "gr9_equ_001": 0.35
-      },
-      "unlocks": []
-    },
-    "gr9_pfa_016": {
-      "node_id": "gr9_pfa_016",
-      "title": "Gradient and Special Lines",
-      "grade": 9,
-      "term": 3,
-      "topic": "Patterns, Functions and Algebra",
-      "generator_module": "generators.grade9.gr9_pfa_016",
-      "working_mode": "single_answer",
-      "calculator_policy": "forbidden",
-      "mastery_streak_required": 5,
-      "streak_reset_policy": "hard_reset",
-      "review_reps_required": 2,
-      "is_diagnostic_anchor": true,
-      "target_seconds_per_item": 60,
-      "display_order": null,
-      "is_compiled": true,
-      "prerequisite_ids": [
-        "gr9_pfa_014",
-        "gr9_int_002"
-      ],
-      "prerequisite_edges": [
-        {
-          "prerequisite_id": "gr9_pfa_014",
-          "weight": 0.5
-        },
-        {
-          "prerequisite_id": "gr9_int_002",
-          "weight": 0.5
-        }
-      ],
-      "fire_credit_weights": {
-        "gr9_pfa_014": 0.35,
-        "gr9_int_002": 0.35
-      },
-      "unlocks": []
-    },
     "gr9_pfa_014": {
       "node_id": "gr9_pfa_014",
       "title": "Plotting Coordinates From Tables on the Cartesian Plane",
@@ -2751,6 +2689,118 @@
         "gr9_pfa_015",
         "gr9_pfa_016"
       ]
+    },
+    "gr9_pfa_015": {
+      "node_id": "gr9_pfa_015",
+      "title": "Intercepts of Straight-Line Graphs",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_015",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_014",
+        "gr9_equ_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_014",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_014": 0.35,
+        "gr9_equ_001": 0.35
+      },
+      "unlocks": [
+        "gr9_pfa_017"
+      ]
+    },
+    "gr9_pfa_016": {
+      "node_id": "gr9_pfa_016",
+      "title": "Gradient and Special Lines",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_016",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_014",
+        "gr9_int_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_014",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_int_002",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_014": 0.35,
+        "gr9_int_002": 0.35
+      },
+      "unlocks": [
+        "gr9_pfa_017"
+      ]
+    },
+    "gr9_pfa_017": {
+      "node_id": "gr9_pfa_017",
+      "title": "Sketching and Interpreting Straight-Line Graphs",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_017",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_015",
+        "gr9_pfa_016"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_015",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_pfa_016",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_015": 0.35,
+        "gr9_pfa_016": 0.35
+      },
+      "unlocks": []
     }
   }
 }

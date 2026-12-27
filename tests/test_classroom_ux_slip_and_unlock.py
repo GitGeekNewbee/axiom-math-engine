@@ -1579,7 +1579,7 @@ async def test_all_53_grade9_nodes_paper_first_slip_fork_and_mcq_contract(
         [bp for bp in caps_graph.compiled_blueprint_nodes if bp.node.grade == 9],
         key=lambda bp: bp.node.id,
     )
-    assert len(compiled_gr9) == 56, f"Expected 56 compiled Grade 9 nodes, found {len(compiled_gr9)}"
+    assert len(compiled_gr9) == 57, f"Expected 57 compiled Grade 9 nodes, found {len(compiled_gr9)}"
 
     all_node_ids = [bp.node.id for bp in compiled_gr9]
     learner_id = await _create_unlocked_student(
@@ -1859,7 +1859,7 @@ async def test_all_53_grade9_nodes_paper_first_slip_fork_and_mcq_contract(
 
             typed_cases_checked += 1
 
-    assert len(nodes_covered) == 56, f"Expected all 56 nodes covered, got {len(nodes_covered)}"
+    assert len(nodes_covered) == 57, f"Expected all 57 nodes covered, got {len(nodes_covered)}"
     assert typed_cases_checked >= 80
     assert mcq_cases_checked >= 12
     # Sanity-check no raw regex leaks
