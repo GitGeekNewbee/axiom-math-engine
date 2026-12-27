@@ -3649,7 +3649,7 @@ def grade_symbolic_exact(
     expected_arity = len(target_answers)
     effective_targets = [str(t) for t in target_answers]
 
-    # Single-equation symbolic targets (e.g., special lines y = c or x = k)
+    # Single-equation symbolic targets (e.g., y = mx + c, horizontal y = c, vertical x = k)
     if expected_arity == 1 and "=" in effective_targets[0] and not require_deg:
         scope_msg = detect_off_grade_caps_probe(user_str)
         if scope_msg is not None:
@@ -3662,11 +3662,29 @@ def grade_symbolic_exact(
             return GradingOutcome(
                 False,
                 "VALUE_MISMATCH",
-                "Write the full equation with one '=' sign (for example, y = 3 or x = -2).",
+                "Write the full equation with one '=' sign (for example, y = 2x - 3, y = 4, or x = -2).",
             )
+        t_sides = _parse_equation_sides(effective_targets[0], allow_decimal_point=True)
+        if t_sides is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Could not compare equation sides.")
+        t_diff = sympy.simplify(t_sides[0] - t_sides[1])
+        x_sym, y_sym = sympy.Symbol("x"), sympy.Symbol("y")
+        is_linear_xy_target = (
+            t_diff != 0
+            and t_diff.free_symbols <= {x_sym, y_sym}
+            and t_diff.is_polynomial(x_sym, y_sym)
+            and sympy.Poly(t_diff, x_sym, y_sym).total_degree() == 1
+        )
+        u_lhs_raw, u_rhs_raw = u_parts[0], u_parts[1]
+        if is_linear_xy_target:
+            # In Grade 9 straight-line equations, learners routinely type "y = 1/2x + 1"
+            # meaning "y = (1/2)*x + 1" (distinct from "1/(2x)" which retains parentheses).
+            _lin_frac_re = re.compile(r"(?<![a-zA-Z0-9_)])(\d+)\s*/\s*(\d+)\s*([xy])\b")
+            u_lhs_raw = _lin_frac_re.sub(r"(\1/\2)*\3", u_lhs_raw)
+            u_rhs_raw = _lin_frac_re.sub(r"(\1/\2)*\3", u_rhs_raw)
         try:
-            u_lhs_p = parse_sa_input(u_parts[0], expected_arity=1, allow_decimal_point=False)
-            u_rhs_p = parse_sa_input(u_parts[1], expected_arity=1, allow_decimal_point=False)
+            u_lhs_p = parse_sa_input(u_lhs_raw, expected_arity=1, allow_decimal_point=False)
+            u_rhs_p = parse_sa_input(u_rhs_raw, expected_arity=1, allow_decimal_point=False)
         except ValueError as exc:
             return GradingOutcome(False, "VALUE_MISMATCH", str(exc))
         if u_lhs_p.is_format_intercept or u_rhs_p.is_format_intercept:
@@ -3675,20 +3693,69 @@ def grade_symbolic_exact(
                 "FORMAT_INTERCEPT",
                 u_lhs_p.format_hint_message or u_rhs_p.format_hint_message or _SA_DECIMAL_COMMA_HINT,
             )
-        t_sides = _parse_equation_sides(effective_targets[0], allow_decimal_point=True)
-        if (
-            t_sides is None
-            or not u_lhs_p.parsed_items
-            or not u_rhs_p.parsed_items
-        ):
+        if not u_lhs_p.parsed_items or not u_rhs_p.parsed_items:
             return GradingOutcome(False, "VALUE_MISMATCH", "Could not compare equation sides.")
         u_diff = sympy.simplify(u_lhs_p.parsed_items[0] - u_rhs_p.parsed_items[0])
-        t_diff = sympy.simplify(t_sides[0] - t_sides[1])
-        if u_diff == 0 or t_diff == 0 or u_diff.free_symbols != t_diff.free_symbols:
+        if u_diff == 0 or t_diff == 0:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Check the variable and value in your equation.")
+        if u_diff.free_symbols != t_diff.free_symbols:
+            if t_diff.free_symbols in ({x_sym}, {y_sym}) and u_diff.free_symbols in ({x_sym}, {y_sym}):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    "Check the variable in your equation: horizontal lines have the form y = c and vertical lines have the form x = k.",
+                )
             return GradingOutcome(False, "VALUE_MISMATCH", "Check the variable and value in your equation.")
         ratio = sympy.simplify(u_diff / t_diff)
         if not ratio.free_symbols and ratio != 0:
             return GradingOutcome(True, "MATCH")
+        # Targeted, spoiler-free diagnostics for y = mx + c slips (swapped m/c, sign error on m or c)
+        if (
+            is_linear_xy_target
+            and t_diff.free_symbols == {x_sym, y_sym}
+            and u_diff.is_polynomial(x_sym, y_sym)
+            and sympy.Poly(u_diff, x_sym, y_sym).total_degree() == 1
+        ):
+            try:
+                t_y_sol = sympy.solve(t_diff, y_sym)
+                u_y_sol = sympy.solve(u_diff, y_sym)
+                if len(t_y_sol) == 1 and len(u_y_sol) == 1:
+                    t_poly = sympy.Poly(t_y_sol[0], x_sym)
+                    u_poly = sympy.Poly(u_y_sol[0], x_sym)
+                    t_m, t_c = t_poly.nth(1), t_poly.nth(0)
+                    u_m, u_c = u_poly.nth(1), u_poly.nth(0)
+                    if (
+                        sympy.simplify(t_m - t_c) != 0
+                        and sympy.simplify(u_m - t_c) == 0
+                        and sympy.simplify(u_c - t_m) == 0
+                    ):
+                        return GradingOutcome(
+                            False,
+                            "VALUE_MISMATCH",
+                            "Check which value is the gradient (m) and which is the y-intercept (c): in y = mx + c, the gradient multiplies x and the y-intercept is the constant term.",
+                        )
+                    if (
+                        sympy.simplify(t_m) != 0
+                        and sympy.simplify(u_m + t_m) == 0
+                        and sympy.simplify(u_c - t_c) == 0
+                    ):
+                        return GradingOutcome(
+                            False,
+                            "VALUE_MISMATCH",
+                            "Check the sign of your gradient (m): verify whether the line rises (positive) or falls (negative) from left to right.",
+                        )
+                    if (
+                        sympy.simplify(t_c) != 0
+                        and sympy.simplify(u_m - t_m) == 0
+                        and sympy.simplify(u_c + t_c) == 0
+                    ):
+                        return GradingOutcome(
+                            False,
+                            "VALUE_MISMATCH",
+                            "Check the sign of your y-intercept (c): recheck where the line crosses the y-axis or your substitution when solving for c.",
+                        )
+            except Exception:
+                pass
         return GradingOutcome(False, "VALUE_MISMATCH", "Your equation does not match the line.")
 
     if expected_arity == 1 and "=" not in effective_targets[0]:
