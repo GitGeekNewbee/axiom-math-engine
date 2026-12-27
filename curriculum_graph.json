@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 57,
-  "edge_count": 115,
+  "node_count": 58,
+  "edge_count": 117,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -436,6 +436,16 @@
     {
       "prerequisite_id": "gr9_pfa_016",
       "target_id": "gr9_pfa_017",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_016",
+      "target_id": "gr9_pfa_018",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_017",
+      "target_id": "gr9_pfa_018",
       "weight": 0.5
     },
     {
@@ -2763,7 +2773,8 @@
         "gr9_int_002": 0.35
       },
       "unlocks": [
-        "gr9_pfa_017"
+        "gr9_pfa_017",
+        "gr9_pfa_018"
       ]
     },
     "gr9_pfa_017": {
@@ -2799,6 +2810,44 @@
       "fire_credit_weights": {
         "gr9_pfa_015": 0.35,
         "gr9_pfa_016": 0.35
+      },
+      "unlocks": [
+        "gr9_pfa_018"
+      ]
+    },
+    "gr9_pfa_018": {
+      "node_id": "gr9_pfa_018",
+      "title": "Determining the Equation of a Straight Line",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_018",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_016",
+        "gr9_pfa_017"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_016",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr9_pfa_017",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_016": 0.35,
+        "gr9_pfa_017": 0.35
       },
       "unlocks": []
     }

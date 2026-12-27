@@ -1153,6 +1153,7 @@ def _evaluate_attempt1_pipeline(
         grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
         or ui_input_type_str != "math_input"
         or bool(raw_retry_spec)
+        or any("=" in str(c) for c in canonical_strs)
         or is_geometry_angle_math_task(
             canonical_strs,
             task_id=bundle.task_id,

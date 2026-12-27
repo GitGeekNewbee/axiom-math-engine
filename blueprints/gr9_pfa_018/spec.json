@@ -1,0 +1,135 @@
+{
+  "node_id": "gr9_pfa_018",
+  "title": "Determining the Equation of a Straight Line",
+  "grade": 9,
+  "term": 3,
+  "topic": "Patterns, Functions and Algebra",
+  "generator_module": "generators.grade9.gr9_pfa_018",
+  "working_mode": "single_answer",
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pfa_eq_from_graph",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Analyse the straight-line graph on the Cartesian plane below. Write the equation of the line in the form $y = mx + c$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Read the $y$-intercept $(0\\ ;\\ c)$ directly from where the line crosses the $y$-axis.",
+            "Calculate the gradient $m = \\dfrac{\\Delta y}{\\Delta x}$ between $(0\\ ;\\ c)$ and the second marked grid point.",
+            "Substitute $m$ and $c$ into $y = mx + c$: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pfa_eq_from_gradient_and_point",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Determine the equation of the straight line in the form $y = mx + c$ using the given gradient $m$ and point on the line.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Write the standard straight-line equation $y = mx + c$ and substitute the given gradient $m$.",
+            "Substitute the coordinates of the given point $(x_1\\ ;\\ y_1)$ and solve for $c$ with one equals sign per line.",
+            "Write the final equation in $y = mx + c$ form: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q5_two_points_and_table": {
+      "tasks": [
+        {
+          "task_id": "pfa_eq_from_two_points_or_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0", "x1 != x2"]
+          },
+          "prompt_template": "Determine the equation of the straight line in the form $y = mx + c$ from the given two points or table of values.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Calculate the gradient $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ using two distinct points on the line.",
+            "Substitute $m$ and either point $(x\\ ;\\ y)$ into $y = mx + c$ to solve for $c$ with one equals sign per line.",
+            "Write the final equation clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q6_hots_special_and_intercepts": {
+      "tasks": [
+        {
+          "task_id": "pfa_eq_special_and_multistep",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Determine the exact equation of the straight line from the given geometric or intercept information.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Identify whether the line is horizontal (constant $y$), vertical (constant $x$), or slanted ($y = mx + c$).",
+            "For a slanted line, calculate $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ and substitute a known point to solve for $c$ with one equals sign per line.",
+            "Write the final equation clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_gradient_and_intercept",
+      "applies_to_tasks": [
+        "pfa_eq_from_graph",
+        "pfa_eq_from_gradient_and_point",
+        "pfa_eq_from_two_points_or_table",
+        "pfa_eq_special_and_multistep"
+      ],
+      "trigger_condition": "submitted_value is not None and m_val is not None and m_val != 0 and c_val is not None and m_val != c_val and abs(submitted_value - c_val) < 1e-6",
+      "feedback": "Check which value is the gradient ($m$, multiplying $x$) and which value is the $y$-intercept ($c$, the constant term) in $y = mx + c$, and write the full equation with $y =$."
+    },
+    {
+      "trap_id": "missing_equals_sign_expression_only",
+      "applies_to_tasks": [
+        "pfa_eq_from_graph",
+        "pfa_eq_from_gradient_and_point",
+        "pfa_eq_from_two_points_or_table",
+        "pfa_eq_special_and_multistep"
+      ],
+      "trigger_condition": "submitted_value is not None and m_val is not None and m_val != 0 and abs(submitted_value - m_val) < 1e-6",
+      "feedback": "Remember to write the complete equation of the straight line (for example, $y = mx + c$, $y = c$, or $x = k$), not just a single number."
+    }
+  ],
+  "prerequisite_ids": ["gr9_pfa_016", "gr9_pfa_017"],
+  "prerequisite_weights": {
+    "gr9_pfa_016": 0.5,
+    "gr9_pfa_017": 0.5
+  },
+  "fire_credit_weights": {
+    "gr9_pfa_016": 0.35,
+    "gr9_pfa_017": 0.35
+  },
+  "is_diagnostic_anchor": true,
+  "mastery_streak_required": 5,
+  "target_seconds_per_item": 60
+}

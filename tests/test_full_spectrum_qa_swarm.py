@@ -211,7 +211,7 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
             assert outcome.is_correct, (
                 f"Node {node.id} canonical MCQ answer failed self-grading: {outcome}"
             )
-        elif is_geometry_angle_math_task(
+        elif any("=" in str(c) for c in bundle.canonical_expr_strings) or is_geometry_angle_math_task(
             bundle.canonical_expr_strings,
             task_id=bundle.task_id,
             seed_parameters=bundle.seed_parameters,
@@ -225,7 +225,7 @@ def test_all_605_nodes_generate_with_clean_room_pedagogical_and_caps_invariants(
                 seed_parameters=bundle.seed_parameters,
             )
             assert outcome.is_correct, (
-                f"Node {node.id} canonical angle math_input answer failed self-grading: {outcome}"
+                f"Node {node.id} canonical equation/angle math_input answer failed self-grading: {outcome}"
             )
         else:
             for expr_str in bundle.canonical_expr_strings:
