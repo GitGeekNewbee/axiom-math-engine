@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 58,
-  "edge_count": 117,
+  "node_count": 59,
+  "edge_count": 118,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -447,6 +447,11 @@
       "prerequisite_id": "gr9_pfa_017",
       "target_id": "gr9_pfa_018",
       "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_pfa_018",
+      "target_id": "gr9_pfa_019",
+      "weight": 1.0
     },
     {
       "prerequisite_id": "gr9_num_004",
@@ -2848,6 +2853,38 @@
       "fire_credit_weights": {
         "gr9_pfa_016": 0.35,
         "gr9_pfa_017": 0.35
+      },
+      "unlocks": [
+        "gr9_pfa_019"
+      ]
+    },
+    "gr9_pfa_019": {
+      "node_id": "gr9_pfa_019",
+      "title": "Parallel and Perpendicular Lines",
+      "grade": 9,
+      "term": 3,
+      "topic": "Patterns, Functions and Algebra",
+      "generator_module": "generators.grade9.gr9_pfa_019",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": null,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_018"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_018",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_018": 0.5
       },
       "unlocks": []
     }
