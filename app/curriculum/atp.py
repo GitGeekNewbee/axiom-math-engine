@@ -17,8 +17,8 @@ class CAPSNodeATPMetadata:
     atp_order: int
 
 
-# Canonical Grade 9 DBE CAPS Annual Teaching Plan sequence across all 58 compiled nodes.
-# Strictly sequential (1..58) and topologically consistent with all 117 prerequisite edges.
+# Canonical Grade 9 DBE CAPS Annual Teaching Plan sequence across all 59 compiled nodes.
+# Strictly sequential (1..59) and topologically consistent with all 118 prerequisite edges.
 _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     # Term 1 — Whole Numbers, Ratio/Rate/Proportion, Financial Mathematics
     ("gr9_num_001", 1, "Whole Numbers"),
@@ -82,12 +82,13 @@ _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     ("gr9_ssg_003", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_004", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_015", 2, "Geometry of 2D Shapes"),
-    # Term 3 — Patterns, Functions and Algebra (Linear Graphs: Coordinates & Tables, Intercepts, Gradient & Special Lines, Sketching & Interpreting, Equation of a Straight Line)
+    # Term 3 — Patterns, Functions and Algebra (Linear Graphs: Coordinates & Tables, Intercepts, Gradient & Special Lines, Sketching & Interpreting, Equation of a Straight Line, Parallel & Perpendicular Lines)
     ("gr9_pfa_014", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_015", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_016", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_017", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_018", 3, "Patterns, Functions and Algebra"),
+    ("gr9_pfa_019", 3, "Patterns, Functions and Algebra"),
 )
 
 GRADE_9_ATP_METADATA: dict[str, CAPSNodeATPMetadata] = {
