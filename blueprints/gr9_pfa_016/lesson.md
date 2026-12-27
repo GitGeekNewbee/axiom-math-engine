@@ -1,189 +1,39 @@
-# Gradient and Special Lines
+# The Dual-Intercept Method
 
-In Grade 9 CAPS, the **gradient** ($m$) of a straight-line graph measures both its **steepness** and its **direction** (whether the line rises or falls from left to right). By reading coordinate pairs accurately in South African $(x\ ;\ y)$ form and applying the gradient formula on paper — strictly one equals sign ($=$) per line — you can analyse any sloping, horizontal, or vertical straight line.
+Only **two** points are needed to draw a unique straight line. The **Dual-Intercept Method** is one of the fastest ways to sketch a straight-line graph in Grade 9 CAPS because **"Dual"** means **two**: you find the **$y$-intercept** where the line cuts the vertical $y$-axis and the **$x$-intercept** where the line cuts the horizontal $x$-axis, plot both points, and rule the straight line through them.
+
+Always write coordinates in South African semicolon form $(x\ ;\ y)$, use a decimal comma ($,$) whenever a decimal appears, and keep strictly one equals sign ($=$) per line in your working.
 
 ## Key Vocabulary
 
-- **Coordinate Pair $(x\ ;\ y)$:** An ordered pair locating a point on the Cartesian plane. Always read and write the **horizontal $x$-value** (input / domain) first, followed by a semicolon, then the **vertical $y$-value** (output / range) second.
-- **Gradient ($m$):** The constant rate of vertical change ($\Delta y$, called the **rise**) divided by horizontal change ($\Delta x$, called the **run**) between any two distinct points on a straight line:
-  $$m = \dfrac{y_2 - y_1}{x_2 - x_1}$$
-- **Positive Gradient ($m > 0$):** A straight line that slopes **upwards** from left to right (as $x$ increases, $y$ increases).
-- **Negative Gradient ($m < 0$):** A straight line that slopes **downwards** from left to right (as $x$ increases, $y$ decreases).
-- **Horizontal Line ($y = c$):** A flat straight line parallel to the $x$-axis where every point has the same $y$-value $c$. Its gradient is $m = 0$.
-- **Vertical Line ($x = k$):** An upright straight line parallel to the $y$-axis where every point has the same $x$-value $k$. Its gradient is **undefined** because $\Delta x = 0$ and division by $0$ is undefined.
-- **Steepness ($|m|$):** How steeply a line rises or falls. A line with a larger absolute value $|m|$ is steeper, regardless of whether $m$ is positive or negative.
+- **Dual-Intercept Method:** A sketching method that uses the **two** axis intercepts — the $y$-intercept $(0\ ;\ b)$ and the $x$-intercept $(a\ ;\ 0)$ — to plot a straight line without needing a full table of values.
+- **$y$-Intercept:** The point $(0\ ;\ b)$ where the straight line crosses the vertical $y$-axis. Every point on the $y$-axis has $x = 0$, so substitute **$x = 0$** and solve for $y$.
+- **$x$-Intercept:** The point $(a\ ;\ 0)$ where the straight line crosses the horizontal $x$-axis. Every point on the $x$-axis has $y = 0$, so substitute **$y = 0$** and solve for $x$.
+- **Standard Form of a Straight Line ($y = mx + c$):** The canonical Grade 9 CAPS straight-line form where $y$ is isolated with coefficient $1$.
+- **Rearranged Linear Equation (Not Yet in Standard Form):** A linear equation such as $2y - 4x = 8$, $x - y = 4$, $x + 3y = 9$, or $1 - y = x$ where $y$ is not yet isolated. With the Dual-Intercept Method, you can substitute $x = 0$ and $y = 0$ **directly** without needing to rewrite into $y = mx + c$ first.
 
-## Core Rules and Step-by-Step Method
+## The Three-Step Dual-Intercept Method
 
-1. **Always Read $(x\ ;\ y)$ in the Correct Order:**
-   - **On a Cartesian graph:** Move horizontally along the $x$-axis first to read $x$, then move vertically parallel to the $y$-axis to read $y$.
-   - **In a table of values:** Each column gives one ordered pair $(x\ ;\ y)$ — take the input $x$-value (domain) first and the matching output $y$-value (range) second.
-2. **Calculating Gradient From Two Points:**
-   - Label the two points $(x_1\ ;\ y_1)$ and $(x_2\ ;\ y_2)$.
-   - Substitute into $m = \dfrac{y_2 - y_1}{x_2 - x_1}$, keeping vertical change ($\Delta y$) in the **numerator** and horizontal change ($\Delta x$) in the **denominator**.
-   - Place negative numbers in brackets when subtracting, for example $5 - (-3)$ becomes $5 + 3$, giving $8$.
-   - Simplify the fraction completely (or write an exact terminating decimal with a South African decimal comma, such as $-0{,}5$).
-3. **Recognising Special Lines:**
-   - **Horizontal line:** All $y$-coordinates are identical ($y_2 - y_1 = 0$), so the numerator is $0$, giving $m = 0$ and the equation $y = c$.
-   - **Vertical line:** All $x$-coordinates are identical ($x_2 - x_1 = 0$), so the denominator is $0$. The gradient is **undefined** and the equation is $x = k$.
-4. **Comparing Steepness and Solving for an Unknown Coordinate:**
-   - Compare steepness using $|m|$ (for example, $m = -3$ is steeper than $m = 2$ because $|-3| > |2|$).
-   - To find an unknown coordinate $k$, substitute the known gradient $m$ and coordinates into $m = \dfrac{y_2 - y_1}{x_2 - x_1}$ and solve the linear equation step by step on paper.
+1. **Find the $y$-intercept:** Let $x = 0$ in the equation and solve for $y$. Write the point as $(0\ ;\ b)$.
+2. **Find the $x$-intercept:** Let $y = 0$ in the equation and solve for $x$. Write the point as $(a\ ;\ 0)$.
+3. **Plot and draw:** Plot both $(0\ ;\ b)$ on the $y$-axis and $(a\ ;\ 0)$ on the $x$-axis, then use a ruler to draw the straight line extending through both intercepts with arrows at both ends.
 
-## Worked Example 1: Reading Coordinates and Calculating a Positive Gradient From a Graph
+## Worked Example 1: Equation Already in Standard Form ($y = mx + c$)
 
-Use the straight-line graph below to read the coordinates of $A$ and $B$ and calculate the gradient $m$.
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -6.0,
-    "yMax": 6.0,
-    "xStep": 1.0,
-    "yStep": 2.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 2.0
-  },
-  "lines": [
-    {
-      "id": "line_main",
-      "slope": 2.0,
-      "yIntercept": 0.0,
-      "points": [
-        {
-          "x": -3.0,
-          "y": -6.0
-        },
-        {
-          "x": 3.0,
-          "y": 6.0
-        }
-      ],
-      "label": "y = 2x",
-      "labelPosition": {
-        "x": 266.87,
-        "y": 105.64
-      },
-      "labelHalo": true,
-      "leaderTo": {
-        "x": 231.04,
-        "y": 87.25
-      },
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true,
-      "highlightId": "line_main"
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_a",
-      "x": -1.0,
-      "y": -2.0,
-      "label": "A(-1 ; -2)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "primary",
-      "labelOffset": {
-        "dx": -40.97,
-        "dy": 0.0
-      },
-      "labelX": 111.83,
-      "labelY": 199.33,
-      "labelHalo": true,
-      "highlightId": "pt_a"
-    },
-    {
-      "id": "pt_b",
-      "x": 2.0,
-      "y": 4.0,
-      "label": "B(2 ; 4)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "secondary",
-      "labelOffset": {
-        "dx": -26.6,
-        "dy": -18.33
-      },
-      "labelX": 210.8,
-      "labelY": 54.0,
-      "labelHalo": true,
-      "highlightId": "pt_b"
-    }
-  ],
-  "annotations": [
-    {
-      "type": "gradient_triangle",
-      "id": "tri_grad",
-      "fromPoint": {
-        "x": -1.0,
-        "y": -2.0
-      },
-      "toPoint": {
-        "x": 2.0,
-        "y": 4.0
-      },
-      "corner": "horizontal_first",
-      "riseLabel": "Δy = 6",
-      "runLabel": "Δx = 3",
-      "riseLabelPosition": {
-        "x": 271.65,
-        "y": 135.83
-      },
-      "runLabelPosition": {
-        "x": 212.02,
-        "y": 217.45
-      },
-      "labelHalo": true,
-      "showRightAngle": true,
-      "colorRole": "accent",
-      "highlightId": "grad_tri"
-    }
-  ],
-  "altText": "Cartesian plane showing a straight line passing through A(-1 ; -2) and B(2 ; 4) with a right-angled gradient triangle showing run Δx = 3 and rise Δy = 6."
-}
-```
+Sketch the straight line $y = x + 3$ using the Dual-Intercept Method.
 
 **Solution:**
 
-1. Read each point as $(x\ ;\ y)$ — horizontal $x$-value first, vertical $y$-value second:
-   - Point $A$ is $1$ unit left and $2$ units down: $A(-1\ ;\ -2)$.
-   - Point $B$ is $2$ units right and $4$ units up: $B(2\ ;\ 4)$.
-2. Use the gradient triangle ($\Delta x = 3$ and $\Delta y = 6$) or substitute into the gradient formula:
-   $$m = \dfrac{y_2 - y_1}{x_2 - x_1}$$
-   $$m = \dfrac{4 - (-2)}{2 - (-1)}$$
-   $$m = \dfrac{4 + 2}{2 + 1}$$
-   $$m = \dfrac{6}{3}$$
-   $$m = 2$$
-3. Check the direction: the line slopes upwards from left to right, which matches a positive gradient $m = 2$.
-
-## Worked Example 2: Calculating a Negative Fractional Gradient From a Graph
-
-Read the coordinates of $A$ and $B$ on the straight-line graph below and calculate the gradient $m$.
+1. **$y$-intercept** (let $x = 0$):
+   $$y = 0 + 3$$
+   $$y = 3$$
+   The $y$-intercept is $(0\ ;\ 3)$.
+2. **$x$-intercept** (let $y = 0$):
+   $$0 = x + 3$$
+   $$-3 = x$$
+   $$x = -3$$
+   The $x$-intercept is $(-3\ ;\ 0)$.
+3. Plot $(-3\ ;\ 0)$ and $(0\ ;\ 3)$ and draw the straight line through them:
 
 ```cartesian-diagram
 {
@@ -221,251 +71,86 @@ Read the coordinates of $A$ and $B$ on the straight-line graph below and calcula
   },
   "lines": [
     {
-      "id": "line_main",
-      "slope": -0.5,
-      "yIntercept": 2.0,
-      "points": [
-        {
-          "x": -5.0,
-          "y": 4.5
-        },
-        {
-          "x": 5.0,
-          "y": -0.5
-        }
-      ],
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true,
-      "highlightId": "line_main"
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_a",
-      "x": -2.0,
-      "y": 3.0,
-      "label": "A(-2 ; 3)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "primary",
-      "labelOffset": {
-        "dx": -13.24,
-        "dy": 19.33
-      },
-      "labelX": 111.36,
-      "labelY": 100.13,
-      "labelHalo": true,
-      "highlightId": "pt_a"
-    },
-    {
-      "id": "pt_b",
-      "x": 2.0,
-      "y": 1.0,
-      "label": "B(2 ; 1)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "secondary",
-      "labelOffset": {
-        "dx": 49.01,
-        "dy": 0.0
-      },
-      "labelX": 286.41,
-      "labelY": 131.6,
-      "leaderTo": {
-        "x": 243.9,
-        "y": 131.6
-      },
-      "labelHalo": true,
-      "highlightId": "pt_b"
-    }
-  ],
-  "annotations": [
-    {
-      "type": "gradient_triangle",
-      "id": "tri_grad",
-      "fromPoint": {
-        "x": -2.0,
-        "y": 3.0
-      },
-      "toPoint": {
-        "x": 2.0,
-        "y": 1.0
-      },
-      "corner": "horizontal_first",
-      "riseLabel": "Δy = -2",
-      "runLabel": "Δx = 4",
-      "riseLabelPosition": {
-        "x": 274.69,
-        "y": 106.2
-      },
-      "runLabelPosition": {
-        "x": 214.84,
-        "y": 62.69
-      },
-      "labelHalo": true,
-      "showRightAngle": true,
-      "colorRole": "accent",
-      "highlightId": "grad_tri"
-    }
-  ],
-  "altText": "Cartesian plane showing a downward-sloping straight line passing through A(-2 ; 3) and B(2 ; 1) with a gradient triangle showing run Δx = 4 and rise Δy = -2."
-}
-```
-
-**Solution:**
-
-1. Read the horizontal $x$-coordinate first and the vertical $y$-coordinate second for each point:
-   - $A(-2\ ;\ 3)$ and $B(2\ ;\ 1)$.
-2. Apply the gradient formula:
-   $$m = \dfrac{y_2 - y_1}{x_2 - x_1}$$
-   $$m = \dfrac{1 - 3}{2 - (-2)}$$
-   $$m = \dfrac{-2}{4}$$
-   $$m = -\dfrac{1}{2}$$
-   $$m = -0{,}5$$
-3. Check the direction: the line slopes downwards from left to right, confirming the negative gradient.
-
-## Worked Example 3: Calculating Gradient From a Table of Values
-
-The table below shows input ($x$) and output ($y$) values for a straight line. Calculate the gradient $m$.
-
-| $x$ (input) | $-2$ | $0$ | $2$ | $4$ |
-| :--- | :---: | :---: | :---: | :---: |
-| $y$ (output) | $7$ | $3$ | $-1$ | $-5$ |
-
-**Solution:**
-
-1. Extract any two ordered pairs $(x\ ;\ y)$ from the columns — $x$ first, $y$ second:
-   - First point: $(-2\ ;\ 7)$
-   - Second point: $(2\ ;\ -1)$
-2. Substitute into the gradient formula, placing brackets around negative values:
-   $$m = \dfrac{y_2 - y_1}{x_2 - x_1}$$
-   $$m = \dfrac{-1 - 7}{2 - (-2)}$$
-   $$m = \dfrac{-8}{2 + 2}$$
-   $$m = \dfrac{-8}{4}$$
-   $$m = -2$$
-
-## Worked Example 4: Special Lines (Horizontal and Vertical)
-
-### Part A: Horizontal Line ($y = 3$)
-
-Find the gradient and equation of the horizontal straight line passing through $A(-3\ ;\ 3)$ and $B(2\ ;\ 3)$.
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -5.0,
-    "yMax": 5.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_horiz",
-      "slope": 0.0,
+      "id": "line_1",
+      "slope": 1.0,
       "yIntercept": 3.0,
       "points": [
         {
           "x": -5.0,
-          "y": 3.0
+          "y": -2.0
         },
         {
-          "x": 5.0,
-          "y": 3.0
+          "x": 2.0,
+          "y": 5.0
         }
       ],
-      "label": "y = 3",
+      "label": "y = x + 3",
       "labelPosition": {
-        "x": 259.96,
-        "y": 100.36
+        "x": 110.19,
+        "y": 190.14
       },
       "labelHalo": true,
       "style": "solid",
       "colorRole": "primary",
-      "arrows": true,
-      "highlightId": "line_horiz"
+      "arrows": true
     }
   ],
   "points": [
     {
-      "id": "pt_a",
+      "id": "x_int",
       "x": -3.0,
-      "y": 3.0,
-      "label": "A(-3 ; 3)",
+      "y": 0.0,
+      "label": "(-3 ; 0)",
       "showCoords": true,
       "marker": "filled",
-      "colorRole": "primary",
+      "colorRole": "accent",
       "labelOffset": {
-        "dx": 0.0,
-        "dy": -20.92
+        "dx": -14.07,
+        "dy": -23.95
       },
-      "labelX": 96.4,
-      "labelY": 59.88,
-      "labelHalo": true,
-      "highlightId": "pt_a"
+      "labelX": 82.33,
+      "labelY": 133.05,
+      "labelHalo": true
     },
     {
-      "id": "pt_b",
-      "x": 2.0,
+      "id": "y_int",
+      "x": 0.0,
       "y": 3.0,
-      "label": "B(2 ; 3)",
+      "label": "(0 ; 3)",
       "showCoords": true,
       "marker": "filled",
       "colorRole": "secondary",
       "labelOffset": {
-        "dx": 0.0,
-        "dy": -20.92
+        "dx": 24.59,
+        "dy": 18.33
       },
-      "labelX": 237.4,
-      "labelY": 59.88,
-      "labelHalo": true,
-      "highlightId": "pt_b"
+      "labelX": 205.59,
+      "labelY": 99.13,
+      "labelHalo": true
     }
   ],
   "annotations": [],
-  "altText": "Cartesian plane showing the horizontal line y = 3 passing through A(-3 ; 3) and B(2 ; 3) with gradient 0."
+  "altText": "Straight line y = x + 3 plotted via the Dual-Intercept Method through x-intercept (-3 ; 0) and y-intercept (0 ; 3)."
 }
 ```
 
+## Worked Example 2: Decimal-Comma Intercept From Standard Form
+
+Determine both intercepts and sketch $y = -2x + 3$ using the Dual-Intercept Method.
+
 **Solution:**
 
-1. Notice that both points have the same $y$-value ($y = 3$).
-2. Calculate the gradient:
-   $$m = \dfrac{3 - 3}{2 - (-3)}$$
-   $$m = \dfrac{0}{5}$$
-   $$m = 0$$
-3. Because every point on this horizontal line has $y = 3$, its equation is $y = 3$.
-
-### Part B: Vertical Line ($x = -2$)
-
-Find the gradient and equation of the vertical straight line passing through $P(-2\ ;\ -3)$ and $Q(-2\ ;\ 2)$.
+1. **$y$-intercept** (let $x = 0$):
+   $$y = -2(0) + 3$$
+   $$y = 3$$
+   The $y$-intercept is $(0\ ;\ 3)$.
+2. **$x$-intercept** (let $y = 0$):
+   $$0 = -2x + 3$$
+   $$2x = 3$$
+   $$x = \dfrac{3}{2}$$
+   $$x = 1{,}5$$
+   The $x$-intercept is $(1{,}5\ ;\ 0)$.
+3. Plot $(1{,}5\ ;\ 0)$ and $(0\ ;\ 3)$ and draw the straight line through them:
 
 ```cartesian-diagram
 {
@@ -482,10 +167,10 @@ Find the gradient and equation of the vertical straight line passing through $P(
     "height": 254.0
   },
   "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -5.0,
-    "yMax": 5.0,
+    "xMin": -4.0,
+    "xMax": 4.0,
+    "yMin": -4.0,
+    "yMax": 4.0,
     "xStep": 1.0,
     "yStep": 1.0
   },
@@ -503,288 +188,435 @@ Find the gradient and equation of the vertical straight line passing through $P(
   },
   "lines": [
     {
-      "id": "line_vert",
-      "verticalX": -2.0,
+      "id": "line_4",
+      "slope": -2.0,
+      "yIntercept": 3.0,
       "points": [
         {
-          "x": -2.0,
-          "y": -5.0
-        },
-        {
-          "x": -2.0,
-          "y": 5.0
-        }
-      ],
-      "label": "x = -2",
-      "labelPosition": {
-        "x": 95.14,
-        "y": 202.72
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "secondary",
-      "arrows": true,
-      "highlightId": "line_vert"
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_p",
-      "x": -2.0,
-      "y": -3.0,
-      "label": "P(-2 ; -3)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "primary",
-      "labelOffset": {
-        "dx": -41.57,
-        "dy": 0.0
-      },
-      "labelX": 83.03,
-      "labelY": 233.2,
-      "labelHalo": true,
-      "highlightId": "pt_p"
-    },
-    {
-      "id": "pt_q",
-      "x": -2.0,
-      "y": 2.0,
-      "label": "Q(-2 ; 2)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "secondary",
-      "labelOffset": {
-        "dx": -36.58,
-        "dy": -9.92
-      },
-      "labelX": 88.02,
-      "labelY": 96.28,
-      "labelHalo": true,
-      "highlightId": "pt_q"
-    }
-  ],
-  "annotations": [],
-  "altText": "Cartesian plane showing the vertical line x = -2 passing through P(-2 ; -3) and Q(-2 ; 2) with undefined gradient."
-}
-```
-
-**Solution:**
-
-1. Notice that both points have the same $x$-value ($x = -2$).
-2. Substitute into the gradient formula:
-   $$m = \dfrac{2 - (-3)}{-2 - (-2)}$$
-   $$m = \dfrac{5}{0}$$
-3. Because division by $0$ is undefined, the gradient is **undefined**.
-4. Because every point on this vertical line has $x = -2$, its equation is $x = -2$.
-
-## Worked Example 5: Steepness and Solving for an Unknown Coordinate
-
-### Part A: Comparing Steepness on the Cartesian Plane
-
-Line $A$ passes through $(0\ ;\ 2)$ and $(2\ ;\ -4)$, while Line $B$ passes through $(-2\ ;\ -3)$ and $(3\ ;\ 2)$. Which line is steeper, and what is its gradient?
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -6.0,
-    "yMax": 6.0,
-    "xStep": 1.0,
-    "yStep": 2.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 2.0
-  },
-  "lines": [
-    {
-      "id": "line_a",
-      "slope": -3.0,
-      "yIntercept": 2.0,
-      "points": [
-        {
-          "x": -1.3333,
-          "y": 6.0
-        },
-        {
-          "x": 2.6667,
-          "y": -6.0
-        }
-      ],
-      "label": "Line A",
-      "labelPosition": {
-        "x": 205.43,
-        "y": 234.48
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true,
-      "highlightId": "line_a"
-    },
-    {
-      "id": "line_b",
-      "slope": 1.0,
-      "yIntercept": -1.0,
-      "points": [
-        {
-          "x": -5.0,
-          "y": -6.0
-        },
-        {
-          "x": 5.0,
+          "x": -0.5,
           "y": 4.0
+        },
+        {
+          "x": 3.5,
+          "y": -4.0
         }
       ],
-      "label": "Line B",
+      "label": "y = -2x + 3",
       "labelPosition": {
-        "x": 276.84,
-        "y": 137.49
+        "x": 230.25,
+        "y": 241.31
       },
       "labelHalo": true,
       "style": "solid",
-      "colorRole": "secondary",
-      "arrows": true,
-      "highlightId": "line_b"
+      "colorRole": "primary",
+      "arrows": true
     }
   ],
   "points": [
     {
-      "id": "pt_a1",
-      "x": 0.0,
-      "y": 2.0,
-      "label": "(0 ; 2)",
+      "id": "x_int",
+      "x": 1.5,
+      "y": 0.0,
+      "label": "(1,5 ; 0)",
       "showCoords": true,
       "marker": "filled",
-      "colorRole": "primary",
+      "colorRole": "accent",
+      "labelOffset": {
+        "dx": 27.02,
+        "dy": -18.33
+      },
+      "labelX": 260.9,
+      "labelY": 138.67,
+      "labelHalo": true
+    },
+    {
+      "id": "y_int",
+      "x": 0.0,
+      "y": 3.0,
+      "label": "(0 ; 3)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "secondary",
       "labelOffset": {
         "dx": 29.78,
         "dy": 0.0
       },
       "labelX": 210.78,
-      "labelY": 114.67,
-      "labelHalo": true
-    },
-    {
-      "id": "pt_a2",
-      "x": 2.0,
-      "y": -4.0,
-      "label": "(2 ; -4)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "primary",
-      "labelOffset": {
-        "dx": -25.99,
-        "dy": 18.33
-      },
-      "labelX": 211.41,
-      "labelY": 260.0,
-      "labelHalo": true
-    },
-    {
-      "id": "pt_b1",
-      "x": -2.0,
-      "y": -3.0,
-      "label": "(-2 ; -3)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "secondary",
-      "labelOffset": {
-        "dx": -14.82,
-        "dy": -23.95
-      },
-      "labelX": 109.78,
-      "labelY": 196.55,
-      "labelHalo": true
-    },
-    {
-      "id": "pt_b2",
-      "x": 3.0,
-      "y": 2.0,
-      "label": "(3 ; 2)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "secondary",
-      "labelOffset": {
-        "dx": -11.4,
-        "dy": -19.33
-      },
-      "labelX": 254.2,
-      "labelY": 95.34,
+      "labelY": 61.75,
       "labelHalo": true
     }
   ],
   "annotations": [],
-  "altText": "Cartesian plane comparing Line A through (0 ; 2) and (2 ; -4) with gradient -3 against Line B through (-2 ; -3) and (3 ; 2) with gradient 1."
+  "altText": "Straight line y = -2x + 3 plotted via the Dual-Intercept Method through decimal x-intercept (1,5 ; 0) and y-intercept (0 ; 3)."
 }
 ```
 
-**Solution:**
+## Worked Example 3: Equation Not Yet in Standard Form ($2y - 4x = 8$)
 
-1. Calculate the gradient of Line $A$:
-   $$m_A = \dfrac{-4 - 2}{2 - 0}$$
-   $$m_A = \dfrac{-6}{2}$$
-   $$m_A = -3$$
-2. Calculate the gradient of Line $B$:
-   $$m_B = \dfrac{2 - (-3)}{3 - (-2)}$$
-   $$m_B = \dfrac{5}{5}$$
-   $$m_B = 1$$
-3. Compare steepness using absolute values: $|-3| = 3$ is greater than $|1| = 1$, so **Line $A$** is steeper with gradient $-3$.
-
-### Part B: Finding an Unknown Coordinate $k$
-
-The straight line passing through $A(1\ ;\ 2)$ and $B(4\ ;\ k)$ has a gradient of $3$. Calculate the value of $k$.
+Sketch the rearranged linear equation $2y - 4x = 8$ using the Dual-Intercept Method. Notice that you do **not** need to rewrite it into standard form $y = mx + c$ first — substitute $x = 0$ and $y = 0$ directly.
 
 **Solution:**
 
-1. Substitute $m = 3$, $(x_1\ ;\ y_1) = (1\ ;\ 2)$, and $(x_2\ ;\ y_2) = (4\ ;\ k)$ into the gradient formula:
-   $$3 = \dfrac{k - 2}{4 - 1}$$
-2. Simplify the denominator:
-   $$3 = \dfrac{k - 2}{3}$$
-3. Multiply both sides by $3$:
-   $$9 = k - 2$$
-4. Add $2$ to both sides:
-   $$k = 11$$
+1. **$y$-intercept** (let $x = 0$):
+   $$2y - 4(0) = 8$$
+   $$2y = 8$$
+   $$y = 4$$
+   The $y$-intercept is $(0\ ;\ 4)$.
+2. **$x$-intercept** (let $y = 0$):
+   $$2(0) - 4x = 8$$
+   $$-4x = 8$$
+   $$x = -2$$
+   The $x$-intercept is $(-2\ ;\ 0)$.
+3. Plot $(-2\ ;\ 0)$ and $(0\ ;\ 4)$ and draw the straight line through them:
 
-## Watch Out: Common Mistakes
+```cartesian-diagram
+{
+  "version": "1.0",
+  "kind": "cartesian",
+  "viewBox": {
+    "width": 360,
+    "height": 320
+  },
+  "plotArea": {
+    "x": 40.0,
+    "y": 30.0,
+    "width": 282.0,
+    "height": 254.0
+  },
+  "domain": {
+    "xMin": -5.0,
+    "xMax": 5.0,
+    "yMin": -5.0,
+    "yMax": 5.0,
+    "xStep": 1.0,
+    "yStep": 1.0
+  },
+  "axes": {
+    "xLabel": "x",
+    "yLabel": "y",
+    "originLabel": "0",
+    "arrows": true,
+    "showGrid": true,
+    "showMinorGrid": false,
+    "showTickLabels": true,
+    "tickLabelHalo": true,
+    "xTickStep": 1.0,
+    "yTickStep": 1.0
+  },
+  "lines": [
+    {
+      "id": "line_2",
+      "slope": 2.0,
+      "yIntercept": 4.0,
+      "points": [
+        {
+          "x": -4.5,
+          "y": -5.0
+        },
+        {
+          "x": 0.5,
+          "y": 5.0
+        }
+      ],
+      "label": "2y - 4x = 8",
+      "labelPosition": {
+        "x": 121.78,
+        "y": 72.69
+      },
+      "labelHalo": true,
+      "style": "solid",
+      "colorRole": "primary",
+      "arrows": true
+    }
+  ],
+  "points": [
+    {
+      "id": "x_int",
+      "x": -2.0,
+      "y": 0.0,
+      "label": "(-2 ; 0)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "accent",
+      "labelOffset": {
+        "dx": -25.99,
+        "dy": -18.33
+      },
+      "labelX": 98.61,
+      "labelY": 138.67,
+      "labelHalo": true
+    },
+    {
+      "id": "y_int",
+      "x": 0.0,
+      "y": 4.0,
+      "label": "(0 ; 4)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "secondary",
+      "labelOffset": {
+        "dx": 29.78,
+        "dy": 0.0
+      },
+      "labelX": 210.78,
+      "labelY": 55.4,
+      "labelHalo": true
+    }
+  ],
+  "annotations": [],
+  "altText": "Straight line 2y - 4x = 8 plotted via the Dual-Intercept Method through x-intercept (-2 ; 0) and y-intercept (0 ; 4)."
+}
+```
 
-### Trap 1: Inverting the Gradient Formula ($\dfrac{\Delta x}{\Delta y}$ Instead of $\dfrac{\Delta y}{\Delta x}$)
-- **Incorrect:** Calculating $\dfrac{x_2 - x_1}{y_2 - y_1}$ for $A(-1\ ;\ -2)$ and $B(2\ ;\ 4)$ to get $\dfrac{3}{6}$, or $0{,}5$.
-- **Correct:** Always divide vertical change ($\Delta y$, rise) by horizontal change ($\Delta x$, run): $\dfrac{4 - (-2)}{2 - (-1)}$ simplifies to $\dfrac{6}{3}$, giving $m = 2$.
-- **Why this happens:** Putting $x$ on top because $x$ comes first in $(x\ ;\ y)$. Remember: **rise over run**.
+## Worked Example 4: Watching Negative Signs ($x - y = 4$, $x + 3y = 9$, and $1 - y = x$)
 
-### Trap 2: Swapping $x$ and $y$ When Reading a Graph or Table
-- **Incorrect:** Reading a point $2$ units right and $4$ units up as $(4\ ;\ 2)$ instead of $(2\ ;\ 4)$.
-- **Correct:** Always read the horizontal $x$-coordinate first and the vertical $y$-coordinate second in $(x\ ;\ y)$ form.
-- **Why this happens:** Reading the vertical axis before the horizontal axis.
+Sketch $x - y = 4$ using the Dual-Intercept Method, paying close attention to the minus sign in front of $y$.
 
-### Trap 3: Dropping a Negative Sign When Subtracting a Negative Coordinate
-- **Incorrect:** Writing $4 - (-2)$ as $4 - 2$, giving $2$.
-- **Correct:** Subtracting a negative adds its positive value: $4 - (-2)$ becomes $4 + 2$, giving $6$.
-- **Why this happens:** Leaving out brackets around negative coordinates during substitution.
+**Solution:**
 
-### Trap 4: Confusing a Gradient of $0$ With an Undefined Gradient
-- **Incorrect:** Saying a vertical line has gradient $0$, or a horizontal line has an undefined gradient.
-- **Correct:** A **horizontal** line ($y = c$) has $\Delta y = 0$, so $m = 0$. A **vertical** line ($x = k$) has $\Delta x = 0$, so the denominator is $0$ and the gradient is **undefined**.
-- **Why this happens:** Mixing up zero in the numerator ($0$) with zero in the denominator (undefined).
+1. **$y$-intercept** (let $x = 0$):
+   $$0 - y = 4$$
+   $$-y = 4$$
+   $$y = -4$$
+   The $y$-intercept is $(0\ ;\ -4)$.
+2. **$x$-intercept** (let $y = 0$):
+   $$x - 0 = 4$$
+   $$x = 4$$
+   The $x$-intercept is $(4\ ;\ 0)$.
+3. Plot $(4\ ;\ 0)$ and $(0\ ;\ -4)$ and rule the straight line through them:
+
+```cartesian-diagram
+{
+  "version": "1.0",
+  "kind": "cartesian",
+  "viewBox": {
+    "width": 360,
+    "height": 320
+  },
+  "plotArea": {
+    "x": 40.0,
+    "y": 30.0,
+    "width": 282.0,
+    "height": 254.0
+  },
+  "domain": {
+    "xMin": -5.0,
+    "xMax": 5.0,
+    "yMin": -5.0,
+    "yMax": 5.0,
+    "xStep": 1.0,
+    "yStep": 1.0
+  },
+  "axes": {
+    "xLabel": "x",
+    "yLabel": "y",
+    "originLabel": "0",
+    "arrows": true,
+    "showGrid": true,
+    "showMinorGrid": false,
+    "showTickLabels": true,
+    "tickLabelHalo": true,
+    "xTickStep": 1.0,
+    "yTickStep": 1.0
+  },
+  "lines": [
+    {
+      "id": "line_3",
+      "slope": 1.0,
+      "yIntercept": -4.0,
+      "points": [
+        {
+          "x": -1.0,
+          "y": -5.0
+        },
+        {
+          "x": 5.0,
+          "y": 1.0
+        }
+      ],
+      "label": "x - y = 4",
+      "labelPosition": {
+        "x": 316.13,
+        "y": 192.53
+      },
+      "labelHalo": true,
+      "leaderTo": {
+        "x": 287.03,
+        "y": 167.1
+      },
+      "style": "solid",
+      "colorRole": "primary",
+      "arrows": true
+    }
+  ],
+  "points": [
+    {
+      "id": "x_int",
+      "x": 4.0,
+      "y": 0.0,
+      "label": "(4 ; 0)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "accent",
+      "labelOffset": {
+        "dx": -11.4,
+        "dy": -19.33
+      },
+      "labelX": 282.4,
+      "labelY": 137.67,
+      "labelHalo": true
+    },
+    {
+      "id": "y_int",
+      "x": 0.0,
+      "y": -4.0,
+      "label": "(0 ; -4)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "secondary",
+      "labelOffset": {
+        "dx": 33.96,
+        "dy": 9.92
+      },
+      "labelX": 214.96,
+      "labelY": 268.52,
+      "labelHalo": true
+    }
+  ],
+  "annotations": [],
+  "altText": "Straight line x - y = 4 plotted via the Dual-Intercept Method through x-intercept (4 ; 0) and y-intercept (0 ; -4)."
+}
+```
+
+The exact same direct substitution works on any rearranged linear equation:
+- For $x + 3y = 9$: letting $x = 0$ gives $3y = 9$ so $y = 3$, giving $(0\ ;\ 3)$; letting $y = 0$ gives $x = 9$, giving $(9\ ;\ 0)$.
+- For $1 - y = x$: letting $x = 0$ gives $1 - y = 0$ so $y = 1$, giving $(0\ ;\ 1)$; letting $y = 0$ gives $1 = x$, giving $(1\ ;\ 0)$.
+
+## Watch Out: When the Dual-Intercept Method Fails
+
+> **Watch Out:** The Dual-Intercept Method cannot be used on lines passing through the origin ($y = mx$, where $c = 0$).
+
+Analyse what happens if you try the Dual-Intercept Method on $y = 2x$:
+- Let $x = 0$:
+  $$y = 2(0)$$
+  $$y = 0$$
+  This gives the point $(0\ ;\ 0)$.
+- Let $y = 0$:
+  $$0 = 2x$$
+  $$x = 0$$
+  This gives the **exact same point** $(0\ ;\ 0)$!
+
+One point is **not enough** to determine a straight line. Whenever a straight line passes through the origin ($y = mx$), you must find a **second point** using either:
+- The **Table Method** (choose a convenient non-zero value such as $x = 1$, giving $y = 2(1) = 2$ and the point $(1\ ;\ 2)$), or
+- The **Gradient-Intercept Method** (start at $(0\ ;\ 0)$ and step right by $1$ and up by $2$ to reach $(1\ ;\ 2)$).
+
+```cartesian-diagram
+{
+  "version": "1.0",
+  "kind": "cartesian",
+  "viewBox": {
+    "width": 360,
+    "height": 320
+  },
+  "plotArea": {
+    "x": 40.0,
+    "y": 30.0,
+    "width": 282.0,
+    "height": 254.0
+  },
+  "domain": {
+    "xMin": -4.0,
+    "xMax": 4.0,
+    "yMin": -4.0,
+    "yMax": 4.0,
+    "xStep": 1.0,
+    "yStep": 1.0
+  },
+  "axes": {
+    "xLabel": "x",
+    "yLabel": "y",
+    "originLabel": "0",
+    "arrows": true,
+    "showGrid": true,
+    "showMinorGrid": false,
+    "showTickLabels": true,
+    "tickLabelHalo": true,
+    "xTickStep": 1.0,
+    "yTickStep": 1.0
+  },
+  "lines": [
+    {
+      "id": "line_origin",
+      "slope": 2.0,
+      "yIntercept": 0.0,
+      "points": [
+        {
+          "x": -2.0,
+          "y": -4.0
+        },
+        {
+          "x": 2.0,
+          "y": 4.0
+        }
+      ],
+      "label": "y = 2x",
+      "labelPosition": {
+        "x": 112.69,
+        "y": 217.84
+      },
+      "labelHalo": true,
+      "style": "solid",
+      "colorRole": "primary",
+      "arrows": true
+    }
+  ],
+  "points": [
+    {
+      "id": "origin",
+      "x": 0.0,
+      "y": 0.0,
+      "label": "(0 ; 0)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "accent",
+      "labelOffset": {
+        "dx": -32.13,
+        "dy": -9.92
+      },
+      "labelX": 148.87,
+      "labelY": 147.08,
+      "labelHalo": true
+    },
+    {
+      "id": "second_pt",
+      "x": 1.0,
+      "y": 2.0,
+      "label": "(1 ; 2)",
+      "showCoords": true,
+      "marker": "filled",
+      "colorRole": "secondary",
+      "labelOffset": {
+        "dx": 29.18,
+        "dy": 0.0
+      },
+      "labelX": 245.43,
+      "labelY": 93.5,
+      "labelHalo": true
+    }
+  ],
+  "annotations": [],
+  "altText": "Straight line y = 2x passing through the origin (0 ; 0), showing why both intercepts coincide and a second point (1 ; 2) is required."
+}
+```
+
+## Common Errors to Avoid
+
+- **Swapping the zero in $(x\ ;\ y)$:** Always remember that an $x$-intercept lies on the $x$-axis so its $y$-coordinate is $0$: $(a\ ;\ 0)$. A $y$-intercept lies on the $y$-axis so its $x$-coordinate is $0$: $(0\ ;\ b)$.
+- **Dropping a negative sign:** In equations like $x - y = 4$ or $2y - 4x = 8$, substituting $0$ leaves $-y = 4$ or $-4x = 8$ — do not lose the negative sign when dividing!
+- **Using Anglo commas or decimal points:** Always write $(1{,}5\ ;\ 0)$ with a South African decimal comma and a semicolon between coordinates — never a decimal point or a comma separator between $x$ and $y$.
+
+## Quick Check Before Practising
+
+1. For $y = -3x + 6$, what is the $y$-intercept $(0\ ;\ b)$ and what is the $x$-intercept $(a\ ;\ 0)$?
+2. For $2x - 3y = 6$, find both intercepts without rewriting into standard form.
+3. Explain in one sentence why the Dual-Intercept Method cannot sketch $y = -3x$ on its own.
