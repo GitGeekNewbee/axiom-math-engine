@@ -1,23 +1,23 @@
 # AXIOM_STATE.md — Ground-Truth Project Handover
 
-**Last Updated:** 26 December 2026  
-**Release Milestone:** `v0.5-prebeta-classroom-ux` (annotated tag pushed across both repositories)  
+**Last Updated:** 27 December 2026  
+**Release Milestone:** `v0.5-prebeta-classroom-ux` (live production tag) + **Wave 6 Linear Graphs Realignment Complete** (PRs #10–#12 on `axiom-math-engine` `main` `3fbefb9`)  
 **Target Launch:** 13 January 2027 — Grade 9 Live Classroom Beta at Harvest Combined School  
-**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across 53 compiled CAPS nodes).
+**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **59** compiled CAPS nodes).
 
 ---
 
 ## 1. Release Milestone & Live Deployment State
 
-* **Annotated Release Tag:** `v0.5-prebeta-classroom-ux`
-  * **Backend (`axiom-math-engine`, `main`):** commit `23fd178`
+* **Live Production Release Tag (`v0.5-prebeta-classroom-ux`):**
+  * **Backend (`axiom-math-engine`, tagged production release):** commit `23fd178` (current `main` at `3fbefb9` with Wave 6 PRs #10–#12 merged)
   * **Frontend (`axiom-frontend`, `main`):** commit `bad81d0`
 * **Live Production Endpoints (Verified 26 December 2026):**
   * **Frontend (Vercel):** `https://axiom-frontend-cyan.vercel.app` (HTTP 200)
   * **Backend (Google Cloud Run):** `https://axiom-math-engine-364807343834.us-central1.run.app` (OpenAPI live with `/v1/practice/leaderboard`; curriculum endpoints auth-protected)
 * **Database & Migrations:**
   * Latest migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon).
-  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux`.
+  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux` or Wave 6.
 * **Stack Summary:**
   * **Frontend:** `C:\Users\Hagan\Desktop\axiom-frontend` — Next.js `16.4.5` (`--webpack`, never Turbopack), TypeScript, Tailwind CSS (`@tailwindcss/postcss`), KaTeX (`SaLatexMath`), deterministic SVG (`GeometryDiagram.tsx`).
   * **Backend:** `C:\Users\Hagan\Desktop\axiom-math-engine` — FastAPI, Python, SQLAlchemy (async), Neon PostgreSQL, SymPy deterministic verification, NetworkX DAG + FSRS/FIRe adaptive engine.
@@ -26,12 +26,13 @@
 
 ## 2. Verified Test & Build Gate Baseline
 
-* **Backend (`axiom-math-engine`):**
-  * `pytest -q -m "not redteam_llm"`: **493 passed, 0 failed**
-  * `scripts/validate_curriculum_dag.py`: **PASS** — 53/53 compiled Grade 9 nodes, 107/107 weighted prerequisite edges, 0 cycles, 0 self-loops, 0 dangling edges
-  * `verify_node.py` (200 seeds, KP1–KP4) on `gr9_pat_001`–`gr9_pat_003`: **0 findings**
+* **Backend (`axiom-math-engine`, Wave 6 `main` `3fbefb9`):**
+  * `pytest -q -m "not redteam_llm"`: **594 passed, 0 failed**
+  * `scripts/lint_blueprint.py blueprints`: **59/59** compiled Grade 9 nodes checked, `0` issues
+  * `scripts/validate_curriculum_dag.py`: **PASS** — **59/59** compiled Grade 9 nodes, **116/116** weighted prerequisite edges, `0` cycles, `0` self-loops, `0` dangling edges, exact parity with `axiom_local.db` (650/650 full catalogue nodes, 1 041/1 041 edges)
+  * `scripts/verify_node.py gr9_pfa_014 gr9_pfa_015 gr9_pfa_016 gr9_pfa_017 gr9_pfa_018 gr9_pfa_019` (4 800 seeds total, KP1–KP4): **6 passed, 0 flagged** (28/28 embedded `cartesian-diagram` specs pass `validate_cartesian_spec(spec) == []`)
   * `ruff`: **0 errors** across all modified/added files
-* **Frontend (`axiom-frontend`):**
+* **Frontend (`axiom-frontend`, `v0.5-prebeta-classroom-ux`):**
   * `npx tsc --noEmit`: **0 errors**
   * `npm run lint`: **0 errors/warnings**
   * `npm run build` (Next.js `16.4.5` `--webpack`): **passed**, 7/7 static pages generated
@@ -47,10 +48,20 @@
 
 ---
 
-## 3. New Capabilities & Locked Contracts (`v0.5-prebeta-classroom-ux`)
+## 3. Completed Curriculum Waves & Locked Contracts
 
+### Wave 6 Complete (Term 3 — Linear Graphs, PRs #10–#12)
+Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the `59/59` baseline:
+1. `gr9_pfa_014` — The Cartesian Plane, Plotting Points, and the Table Method (with native v1.0 Quadrant I–IV callout diagram)
+2. `gr9_pfa_015` — Standard Form ($y = mx + c$), Gradient, and the Gradient-Intercept Method
+3. `gr9_pfa_016` — The Dual-Intercept Method
+4. `gr9_pfa_017` — Special Lines and Points of Intersection ($y = mx$, $y = x$, $y = -x$, $y = c$, $x = k$)
+5. `gr9_pfa_018` — Parallel Lines, Perpendicular Lines, and Testing Points ($\text{LHS} = \text{RHS}$)
+6. `gr9_pfa_019` — Determining the Equation of a Straight Line (Capstone + integrated multi-line graphs)
+
+### Classroom UX Capabilities (`v0.5-prebeta-classroom-ux`)
 1. **Deterministic DBE CAPS Grade 9 ATP Pacing & Strand Rename:**
-   * `app/curriculum/atp.py` assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..53`, topologically aligned to all 107 edges) across all 53 Grade 9 nodes.
+   * `app/curriculum/atp.py` assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..59`, topologically aligned to all 116 edges) across all 59 compiled Grade 9 nodes.
    * Grade 9 `FUNCTIONS_PATTERNS_CALCULUS` maps to **`"Patterns, Functions and Algebra"`** on all human-readable strand labels (`strand`, `macro_strand_label`, `label`, and frontend `lib/capsStrand.ts`). Zero `"Calculus"` strings appear in Grade 9 UI or payloads.
    * Teacher Dashboard Mastery tab provides a Term 1–4 + Full Year CAPS ATP Pacing Roadmap with expandable unit rows and a secondary `Paper 1 / Paper 2` revision filter.
 2. **Grouped Class Topic Unlocks (Access ≠ Mastery):**
@@ -73,6 +84,7 @@
 ## 4. Non-Negotiable Guardrails (Do Not Regress)
 
 * **Strict SA Notation & Proofs:** Strict South African decimal comma (`,`) enforcement (`FORMAT_INTERCEPT` on `.`), `ROUND_HALF_UP` rounding, space thousands separators (`10 000`), and same-line geometric proof reasons.
+* **Locked Linear Graphs CAPS Rules:** `$y = mx + c$` is the **only** "standard form" in South African Grade 9 CAPS (never apply US "standard form" to $ax + by = c$ or $ax + by + d = 0$); Transformation Geometry ($P \to P'$, translations, reflections, rotations) belongs strictly in Space and Shape, never in Linear Graphs; Stage 0 Cartesian Plane Renderer (`kind: "cartesian"` v1.0) supports native Quadrant I–IV labels via `type: "callout"` and passes `validate_cartesian_spec(spec) == []`.
 * **Paper-First Attempt 1 & 1-Slip Retry Fork:** Paper-first bare final answer on Attempt 1 (with explicit opt-outs for `gr9_equ_003` domain restrictions and formal geometry proofs) and capped 1-slip retry fork (`used_slip_retry`, disabled on MCQs).
 * **Anti-Spoiler, Privacy & Vocabulary Hygiene:** Zero Attempt-1 spoiler leaks, zero raw learner input echo, and `## Key Vocabulary` headings (never display `"EFAL"` in learner or teacher UI).
 * **Editorial & Staff Conventions:** South African / British English spelling (`analyse`, `normaliser`, `personalisation`, `factorisation`, `programme`, `standardise`), Title Case headings (no all-caps UI labels), and refer to school staff as **teachers** or **educators**.

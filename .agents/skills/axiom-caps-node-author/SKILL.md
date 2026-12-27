@@ -72,6 +72,12 @@ blueprint edit (`blueprints/<node_id>/lesson.md`, `spec.json`), generator
     `°` on angle answers (`MISSING_DEGREE_SYMBOL` when omitted; excluded for
     side lengths, ratios, and polygon side counts).
   - Use canonical `∥gram` in primary text and reason banks (never primary `∥m`).
+- **Linear Graphs CAPS Rules (Wave 6 — Locked Standard):**
+  - `$y = mx + c$` is the **only** "standard form" in South African Grade 9 CAPS.
+    Never apply US "standard form" terminology to $ax + by = c$ or $ax + by + d = 0$
+    (describe those as rearranged linear equations not yet in standard form).
+  - Transformation Geometry ($P \to P'$, translations, reflections, rotations)
+    belongs strictly in Space and Shape, never in Linear Graphs.
 
 ---
 
@@ -126,9 +132,11 @@ blueprint edit (`blueprints/<node_id>/lesson.md`, `spec.json`), generator
      `tests/test_redteam_personas.py` plus any modified, staged, or newly added
      `tests/**/test_*.py` files
 - **Pre-Merge / Pre-Commit Full Deterministic Gate:** Run
-  `.\scripts\Invoke-AxiomGate.ps1 -Mode Full` before every merge or commit to
-  execute the complete 471+ deterministic test suite (including 200-seed
-  geometry and wave sweeps).
+  `.\scripts\Invoke-AxiomGate.ps1 -Mode Full` (or
+  `python scripts/run_axiom_gate.py --mode full` in Linux sandboxes) before
+  every merge or commit to execute the complete 594+ deterministic test suite
+  (59/59 Grade 9 nodes, 116/116 edges, including 200-seed geometry and wave
+  sweeps).
 - **Mandatory Test Registration:** Register every new Grade 9 or Grade 8 node in:
   - `tests/test_redteam_personas.py` (adversarial notation, spoiler, retry, and
     scope-boundary coverage)
@@ -165,10 +173,14 @@ blueprint edit (`blueprints/<node_id>/lesson.md`, `spec.json`), generator
 
 ## 8. Deterministic Visuals Only
 
-- Author all visual diagrams strictly as deterministic `diagram_spec` JSON
-  (e.g., `DiagramSpec` v1.0 via `generators/grade9/_geometry.py` and
-  `_geometry_layout.py`, fenced ```` ```geometry-diagram ```` blocks in
-  `lesson.md`, and deterministic specs for future function/graph visuals).
+- Author all visual diagrams strictly as deterministic `diagram_spec` JSON:
+  - **Euclidean Geometry (`kind: "euclidean"` v1.0):** via
+    `generators/grade9/_geometry.py` and `_geometry_layout.py`, and fenced
+    ```` ```geometry-diagram ```` blocks in `lesson.md`.
+  - **Stage 0 Cartesian Plane Renderer (`kind: "cartesian"` v1.0):** via
+    `generators/grade9/_cartesian.py`, and fenced ```` ```cartesian-diagram ````
+    blocks in `lesson.md`. Supports native Quadrant I–IV labels via
+    `type: "callout"` and must pass `validate_cartesian_spec(spec) == []`.
 - **Never** author or embed freehand SVG markup in lessons, specs, or
   generators.
 
@@ -180,7 +192,7 @@ blueprint edit (`blueprints/<node_id>/lesson.md`, `spec.json`), generator
 2. Confirm `lesson.md` uses `## Key Vocabulary`, SA/UK spelling, Title Case headings, UTF-8 without BOM, and deterministic `diagram_spec` JSON (no freehand SVG).
 3. Run deterministic checks (per-turn fast checks run automatically via the Stop hook; run the full gate before every merge/commit):
    - Fast per-turn Stop hook checks: scoped `.venv\Scripts\ruff.exe check <changed .py>`, `scripts\lint_blueprint.py`, `verify_node.py`, `scripts\validate_curriculum_dag.py`, and `.venv\Scripts\python.exe -m pytest -q -m "not redteam_llm" tests/test_redteam_personas.py <changed_tests>`
-   - Pre-merge / pre-commit full deterministic gate: `.\scripts\Invoke-AxiomGate.ps1 -Mode Full` (471+ tests including 200-seed sweeps)
+   - Pre-merge / pre-commit full deterministic gate: `.\scripts\Invoke-AxiomGate.ps1 -Mode Full` (or `python scripts/run_axiom_gate.py --mode full` — 594+ tests across 59/59 Grade 9 nodes, 116/116 edges, including 200-seed sweeps)
    - Strand-completion LLM gates (new/changed nodes only): `pytest -q -m redteam_llm` and `scripts\qa_swarm.py --nodes <node_ids>`
 4. Verify the new node is registered in `tests/test_redteam_personas.py` and the strand contract test.
 5. Never touch `axiom-frontend` during a backend pass, and never seed the database without explicit user confirmation.
