@@ -118,7 +118,7 @@ so the reviewer on **Antigravity Mobile** can audit and approve in seconds:
 | Ruff | PASS / FAIL | `<count> touched .py files clean` |
 | Blueprint Lint | PASS / FAIL | `<N> nodes checked, 0 issues` |
 | Verify Node | PASS / SKIP / FAIL | `<nodes verified or N/A (no node changes)>` |
-| DAG Validation | PASS / FAIL | `<53/53 Grade 9 nodes, 107/107 edges, 0 cycles>` |
+| DAG Validation | PASS / FAIL | `<59/59 Grade 9 nodes, 116/116 edges, 0 cycles>` |
 | Pytest (Deterministic) | PASS / FAIL | `<passed> passed, <failed> failed` |
 
 - **Next Decision Needed:**
