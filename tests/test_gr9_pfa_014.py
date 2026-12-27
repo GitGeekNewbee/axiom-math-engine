@@ -66,10 +66,10 @@ def test_gr9_pfa_014_curriculum_wiring_atp_entry_bridge_and_strands() -> None:
     assert entry["title"] == "The Cartesian Plane, Plotting Points, and the Table Method"
     assert entry["generator_module"] == "generators.grade9.gr9_pfa_014"
     assert set(entry["prerequisite_ids"]) == {"gr9_fnc_001", "gr9_fnc_002"}
-    assert set(entry["unlocks"]) == {"gr9_pfa_015", "gr9_pfa_016"}
+    assert set(entry["unlocks"]) == {"gr9_pfa_015"}
 
     assert "gr9_pfa_014" in graph["nodes"]["gr9_pfa_015"]["prerequisite_ids"]
-    assert "gr9_pfa_014" in graph["nodes"]["gr9_pfa_016"]["prerequisite_ids"]
+    assert "gr9_pfa_015" in graph["nodes"]["gr9_pfa_016"]["prerequisite_ids"]
 
     atp_14 = get_atp_metadata(NODE_ID)
     atp_15 = get_atp_metadata("gr9_pfa_015")

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
   "node_count": 59,
-  "edge_count": 118,
+  "edge_count": 117,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -419,24 +419,19 @@
       "weight": 0.5
     },
     {
-      "prerequisite_id": "gr9_pfa_014",
-      "target_id": "gr9_pfa_016",
-      "weight": 0.5
-    },
-    {
-      "prerequisite_id": "gr9_int_002",
-      "target_id": "gr9_pfa_016",
-      "weight": 0.5
-    },
-    {
       "prerequisite_id": "gr9_pfa_015",
-      "target_id": "gr9_pfa_017",
+      "target_id": "gr9_pfa_016",
+      "weight": 0.5
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_pfa_016",
       "weight": 0.5
     },
     {
       "prerequisite_id": "gr9_pfa_016",
       "target_id": "gr9_pfa_017",
-      "weight": 0.5
+      "weight": 1.0
     },
     {
       "prerequisite_id": "gr9_pfa_016",
@@ -762,8 +757,7 @@
         "gr9_alg_001",
         "gr9_alg_004",
         "gr9_alg_008",
-        "gr9_pfa_015",
-        "gr9_pfa_016"
+        "gr9_pfa_015"
       ]
     },
     "gr9_exp_001": {
@@ -2086,7 +2080,8 @@
         "gr9_ssg_008",
         "gr9_equ_002",
         "gr9_equ_004",
-        "gr9_equ_005"
+        "gr9_equ_005",
+        "gr9_pfa_016"
       ]
     },
     "gr9_ssg_008": {
@@ -2701,8 +2696,7 @@
         "gr9_fnc_002": 0.35
       },
       "unlocks": [
-        "gr9_pfa_015",
-        "gr9_pfa_016"
+        "gr9_pfa_015"
       ]
     },
     "gr9_pfa_015": {
@@ -2740,12 +2734,12 @@
         "gr9_int_002": 0.35
       },
       "unlocks": [
-        "gr9_pfa_017"
+        "gr9_pfa_016"
       ]
     },
     "gr9_pfa_016": {
       "node_id": "gr9_pfa_016",
-      "title": "Gradient and Special Lines",
+      "title": "The Dual-Intercept Method",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
@@ -2760,22 +2754,22 @@
       "display_order": null,
       "is_compiled": true,
       "prerequisite_ids": [
-        "gr9_pfa_014",
-        "gr9_int_002"
+        "gr9_pfa_015",
+        "gr9_equ_001"
       ],
       "prerequisite_edges": [
         {
-          "prerequisite_id": "gr9_pfa_014",
+          "prerequisite_id": "gr9_pfa_015",
           "weight": 0.5
         },
         {
-          "prerequisite_id": "gr9_int_002",
+          "prerequisite_id": "gr9_equ_001",
           "weight": 0.5
         }
       ],
       "fire_credit_weights": {
-        "gr9_pfa_014": 0.35,
-        "gr9_int_002": 0.35
+        "gr9_pfa_015": 0.35,
+        "gr9_equ_001": 0.35
       },
       "unlocks": [
         "gr9_pfa_017",
@@ -2784,7 +2778,7 @@
     },
     "gr9_pfa_017": {
       "node_id": "gr9_pfa_017",
-      "title": "Sketching and Interpreting Straight-Line Graphs",
+      "title": "Special Lines and Points of Intersection",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
@@ -2799,22 +2793,16 @@
       "display_order": null,
       "is_compiled": true,
       "prerequisite_ids": [
-        "gr9_pfa_015",
         "gr9_pfa_016"
       ],
       "prerequisite_edges": [
         {
-          "prerequisite_id": "gr9_pfa_015",
-          "weight": 0.5
-        },
-        {
           "prerequisite_id": "gr9_pfa_016",
-          "weight": 0.5
+          "weight": 1.0
         }
       ],
       "fire_credit_weights": {
-        "gr9_pfa_015": 0.35,
-        "gr9_pfa_016": 0.35
+        "gr9_pfa_016": 0.5
       },
       "unlocks": [
         "gr9_pfa_018"

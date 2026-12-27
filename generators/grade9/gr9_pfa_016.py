@@ -1,15 +1,20 @@
-"""Standalone micro-generator for gr9_pfa_016: Gradient and Special Lines.
+"""Standalone micro-generator for gr9_pfa_016: The Dual-Intercept Method.
 
 Covers a 4-KP Grade 9 CAPS mastery progression using the Stage 0 deterministic
 Cartesian Plane Renderer (``kind: "cartesian"`` v1.0):
-  - KP 1: Reading (x ; y) coordinates & calculating gradient from a straight-line graph
-          (positive/negative integers and clean fractions; worked examples include
-          gradient_triangle annotations with Δy rise and Δx run)
-  - KP 2: Calculating gradient from two ordered pairs or a table of values
-          (m = (y2 - y1) / (x2 - x1), modelling negative-coordinate subtraction)
-  - KP 3: Special lines — horizontal (y = c, m = 0) and vertical (x = k, undefined gradient)
-          across Cartesian graphs, ordered pairs, and tables of values
-  - KP 4: Steepness, direction, and finding an unknown coordinate k (MOTS / HOTS)
+  - KP 1: Reading exact x-intercepts (a ; 0) and y-intercepts (0 ; b) directly
+          from a validated Cartesian straight-line graph (with swapped (y ; x)
+          1-slip detection)
+  - KP 2: Calculating x- and y-intercepts from standard form (y = mx + c),
+          including integer and clean South African decimal-comma intercepts
+          such as (1,5 ; 0) and (-2,5 ; 0)
+  - KP 3: Calculating x- and y-intercepts directly from rearranged linear
+          equations not yet in standard form (e.g. 2y - 4x = 8, x - y = 4,
+          x + 3y = 9, 1 - y = x, y - 2x = -2), watching negative coefficients
+  - KP 4: Matching an equation to labelled lines (A, B, C) via its two
+          intercepts, identifying equations through the origin (y = mx) where
+          the Dual-Intercept Method fails, and calculating the second intercept
+          needed to complete a sketch (MOTS / HOTS)
 """
 
 from __future__ import annotations
@@ -25,22 +30,20 @@ from app.curriculum.loader import NodeRecord
 from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
+    MultipleChoiceOption,
     QuestionGenerator,
     SocraticStepServerOnly,
     WorkedExampleStep,
 )
 from app.generators.registry import register_node_generator
-from app.generators.spec_engine import load_node_spec, to_display_latex
+from app.generators.spec_engine import load_node_spec
 from app.notation.ast_forms import RequiredASTForm
 
 from generators.grade9._cartesian import (
     build_cartesian_spec,
-    format_sa_coord,
-    format_sa_linear_equation,
     format_sa_number,
     make_cartesian_line,
     make_cartesian_point,
-    make_gradient_triangle,
 )
 from generators.grade9._cartesian_layout import validate_cartesian_spec
 from generators.grade9._common import (
@@ -54,54 +57,49 @@ NODE_ID = "gr9_pfa_016"
 
 _RULE_SUMMARY_BY_KP: dict[int, str] = {
     1: (
-        "**Reading Coordinates and Calculating Gradient From a Straight-Line Graph:**\n"
-        "1. Read each plotted point in South African $(x\\ ;\\ y)$ form: horizontal **$x$-value first**, vertical **$y$-value second**.\n"
-        "2. Apply the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ (vertical rise $\\Delta y$ over horizontal run $\\Delta x$).\n"
-        "3. Check direction: a line rising left-to-right has $m > 0$; a line falling left-to-right has $m < 0$."
+        "**Reading $x$- and $y$-Intercepts From a Straight-Line Graph:**\n"
+        "1. The **$x$-intercept** is where the line crosses the horizontal $x$-axis ($y = 0$), written $(a\\ ;\\ 0)$.\n"
+        "2. The **$y$-intercept** is where the line crosses the vertical $y$-axis ($x = 0$), written $(0\\ ;\\ b)$.\n"
+        "3. Always write the horizontal $x$-value first and the vertical $y$-value second in South African $(x\\ ;\\ y)$ form."
     ),
     2: (
-        "**Calculating Gradient From Two Points or a Table of Values:**\n"
-        "1. In a table of values, each column gives one ordered pair $(x\\ ;\\ y)$ — take the input $x$-value (domain) first and the output $y$-value (range) second.\n"
-        "2. Substitute $(x_1\\ ;\\ y_1)$ and $(x_2\\ ;\\ y_2)$ into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, placing negative numbers in brackets when subtracting.\n"
-        "3. Simplify completely as an integer, simplified fraction, or exact SA decimal comma."
+        "**Dual-Intercept Method on Standard Form ($y = mx + c$):**\n"
+        "1. **$y$-intercept:** Let $x = 0$ and solve for $y$, giving $(0\\ ;\\ c)$.\n"
+        "2. **$x$-intercept:** Let $y = 0$ and solve $0 = mx + c$ for $x$, giving $(a\\ ;\\ 0)$.\n"
+        "3. Keep strictly one equals sign per line and use a South African decimal comma ($,$) for terminating decimals."
     ),
     3: (
-        "**Special Lines — Horizontal ($y = c$) and Vertical ($x = k$):**\n"
-        "1. **Horizontal line:** Every point shares the same $y$-value $c$, so $\\Delta y = 0$, the gradient is $m = 0$, and the equation is $y = c$.\n"
-        "2. **Vertical line:** Every point shares the same $x$-value $k$, so $\\Delta x = 0$, the gradient is **undefined** (division by $0$ is undefined), and the equation is $x = k$.\n"
-        "3. Never confuse a gradient of $0$ (flat horizontal line) with an undefined gradient (upright vertical line)."
+        "**Dual-Intercept Method on Equations Not Yet in Standard Form:**\n"
+        "1. You do **not** need to rewrite the equation into $y = mx + c$ first — substitute $x = 0$ or $y = 0$ directly.\n"
+        "2. Watch negative signs carefully when one term vanishes (for example, $0 - y = 4$ gives $-y = 4$, so $y = -4$).\n"
+        "3. Write your final intercept in South African $(x\\ ;\\ y)$ semicolon form."
     ),
     4: (
-        "**Steepness, Direction, and Finding an Unknown Coordinate:**\n"
-        "1. Steepness depends on $|m|$: a larger absolute value $|m|$ means a steeper line, whether $m$ is positive or negative.\n"
-        "2. To find an unknown coordinate $k$, substitute the known gradient $m$ and coordinates into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ and solve step by step.\n"
-        "3. Three points $A$, $B$, and $C$ lie on the same straight line (are collinear) when $m_{AB} = m_{BC}$."
+        "**Applying the Dual-Intercept Method and Knowing When It Fails:**\n"
+        "1. Match a linear equation to its graph by checking **both** intercepts: $(a\\ ;\\ 0)$ on the $x$-axis and $(0\\ ;\\ b)$ on the $y$-axis.\n"
+        "2. Any line passing through the origin ($y = mx$, where $c = 0$) **cannot** be sketched with the Dual-Intercept Method alone because both intercepts give the single point $(0\\ ;\\ 0)$.\n"
+        "3. For a line through the origin, find a second point with the Table Method or Gradient-Intercept Method."
     ),
 }
 
 _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     1: [
-        ("pfa_gradient_from_graph", "graph_grad_pos_int"),
-        ("pfa_gradient_from_graph", "graph_grad_neg_int"),
-        ("pfa_gradient_from_graph", "graph_grad_frac"),
+        ("pfa_read_intercepts_from_graph", "read_x_int_graph"),
+        ("pfa_read_intercepts_from_graph", "read_y_int_graph"),
     ],
     2: [
-        ("pfa_gradient_from_points_or_table", "two_points_int"),
-        ("pfa_gradient_from_points_or_table", "two_points_frac"),
-        ("pfa_gradient_from_points_or_table", "table_of_values"),
+        ("pfa_calc_intercept_std_form", "std_y_int"),
+        ("pfa_calc_intercept_std_form", "std_x_int_int"),
+        ("pfa_calc_intercept_std_form", "std_x_int_dec"),
     ],
     3: [
-        ("pfa_special_lines_horiz_vert", "horiz_graph_grad"),
-        ("pfa_special_lines_horiz_vert", "vert_graph_grad"),
-        ("pfa_special_lines_horiz_vert", "horiz_points_eq"),
-        ("pfa_special_lines_horiz_vert", "vert_points_eq"),
-        ("pfa_special_lines_horiz_vert", "special_table_grad"),
+        ("pfa_calc_intercept_rearranged", "non_std_x_int"),
+        ("pfa_calc_intercept_rearranged", "non_std_y_int"),
     ],
     4: [
-        ("pfa_gradient_unknown_and_steepness", "unknown_y2"),
-        ("pfa_gradient_unknown_and_steepness", "unknown_x2"),
-        ("pfa_gradient_unknown_and_steepness", "compare_steepness_graph"),
-        ("pfa_gradient_unknown_and_steepness", "collinear_unknown_y"),
+        ("pfa_dual_intercept_match_graph", "match_graph_dual_int"),
+        ("pfa_dual_intercept_fails_origin", "fails_origin_mcq"),
+        ("pfa_dual_intercept_second_intercept", "second_intercept_calc"),
     ],
 }
 
@@ -111,15 +109,19 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
 # ---------------------------------------------------------------------------
 
 
-def _frac_to_plain(frac: Fraction) -> str:
-    """Format a simplified Fraction as an exact plain answer ('2', '-3', '-1/2', '2/3')."""
+def _frac_to_sa_plain(frac: Fraction) -> str:
+    """Format an exact integer or clean terminating Fraction in SA decimal-comma text."""
     if frac.denominator == 1:
         return str(frac.numerator)
-    return f"{frac.numerator}/{frac.denominator}"
+    val = dec(frac.numerator) / dec(frac.denominator)
+    return format_sa_number(val, max_decimals=2)
 
 
-def _frac_to_latex(frac: Fraction) -> str:
-    """Format a simplified Fraction in clean LaTeX math mode."""
+def _frac_to_sa_latex(frac: Fraction) -> str:
+    return _frac_to_sa_plain(frac).replace(",", "{,}")
+
+
+def _frac_to_latex_exact(frac: Fraction) -> str:
     if frac.denominator == 1:
         return str(frac.numerator)
     if frac.numerator < 0:
@@ -127,28 +129,32 @@ def _frac_to_latex(frac: Fraction) -> str:
     return f"\\dfrac{{{frac.numerator}}}{{{frac.denominator}}}"
 
 
-def _frac_to_sa_decimal_or_none(frac: Fraction) -> str | None:
-    """Return SA decimal-comma representation if frac terminates in <= 2 decimal places."""
-    if frac.denominator in (2, 4, 5):
-        val = dec(frac.numerator) / dec(frac.denominator)
-        return format_sa_number(val, max_decimals=2)
-    return None
+def _sa_coord_latex(x_frac: Fraction, y_frac: Fraction) -> str:
+    return f"({_frac_to_sa_latex(x_frac)}\\ ;\\ {_frac_to_sa_latex(y_frac)})"
 
 
-def _sub_expr(a: int, b: int) -> str:
-    """Format ``a - b`` with explicit brackets around negative ``b`` (e.g., ``4 - (-2)``)."""
-    return f"{a} - ({b})" if b < 0 else f"{a} - {b}"
+def _sa_coord_plain(x_frac: Fraction, y_frac: Fraction) -> str:
+    return f"({_frac_to_sa_plain(x_frac)} ; {_frac_to_sa_plain(y_frac)})"
 
 
-def _format_table_markdown(xs: list[int], ys: list[int]) -> str:
-    """Format a compact 4-column Markdown table of (x ; y) values."""
-    x_cells = " | ".join(f"${v}$" for v in xs)
-    y_cells = " | ".join(f"${v}$" for v in ys)
-    return (
-        f"| $x$ (input) | {x_cells} |\n"
-        f"| :--- | :---: | :---: | :---: | :---: |\n"
-        f"| $y$ (output) | {y_cells} |"
-    )
+def _format_std_eq_latex(m: Fraction, c: int) -> str:
+    """Format ``y = mx + c`` in clean LaTeX."""
+    if m == 0:
+        return f"y = {c}"
+    if m == 1:
+        mx = "x"
+    elif m == -1:
+        mx = "-x"
+    elif m.denominator == 1:
+        mx = f"{m.numerator}x"
+    else:
+        mx = f"{_frac_to_latex_exact(m)}x"
+
+    if c == 0:
+        return f"y = {mx}"
+    if c > 0:
+        return f"y = {mx} + {c}"
+    return f"y = {mx} - {abs(c)}"
 
 
 def _make_axes_config(x_tick_step: int = 1, y_tick_step: int = 1) -> dict[str, Any]:
@@ -166,225 +172,6 @@ def _make_axes_config(x_tick_step: int = 1, y_tick_step: int = 1) -> dict[str, A
     }
 
 
-# ---------------------------------------------------------------------------
-# Precomputed Deterministic Parameter Pools (Non-Degenerate & Validated)
-# ---------------------------------------------------------------------------
-
-
-def _build_kp1_graph_pools() -> tuple[
-    list[tuple[int, int, int, int, Fraction]],
-    list[tuple[int, int, int, int, Fraction]],
-    list[tuple[int, int, int, int, Fraction]],
-]:
-    pos_int: list[tuple[int, int, int, int, Fraction]] = []
-    neg_int: list[tuple[int, int, int, int, Fraction]] = []
-    frac_pool: list[tuple[int, int, int, int, Fraction]] = []
-    allowed_fracs = {
-        Fraction(-3, 2),
-        Fraction(-1, 2),
-        Fraction(1, 2),
-        Fraction(3, 2),
-        Fraction(-2, 3),
-        Fraction(2, 3),
-    }
-
-    for x1 in range(-4, 2):
-        for x2 in range(x1 + 2, 5):
-            for y1 in range(-4, 5):
-                for y2 in range(-4, 5):
-                    if y1 == y2:
-                        continue
-                    # Exclude lesson.md Worked Examples 1 & 2 exact pairs
-                    if (x1, y1, x2, y2) in {(-1, -2, 2, 4), (-2, 3, 2, 1)}:
-                        continue
-                    dx = x2 - x1
-                    dy = y2 - y1
-                    m = Fraction(dy, dx)
-                    # Require points to span across quadrants or clear separation
-                    if dx > 6 or abs(dy) > 7:
-                        continue
-                    if m.denominator == 1 and m in (Fraction(1), Fraction(2), Fraction(3)):
-                        if x1 < 0 < x2 or y1 < 0 < y2:
-                            pos_int.append((x1, y1, x2, y2, m))
-                    elif m.denominator == 1 and m in (Fraction(-1), Fraction(-2), Fraction(-3)):
-                        if x1 < 0 < x2 or y2 < 0 < y1:
-                            neg_int.append((x1, y1, x2, y2, m))
-                    elif m in allowed_fracs and abs(dy) >= 2:
-                        frac_pool.append((x1, y1, x2, y2, m))
-
-    return pos_int, neg_int, frac_pool
-
-
-_KP1_POS_INT_POOL, _KP1_NEG_INT_POOL, _KP1_FRAC_POOL = _build_kp1_graph_pools()
-
-
-def _build_kp2_pools() -> tuple[
-    list[tuple[int, int, int, int, Fraction]],
-    list[tuple[int, int, int, int, Fraction]],
-    list[tuple[list[int], list[int], Fraction]],
-]:
-    pts_int: list[tuple[int, int, int, int, Fraction]] = []
-    pts_frac: list[tuple[int, int, int, int, Fraction]] = []
-    allowed_fracs = {
-        Fraction(-3, 2),
-        Fraction(-1, 2),
-        Fraction(1, 2),
-        Fraction(3, 2),
-        Fraction(-2, 3),
-        Fraction(2, 3),
-    }
-
-    for x1 in range(-6, 5):
-        for x2 in range(x1 + 2, 7):
-            for y1 in range(-8, 9):
-                for y2 in range(-8, 9):
-                    if y1 == y2:
-                        continue
-                    if not (x1 < 0 or y1 < 0 or x2 < 0 or y2 < 0):
-                        continue
-                    m = Fraction(y2 - y1, x2 - x1)
-                    if m.denominator == 1 and m in (
-                        Fraction(-4),
-                        Fraction(-3),
-                        Fraction(-2),
-                        Fraction(-1),
-                        Fraction(1),
-                        Fraction(2),
-                        Fraction(3),
-                        Fraction(4),
-                    ):
-                        if len(pts_int) < 180 and (x1 < 0 and (y1 < 0 or y2 < 0)):
-                            pts_int.append((x1, y1, x2, y2, m))
-                    elif m in allowed_fracs and len(pts_frac) < 180:
-                        if x1 < 0 or y1 < 0:
-                            pts_frac.append((x1, y1, x2, y2, m))
-
-    tables: list[tuple[list[int], list[int], Fraction]] = []
-    for m_num, m_den in (
-        (-3, 1),
-        (-2, 1),
-        (-1, 1),
-        (1, 1),
-        (2, 1),
-        (3, 1),
-        (-1, 2),
-        (1, 2),
-        (-3, 2),
-        (3, 2),
-    ):
-        step_x = m_den if m_den > 1 else 2
-        m = Fraction(m_num, m_den)
-        for x0 in (-4, -2, -1, 0):
-            for c in (-5, -3, -2, -1, 1, 2, 4, 5):
-                if m == Fraction(-2) and c == 3 and x0 == -2:
-                    continue  # Exclude lesson.md Worked Example 3
-                xs = [x0 + i * step_x for i in range(4)]
-                ys_frac = [m * x + c for x in xs]
-                if all(yf.denominator == 1 and abs(yf.numerator) <= 15 for yf in ys_frac):
-                    tables.append((xs, [yf.numerator for yf in ys_frac], m))
-
-    return pts_int, pts_frac, tables
-
-
-_KP2_INT_POOL, _KP2_FRAC_POOL, _KP2_TABLE_POOL = _build_kp2_pools()
-
-_KP3_HORIZ_POOL: list[tuple[int, int, int]] = [
-    (x1, x2, c)
-    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
-    for x1 in (-4, -3, -2, -1)
-    for x2 in (1, 2, 3, 4)
-    if not (c == 3 and x1 == -3 and x2 == 2)
-]
-
-_KP3_VERT_POOL: list[tuple[int, int, int]] = [
-    (k, y1, y2)
-    for k in (-4, -3, -2, -1, 1, 2, 3, 4)
-    for y1 in (-4, -3, -2, -1)
-    for y2 in (1, 2, 3, 4)
-    if not (k == -2 and y1 == -3 and y2 == 2)
-]
-
-_KP3_TABLE_POOL: list[tuple[str, list[int], list[int], int]] = [
-    ("horiz", [-3, -1, 1, 3], [c, c, c, c], c) for c in (-5, -4, -2, -1, 1, 2, 4, 5)
-] + [
-    ("vert", [k, k, k, k], [-3, -1, 2, 4], k) for k in (-5, -4, -3, -1, 1, 2, 3, 5)
-]
-
-
-def _build_kp4_pools() -> tuple[
-    list[tuple[int, int, int, int, int]],
-    list[tuple[int, int, int, int, int]],
-    list[tuple[tuple[int, int, int, int, int], tuple[int, int, int, int, int], str, int]],
-    list[tuple[int, int, int, int, int, int, int]],
-]:
-    # unknown_y2: (x1, y1, x2, m, k=y2)
-    unk_y2: list[tuple[int, int, int, int, int]] = []
-    for x1 in (-3, -2, -1, 1, 2):
-        for dx in (2, 3, 4):
-            x2 = x1 + dx
-            for y1 in (-4, -2, -1, 1, 2, 3):
-                for m in (-3, -2, -1, 1, 2, 3):
-                    k = y1 + m * dx
-                    if abs(k) <= 14 and not (x1 == 1 and y1 == 2 and x2 == 4 and m == 3):
-                        unk_y2.append((x1, y1, x2, m, k))
-
-    # unknown_x2: (x1, y1, y2, m, k=x2)
-    unk_x2: list[tuple[int, int, int, int, int]] = []
-    for x1 in (-4, -3, -2, -1, 0, 1, 2):
-        for dx in (-4, -3, -2, 2, 3, 4):
-            k = x1 + dx
-            if abs(k) > 8 or k == x1:
-                continue
-            for y1 in (-4, -2, -1, 1, 2, 3):
-                for m in (-3, -2, 2, 3):
-                    y2 = y1 + m * dx
-                    if abs(y2) <= 12:
-                        unk_x2.append((x1, y1, y2, m, k))
-
-    # compare_steepness_graph: two lines (m_a, c_a) vs (m_b, c_b) with |m_a| != |m_b|
-    steep_pairs: list[
-        tuple[tuple[int, int, int, int, int], tuple[int, int, int, int, int], str, int]
-    ] = [
-        # (ax1, ay1, ax2, ay2, ma), (bx1, by1, bx2, by2, mb), steeper_name, steeper_m
-        ((-1, -2, 1, 4, 3), (-2, 2, 2, -2, -1), "Line A", 3),
-        ((-2, 2, 2, -2, -1), (-1, 4, 1, -2, -3), "Line B", -3),
-        ((-2, -3, 2, 1, 1), (-1, 3, 1, -3, -3), "Line B", -3),
-        ((-1, -4, 1, 2, 3), (-3, -1, 3, 5, 1), "Line A", 3),
-        ((-2, -4, 1, 2, 2), (-3, 2, 3, -4, -1), "Line A", 2),
-        ((-3, -2, 3, 4, 1), (-1, 4, 2, -2, -2), "Line B", -2),
-        ((-2, 4, 1, -2, -2), (-2, -1, 2, 3, 1), "Line A", -2),
-        ((-2, 1, 2, -3, -1), (-1, -3, 1, 3, 3), "Line B", 3),
-        ((-1, 2, 1, -4, -3), (-3, -4, 3, 2, 1), "Line A", -3),
-        ((-2, -2, 2, 2, 1), (-2, 5, 1, -1, -2), "Line B", -2),
-        ((-1, -3, 2, 3, 2), (-3, 4, 3, -2, -1), "Line A", 2),
-        ((-3, 1, 3, -5, -1), (-1, -4, 2, 2, 2), "Line B", 2),
-    ]
-
-    # collinear_unknown_y: A(x1, y1), B(x2, y2), C(x3, k) on same line with gradient m
-    collinear: list[tuple[int, int, int, int, int, int, int]] = []
-    for x1 in (-3, -2, -1, 0):
-        for d1 in (2, 3):
-            for d2 in (2, 3):
-                x2 = x1 + d1
-                x3 = x2 + d2
-                for y1 in (-4, -2, -1, 1, 2):
-                    for m in (-3, -2, -1, 1, 2, 3):
-                        y2 = y1 + m * d1
-                        k = y1 + m * (d1 + d2)
-                        if abs(y2) <= 10 and abs(k) <= 15:
-                            collinear.append((x1, y1, x2, y2, x3, m, k))
-
-    return unk_y2, unk_x2, steep_pairs, collinear
-
-
-_KP4_UNK_Y2_POOL, _KP4_UNK_X2_POOL, _KP4_STEEP_POOL, _KP4_COLLINEAR_POOL = _build_kp4_pools()
-
-
-# ---------------------------------------------------------------------------
-# Deterministic Pool Selection Helpers
-# ---------------------------------------------------------------------------
-
-
 def _select_cycled_slot(
     cognitive_level: int,
     seed: int | None,
@@ -392,23 +179,9 @@ def _select_cycled_slot(
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
     slots = _TIER_SLOTS[lvl]
-    if seed is None:
-        return rng.choice(slots)
-    return slots[(seed - 1) % len(slots)]
-
-
-@lru_cache(maxsize=64)
-def _shuffled_indices(length: int, salt: int) -> tuple[int, ...]:
-    indices = list(range(length))
-    random.Random(f"{NODE_ID}:pool:{salt}").shuffle(indices)
-    return tuple(indices)
-
-
-def _pick_from_pool(pool: list[Any], seed: int | None, rng: random.Random, salt: int) -> Any:
-    if seed is None:
-        return rng.choice(pool)
-    order = _shuffled_indices(len(pool), salt)
-    return pool[order[(seed - 1) % len(pool)]]
+    if seed is not None:
+        return slots[(int(seed) - 1) % len(slots)]
+    return rng.choice(slots)
 
 
 def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
@@ -416,535 +189,333 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
         for task in tier["tasks"]:
             if task["task_id"] == task_id:
                 return task
-    raise KeyError(f"Task '{task_id}' not found in {NODE_ID} spec.json")
+    raise ValueError(f"Task {task_id!r} not found in {NODE_ID} spec.json")
 
 
 # ---------------------------------------------------------------------------
-# Validated Deterministic Cartesian Diagram Builders (Cached)
+# Precomputed Deterministic Parameter Pools (Non-Degenerate & Validated)
 # ---------------------------------------------------------------------------
 
 
-@lru_cache(maxsize=512)
-def _build_two_point_gradient_diagram_cached(
-    x1: int,
-    y1: int,
-    x2: int,
-    y2: int,
-    show_coords: bool,
-    include_triangle: bool,
-) -> dict[str, Any]:
-    """Cached builder for a validated Cartesian straight-line gradient diagram."""
-    max_abs = max(abs(x1), abs(x2), abs(y1), abs(y2))
-    if max_abs <= 4:
-        bound = 5
-        step = 1
-    else:
-        bound = max(6, max_abs + 2)
-        if bound % 2 != 0:
-            bound += 1
-        step = 2
-
-    domain = {
-        "xMin": -bound,
-        "xMax": bound,
-        "yMin": -bound,
-        "yMax": bound,
-        "xStep": step,
-        "yStep": step,
-    }
-    axes = _make_axes_config(x_tick_step=step, y_tick_step=step)
-    lines = [
-        make_cartesian_line(
-            "line_main",
-            domain=domain,
-            points=((float(x1), float(y1)), (float(x2), float(y2))),
-            style="solid",
-            color_role="primary",
-            arrows=True,
-            highlight_id="line_main",
-        )
-    ]
-    points = [
-        make_cartesian_point(
-            "pt_a",
-            x1,
-            y1,
-            prefix="A",
-            show_coords=show_coords,
-            marker="filled",
-            color_role="primary",
-            highlight_id="pt_a",
-        ),
-        make_cartesian_point(
-            "pt_b",
-            x2,
-            y2,
-            prefix="B",
-            show_coords=show_coords,
-            marker="filled",
-            color_role="secondary",
-            highlight_id="pt_b",
-        ),
-    ]
-    annotations = (
-        [
-            make_gradient_triangle(
-                "tri_grad",
-                (x1, y1),
-                (x2, y2),
-                corner="horizontal_first",
-                highlight_id="grad_tri",
-            )
-        ]
-        if include_triangle
-        else []
-    )
-    if show_coords:
-        alt_text = (
-            f"Cartesian plane showing a straight line through A{format_sa_coord(x1, y1)} "
-            f"and B{format_sa_coord(x2, y2)} with a gradient triangle showing Δx and Δy."
-        )
-    else:
-        alt_text = (
-            "Cartesian plane showing a straight line with two marked grid points A and B "
-            "for reading coordinates and calculating the gradient."
-        )
-
-    spec = build_cartesian_spec(
-        domain=domain,
-        axes=axes,
-        lines=lines,
-        points=points,
-        annotations=annotations,
-        alt_text=alt_text,
-    )
-    errors = validate_cartesian_spec(spec)
-    if errors:
-        raise ValueError(f"Invalid gradient Cartesian spec in {NODE_ID}: {errors}")
-    return spec
+def _build_kp1_graph_pool() -> list[tuple[int, int]]:
+    """Return clean (x_int, y_int) pairs in [-4, 4] excluding lesson.md exact pairs."""
+    excluded = {(-3, 3), (-2, 4), (4, -4)}
+    pool: list[tuple[int, int]] = []
+    for a in (-4, -3, -2, -1, 1, 2, 3, 4):
+        for b in (-4, -3, -2, -1, 1, 2, 3, 4):
+            if (a, b) in excluded:
+                continue
+            if abs(a) == 1 and abs(b) == 1:
+                continue
+            pool.append((a, b))
+    return pool
 
 
-def _build_two_point_gradient_diagram(
-    x1: int,
-    y1: int,
-    x2: int,
-    y2: int,
-    *,
-    show_coords: bool,
-    include_triangle: bool,
-) -> dict[str, Any]:
-    return copy.deepcopy(
-        _build_two_point_gradient_diagram_cached(
-            x1, y1, x2, y2, show_coords, include_triangle
-        )
-    )
+_KP1_GRAPH_POOL: list[tuple[int, int]] = _build_kp1_graph_pool()
+
+
+def _build_kp2_std_pools() -> tuple[
+    list[tuple[Fraction, int, Fraction]],
+    list[tuple[Fraction, int, Fraction]],
+    list[tuple[Fraction, int, Fraction]],
+]:
+    """Return (y_int_pool, x_int_integer_pool, x_int_decimal_pool) for y = mx + c."""
+    y_int_pool: list[tuple[Fraction, int, Fraction]] = []
+    x_int_int_pool: list[tuple[Fraction, int, Fraction]] = []
+    x_int_dec_pool: list[tuple[Fraction, int, Fraction]] = []
+
+    for m_int in (-4, -3, -2, -1, 1, 2, 3, 4):
+        m = Fraction(m_int, 1)
+        for c in range(-9, 10):
+            if c == 0:
+                continue
+            if (m_int, c) in {(1, 3), (-2, 3), (-3, 6)}:
+                continue  # Exclude lesson.md worked examples & quick check
+            x_int = Fraction(-c, m_int)
+            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 8:
+                y_int_pool.append((m, c, x_int))
+                x_int_int_pool.append((m, c, x_int))
+            elif x_int.denominator == 2 and abs(x_int.numerator) <= 9:
+                x_int_dec_pool.append((m, c, x_int))
+                if abs(c) <= 7:
+                    y_int_pool.append((m, c, x_int))
+
+    # Also include clean fractional-gradient y = mx + c with integer x-intercepts
+    for m_frac in (Fraction(1, 2), Fraction(-1, 2), Fraction(2, 3), Fraction(-2, 3)):
+        for c in (-4, -3, -2, -1, 1, 2, 3, 4):
+            x_int = Fraction(-c, 1) / m_frac
+            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 8:
+                y_int_pool.append((m_frac, c, x_int))
+                x_int_int_pool.append((m_frac, c, x_int))
+
+    return y_int_pool, x_int_int_pool, x_int_dec_pool
+
+
+_KP2_Y_INT_POOL, _KP2_X_INT_INT_POOL, _KP2_X_INT_DEC_POOL = _build_kp2_std_pools()
+
+
+# Curated rearranged linear equations (not yet in standard form):
+# Each entry: (eq_latex, x_int_frac, y_int_frac, x_sub_steps, y_sub_steps)
+# Every equation is guaranteed NOT to be in y = mx + c form and has clean intercepts.
+_KP3_REARRANGED_POOL: list[dict[str, Any]] = [
+    {
+        "eq_latex": "2y - 4x = 12",
+        "x_int": Fraction(-3, 1),
+        "y_int": Fraction(6, 1),
+        "x_steps": ["2(0) - 4x = 12", "-4x = 12", "x = -3"],
+        "y_steps": ["2y - 4(0) = 12", "2y = 12", "y = 6"],
+    },
+    {
+        "eq_latex": "3y - 6x = 12",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["3(0) - 6x = 12", "-6x = 12", "x = -2"],
+        "y_steps": ["3y - 6(0) = 12", "3y = 12", "y = 4"],
+    },
+    {
+        "eq_latex": "2y - 6x = -6",
+        "x_int": Fraction(1, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["2(0) - 6x = -6", "-6x = -6", "x = 1"],
+        "y_steps": ["2y - 6(0) = -6", "2y = -6", "y = -3"],
+    },
+    {
+        "eq_latex": "x - y = 6",
+        "x_int": Fraction(6, 1),
+        "y_int": Fraction(-6, 1),
+        "x_steps": ["x - 0 = 6", "x = 6"],
+        "y_steps": ["0 - y = 6", "-y = 6", "y = -6"],
+    },
+    {
+        "eq_latex": "x - y = -5",
+        "x_int": Fraction(-5, 1),
+        "y_int": Fraction(5, 1),
+        "x_steps": ["x - 0 = -5", "x = -5"],
+        "y_steps": ["0 - y = -5", "-y = -5", "y = 5"],
+    },
+    {
+        "eq_latex": "x + 2y = 8",
+        "x_int": Fraction(8, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["x + 2(0) = 8", "x = 8"],
+        "y_steps": ["0 + 2y = 8", "2y = 8", "y = 4"],
+    },
+    {
+        "eq_latex": "x + 3y = 6",
+        "x_int": Fraction(6, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["x + 3(0) = 6", "x = 6"],
+        "y_steps": ["0 + 3y = 6", "3y = 6", "y = 2"],
+    },
+    {
+        "eq_latex": "2x + 3y = 12",
+        "x_int": Fraction(6, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["2x + 3(0) = 12", "2x = 12", "x = 6"],
+        "y_steps": ["2(0) + 3y = 12", "3y = 12", "y = 4"],
+    },
+    {
+        "eq_latex": "3x + 2y = 6",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["3x + 2(0) = 6", "3x = 6", "x = 2"],
+        "y_steps": ["3(0) + 2y = 6", "2y = 6", "y = 3"],
+    },
+    {
+        "eq_latex": "3x - 2y = 12",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(-6, 1),
+        "x_steps": ["3x - 2(0) = 12", "3x = 12", "x = 4"],
+        "y_steps": ["3(0) - 2y = 12", "-2y = 12", "y = -6"],
+    },
+    {
+        "eq_latex": "2x - y = 5",
+        "x_int": Fraction(5, 2),
+        "y_int": Fraction(-5, 1),
+        "x_steps": ["2x - 0 = 5", "2x = 5", "x = 2{,}5"],
+        "y_steps": ["2(0) - y = 5", "-y = 5", "y = -5"],
+    },
+    {
+        "eq_latex": "4 - y = 2x",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["4 - 0 = 2x", "2x = 4", "x = 2"],
+        "y_steps": ["4 - y = 2(0)", "-y = -4", "y = 4"],
+    },
+    {
+        "eq_latex": "6 - y = 3x",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(6, 1),
+        "x_steps": ["6 - 0 = 3x", "3x = 6", "x = 2"],
+        "y_steps": ["6 - y = 3(0)", "-y = -6", "y = 6"],
+    },
+    {
+        "eq_latex": "3 - y = -x",
+        "x_int": Fraction(-3, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["3 - 0 = -x", "x = -3"],
+        "y_steps": ["3 - y = 0", "-y = -3", "y = 3"],
+    },
+    {
+        "eq_latex": "y - 2x = -2",
+        "x_int": Fraction(1, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["0 - 2x = -2", "-2x = -2", "x = 1"],
+        "y_steps": ["y - 2(0) = -2", "y = -2"],
+    },
+    {
+        "eq_latex": "y - 3x = 6",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(6, 1),
+        "x_steps": ["0 - 3x = 6", "-3x = 6", "x = -2"],
+        "y_steps": ["y - 3(0) = 6", "y = 6"],
+    },
+    {
+        "eq_latex": "y + 2x = -4",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 + 2x = -4", "2x = -4", "x = -2"],
+        "y_steps": ["y + 2(0) = -4", "y = -4"],
+    },
+    {
+        "eq_latex": "2x + y = -3",
+        "x_int": Fraction(-3, 2),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["2x + 0 = -3", "2x = -3", "x = -1{,}5"],
+        "y_steps": ["2(0) + y = -3", "y = -3"],
+    },
+    {
+        "eq_latex": "4x - 2y = 12",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(-6, 1),
+        "x_steps": ["4x - 2(0) = 12", "4x = 12", "x = 3"],
+        "y_steps": ["4(0) - 2y = 12", "-2y = 12", "y = -6"],
+    },
+    {
+        "eq_latex": "2y + x = 6",
+        "x_int": Fraction(6, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["2(0) + x = 6", "x = 6"],
+        "y_steps": ["2y + 0 = 6", "2y = 6", "y = 3"],
+    },
+]
+
+# Pre-validated triples for KP 4a (Match Equation to Labelled Lines A, B, C)
+# Each entry: (eq_latex, x_int, y_int, d1_x, d1_y, d2_x, d2_y, is_rearranged)
+_KP4_MATCH_POOL: list[tuple[str, int, int, int, int, int, int, bool]] = [
+    ("y = 2x - 4", 2, -4, -2, 4, 4, -2, False),
+    ("y = -2x + 4", 2, 4, -2, -4, 4, 2, False),
+    ("y = x - 3", 3, -3, -3, 3, 3, 3, False),
+    ("y = -x + 4", 4, 4, -4, -4, 4, -4, False),
+    ("y = -x - 3", -3, -3, 3, 3, -3, 3, False),
+    ("y = 2x + 4", -2, 4, 2, -4, -4, 2, False),
+    ("2x + 3y = 6", 3, 2, 2, 3, -3, -2, True),
+    ("3x + 2y = 6", 2, 3, 3, 2, -2, -3, True),
+    ("x - 2y = 4", 4, -2, -2, 4, -4, 2, True),
+    ("2x - y = 4", 2, -4, -4, 2, -2, 4, True),
+    ("x + y = -4", -4, -4, 4, 4, 4, -4, True),
+    ("2y - x = 4", -4, 2, 2, -4, 4, -2, True),
+]
+
+# Origin equations (Dual-Intercept fails) and non-origin distractors for KP 4b
+_KP4_ORIGIN_EQS: list[str] = [
+    "y = 2x",
+    "y = -3x",
+    "y = -2x",
+    "y = 3x",
+    "y = 4x",
+    "y = -x",
+    "y = x",
+    "2y = 4x",
+    "y - 3x = 0",
+    "y + 2x = 0",
+]
+
+_KP4_NON_ORIGIN_EQS: list[str] = [
+    "y = 2x + 4",
+    "y = -3x + 6",
+    "y = x - 3",
+    "y = -x + 5",
+    "2x + y = 6",
+    "x - y = 4",
+    "3x + 2y = 6",
+    "2y - 4x = 8",
+    "1 - y = x",
+    "y - 2x = -4",
+    "x + 3y = 9",
+    "y = -2x - 2",
+]
+
+
+# ---------------------------------------------------------------------------
+# Cached Cartesian Diagram Builders (100% Validated via validate_cartesian_spec)
+# ---------------------------------------------------------------------------
 
 
 @lru_cache(maxsize=256)
-def _build_special_line_diagram_cached(
-    orientation: str,
-    const_val: int,
-    a_other: int,
-    b_other: int,
-    show_coords: bool,
-    show_eq_label: bool,
-) -> dict[str, Any]:
-    """Cached builder for horizontal (y = c) or vertical (x = k) Cartesian diagram."""
-    domain = {
-        "xMin": -5,
-        "xMax": 5,
-        "yMin": -5,
-        "yMax": 5,
-        "xStep": 1,
-        "yStep": 1,
-    }
-    axes = _make_axes_config(x_tick_step=1, y_tick_step=1)
-
-    if orientation == "horiz":
-        eq_label = format_sa_linear_equation(slope=0, y_intercept=const_val)
-        lines = [
-            make_cartesian_line(
-                "line_special",
-                domain=domain,
-                slope=0,
-                y_intercept=const_val,
-                label=eq_label if show_eq_label else None,
-                style="solid",
-                color_role="primary",
-                arrows=True,
-                highlight_id="line_special",
-            )
-        ]
-        points = [
-            make_cartesian_point(
-                "pt_a",
-                a_other,
-                const_val,
-                prefix="A",
-                show_coords=show_coords,
-                color_role="primary",
-                highlight_id="pt_a",
-            ),
-            make_cartesian_point(
-                "pt_b",
-                b_other,
-                const_val,
-                prefix="B",
-                show_coords=show_coords,
-                color_role="secondary",
-                highlight_id="pt_b",
-            ),
-        ]
-        alt_text = (
-            f"Cartesian plane showing a horizontal straight line parallel to the x-axis "
-            f"passing through points A and B at constant y-value {const_val}."
-        )
-    else:
-        eq_label = format_sa_linear_equation(vertical_x=const_val)
-        lines = [
-            make_cartesian_line(
-                "line_special",
-                domain=domain,
-                vertical_x=const_val,
-                label=eq_label if show_eq_label else None,
-                style="solid",
-                color_role="secondary",
-                arrows=True,
-                highlight_id="line_special",
-            )
-        ]
-        points = [
-            make_cartesian_point(
-                "pt_a",
-                const_val,
-                a_other,
-                prefix="P",
-                show_coords=show_coords,
-                color_role="primary",
-                highlight_id="pt_a",
-            ),
-            make_cartesian_point(
-                "pt_b",
-                const_val,
-                b_other,
-                prefix="Q",
-                show_coords=show_coords,
-                color_role="secondary",
-                highlight_id="pt_b",
-            ),
-        ]
-        alt_text = (
-            f"Cartesian plane showing a vertical straight line parallel to the y-axis "
-            f"passing through points P and Q at constant x-value {const_val}."
-        )
-
+def _cached_single_line_intercepts_diagram(a: int, b: int) -> dict[str, Any]:
+    """Single straight line on [-5, 5] x [-5, 5] with unmarked dots at (a ; 0) and (0 ; b)."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    slope = -b / a
     spec = build_cartesian_spec(
         domain=domain,
-        axes=axes,
-        lines=lines,
-        points=points,
-        alt_text=alt_text,
-    )
-    errors = validate_cartesian_spec(spec)
-    if errors:
-        raise ValueError(f"Invalid special-line Cartesian spec in {NODE_ID}: {errors}")
-    return spec
-
-
-def _build_special_line_diagram(
-    orientation: str,
-    const_val: int,
-    a_other: int,
-    b_other: int,
-    *,
-    show_coords: bool,
-    show_eq_label: bool,
-) -> dict[str, Any]:
-    return copy.deepcopy(
-        _build_special_line_diagram_cached(
-            orientation, const_val, a_other, b_other, show_coords, show_eq_label
-        )
-    )
-
-
-@lru_cache(maxsize=128)
-def _build_steepness_comparison_diagram_cached(
-    ax1: int,
-    ay1: int,
-    ax2: int,
-    ay2: int,
-    bx1: int,
-    by1: int,
-    bx2: int,
-    by2: int,
-    show_coords: bool,
-) -> dict[str, Any]:
-    """Cached builder for two straight lines on one Cartesian plane (steepness comparison)."""
-    domain = {
-        "xMin": -5,
-        "xMax": 5,
-        "yMin": -6,
-        "yMax": 6,
-        "xStep": 1,
-        "yStep": 2,
-    }
-    axes = _make_axes_config(x_tick_step=1, y_tick_step=2)
-    lines = [
-        make_cartesian_line(
-            "line_a",
-            domain=domain,
-            points=((float(ax1), float(ay1)), (float(ax2), float(ay2))),
-            label="Line A",
-            style="solid",
-            color_role="primary",
-            arrows=True,
-            highlight_id="line_a",
-        ),
-        make_cartesian_line(
-            "line_b",
-            domain=domain,
-            points=((float(bx1), float(by1)), (float(bx2), float(by2))),
-            label="Line B",
-            style="solid",
-            color_role="secondary",
-            arrows=True,
-            highlight_id="line_b",
-        ),
-    ]
-    points = [
-        make_cartesian_point(
-            "pt_a1", ax1, ay1, show_coords=show_coords, color_role="primary", highlight_id="line_a"
-        ),
-        make_cartesian_point(
-            "pt_a2", ax2, ay2, show_coords=show_coords, color_role="primary", highlight_id="line_a"
-        ),
-        make_cartesian_point(
-            "pt_b1", bx1, by1, show_coords=show_coords, color_role="secondary", highlight_id="line_b"
-        ),
-        make_cartesian_point(
-            "pt_b2", bx2, by2, show_coords=show_coords, color_role="secondary", highlight_id="line_b"
-        ),
-    ]
-    spec = build_cartesian_spec(
-        domain=domain,
-        axes=axes,
-        lines=lines,
-        points=points,
+        axes=_make_axes_config(1, 1),
+        lines=[
+            make_cartesian_line(
+                "line_main",
+                slope=slope,
+                y_intercept=b,
+                domain=domain,
+                color_role="primary",
+            ),
+        ],
+        points=[
+            make_cartesian_point("pt_x", a, 0, show_coords=False, color_role="accent"),
+            make_cartesian_point("pt_y", 0, b, show_coords=False, color_role="secondary"),
+        ],
         alt_text=(
-            "Cartesian plane showing two straight lines labelled Line A and Line B with "
-            "marked grid points to compare steepness and calculate gradients."
+            f"Straight-line graph crossing the x-axis at ({a} ; 0) "
+            f"and the y-axis at (0 ; {b})."
         ),
     )
-    errors = validate_cartesian_spec(spec)
-    if errors:
-        raise ValueError(f"Invalid steepness comparison Cartesian spec in {NODE_ID}: {errors}")
+    assert validate_cartesian_spec(spec) == [], f"Invalid single-line diagram for ({a}, {b})"
     return spec
 
 
-def _build_steepness_comparison_diagram(
-    line_a: tuple[int, int, int, int, int],
-    line_b: tuple[int, int, int, int, int],
-    *,
-    show_coords: bool,
+@lru_cache(maxsize=256)
+def _cached_match_three_lines_diagram(
+    lines_key: tuple[tuple[str, int, int], ...],
 ) -> dict[str, Any]:
-    ax1, ay1, ax2, ay2, _ = line_a
-    bx1, by1, bx2, by2, _ = line_b
-    return copy.deepcopy(
-        _build_steepness_comparison_diagram_cached(
-            ax1, ay1, ax2, ay2, bx1, by1, bx2, by2, show_coords
+    """Plot 3 labelled lines A, B, C defined by their (x_int, y_int) intercepts."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    color_roles = ["primary", "secondary", "accent"]
+    lines = []
+    for idx, (letter, ax, by) in enumerate(lines_key):
+        slope = -by / ax
+        lines.append(
+            make_cartesian_line(
+                f"line_{letter.lower()}",
+                slope=slope,
+                y_intercept=by,
+                domain=domain,
+                label=letter,
+                color_role=color_roles[idx % len(color_roles)],
+            )
         )
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=_make_axes_config(1, 1),
+        lines=lines,
+        points=[],
+        alt_text="Three labelled straight lines A, B, and C plotted on the Cartesian plane.",
     )
+    assert validate_cartesian_spec(spec) == [], f"Invalid match diagram for {lines_key}"
+    return spec
 
 
 # ---------------------------------------------------------------------------
-# Parameter Sampling for All 4 KPs
+# Parameter Sampling & Rendering
 # ---------------------------------------------------------------------------
-
-
-def _sample_kp1_params(
-    sub_variant: str,
-    seed: int | None,
-    rng: random.Random,
-) -> dict[str, Any]:
-    if sub_variant == "graph_grad_pos_int":
-        x1, y1, x2, y2, m = _pick_from_pool(_KP1_POS_INT_POOL, seed, rng, salt=101)
-    elif sub_variant == "graph_grad_neg_int":
-        x1, y1, x2, y2, m = _pick_from_pool(_KP1_NEG_INT_POOL, seed, rng, salt=107)
-    else:
-        x1, y1, x2, y2, m = _pick_from_pool(_KP1_FRAC_POOL, seed, rng, salt=113)
-
-    inv_m = Fraction(x2 - x1, y2 - y1)
-    return {
-        "x1": x1,
-        "y1": y1,
-        "x2": x2,
-        "y2": y2,
-        "m_frac": m,
-        "inv_frac": inv_m,
-        "ans_display": _frac_to_plain(m),
-        "sub_variant": sub_variant,
-    }
-
-
-def _sample_kp2_params(
-    sub_variant: str,
-    seed: int | None,
-    rng: random.Random,
-) -> dict[str, Any]:
-    if sub_variant == "two_points_int":
-        x1, y1, x2, y2, m = _pick_from_pool(_KP2_INT_POOL, seed, rng, salt=201)
-        inv_m = Fraction(x2 - x1, y2 - y1)
-        return {
-            "x1": x1,
-            "y1": y1,
-            "x2": x2,
-            "y2": y2,
-            "m_frac": m,
-            "inv_frac": inv_m,
-            "ans_display": _frac_to_plain(m),
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "two_points_frac":
-        x1, y1, x2, y2, m = _pick_from_pool(_KP2_FRAC_POOL, seed, rng, salt=207)
-        inv_m = Fraction(x2 - x1, y2 - y1)
-        return {
-            "x1": x1,
-            "y1": y1,
-            "x2": x2,
-            "y2": y2,
-            "m_frac": m,
-            "inv_frac": inv_m,
-            "ans_display": _frac_to_plain(m),
-            "sub_variant": sub_variant,
-        }
-
-    xs, ys, m = _pick_from_pool(_KP2_TABLE_POOL, seed, rng, salt=213)
-    x1, y1 = xs[0], ys[0]
-    x2, y2 = xs[2], ys[2]
-    inv_m = Fraction(x2 - x1, y2 - y1)
-    return {
-        "xs": xs,
-        "ys": ys,
-        "x1": x1,
-        "y1": y1,
-        "x2": x2,
-        "y2": y2,
-        "m_frac": m,
-        "inv_frac": inv_m,
-        "ans_display": _frac_to_plain(m),
-        "sub_variant": sub_variant,
-    }
-
-
-def _sample_kp3_params(
-    sub_variant: str,
-    seed: int | None,
-    rng: random.Random,
-) -> dict[str, Any]:
-    if sub_variant == "horiz_graph_grad":
-        x1, x2, c = _pick_from_pool(_KP3_HORIZ_POOL, seed, rng, salt=301)
-        return {
-            "orientation": "horiz",
-            "const_val": c,
-            "a_other": x1,
-            "b_other": x2,
-            "ans_display": "0",
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "vert_graph_grad":
-        k, y1, y2 = _pick_from_pool(_KP3_VERT_POOL, seed, rng, salt=307)
-        return {
-            "orientation": "vert",
-            "const_val": k,
-            "a_other": y1,
-            "b_other": y2,
-            "ans_display": "undefined",
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "horiz_points_eq":
-        x1, x2, c = _pick_from_pool(_KP3_HORIZ_POOL, seed, rng, salt=311)
-        return {
-            "orientation": "horiz",
-            "const_val": c,
-            "a_other": x1,
-            "b_other": x2,
-            "ans_display": f"y = {c}",
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "vert_points_eq":
-        k, y1, y2 = _pick_from_pool(_KP3_VERT_POOL, seed, rng, salt=317)
-        return {
-            "orientation": "vert",
-            "const_val": k,
-            "a_other": y1,
-            "b_other": y2,
-            "ans_display": f"x = {k}",
-            "sub_variant": sub_variant,
-        }
-
-    orientation, xs, ys, const_val = _pick_from_pool(_KP3_TABLE_POOL, seed, rng, salt=323)
-    return {
-        "orientation": orientation,
-        "xs": xs,
-        "ys": ys,
-        "const_val": const_val,
-        "ans_display": "0" if orientation == "horiz" else "undefined",
-        "sub_variant": sub_variant,
-    }
-
-
-def _sample_kp4_params(
-    sub_variant: str,
-    seed: int | None,
-    rng: random.Random,
-) -> dict[str, Any]:
-    if sub_variant == "unknown_y2":
-        x1, y1, x2, m, k = _pick_from_pool(_KP4_UNK_Y2_POOL, seed, rng, salt=401)
-        return {
-            "x1": x1,
-            "y1": y1,
-            "x2": x2,
-            "m": m,
-            "k": k,
-            "ans_display": str(k),
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "unknown_x2":
-        x1, y1, y2, m, k = _pick_from_pool(_KP4_UNK_X2_POOL, seed, rng, salt=407)
-        return {
-            "x1": x1,
-            "y1": y1,
-            "y2": y2,
-            "m": m,
-            "k": k,
-            "ans_display": str(k),
-            "sub_variant": sub_variant,
-        }
-    if sub_variant == "compare_steepness_graph":
-        line_a, line_b, steeper_name, steeper_m = _pick_from_pool(
-            _KP4_STEEP_POOL, seed, rng, salt=413
-        )
-        return {
-            "line_a": line_a,
-            "line_b": line_b,
-            "steeper_name": steeper_name,
-            "steeper_m": steeper_m,
-            "ans_display": str(steeper_m),
-            "sub_variant": sub_variant,
-        }
-
-    x1, y1, x2, y2, x3, m, k = _pick_from_pool(_KP4_COLLINEAR_POOL, seed, rng, salt=419)
-    return {
-        "x1": x1,
-        "y1": y1,
-        "x2": x2,
-        "y2": y2,
-        "x3": x3,
-        "m": m,
-        "k": k,
-        "ans_display": str(k),
-        "sub_variant": sub_variant,
-    }
 
 
 def _sample_params(
@@ -953,862 +524,729 @@ def _sample_params(
     seed: int | None,
     rng: random.Random,
 ) -> dict[str, Any]:
-    if task_id == "pfa_gradient_from_graph":
-        return _sample_kp1_params(sub_variant, seed, rng)
-    if task_id == "pfa_gradient_from_points_or_table":
-        return _sample_kp2_params(sub_variant, seed, rng)
-    if task_id == "pfa_special_lines_horiz_vert":
-        return _sample_kp3_params(sub_variant, seed, rng)
-    if task_id == "pfa_gradient_unknown_and_steepness":
-        return _sample_kp4_params(sub_variant, seed, rng)
-    raise ValueError(f"Unsupported task_id '{task_id}' in {NODE_ID}")
+    if sub_variant in {"read_x_int_graph", "read_y_int_graph"}:
+        a, b = rng.choice(_KP1_GRAPH_POOL)
+        if sub_variant == "read_x_int_graph":
+            tx, ty = Fraction(a, 1), Fraction(0, 1)
+        else:
+            tx, ty = Fraction(0, 1), Fraction(b, 1)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "a": a,
+            "b": b,
+            "target_x": tx,
+            "target_y": ty,
+        }
+
+    if sub_variant in {"std_y_int", "std_x_int_int", "std_x_int_dec"}:
+        if sub_variant == "std_y_int":
+            m, c, x_int = rng.choice(_KP2_Y_INT_POOL)
+            tx, ty = Fraction(0, 1), Fraction(c, 1)
+        elif sub_variant == "std_x_int_int":
+            m, c, x_int = rng.choice(_KP2_X_INT_INT_POOL)
+            tx, ty = x_int, Fraction(0, 1)
+        else:
+            m, c, x_int = rng.choice(_KP2_X_INT_DEC_POOL)
+            tx, ty = x_int, Fraction(0, 1)
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "m_frac": m,
+            "c": c,
+            "x_int": x_int,
+            "eq_display": _format_std_eq_latex(m, c),
+            "target_x": tx,
+            "target_y": ty,
+        }
+
+    if sub_variant in {"non_std_x_int", "non_std_y_int"}:
+        item = rng.choice(_KP3_REARRANGED_POOL)
+        if sub_variant == "non_std_x_int":
+            tx, ty = item["x_int"], Fraction(0, 1)
+        else:
+            tx, ty = Fraction(0, 1), item["y_int"]
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "eq_display": item["eq_latex"],
+            "x_int": item["x_int"],
+            "y_int": item["y_int"],
+            "x_steps": list(item["x_steps"]),
+            "y_steps": list(item["y_steps"]),
+            "target_x": tx,
+            "target_y": ty,
+        }
+
+    if sub_variant == "match_graph_dual_int":
+        eq_latex, ax, by, d1x, d1y, d2x, d2y, is_rearranged = rng.choice(_KP4_MATCH_POOL)
+        letters = ["A", "B", "C"]
+        target_letter = rng.choice(letters)
+        other_letters = [lt for lt in letters if lt != target_letter]
+        entries = [
+            (target_letter, ax, by),
+            (other_letters[0], d1x, d1y),
+            (other_letters[1], d2x, d2y),
+        ]
+        entries.sort(key=lambda t: t[0])
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "eq_display": eq_latex,
+            "ax": ax,
+            "by": by,
+            "is_rearranged": is_rearranged,
+            "target_letter": target_letter,
+            "lines_key": tuple(entries),
+        }
+
+    if sub_variant == "fails_origin_mcq":
+        origin_eq = rng.choice(_KP4_ORIGIN_EQS)
+        distractor_eqs = rng.sample(_KP4_NON_ORIGIN_EQS, 3)
+        letters = ["A", "B", "C", "D"]
+        all_eqs = [origin_eq] + distractor_eqs
+        rng.shuffle(all_eqs)
+        target_idx = all_eqs.index(origin_eq)
+        target_letter = letters[target_idx]
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "origin_eq": origin_eq,
+            "options_map": dict(zip(letters, all_eqs, strict=True)),
+            "target_letter": target_letter,
+        }
+
+    # KP 4c: second_intercept_calc
+    use_rearranged = rng.choice([True, False])
+    ask_for = rng.choice(["x_int", "y_int"])
+    if use_rearranged:
+        item = rng.choice(_KP3_REARRANGED_POOL)
+        eq_display = item["eq_latex"]
+        x_int = item["x_int"]
+        y_int = item["y_int"]
+        x_steps = list(item["x_steps"])
+        y_steps = list(item["y_steps"])
+    else:
+        m, c, x_int = rng.choice(_KP2_X_INT_INT_POOL + _KP2_X_INT_DEC_POOL)
+        eq_display = _format_std_eq_latex(m, c)
+        y_int = Fraction(c, 1)
+        x_steps = _std_x_steps(m, c, x_int)
+        y_steps = [f"y = {c}"]
+
+    if ask_for == "x_int":
+        tx, ty = x_int, Fraction(0, 1)
+        given_label = f"$y$-intercept ${_sa_coord_latex(Fraction(0, 1), y_int)}$"
+    else:
+        tx, ty = Fraction(0, 1), y_int
+        given_label = f"$x$-intercept ${_sa_coord_latex(x_int, Fraction(0, 1))}$"
+
+    return {
+        "task_id": task_id,
+        "sub_variant": sub_variant,
+        "eq_display": eq_display,
+        "ask_for": ask_for,
+        "given_label": given_label,
+        "x_int": x_int,
+        "y_int": y_int,
+        "x_steps": x_steps,
+        "y_steps": y_steps,
+        "target_x": tx,
+        "target_y": ty,
+    }
 
 
-# ---------------------------------------------------------------------------
-# Problem Rendering (Prompts, Steps, Worked Examples, Diagrams)
-# ---------------------------------------------------------------------------
+def _std_x_steps(m: Fraction, c: int, x_int: Fraction) -> list[str]:
+    eq_rhs = _format_std_eq_latex(m, c).split("=", 1)[1].strip()
+    x_disp = _frac_to_sa_latex(x_int)
+    if m == 1:
+        return [f"0 = {eq_rhs}", f"x = {x_disp}"]
+    if m == -1:
+        return [f"0 = {eq_rhs}", f"x = {x_disp}"]
+    if m.denominator == 1:
+        neg_c = -c
+        return [
+            f"0 = {eq_rhs}",
+            f"{m.numerator}x = {neg_c}",
+            f"x = {x_disp}",
+        ]
+    return [
+        f"0 = {eq_rhs}",
+        f"{_frac_to_latex_exact(m)}x = {-c}",
+        f"x = {x_disp}",
+    ]
+
+
+def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, ...]:
+    if task_id in {"pfa_dual_intercept_match_graph", "pfa_dual_intercept_fails_origin"}:
+        return (str(params["target_letter"]),)
+    return (_frac_to_sa_plain(params["target_x"]), _frac_to_sa_plain(params["target_y"]))
 
 
 def _render_problem_parts(
     task_id: str,
     params: dict[str, Any],
     *,
-    is_worked_example: bool = False,
+    is_worked_example: bool,
 ) -> dict[str, Any]:
-    sub_variant = params["sub_variant"]
+    sv = params["sub_variant"]
 
-    # ---- KP 1: Reading Coordinates & Calculating Gradient From a Graph ----
-    if task_id == "pfa_gradient_from_graph":
-        x1, y1, x2, y2 = params["x1"], params["y1"], params["x2"], params["y2"]
-        m_frac: Fraction = params["m_frac"]
-        dy, dx = y2 - y1, x2 - x1
-        ans_plain = params["ans_display"]
-        ans_latex = _frac_to_latex(m_frac)
-        sa_dec = _frac_to_sa_decimal_or_none(m_frac)
+    if sv in {"read_x_int_graph", "read_y_int_graph"}:
+        a: int = params["a"]
+        b: int = params["b"]
+        tx: Fraction = params["target_x"]
+        ty: Fraction = params["target_y"]
+        diagram = copy.deepcopy(_cached_single_line_intercepts_diagram(a, b))
+        coord_latex = _sa_coord_latex(tx, ty)
 
-        if is_worked_example:
-            prompt_sa = (
-                f"Use the straight-line graph below passing through $A({x1}\\ ;\\ {y1})$ and "
-                f"$B({x2}\\ ;\\ {y2})$ (reading horizontal $x$ first, vertical $y$ second) "
-                "to calculate the gradient $m$."
-            )
-        elif sub_variant == "graph_grad_pos_int":
-            prompt_sa = (
-                "Read the coordinates of points $A$ and $B$ from the straight-line graph below "
-                "(horizontal $x$-value first, vertical $y$-value second) and calculate the gradient $m$ of the line. "
-                "Give your answer as an integer."
-            )
-        elif sub_variant == "graph_grad_neg_int":
-            prompt_sa = (
-                "Points $A$ and $B$ lie on the straight line shown on the Cartesian plane below. "
-                "Read each coordinate pair in $(x\\ ;\\ y)$ order ($x$ first, $y$ second) and determine the gradient $m$."
-            )
-        else:
-            prompt_sa = (
-                "Use the marked grid points $A$ and $B$ on the straight-line graph below "
-                "(horizontal $x$ first, vertical $y$ second) to find the gradient $m$. "
-                "Give your answer as a simplified fraction (for example, $-1/2$) "
-                "or a terminating decimal using a decimal comma (for example, $-0{,}5$)."
-            )
-        steps_sa = [
-            f"Read each point in South African $(x\\ ;\\ y)$ form (horizontal $x$ first, vertical $y$ second): $A({x1}\\ ;\\ {y1})$ and $B({x2}\\ ;\\ {y2})$.",
-            "$m = \\dfrac{y_2 - y_1}{x_2 - x_1}$",
-            f"$m = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$",
-            f"$m = \\dfrac{{{dy}}}{{{dx}}}$",
-            f"$m = {ans_latex}$",
-        ]
-        if sa_dec is not None:
-            steps_sa.append(f"$m = {sa_dec.replace(',', '{,}')}$")
-
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=f"Read horizontal $x$ first, vertical $y$ second: $A({x1}\\ ;\\ {y1})$ and $B({x2}\\ ;\\ {y2})$.",
-                explanation_short="Always read the horizontal $x$-coordinate first and the vertical $y$-coordinate second.",
-                active_highlight_ids=["pt_a", "pt_b"],
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$",
-                explanation_short="Substitute vertical rise $\\Delta y$ into the numerator and horizontal run $\\Delta x$ into the denominator.",
-                active_highlight_ids=["grad_tri"],
-            ),
-        ]
-        diagram_spec = _build_two_point_gradient_diagram(
-            x1,
-            y1,
-            x2,
-            y2,
-            show_coords=is_worked_example,
-            include_triangle=is_worked_example,
-        )
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_plain],
-            "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$m = \square$",
-            "faded_canonical": ans_plain,
-            "diagram_spec": diagram_spec,
-        }
-
-    # ---- KP 2: Gradient From Two Ordered Pairs or Table of Values ----
-    if task_id == "pfa_gradient_from_points_or_table":
-        x1, y1, x2, y2 = params["x1"], params["y1"], params["x2"], params["y2"]
-        m_frac = params["m_frac"]
-        dy, dx = y2 - y1, x2 - x1
-        ans_plain = params["ans_display"]
-        ans_latex = _frac_to_latex(m_frac)
-        sa_dec = _frac_to_sa_decimal_or_none(m_frac)
-
-        if sub_variant == "table_of_values":
-            table_md = _format_table_markdown(params["xs"], params["ys"])
-            prompt_sa = (
-                "The table below shows input ($x$-values) and output ($y$-values) for a straight line. "
-                "Choose two ordered pairs $(x\\ ;\\ y)$ — horizontal $x$-value first, vertical $y$-value second — "
-                "and calculate the gradient $m$. Give your answer as an integer, a simplified fraction, "
-                "or a terminating decimal with a decimal comma.\n\n"
-                f"{table_md}"
-            )
-            step1_text = (
-                f"Extract two ordered pairs $(x\\ ;\\ y)$ from the columns ($x$ first, $y$ second): "
-                f"$({x1}\\ ;\\ {y1})$ and $({x2}\\ ;\\ {y2})$."
-            )
-            mod1_expl = "Each column of the table gives one ordered pair $(x\\ ;\\ y)$ with input $x$ first and output $y$ second."
-        else:
-            prompt_sa = (
-                f"Calculate the gradient $m$ of the straight line passing through $A({x1}\\ ;\\ {y1})$ "
-                f"and $B({x2}\\ ;\\ {y2})$. Give your answer as an integer, a simplified fraction "
-                "(for example, $-1/2$), or a terminating decimal using a decimal comma (for example, $-0{,}5$)."
-            )
-            step1_text = f"Identify $(x_1\\ ;\\ y_1) = ({x1}\\ ;\\ {y1})$ and $(x_2\\ ;\\ y_2) = ({x2}\\ ;\\ {y2})$."
-            mod1_expl = "Keep the horizontal $x$-value first and the vertical $y$-value second for each point."
-
-        steps_sa = [
-            step1_text,
-            "$m = \\dfrac{y_2 - y_1}{x_2 - x_1}$",
-            f"$m = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$",
-            f"$m = \\dfrac{{{dy}}}{{{dx}}}$",
-            f"$m = {ans_latex}$",
-        ]
-        if sa_dec is not None:
-            steps_sa.append(f"$m = {sa_dec.replace(',', '{,}')}$")
-
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=step1_text,
-                explanation_short=mod1_expl,
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$",
-                explanation_short="Substitute into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, placing negative numbers in brackets when subtracting.",
-            ),
-        ]
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [ans_plain],
-            "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$m = \square$",
-            "faded_canonical": ans_plain,
-            "diagram_spec": None,
-        }
-
-    # ---- KP 3: Special Lines (Horizontal & Vertical) ----
-    if task_id == "pfa_special_lines_horiz_vert":
-        orientation = params["orientation"]
-        const_val = params["const_val"]
-        ans_plain = params["ans_display"]
-
-        if sub_variant == "horiz_graph_grad":
-            x1, x2 = params["a_other"], params["b_other"]
+        if sv == "read_x_int_graph":
             if is_worked_example:
                 prompt_sa = (
-                    f"Use the horizontal straight-line graph below passing through $A({x1}\\ ;\\ {const_val})$ "
-                    f"and $B({x2}\\ ;\\ {const_val})$ to determine its gradient $m$."
+                    "Inspect the plotted straight line below and determine the coordinates of its "
+                    "**$x$-intercept** in South African $(x\\ ;\\ y)$ form."
                 )
             else:
                 prompt_sa = (
-                    "Use the straight-line graph below to determine the gradient $m$ of the line. "
-                    "Give your answer as a number, or type `undefined` if the gradient is undefined."
+                    "Analyse the straight-line graph on the Cartesian plane below. "
+                    "Read the exact **$x$-intercept** of the line in South African $(x\\ ;\\ y)$ form."
                 )
             steps_sa = [
-                f"Read the two points on the horizontal line: $A({x1}\\ ;\\ {const_val})$ and $B({x2}\\ ;\\ {const_val})$.",
-                f"Both points have the same $y$-value ($y = {const_val}$), so $\\Delta y = {const_val} - ({const_val})$ gives $0$."
-                if const_val < 0
-                else f"Both points have the same $y$-value ($y = {const_val}$), so $\\Delta y = {const_val} - {const_val}$ gives $0$.",
-                f"$m = \\dfrac{{0}}{{{x2 - x1}}}$",
-                "$m = 0$",
+                "Locate where the straight line crosses the horizontal $x$-axis.",
+                f"At the $x$-axis, the horizontal coordinate is $x = {a}$ and the vertical coordinate is always $y = 0$.",
+                f"Therefore, the $x$-intercept is ${coord_latex}$.",
             ]
-            modelled_steps = [
+            a_op = f"+ {a}" if a >= 0 else f"- {abs(a)}"
+            modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Read both points on the line: $A({x1}\\ ;\\ {const_val})$ and $B({x2}\\ ;\\ {const_val})$.",
-                    explanation_short="Notice that every point on a horizontal line has the exact same $y$-value.",
-                    active_highlight_ids=["pt_a", "pt_b"],
+                    step_latex="Locate where the line crosses the horizontal $x$-axis (where $y = 0$).",
+                    explanation_short="Every $x$-intercept has vertical coordinate $y = 0$.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$m = \\dfrac{{{_sub_expr(const_val, const_val)}}}{{{_sub_expr(x2, x1)}}}$",
-                    explanation_short="The vertical change $\\Delta y$ is zero while the horizontal change $\\Delta x$ is non-zero.",
-                    active_highlight_ids=["line_special"],
+                    step_latex=f"$x = 0 {a_op}$",
+                    explanation_short="Count the horizontal grid units from the origin along the $x$-axis.",
                 ),
             ]
-            diagram_spec = _build_special_line_diagram(
-                "horiz",
-                const_val,
-                x1,
-                x2,
-                show_coords=is_worked_example,
-                show_eq_label=is_worked_example,
-            )
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": ["0"],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$m = \square$",
-                "faded_canonical": "0",
-                "diagram_spec": diagram_spec,
-            }
-
-        if sub_variant == "vert_graph_grad":
-            y1, y2 = params["a_other"], params["b_other"]
+            faded_prompt = r"$x = \square$"
+            faded_answer = str(a)
+            faded_expl = f"The $x$-intercept is $({a}\\ ;\\ 0)$, so the $x$-coordinate is ${a}$."
+        else:
             if is_worked_example:
                 prompt_sa = (
-                    f"Use the vertical straight-line graph below passing through $P({const_val}\\ ;\\ {y1})$ "
-                    f"and $Q({const_val}\\ ;\\ {y2})$ to determine its constant $x$-equation value."
+                    "Inspect the plotted straight line below and determine the coordinates of its "
+                    "**$y$-intercept** in South African $(x\\ ;\\ y)$ form."
                 )
             else:
                 prompt_sa = (
-                    "Examine the straight-line graph below and find its gradient $m$. "
-                    "Give your answer as a number, or type `undefined` if the gradient is undefined."
+                    "Analyse the straight-line graph on the Cartesian plane below. "
+                    "Read the exact **$y$-intercept** of the line in South African $(x\\ ;\\ y)$ form."
                 )
             steps_sa = [
-                f"Read the two points on the vertical line: $P({const_val}\\ ;\\ {y1})$ and $Q({const_val}\\ ;\\ {y2})$.",
-                f"Both points have the same $x$-value ($x = {const_val}$), so $\\Delta x = 0$.",
-                f"$m = \\dfrac{{{y2 - y1}}}{{0}}$",
-                "Because division by $0$ is undefined, the gradient is undefined.",
+                "Locate where the straight line crosses the vertical $y$-axis.",
+                f"At the $y$-axis, the horizontal coordinate is always $x = 0$ and the vertical coordinate is $y = {b}$.",
+                f"Therefore, the $y$-intercept is ${coord_latex}$.",
             ]
-            const_expr = f"0 - {abs(const_val)}" if const_val < 0 else f"0 + {const_val}"
-            modelled_steps = [
+            b_op = f"+ {b}" if b >= 0 else f"- {abs(b)}"
+            modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Read both points on the vertical line: $P({const_val}\\ ;\\ {y1})$ and $Q({const_val}\\ ;\\ {y2})$.",
-                    explanation_short="Every point on a vertical line has the same $x$-value (so $\\Delta x = 0$ and the gradient is undefined).",
-                    active_highlight_ids=["pt_a", "pt_b"],
+                    step_latex="Locate where the line crosses the vertical $y$-axis (where $x = 0$).",
+                    explanation_short="Every $y$-intercept has horizontal coordinate $x = 0$.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$x = {const_expr}$",
-                    explanation_short="Write the constant $x$-value that defines this vertical line.",
-                    active_highlight_ids=["line_special"],
+                    step_latex=f"$y = 0 {b_op}$",
+                    explanation_short="Count the vertical grid units from the origin along the $y$-axis.",
                 ),
             ]
-            diagram_spec = _build_special_line_diagram(
-                "vert",
-                const_val,
-                y1,
-                y2,
-                show_coords=is_worked_example,
-                show_eq_label=is_worked_example,
-            )
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": ["undefined"],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$x = \square$",
-                "faded_canonical": str(const_val),
-                "diagram_spec": diagram_spec,
-            }
+            faded_prompt = r"$y = \square$"
+            faded_answer = str(b)
+            faded_expl = f"The $y$-intercept is $(0\\ ;\\ {b})$, so the $y$-coordinate is ${b}$."
 
-        if sub_variant == "horiz_points_eq":
-            x1, x2 = params["a_other"], params["b_other"]
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [_frac_to_sa_plain(tx), _frac_to_sa_plain(ty)],
+            "steps_sa": steps_sa,
+            "diagram_spec": diagram,
+            "modelled_steps": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_answer": faded_answer,
+            "faded_expl": faded_expl,
+        }
+
+    if sv in {"std_y_int", "std_x_int_int", "std_x_int_dec"}:
+        m: Fraction = params["m_frac"]
+        c: int = params["c"]
+        eq_display: str = params["eq_display"]
+        tx = params["target_x"]
+        ty = params["target_y"]
+        coord_latex = _sa_coord_latex(tx, ty)
+
+        if sv == "std_y_int":
             prompt_sa = (
-                f"A straight line passes through $A({x1}\\ ;\\ {const_val})$ and $B({x2}\\ ;\\ {const_val})$. "
-                "Write the equation of this special line (for example, `y = 3` or `x = -2`)."
+                f"Use the Dual-Intercept Method on the standard-form equation ${eq_display}$. "
+                "Let $x = 0$ to calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form."
             )
+            c_op = f"+ {c}" if c >= 0 else f"- {abs(c)}"
             steps_sa = [
-                f"Compare the coordinates of $A({x1}\\ ;\\ {const_val})$ and $B({x2}\\ ;\\ {const_val})$.",
-                f"The $y$-value stays constant at ${const_val}$ while $x$ changes, so the line is horizontal.",
-                f"$y = {const_val}$",
+                f"Let $x = 0$ in ${eq_display}$:",
+                f"$y = {_frac_to_latex_exact(m)}(0) {c_op}$",
+                f"$y = {c}$",
+                f"Therefore, the $y$-intercept is ${coord_latex}$.",
             ]
-            const_expr = f"0 - {abs(const_val)}" if const_val < 0 else f"0 + {const_val}"
-            modelled_steps = [
+            modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Compare $A({x1}\\ ;\\ {const_val})$ and $B({x2}\\ ;\\ {const_val})$: the $y$-coordinate stays constant, so $m = 0$.",
-                    explanation_short="When all $y$-coordinates are identical, the line is horizontal (parallel to the $x$-axis).",
+                    step_latex=f"Substitute $x = 0$ into ${eq_display}$.",
+                    explanation_short="Every point on the $y$-axis has $x = 0$.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$y = {const_expr}$",
-                    explanation_short="Substitute $m = 0$ into $y = mx + c$ to leave the constant $y$-value.",
+                    step_latex=f"$y = {_frac_to_latex_exact(m)}(0) {c_op}$",
+                    explanation_short="Evaluate to find the $y$-intercept value $c$.",
                 ),
             ]
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": [ans_plain],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$y = \square$",
-                "faded_canonical": str(const_val),
-                "diagram_spec": None,
-            }
-
-        if sub_variant == "vert_points_eq":
-            y1, y2 = params["a_other"], params["b_other"]
-            prompt_sa = (
-                f"A straight line passes through $P({const_val}\\ ;\\ {y1})$ and $Q({const_val}\\ ;\\ {y2})$. "
-                "Write the equation of this special line (for example, `y = 3` or `x = -2`)."
-            )
-            steps_sa = [
-                f"Compare the coordinates of $P({const_val}\\ ;\\ {y1})$ and $Q({const_val}\\ ;\\ {y2})$.",
-                f"The $x$-value stays constant at ${const_val}$ while $y$ changes, so the line is vertical.",
-                f"$x = {const_val}$",
-            ]
-            const_expr = f"0 - {abs(const_val)}" if const_val < 0 else f"0 + {const_val}"
-            modelled_steps = [
-                WorkedExampleStep(
-                    step_latex=f"Compare $P({const_val}\\ ;\\ {y1})$ and $Q({const_val}\\ ;\\ {y2})$: the $x$-coordinate stays constant, so the line is vertical.",
-                    explanation_short="When all $x$-coordinates are identical, the line is vertical (parallel to the $y$-axis).",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$x = {const_expr}$",
-                    explanation_short="A vertical line has the equation $x = k$, where $k$ is the constant $x$-value.",
-                ),
-            ]
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": [ans_plain],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$x = \square$",
-                "faded_canonical": str(const_val),
-                "diagram_spec": None,
-            }
-
-        # special_table_grad
-        xs, ys = params["xs"], params["ys"]
-        table_md = _format_table_markdown(xs, ys)
-        prompt_sa = (
-            "Analyse the table of $(x\\ ;\\ y)$ values below for a special straight line and determine its gradient $m$. "
-            "Give your answer as a number, or type `undefined` if the gradient is undefined.\n\n"
-            f"{table_md}"
-        )
-        if orientation == "horiz":
-            steps_sa = [
-                f"Notice that every column has the same output $y$-value ($y = {const_val}$), so the line is horizontal.",
-                f"Pick two pairs $({xs[0]}\\ ;\\ {const_val})$ and $({xs[2]}\\ ;\\ {const_val})$.",
-                f"$m = \\dfrac{{{_sub_expr(const_val, const_val)}}}{{{_sub_expr(xs[2], xs[0])}}}$",
-                "$m = 0$",
-            ]
-            modelled_steps = [
-                WorkedExampleStep(
-                    step_latex=f"All output $y$-values equal ${const_val}$ while the input $x$-values change.",
-                    explanation_short="A constant $y$-value means $\\Delta y = 0$ (a horizontal line).",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$m = \\dfrac{{{_sub_expr(const_val, const_val)}}}{{{_sub_expr(xs[2], xs[0])}}}$",
-                    explanation_short="Zero divided by a non-zero horizontal run simplifies to $0$.",
-                ),
-            ]
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": [ans_plain],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$m = \square$",
-                "faded_canonical": "0",
-                "diagram_spec": None,
-            }
+            faded_prompt = r"$y = \square$"
+            faded_answer = str(c)
+            faded_expl = f"Write the $y$-intercept in $(x\\ ;\\ y)$ form as $(0\\ ;\\ {c})$."
         else:
-            steps_sa = [
-                f"Notice that every column has the same input $x$-value ($x = {const_val}$), so the line is vertical.",
-                f"Pick two pairs $({const_val}\\ ;\\ {ys[0]})$ and $({const_val}\\ ;\\ {ys[2]})$.",
-                f"$m = \\dfrac{{{_sub_expr(ys[2], ys[0])}}}{{{_sub_expr(const_val, const_val)}}}$",
-                "Because the denominator is $0$, the gradient is undefined.",
+            x_steps = _std_x_steps(m, c, tx)
+            dec_note = (
+                " Use a South African decimal comma ($,$) if the $x$-coordinate is a terminating decimal."
+                if sv == "std_x_int_dec"
+                else ""
+            )
+            prompt_sa = (
+                f"Use the Dual-Intercept Method on the standard-form equation ${eq_display}$. "
+                f"Let $y = 0$ to calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form.{dec_note}"
+            )
+            steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in x_steps] + [
+                f"Therefore, the $x$-intercept is ${coord_latex}$."
             ]
-            const_expr = f"0 - {abs(const_val)}" if const_val < 0 else f"0 + {const_val}"
-            modelled_steps = [
+            prev_eq = x_steps[1] if len(x_steps) > 2 else x_steps[0]
+            modelled = [
                 WorkedExampleStep(
-                    step_latex=f"All input $x$-values equal ${const_val}$ while the output $y$-values change (so $\\Delta x = 0$ and the gradient is undefined).",
-                    explanation_short="A constant $x$-value means $\\Delta x = 0$ (a vertical line with undefined gradient).",
+                    step_latex=f"${x_steps[0]}$",
+                    explanation_short="Substitute $y = 0$ because every $x$-intercept lies on the $x$-axis.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$x = {const_expr}$",
-                    explanation_short="Identify the constant $x$-value for this vertical line.",
+                    step_latex=f"${prev_eq}$",
+                    explanation_short="Isolate the $x$-term with one equals sign per line, then solve for $x$.",
                 ),
             ]
-            return {
-                "prompt_sa": prompt_sa,
-                "target_list": [ans_plain],
-                "steps_sa": steps_sa,
-                "modelled_steps": modelled_steps,
-                "faded_prompt": r"$x = \square$",
-                "faded_canonical": str(const_val),
-                "diagram_spec": None,
-            }
+            faded_prompt = r"$x = \square$"
+            faded_answer = _frac_to_sa_plain(tx)
+            faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
 
-    # ---- KP 4: Steepness, Direction, and Unknown Coordinate (MOTS / HOTS) ----
-    ans_plain = params["ans_display"]
-
-    if sub_variant == "unknown_y2":
-        x1, y1, x2, m, k = params["x1"], params["y1"], params["x2"], params["m"], params["k"]
-        dx = x2 - x1
-        rhs_prod = m * dx
-        prompt_sa = (
-            f"The straight line passing through $A({x1}\\ ;\\ {y1})$ and $B({x2}\\ ;\\ k)$ "
-            f"has a gradient of ${m}$. Calculate the value of $k$."
-        )
-        steps_sa = [
-            "Substitute the coordinates and gradient into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$:",
-            f"${m} = \\dfrac{{k - ({y1})}}{{{_sub_expr(x2, x1)}}}$"
-            if y1 < 0
-            else f"${m} = \\dfrac{{k - {y1}}}{{{_sub_expr(x2, x1)}}}$",
-            f"${m} = \\dfrac{{k + {abs(y1)}}}{{{dx}}}$"
-            if y1 < 0
-            else f"${m} = \\dfrac{{k - {y1}}}{{{dx}}}$",
-            f"${rhs_prod} = k + {abs(y1)}$" if y1 < 0 else f"${rhs_prod} = k - {y1}$",
-            f"$k = {k}$",
-        ]
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=(
-                    f"${m} = \\dfrac{{k + {abs(y1)}}}{{{dx}}}$"
-                    if y1 < 0
-                    else f"${m} = \\dfrac{{k - {y1}}}{{{dx}}}$"
-                ),
-                explanation_short="Substitute $(x_1\\ ;\\ y_1)$, $(x_2\\ ;\\ k)$, and $m$ into the gradient formula and simplify the denominator.",
-            ),
-            WorkedExampleStep(
-                step_latex=(
-                    f"${rhs_prod} = k + {abs(y1)}$" if y1 < 0 else f"${rhs_prod} = k - {y1}$"
-                ),
-                explanation_short=f"Multiply both sides by ${dx}$ to clear the denominator.",
-            ),
-        ]
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [ans_plain],
+            "target_list": [_frac_to_sa_plain(tx), _frac_to_sa_plain(ty)],
             "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$k = \square$",
-            "faded_canonical": ans_plain,
             "diagram_spec": None,
+            "modelled_steps": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_answer": faded_answer,
+            "faded_expl": faded_expl,
         }
 
-    if sub_variant == "unknown_x2":
-        x1, y1, y2, m, k = params["x1"], params["y1"], params["y2"], params["m"], params["k"]
-        dy = y2 - y1
-        dx_val = dy // m
-        prompt_sa = (
-            f"The straight line passing through $A({x1}\\ ;\\ {y1})$ and $B(k\\ ;\\ {y2})$ "
-            f"has a gradient of ${m}$. Calculate the value of $k$."
-        )
-        denom_expr = f"k + {abs(x1)}" if x1 < 0 else (f"k - {x1}" if x1 > 0 else "k")
-        steps_sa = [
-            "Substitute the coordinates and gradient into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$:",
-            f"${m} = \\dfrac{{{_sub_expr(y2, y1)}}}{{{denom_expr}}}$",
-            f"${m} = \\dfrac{{{dy}}}{{{denom_expr}}}$",
-            f"${denom_expr} = {dx_val}$",
-            f"$k = {k}$",
-        ]
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=f"${m} = \\dfrac{{{dy}}}{{{denom_expr}}}$",
-                explanation_short="Substitute the points and simplify the numerator $y_2 - y_1$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"${denom_expr} = \\dfrac{{{dy}}}{{{m}}}$",
-                explanation_short="Rearrange to isolate the denominator expression containing $k$.",
-            ),
-        ]
+    if sv in {"non_std_x_int", "non_std_y_int"}:
+        eq_display = params["eq_display"]
+        tx = params["target_x"]
+        ty = params["target_y"]
+        coord_latex = _sa_coord_latex(tx, ty)
+
+        if sv == "non_std_x_int":
+            alg_steps = params["x_steps"]
+            prompt_sa = (
+                f"Consider the rearranged linear equation ${eq_display}$ (not yet in standard form). "
+                "Substitute $y = 0$ directly to calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form."
+            )
+            steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+                f"Therefore, the $x$-intercept is ${coord_latex}$."
+            ]
+            prev_eq = alg_steps[-2]
+            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(tx):
+                tx_op = f"+ {_frac_to_sa_latex(tx)}" if tx >= 0 else f"- {_frac_to_sa_latex(-tx)}"
+                prev_eq = f"x = 0 {tx_op}"
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"Substitute $y = 0$ directly into ${eq_display}$.",
+                    explanation_short="You do not need to rewrite into standard form first.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"${prev_eq}$",
+                    explanation_short="Watch negative signs carefully before dividing to find $x$.",
+                ),
+            ]
+            faded_prompt = r"$x = \square$"
+            faded_answer = _frac_to_sa_plain(tx)
+            faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+        else:
+            alg_steps = params["y_steps"]
+            prompt_sa = (
+                f"Consider the rearranged linear equation ${eq_display}$ (not yet in standard form). "
+                "Substitute $x = 0$ directly to calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form."
+            )
+            steps_sa = [f"Let $x = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+                f"Therefore, the $y$-intercept is ${coord_latex}$."
+            ]
+            prev_eq = alg_steps[-2]
+            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(ty):
+                ty_op = f"+ {_frac_to_sa_latex(ty)}" if ty >= 0 else f"- {_frac_to_sa_latex(-ty)}"
+                prev_eq = f"y = 0 {ty_op}"
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"Substitute $x = 0$ directly into ${eq_display}$.",
+                    explanation_short="Every point on the $y$-axis has $x = 0$.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"${prev_eq}$",
+                    explanation_short="Keep track of any minus sign in front of the $y$-term.",
+                ),
+            ]
+            faded_prompt = r"$y = \square$"
+            faded_answer = _frac_to_sa_plain(ty)
+            faded_expl = f"Write the $y$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [ans_plain],
+            "target_list": [_frac_to_sa_plain(tx), _frac_to_sa_plain(ty)],
             "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$k = \square$",
-            "faded_canonical": ans_plain,
             "diagram_spec": None,
+            "modelled_steps": modelled,
+            "faded_prompt": faded_prompt,
+            "faded_answer": faded_answer,
+            "faded_expl": faded_expl,
         }
 
-    if sub_variant == "compare_steepness_graph":
-        line_a = params["line_a"]
-        line_b = params["line_b"]
-        ax1, ay1, ax2, ay2, ma = line_a
-        bx1, by1, bx2, by2, mb = line_b
-        steeper_name = params["steeper_name"]
-        steeper_m = params["steeper_m"]
-        sx1, sy1, sx2, sy2, _ = line_a if steeper_name == "Line A" else line_b
-
+    if sv == "match_graph_dual_int":
+        eq_display = params["eq_display"]
+        ax = params["ax"]
+        by = params["by"]
+        t_letter: str = params["target_letter"]
+        diagram = copy.deepcopy(_cached_match_three_lines_diagram(params["lines_key"]))
+        eq_kind = "rearranged linear equation" if params["is_rearranged"] else "standard-form equation"
         if is_worked_example:
             prompt_sa = (
-                f"Compare Line $A$ through $({ax1}\\ ;\\ {ay1})$ and $({ax2}\\ ;\\ {ay2})$ "
-                f"with Line $B$ through $({bx1}\\ ;\\ {by1})$ and $({bx2}\\ ;\\ {by2})$ on the Cartesian plane below. "
-                "Calculate the gradient of the steeper line."
+                f"Find both axis intercepts of ${eq_display}$ and identify which plotted line ($A$, $B$, or $C$) "
+                "on the Cartesian plane below represents it."
             )
         else:
             prompt_sa = (
-                "Two straight lines, Line $A$ and Line $B$, are drawn on the Cartesian plane below. "
-                "Calculate the gradient of the **steeper** line. Give your answer as an integer."
+                f"Use the Dual-Intercept Method to find both intercepts of the {eq_kind} ${eq_display}$. "
+                "Which labelled straight line ($A$, $B$, or $C$) on the Cartesian plane below matches this equation?"
             )
         steps_sa = [
-            f"For Line $A$ through $({ax1}\\ ;\\ {ay1})$ and $({ax2}\\ ;\\ {ay2})$: $m_A = \\dfrac{{{ay2 - ay1}}}{{{ax2 - ax1}}}$ gives $m_A = {ma}$.",
-            f"For Line $B$ through $({bx1}\\ ;\\ {by1})$ and $({bx2}\\ ;\\ {by2})$: $m_B = \\dfrac{{{by2 - by1}}}{{{bx2 - bx1}}}$ gives $m_B = {mb}$.",
-            f"Compare steepness using absolute values: $|{ma}| = {abs(ma)}$ and $|{mb}| = {abs(mb)}$.",
-            f"{steeper_name} is steeper, with gradient $m = {steeper_m}$.",
+            f"Find the $y$-intercept by letting $x = 0$ in ${eq_display}$: $(0\\ ;\\ {by})$.",
+            f"Find the $x$-intercept by letting $y = 0$ in ${eq_display}$: $({ax}\\ ;\\ 0)$.",
+            f"Match both intercepts $({ax}\\ ;\\ 0)$ and $(0\\ ;\\ {by})$ to the plotted lines: **Line ${t_letter}$**.",
         ]
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=(
-                    f"Compare steepness using $|m|$: {steeper_name} has the larger vertical change per unit run."
-                ),
-                explanation_short="Steepness depends on $|m|$, whether the line slopes upwards or downwards.",
-                active_highlight_ids=["line_a", "line_b"],
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m = \\dfrac{{{_sub_expr(sy2, sy1)}}}{{{_sub_expr(sx2, sx1)}}}$",
-                explanation_short=f"Substitute the two points on {steeper_name} into the gradient formula.",
-                active_highlight_ids=["line_a" if steeper_name == "Line A" else "line_b"],
-            ),
-        ]
-        diagram_spec = _build_steepness_comparison_diagram(
-            line_a, line_b, show_coords=is_worked_example
-        )
+        by_op = f"+ {by}" if by >= 0 else f"- {abs(by)}"
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [ans_plain],
+            "target_list": [t_letter],
             "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$m = \square$",
-            "faded_canonical": ans_plain,
-            "diagram_spec": diagram_spec,
+            "diagram_spec": diagram,
+            "modelled_steps": [
+                WorkedExampleStep(
+                    step_latex=f"Let $y = 0$ in ${eq_display}$ to find the $x$-intercept $({ax}\\ ;\\ 0)$.",
+                    explanation_short="The $x$-intercept tells you where the line cuts the horizontal axis.",
+                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$y = 0 {by_op}$",
+                    explanation_short=f"Evaluate the $y$-intercept at $x = 0$ to confirm the matching line is Line ${t_letter}$.",
+                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                ),
+            ],
+            "faded_prompt": r"$y = \square$",
+            "faded_answer": str(by),
+            "faded_expl": f"With $x$-intercept $({ax}\\ ;\\ 0)$ and $y$-intercept $(0\\ ;\\ {by})$, the matching line is Line ${t_letter}$.",
         }
 
-    # collinear_unknown_y
-    x1, y1, x2, y2, x3, m, k = (
-        params["x1"],
-        params["y1"],
-        params["x2"],
-        params["y2"],
-        params["x3"],
-        params["m"],
-        params["k"],
-    )
-    dx23 = x3 - x2
-    prod = m * dx23
-    prompt_sa = (
-        f"The three points $A({x1}\\ ;\\ {y1})$, $B({x2}\\ ;\\ {y2})$, and $C({x3}\\ ;\\ k)$ "
-        "lie on the same straight line. Calculate the value of $k$."
-    )
-    steps_sa = [
-        f"First calculate the gradient between $A({x1}\\ ;\\ {y1})$ and $B({x2}\\ ;\\ {y2})$:",
-        f"$m = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$",
-        f"$m = {m}$",
-        f"Because $B({x2}\\ ;\\ {y2})$ and $C({x3}\\ ;\\ k)$ lie on the same straight line, $m_{{BC}} = {m}$:",
-        f"${m} = \\dfrac{{k - ({y2})}}{{{_sub_expr(x3, x2)}}}$"
-        if y2 < 0
-        else f"${m} = \\dfrac{{k - {y2}}}{{{_sub_expr(x3, x2)}}}$",
-        f"${prod} = k + {abs(y2)}$" if y2 < 0 else f"${prod} = k - {y2}$",
-        f"$k = {k}$",
-    ]
-    modelled_steps = [
-        WorkedExampleStep(
-            step_latex=f"$m_{{AB}} = \\dfrac{{{_sub_expr(y2, y1)}}}{{{_sub_expr(x2, x1)}}}$ gives $m = {m}$.",
-            explanation_short="Find the constant gradient of the straight line using points $A$ and $B$.",
-        ),
-        WorkedExampleStep(
-            step_latex=(
-                f"${prod} = k + {abs(y2)}$" if y2 < 0 else f"${prod} = k - {y2}$"
+    if sv == "fails_origin_mcq":
+        opts: dict[str, str] = params["options_map"]
+        t_letter = params["target_letter"]
+        origin_eq = params["origin_eq"]
+        if is_worked_example:
+            prompt_sa = (
+                "Inspect the four equations below and identify which straight line passes through the origin $(0\\ ;\\ 0)$ "
+                "and therefore cannot be sketched with the Dual-Intercept Method alone:\n\n"
+                f"- **$A$:** ${opts['A']}$\n"
+                f"- **$B$:** ${opts['B']}$\n"
+                f"- **$C$:** ${opts['C']}$\n"
+                f"- **$D$:** ${opts['D']}$"
+            )
+        else:
+            prompt_sa = (
+                "Analyse the four straight-line equations below. "
+                "Which equation **cannot** be sketched using the Dual-Intercept Method alone because both intercepts give the single point $(0\\ ;\\ 0)$?\n\n"
+                f"- **$A$:** ${opts['A']}$\n"
+                f"- **$B$:** ${opts['B']}$\n"
+                f"- **$C$:** ${opts['C']}$\n"
+                f"- **$D$:** ${opts['D']}$"
+            )
+        steps_sa = [
+            "For the Dual-Intercept Method to produce two distinct points, the line must not pass through the origin $(0\\ ;\\ 0)$.",
+            f"Test ${origin_eq}$: letting $x = 0$ gives $y = 0$, and letting $y = 0$ gives $x = 0$, so both intercepts are the single point $(0\\ ;\\ 0)$.",
+            f"Therefore, Option **${t_letter}$** (${origin_eq}$) cannot be sketched with the Dual-Intercept Method alone.",
+        ]
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [t_letter],
+            "steps_sa": steps_sa,
+            "diagram_spec": None,
+            "modelled_steps": [
+                WorkedExampleStep(
+                    step_latex="The Dual-Intercept Method requires two distinct axis intercepts.",
+                    explanation_short=f"Test Option ${t_letter}$ (${origin_eq}$) by substituting $x = 0$.",
+                ),
+                WorkedExampleStep(
+                    step_latex="$y = 2(0)$",
+                    explanation_short=f"Evaluate $y$ when $x = 0$ to confirm Option ${t_letter}$ passes through $(0\\ ;\\ 0)$.",
+                ),
+            ],
+            "faded_prompt": r"$y = \square$",
+            "faded_answer": "0",
+            "faded_expl": f"Since $y = 0$ when $x = 0$, both intercepts of ${origin_eq}$ are $(0\\ ;\\ 0)$, so Option ${t_letter}$ cannot use Dual-Intercept alone.",
+        }
+
+    # KP 4c: second_intercept_calc
+    eq_display = params["eq_display"]
+    ask_for: str = params["ask_for"]
+    given_label: str = params["given_label"]
+    tx = params["target_x"]
+    ty = params["target_y"]
+    coord_latex = _sa_coord_latex(tx, ty)
+    if ask_for == "x_int":
+        alg_steps = params["x_steps"]
+        prompt_sa = (
+            f"To sketch ${eq_display}$ using the Dual-Intercept Method, you already know the {given_label}. "
+            "Calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form to complete the sketch."
+        )
+        steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+            f"Therefore, the second intercept ($x$-intercept) is ${coord_latex}$."
+        ]
+        prev_eq = alg_steps[-2] if len(alg_steps) >= 2 else alg_steps[0]
+        if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(tx):
+            tx_op = f"+ {_frac_to_sa_latex(tx)}" if tx >= 0 else f"- {_frac_to_sa_latex(-tx)}"
+            prev_eq = f"x = 0 {tx_op}"
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"Substitute $y = 0$ into ${eq_display}$.",
+                explanation_short="Every $x$-intercept lies on the $x$-axis where $y = 0$.",
             ),
-            explanation_short=f"Set $m_{{BC}} = {m}$ and multiply both sides by ${dx23}$ to solve for $k$.",
-        ),
-    ]
+            WorkedExampleStep(
+                step_latex=f"${prev_eq}$",
+                explanation_short="Isolate $x$ carefully with one equals sign per line.",
+            ),
+        ]
+        faded_prompt = r"$x = \square$"
+        faded_answer = _frac_to_sa_plain(tx)
+        faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+    else:
+        alg_steps = params["y_steps"]
+        prompt_sa = (
+            f"To sketch ${eq_display}$ using the Dual-Intercept Method, you already know the {given_label}. "
+            "Calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form to complete the sketch."
+        )
+        steps_sa = [f"Let $x = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+            f"Therefore, the second intercept ($y$-intercept) is ${coord_latex}$."
+        ]
+        if len(alg_steps) >= 2:
+            prev_eq = alg_steps[-2]
+            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(ty):
+                ty_op = f"+ {_frac_to_sa_latex(ty)}" if ty >= 0 else f"- {_frac_to_sa_latex(-ty)}"
+                prev_eq = f"y = 0 {ty_op}"
+        else:
+            y_val = int(ty)
+            y_op = f"+ {y_val}" if y_val >= 0 else f"- {abs(y_val)}"
+            prev_eq = f"y = 0 {y_op}"
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"Substitute $x = 0$ into ${eq_display}$.",
+                explanation_short="Every $y$-intercept lies on the $y$-axis where $x = 0$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"${prev_eq}$",
+                explanation_short="Watch any negative coefficient on $y$ before simplifying.",
+            ),
+        ]
+        faded_prompt = r"$y = \square$"
+        faded_answer = _frac_to_sa_plain(ty)
+        faded_expl = f"Write the $y$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+
     return {
         "prompt_sa": prompt_sa,
-        "target_list": [ans_plain],
+        "target_list": [_frac_to_sa_plain(tx), _frac_to_sa_plain(ty)],
         "steps_sa": steps_sa,
-        "modelled_steps": modelled_steps,
-        "faded_prompt": r"$k = \square$",
-        "faded_canonical": ans_plain,
         "diagram_spec": None,
+        "modelled_steps": modelled,
+        "faded_prompt": faded_prompt,
+        "faded_answer": faded_answer,
+        "faded_expl": faded_expl,
     }
 
 
 def _build_worked_example(
     kp_level: int,
-    rendered: dict[str, Any],
+    we_rendered: dict[str, Any],
 ) -> InteractiveWorkedExample:
     return InteractiveWorkedExample(
         rule_summary_sa_latex=_RULE_SUMMARY_BY_KP[kp_level],
-        example_prompt_sa_latex=to_display_latex(rendered["prompt_sa"]),
-        modelled_steps=rendered["modelled_steps"],
-        faded_step_prompt_latex=to_display_latex(rendered["faded_prompt"]),
-        faded_step_canonical_answer=rendered["faded_canonical"],
-        diagram_spec=rendered["diagram_spec"],
+        example_prompt_sa_latex=we_rendered["prompt_sa"],
+        modelled_steps=we_rendered["modelled_steps"],
+        faded_step_prompt_latex=we_rendered["faded_prompt"],
+        faded_step_canonical_answer=we_rendered["faded_answer"],
+        faded_step_explanation=we_rendered["faded_expl"],
+        diagram_spec=we_rendered["diagram_spec"],
     )
-
-
-# ---------------------------------------------------------------------------
-# Distractors, Misconceptions & Spoiler-Free Socratic Hints
-# ---------------------------------------------------------------------------
 
 
 def _build_distractors_and_misconceptions(
     task_id: str,
     params: dict[str, Any],
     rng: random.Random,
-) -> tuple[list[Any], str, dict[str, str], list[SocraticStepServerOnly]]:
-    sub_variant = params["sub_variant"]
-    ans_plain: str = params["ans_display"]
+) -> tuple[list[MultipleChoiceOption], str, dict[str, str], list[SocraticStepServerOnly]]:
+    sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
 
-    if task_id in ("pfa_gradient_from_graph", "pfa_gradient_from_points_or_table"):
-        m_frac: Fraction = params["m_frac"]
-        inv_frac: Fraction = params["inv_frac"]
-        ans_latex = _frac_to_latex(m_frac)
-
-        cand_fracs = [
-            -m_frac,
-            inv_frac,
-            -inv_frac,
-            m_frac + Fraction(1),
-            m_frac - Fraction(1),
-            m_frac + Fraction(2),
+    if sv == "match_graph_dual_int":
+        t_letter: str = params["target_letter"]
+        mc_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
         ]
-        distractor_strs = [_frac_to_latex(f) for f in cand_fracs if f != m_frac]
-        mc_options, correct_opt = build_mc_options(
-            ans_latex, distractor_strs, rng, wrap_math=True
-        )
-
-        if inv_frac != m_frac:
-            misconceptions[_frac_to_plain(inv_frac)] = (
-                "Check the order in the gradient formula: vertical change $\\Delta y$ goes on top "
-                "and horizontal change $\\Delta x$ goes on the bottom ($m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, not $\\dfrac{\\Delta x}{\\Delta y}$)."
-            )
-        if -m_frac != m_frac:
-            misconceptions[_frac_to_plain(-m_frac)] = (
-                "Check the sign of your gradient: subtract the coordinates in the same order "
-                "and watch subtracting a negative number."
-            )
-
-        if task_id == "pfa_gradient_from_graph":
-            hint1 = (
-                "First read the coordinates of $A$ and $B$ in $(x\\ ;\\ y)$ form — horizontal $x$-value first, "
-                "vertical $y$-value second — then substitute them into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
-            )
-            hint2 = (
-                "Divide the vertical rise ($y_2 - y_1$) by the horizontal run ($x_2 - x_1$) and check "
-                "whether the line rises (positive) or falls (negative) from left to right."
-            )
-        elif sub_variant == "table_of_values":
-            hint1 = (
-                "Pick any two columns from the table as ordered pairs $(x\\ ;\\ y)$ — input $x$ first, "
-                "output $y$ second — and substitute them into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
-            )
-            hint2 = (
-                "Place negative numbers in brackets when subtracting, then simplify $\\dfrac{\\Delta y}{\\Delta x}$."
-            )
-        else:
-            hint1 = (
-                "Use the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, keeping vertical $y$-values in the numerator "
-                "and horizontal $x$-values in the denominator."
-            )
-            hint2 = (
-                "Place negative coordinates inside brackets when subtracting (for example, $a - (-b)$ becomes $a + b$), then simplify."
-            )
-
+        for opt_id in ("A", "B", "C", "None"):
+            if opt_id != t_letter:
+                misconceptions[opt_id] = (
+                    "Check both axis intercepts carefully: substitute $x = 0$ for the $y$-intercept $(0\\ ;\\ b)$ and $y = 0$ for the $x$-intercept $(a\\ ;\\ 0)$."
+                )
         socratic_steps = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=hint1,
-                expected_sub_answer_exprs=[ans_plain],
+                hint_sa_latex="First let $x = 0$ in the equation to find where the line must cut the vertical $y$-axis.",
+                expected_sub_answer_exprs=[t_letter],
                 expected_arity=1,
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=hint2,
-                expected_sub_answer_exprs=[ans_plain],
+                hint_sa_latex="Now let $y = 0$ to find where the line cuts the horizontal $x$-axis, then match both intercepts to a labelled line.",
+                expected_sub_answer_exprs=[t_letter],
                 expected_arity=1,
             ),
         ]
-        return mc_options, correct_opt, misconceptions, socratic_steps
+        return mc_options, t_letter, misconceptions, socratic_steps
 
-    if task_id == "pfa_special_lines_horiz_vert":
-        const_val = params["const_val"]
-        if sub_variant in ("horiz_graph_grad", "vert_graph_grad", "special_table_grad"):
-            if ans_plain == "0":
-                mc_options, correct_opt = build_mc_options(
-                    "0",
-                    ["\\text{undefined}", str(const_val), str(-const_val), "1"],
-                    rng,
-                    wrap_math=True,
+    if sv == "fails_origin_mcq":
+        t_letter = params["target_letter"]
+        opts: dict[str, str] = params["options_map"]
+        mc_options = [
+            MultipleChoiceOption(option_id=lt, label_sa_latex=f"${opts[lt]}$")
+            for lt in ("A", "B", "C", "D")
+        ]
+        for lt in ("A", "B", "C", "D"):
+            if lt != t_letter:
+                misconceptions[lt] = (
+                    "Test that equation with $x = 0$ and $y = 0$: it produces two distinct intercepts, so the Dual-Intercept Method works on it. Look for a line passing through the origin $(0\\ ;\\ 0)$."
                 )
-                misconceptions["undefined"] = (
-                    "An undefined gradient belongs to a vertical line where the horizontal change $\\Delta x$ is zero. "
-                    "Here the $y$-value stays constant, so check the vertical change $\\Delta y$ in the numerator."
-                )
-                misconceptions[str(const_val)] = (
-                    "That is the constant $y$-value of the line, not its gradient. "
-                    "Calculate $\\dfrac{\\Delta y}{\\Delta x}$ when $y$ does not change."
-                )
-                hint1 = (
-                    "Check which coordinate stays constant along the line. "
-                    "When $y$ does not change, what is the vertical rise $\\Delta y$?"
-                )
-                hint2 = (
-                    "A horizontal line has zero vertical change $\\Delta y$ and a non-zero horizontal run $\\Delta x$. "
-                    "Divide that vertical change by the horizontal run."
-                )
-            else:
-                mc_options, correct_opt = build_mc_options(
-                    "undefined",
-                    ["0", str(const_val), str(-const_val), "1"],
-                    rng,
-                    wrap_math=False,
-                )
-                misconceptions["0"] = (
-                    "A gradient of zero belongs to a horizontal line where $\\Delta y$ is zero. "
-                    "Here the $x$-value stays constant, so check what happens to the denominator $\\Delta x$."
-                )
-                misconceptions[str(const_val)] = (
-                    "That is the constant $x$-value of the line, not its gradient. "
-                    "Check what happens when the horizontal change $\\Delta x$ in the denominator is zero."
-                )
-                hint1 = (
-                    "Check which coordinate stays constant along the line. "
-                    "When $x$ does not change, what is the horizontal run $\\Delta x$ in the denominator?"
-                )
-                hint2 = (
-                    "Remember that division by zero is not possible in mathematics — how do we describe the gradient of a vertical line?"
-                )
-        elif sub_variant == "horiz_points_eq":
-            mc_options, correct_opt = build_mc_options(
-                f"y = {const_val}",
-                [f"x = {const_val}", f"y = {-const_val}", f"x = {-const_val}", f"y = {const_val}x"],
-                rng,
-                wrap_math=True,
-            )
-            misconceptions[f"x = {const_val}"] = (
-                "Check which variable stays constant: here the $y$-coordinates match, so the equation starts with $y = \\dots$, not $x = \\dots$."
-            )
-            misconceptions[f"y = {-const_val}"] = (
-                "Check the sign of the constant $y$-coordinate."
-            )
-            hint1 = (
-                "Compare the two ordered pairs $(x\\ ;\\ y)$: which coordinate ($x$ or $y$) stays identical?"
-            )
-            hint2 = (
-                "A horizontal line where every point has the same $y$-value is written in the form $y = c$."
-            )
-        else:
-            mc_options, correct_opt = build_mc_options(
-                f"x = {const_val}",
-                [f"y = {const_val}", f"x = {-const_val}", f"y = {-const_val}", f"y = {const_val}x"],
-                rng,
-                wrap_math=True,
-            )
-            misconceptions[f"y = {const_val}"] = (
-                "Check which variable stays constant: here the $x$-coordinates match, so the equation starts with $x = \\dots$, not $y = \\dots$."
-            )
-            misconceptions[f"x = {-const_val}"] = (
-                "Check the sign of the constant $x$-coordinate."
-            )
-            hint1 = (
-                "Compare the two ordered pairs $(x\\ ;\\ y)$: which coordinate ($x$ or $y$) stays identical?"
-            )
-            hint2 = (
-                "A vertical line where every point has the same $x$-value is written in the form $x = k$."
-            )
-
         socratic_steps = [
             SocraticStepServerOnly(
                 step_index=0,
-                hint_sa_latex=hint1,
-                expected_sub_answer_exprs=[ans_plain],
+                hint_sa_latex="Remember: the Dual-Intercept Method fails when both the $x$-intercept and $y$-intercept give the exact same point $(0\\ ;\\ 0)$.",
+                expected_sub_answer_exprs=[t_letter],
                 expected_arity=1,
             ),
             SocraticStepServerOnly(
                 step_index=1,
-                hint_sa_latex=hint2,
-                expected_sub_answer_exprs=[ans_plain],
+                hint_sa_latex="Substitute $x = 0$ into each equation. Which equation has no constant term ($c = 0$) and gives $y = 0$?",
+                expected_sub_answer_exprs=[t_letter],
                 expected_arity=1,
             ),
         ]
-        return mc_options, correct_opt, misconceptions, socratic_steps
+        return mc_options, t_letter, misconceptions, socratic_steps
 
-    # KP 4: MOTS / HOTS
-    ans_int = int(ans_plain)
-    raw_dists: list[int] = [-ans_int, ans_int + 1, ans_int - 1, ans_int + 2, ans_int - 2]
+    # Coordinate-pair tasks (arity 2)
+    tx: Fraction = params["target_x"]
+    ty: Fraction = params["target_y"]
+    tx_str = _frac_to_sa_plain(tx)
+    ty_str = _frac_to_sa_plain(ty)
+    correct_lbl = _sa_coord_latex(tx, ty)
 
-    if sub_variant == "unknown_y2":
-        raw_dists.insert(0, params["m"] * (params["x2"] - params["x1"]))
-        misconceptions[str(-ans_int)] = (
-            "Check your sign when moving the constant term across the equals sign."
-        )
-        hint1 = (
-            "Substitute the two points and the given gradient $m$ into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
-        )
-        hint2 = (
-            "Simplify the denominator $x_2 - x_1$ first, multiply both sides by it, and then isolate $k$."
-        )
-    elif sub_variant == "unknown_x2":
-        raw_dists.insert(0, (params["y2"] - params["y1"]) // params["m"])
-        misconceptions[str(-ans_int)] = (
-            "Check your sign when isolating $k$ after clearing the denominator."
-        )
-        hint1 = (
-            "Substitute the two points and the given gradient $m$ into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
-        )
-        hint2 = (
-            "Simplify the numerator $y_2 - y_1$, divide by $m$ to find $x_2 - x_1$, and then solve for $k$."
-        )
-    elif sub_variant == "compare_steepness_graph":
-        ma, mb = params["line_a"][4], params["line_b"][4]
-        other_m = mb if ans_int == ma else ma
-        raw_dists = [other_m, -ans_int, -other_m, ans_int + 1, ans_int - 1]
-        misconceptions[str(other_m)] = (
-            "That is the gradient of the less steep line! Compare steepness using the absolute value $|m|$."
-        )
-        misconceptions[str(-ans_int)] = (
-            "You chose the steeper line, but check its direction: does it slope upwards ($m > 0$) or downwards ($m < 0$) from left to right?"
-        )
-        hint1 = (
-            "Calculate the gradient of both Line $A$ and Line $B$ by reading two grid points ($x$ first, $y$ second) on each line."
-        )
-        hint2 = (
-            "Compare $|m_A|$ and $|m_B|$ to identify the steeper line, and give its exact signed gradient."
-        )
-    else:
-        raw_dists.insert(0, params["m"])
-        misconceptions[str(params["m"])] = (
-            "That is the gradient $m$ of the line. Now use $m_{BC} = m$ to solve for the unknown coordinate $k$."
-        )
-        hint1 = (
-            "First calculate the gradient $m$ of the straight line using points $A$ and $B$."
-        )
-        hint2 = (
-            "Because all three points lie on the same straight line, set the gradient between $B$ and $C$ equal to $m$ and solve for $k$."
-        )
-
+    distractor_pairs: list[tuple[Fraction, Fraction]] = [
+        (ty, tx),
+        (-tx, ty),
+        (tx, -ty),
+        (tx + 1, ty),
+        (tx, ty + 1),
+        (tx - 1, ty),
+        (tx, ty - 1),
+    ]
     mc_options, correct_opt = build_mc_options(
-        str(ans_int), [str(d) for d in raw_dists if d != ans_int], rng, wrap_math=True
+        correct_lbl,
+        [_sa_coord_latex(px, py) for px, py in distractor_pairs],
+        rng,
+        wrap_math=True,
     )
+
+    if tx != ty:
+        swapped_msg = (
+            "Check the order of your coordinates: always write the horizontal $x$-value first "
+            "and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
+        )
+        misconceptions[f"{ty_str};{tx_str}"] = swapped_msg
+        misconceptions[f"({ty_str} ; {tx_str})"] = swapped_msg
+    if tx != 0:
+        neg_x = _frac_to_sa_plain(-tx)
+        misconceptions[f"{neg_x};{ty_str}"] = (
+            "Check the sign of your $x$-intercept carefully when solving for $x$."
+        )
+    if ty != 0:
+        neg_y = _frac_to_sa_plain(-ty)
+        misconceptions[f"{tx_str};{neg_y}"] = (
+            "Check the sign of your $y$-intercept carefully when solving for $y$."
+        )
+
+    if sv in {"read_x_int_graph", "read_y_int_graph"}:
+        if sv == "read_x_int_graph":
+            hint1 = "Locate where the straight line crosses the horizontal $x$-axis. Every point on the $x$-axis has $y = 0$."
+            hint2 = "Write the $x$-intercept with the horizontal value first and $0$ second in $(a\\ ;\\ 0)$ form."
+        else:
+            hint1 = "Locate where the straight line crosses the vertical $y$-axis. Every point on the $y$-axis has $x = 0$."
+            hint2 = "Write the $y$-intercept with $0$ first and the vertical value second in $(0\\ ;\\ b)$ form."
+    elif sv in {"std_y_int", "std_x_int_int", "std_x_int_dec"}:
+        if sv == "std_y_int":
+            hint1 = "To find the $y$-intercept, substitute $x = 0$ into $y = mx + c$."
+            hint2 = "Write your answer as an ordered pair $(0\\ ;\\ b)$ with a semicolon."
+        else:
+            hint1 = "To find the $x$-intercept, substitute $y = 0$ into the equation and isolate the $x$-term."
+            hint2 = "Divide by the coefficient of $x$ carefully and write $(a\\ ;\\ 0)$ using a decimal comma if needed."
+    elif sv in {"non_std_x_int", "non_std_y_int"}:
+        if sv == "non_std_x_int":
+            hint1 = "Substitute $y = 0$ directly into the equation so the $y$-term disappears, then solve for $x$."
+            hint2 = "Watch any negative sign in front of the $x$-term and write your answer as $(a\\ ;\\ 0)$."
+        else:
+            hint1 = "Substitute $x = 0$ directly into the equation so the $x$-term disappears, then solve for $y$."
+            hint2 = "Watch any negative sign in front of the $y$-term and write your answer as $(0\\ ;\\ b)$."
+    else:  # second_intercept_calc
+        if params["ask_for"] == "x_int":
+            hint1 = "To find the $x$-intercept, let $y = 0$ in the equation and solve for $x$ with one equals sign per line."
+            hint2 = "Write the $x$-intercept in South African $(a\\ ;\\ 0)$ form."
+        else:
+            hint1 = "To find the $y$-intercept, let $x = 0$ in the equation and solve for $y$ with one equals sign per line."
+            hint2 = "Write the $y$-intercept in South African $(0\\ ;\\ b)$ form."
+
     socratic_steps = [
         SocraticStepServerOnly(
             step_index=0,
             hint_sa_latex=hint1,
-            expected_sub_answer_exprs=[ans_plain],
-            expected_arity=1,
+            expected_sub_answer_exprs=[tx_str, ty_str],
+            expected_arity=2,
         ),
         SocraticStepServerOnly(
             step_index=1,
             hint_sa_latex=hint2,
-            expected_sub_answer_exprs=[ans_plain],
-            expected_arity=1,
+            expected_sub_answer_exprs=[tx_str, ty_str],
+            expected_arity=2,
         ),
     ]
     return mc_options, correct_opt, misconceptions, socratic_steps
-
-
-# ---------------------------------------------------------------------------
-# Distinct Worked Example Sampling
-# ---------------------------------------------------------------------------
 
 
 def _sample_distinct_worked_example_params(
@@ -1820,35 +1258,21 @@ def _sample_distinct_worked_example_params(
     active_params: dict[str, Any],
     active_target: tuple[str, ...],
 ) -> dict[str, Any]:
-    """Sample concept-aligned worked-example parameters with a strictly distinct answer."""
-    # For KP 3 gradient variants whose answers are fixed ("0" vs "undefined"),
-    # pair horizontal active problems with a vertical worked example (and vice versa)
-    # so the worked example never leaks the active canonical answer.
-    we_sub_variant = sub_variant
-    if task_id == "pfa_special_lines_horiz_vert":
-        if sub_variant == "horiz_graph_grad":
-            we_sub_variant = "vert_graph_grad"
-        elif sub_variant == "vert_graph_grad":
-            we_sub_variant = "horiz_graph_grad"
-
     for retry in range(40):
         cand_seed = (seed + 7 + retry * 3) if seed is not None else None
         cand_rng = make_rng(NODE_ID, kp_level, seed, salt=701 + retry)
-        cand_params = _sample_params(task_id, we_sub_variant, cand_seed, cand_rng)
-        if cand_params != active_params and (cand_params["ans_display"],) != active_target:
+        cand_params = _sample_params(task_id, sub_variant, cand_seed, cand_rng)
+        if (
+            cand_params != active_params
+            and _target_key_from_params(task_id, cand_params) != active_target
+        ):
             return cand_params
-
-    return _sample_params(task_id, we_sub_variant, None, make_rng(NODE_ID, kp_level, seed, salt=999))
-
-
-# ---------------------------------------------------------------------------
-# Registered Generator Class
-# ---------------------------------------------------------------------------
+    return _sample_params(task_id, sub_variant, None, make_rng(NODE_ID, kp_level, seed, salt=999))
 
 
 @register_node_generator(NODE_ID)
-class GradientAndSpecialLinesGenerator(QuestionGenerator):
-    """Atomic micro-generator for gr9_pfa_016: Gradient and Special Lines."""
+class DualInterceptMethodGenerator(QuestionGenerator):
+    """Atomic micro-generator for gr9_pfa_016: The Dual-Intercept Method."""
 
     def generate(
         self,
@@ -1872,7 +1296,7 @@ class GradientAndSpecialLinesGenerator(QuestionGenerator):
             kp_level,
             seed,
             active_params=params,
-            active_target=tuple(rendered["target_list"]),
+            active_target=_target_key_from_params(task_id, params),
         )
         we_rendered = _render_problem_parts(task_id, we_params, is_worked_example=True)
         worked_example = _build_worked_example(kp_level, we_rendered)
@@ -1884,42 +1308,34 @@ class GradientAndSpecialLinesGenerator(QuestionGenerator):
         for c_str in rendered["target_list"]:
             misconceptions.pop(c_str, None)
 
-        fallback_idx = 1
-        while len(misconceptions) < 2:
-            if "m_frac" in params:
-                alt_key = _frac_to_plain(params["m_frac"] + Fraction(fallback_idx))
-            elif params["ans_display"] not in ("undefined",) and "=" not in params["ans_display"]:
-                alt_key = str(int(params["ans_display"]) + fallback_idx)
-            else:
-                alt_key = str(fallback_idx)
-            if alt_key not in rendered["target_list"] and alt_key not in misconceptions:
-                misconceptions[alt_key] = (
-                    "Check your coordinate order $(x\\ ;\\ y)$ and arithmetic step by step with one equals sign per line."
-                )
-            fallback_idx += 1
+        if len(rendered["target_list"]) == 2:
+            tx_f = params["target_x"]
+            ty_f = params["target_y"]
+            for cand_k in (
+                f"{_frac_to_sa_plain(tx_f + 1)};{_frac_to_sa_plain(ty_f)}",
+                f"{_frac_to_sa_plain(tx_f)};{_frac_to_sa_plain(ty_f + 1)}",
+                f"{_frac_to_sa_plain(tx_f - 1)};{_frac_to_sa_plain(ty_f)}",
+            ):
+                if len(misconceptions) >= 2:
+                    break
+                if cand_k not in misconceptions:
+                    misconceptions[cand_k] = (
+                        "Check both the horizontal $x$-value (first) and vertical $y$-value (second) carefully."
+                    )
 
-        seed_params_safe: dict[str, Any] = {}
+        seed_params_safe: dict[str, Any] = {
+            "target_x": float(params["target_x"]) if params.get("target_x") is not None else None,
+            "target_y": float(params["target_y"]) if params.get("target_y") is not None else None,
+        }
         for k, v in params.items():
+            if k in seed_params_safe:
+                continue
             if isinstance(v, Fraction):
-                seed_params_safe[k] = _frac_to_plain(v)
+                seed_params_safe[k] = _frac_to_sa_plain(v)
             elif isinstance(v, Decimal):
                 seed_params_safe[k] = format_sa_number(v, max_decimals=2)
-            elif isinstance(v, tuple):
-                seed_params_safe[k] = list(v)
             else:
                 seed_params_safe[k] = v
-
-        if "m_frac" in params:
-            seed_params_safe["ans_float"] = float(params["m_frac"])
-        elif params["ans_display"] not in ("undefined",) and "=" not in params["ans_display"]:
-            seed_params_safe["ans_float"] = float(Decimal(params["ans_display"].replace(",", ".")))
-        else:
-            seed_params_safe["ans_float"] = None
-
-        if "inv_frac" in params:
-            seed_params_safe["inv_float"] = float(params["inv_frac"])
-        else:
-            seed_params_safe["inv_float"] = None
 
         return build_spec_bundle(
             node_id=NODE_ID,

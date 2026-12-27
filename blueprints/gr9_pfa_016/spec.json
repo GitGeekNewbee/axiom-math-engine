@@ -1,6 +1,6 @@
 {
   "node_id": "gr9_pfa_016",
-  "title": "Gradient and Special Lines",
+  "title": "The Dual-Intercept Method",
   "grade": 9,
   "term": 3,
   "topic": "Patterns, Functions and Algebra",
@@ -14,24 +14,21 @@
     "q1_q2_fluency": {
       "tasks": [
         {
-          "task_id": "pfa_gradient_from_graph",
+          "task_id": "pfa_read_intercepts_from_graph",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "x1": {"derived": "x1"},
-            "y1": {"derived": "y1"},
-            "x2": {"derived": "x2"},
-            "y2": {"derived": "y2"},
-            "ans_display": {"derived": "ans_display"},
-            "constraints": ["x1 != x2"]
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": ["target_x != target_y"]
           },
-          "prompt_template": "Read the coordinates of points $A$ and $B$ from the straight-line graph below (horizontal $x$-value first, vertical $y$-value second) and calculate the gradient $m$ of the line. Give your answer as an integer, a simplified fraction (for example, $-1/2$), or a terminating decimal using a decimal comma (for example, $-0,5$).",
-          "target_answer": "[[ans_display]]",
+          "prompt_template": "Analyse the straight-line graph on the Cartesian plane below and read the exact coordinates of the required intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
           "solution_steps_template": [
-            "Read the horizontal ($x$) coordinate first and the vertical ($y$) coordinate second for both marked points: $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
-            "Apply the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
-            "$m = [[ans_display]]$"
+            "Locate where the straight line cuts the required axis on the Cartesian plane.",
+            "Remember: an $x$-intercept lies on the $x$-axis as $(a\\ ;\\ 0)$, and a $y$-intercept lies on the $y$-axis as $(0\\ ;\\ b)$.",
+            "The required intercept is $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
         }
       ]
@@ -39,65 +36,103 @@
     "q3_q4_standard": {
       "tasks": [
         {
-          "task_id": "pfa_gradient_from_points_or_table",
+          "task_id": "pfa_calc_intercept_std_form",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "x1": {"derived": "x1"},
-            "y1": {"derived": "y1"},
-            "x2": {"derived": "x2"},
-            "y2": {"derived": "y2"},
-            "ans_display": {"derived": "ans_display"},
-            "constraints": ["x1 != x2"]
+            "eq_display": {"derived": "eq_display"},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": ["target_x != target_y"]
           },
-          "prompt_template": "Calculate the gradient $m$ of the straight line passing through $A([[x1]]\\ ;\\ [[y1]])$ and $B([[x2]]\\ ;\\ [[y2]])$.",
-          "target_answer": "[[ans_display]]",
+          "prompt_template": "Using the Dual-Intercept Method on the standard-form equation $[[eq_display]]$, calculate the required intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
           "solution_steps_template": [
-            "Identify the ordered pairs $(x_1\\ ;\\ y_1)$ and $(x_2\\ ;\\ y_2)$, keeping $x$ first and $y$ second.",
-            "Substitute into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ and simplify carefully.",
-            "$m = [[ans_display]]$"
+            "Substitute $x = 0$ to find the $y$-intercept or $y = 0$ to find the $x$-intercept of $[[eq_display]]$.",
+            "Solve step by step with strictly one equals sign per line.",
+            "The required intercept is $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
         }
       ]
     },
-    "q5_special_lines": {
+    "q5_rearranged_equations": {
       "tasks": [
         {
-          "task_id": "pfa_special_lines_horiz_vert",
+          "task_id": "pfa_calc_intercept_rearranged",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "ans_display": {"derived": "ans_display"},
-            "constraints": []
+            "eq_display": {"derived": "eq_display"},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": ["target_x != target_y"]
           },
-          "prompt_template": "Analyse the special straight line and determine the required gradient or equation.",
-          "target_answer": "[[ans_display]]",
+          "prompt_template": "Using the Dual-Intercept Method on the rearranged linear equation $[[eq_display]]$, substitute $0$ for the other variable and calculate the required intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
           "solution_steps_template": [
-            "Check whether the $y$-values stay constant (horizontal line $y = c$, gradient $0$) or the $x$-values stay constant (vertical line $x = k$, gradient undefined).",
-            "Write the final result clearly: $[[ans_display]]$."
+            "Substitute $x = 0$ for the $y$-intercept or $y = 0$ for the $x$-intercept directly into $[[eq_display]]$.",
+            "Watch negative coefficients carefully and solve with strictly one equals sign per line.",
+            "The required intercept is $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
         }
       ]
     },
-    "q6_hots_applications": {
+    "q6_hots_dual_intercept": {
       "tasks": [
         {
-          "task_id": "pfa_gradient_unknown_and_steepness",
+          "task_id": "pfa_dual_intercept_match_graph",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "target_letter": {"choices": ["A", "B", "C"]},
+            "constraints": []
+          },
+          "prompt_template": "Use the Dual-Intercept Method to find both intercepts of $[[eq_display]]$, then identify which labelled straight line ($A$, $B$, or $C$) matches the equation.",
+          "target_answer": "[[target_letter]]",
+          "solution_steps_template": [
+            "Substitute $x = 0$ into $[[eq_display]]$ to find the $y$-intercept $(0\\ ;\\ b)$.",
+            "Substitute $y = 0$ into $[[eq_display]]$ to find the $x$-intercept $(a\\ ;\\ 0)$.",
+            "Match both intercepts to the plotted lines on the Cartesian plane: Line $[[target_letter]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_dual_intercept_fails_origin",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_letter": {"choices": ["A", "B", "C", "D"]},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the four straight-line equations below. Identify which equation cannot be sketched using the Dual-Intercept Method because both intercepts give the single point $(0\\ ;\\ 0)$.",
+          "target_answer": "[[target_letter]]",
+          "solution_steps_template": [
+            "Test each equation by substituting zero for $x$ and zero for $y$.",
+            "Any line of the form $y = mx$ passes through the origin $(0\\ ;\\ 0)$, so both intercepts coincide at $(0\\ ;\\ 0)$.",
+            "Therefore Option $[[target_letter]]$ cannot be sketched with the Dual-Intercept Method alone."
+          ]
+        },
+        {
+          "task_id": "pfa_dual_intercept_second_intercept",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
-            "ans_display": {"derived": "ans_display"},
-            "constraints": []
+            "eq_display": {"derived": "eq_display"},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": ["target_x != target_y"]
           },
-          "prompt_template": "Apply the gradient formula to determine the required value.",
-          "target_answer": "[[ans_display]]",
+          "prompt_template": "To sketch $[[eq_display]]$ using the Dual-Intercept Method, one intercept is already known. Calculate the exact second intercept in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
           "solution_steps_template": [
-            "Substitute the known coordinates and gradient into $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
-            "Solve step by step with one equals sign per line.",
-            "The required value is $[[ans_display]]$."
+            "Substitute $0$ for the other variable in $[[eq_display]]$.",
+            "Solve step by step with strictly one equals sign per line.",
+            "The second intercept needed to complete the sketch is $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
         }
       ]
@@ -105,33 +140,36 @@
   },
   "trap_diagnostics": [
     {
-      "trap_id": "inverted_gradient_formula",
+      "trap_id": "swapped_xy_coordinates",
       "applies_to_tasks": [
-        "pfa_gradient_from_graph",
-        "pfa_gradient_from_points_or_table"
+        "pfa_read_intercepts_from_graph",
+        "pfa_calc_intercept_std_form",
+        "pfa_calc_intercept_rearranged",
+        "pfa_dual_intercept_second_intercept"
       ],
-      "trigger_condition": "submitted_value is not None and inv_float is not None and abs(submitted_value - ans_float) > 1e-6 and abs(submitted_value - inv_float) < 1e-6",
-      "feedback": "Check the order in the gradient formula: vertical change $\\Delta y$ goes in the numerator and horizontal change $\\Delta x$ goes in the denominator ($m = \\dfrac{y_2 - y_1}{x_2 - x_1}$, not $\\dfrac{\\Delta x}{\\Delta y}$)."
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and abs(submitted_value - target_y) < 1e-6 and abs(submitted_c - target_x) < 1e-6",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-value first and the vertical $y$-value second in $(x\\ ;\\ y)$ form. Remember: an $x$-intercept is $(a\\ ;\\ 0)$ and a $y$-intercept is $(0\\ ;\\ b)$."
     },
     {
-      "trap_id": "wrong_gradient_sign",
+      "trap_id": "wrong_sign_intercept",
       "applies_to_tasks": [
-        "pfa_gradient_from_graph",
-        "pfa_gradient_from_points_or_table",
-        "pfa_gradient_unknown_and_steepness"
+        "pfa_read_intercepts_from_graph",
+        "pfa_calc_intercept_std_form",
+        "pfa_calc_intercept_rearranged",
+        "pfa_dual_intercept_second_intercept"
       ],
-      "trigger_condition": "submitted_value is not None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
-      "feedback": "Check the sign of your gradient: subtract the coordinates in the same order ($y_2 - y_1$ over $x_2 - x_1$) and watch subtracting a negative number."
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and ((abs(target_x) > 1e-6 and abs(submitted_value + target_x) < 1e-6 and abs(submitted_c - target_y) < 1e-6) or (abs(target_y) > 1e-6 and abs(submitted_c + target_y) < 1e-6 and abs(submitted_value - target_x) < 1e-6))",
+      "feedback": "Check the sign of your intercept carefully when moving terms across the equals sign or dividing by a negative coefficient."
     }
   ],
-  "prerequisite_ids": ["gr9_pfa_014", "gr9_int_002"],
+  "prerequisite_ids": ["gr9_pfa_015", "gr9_equ_001"],
   "prerequisite_weights": {
-    "gr9_pfa_014": 0.5,
-    "gr9_int_002": 0.5
+    "gr9_pfa_015": 0.5,
+    "gr9_equ_001": 0.5
   },
   "fire_credit_weights": {
-    "gr9_pfa_014": 0.35,
-    "gr9_int_002": 0.35
+    "gr9_pfa_015": 0.35,
+    "gr9_equ_001": 0.35
   },
   "is_diagnostic_anchor": true,
   "mastery_streak_required": 5,
