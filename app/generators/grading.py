@@ -480,6 +480,8 @@ def _is_plain_text_or_inequality_target(target: str) -> bool:
         "constant difference",
         "constant ratio",
         "neither",
+        "yes",
+        "no",
         "option a (simple interest)",
         "option b (compound interest)",
         "commutative property",

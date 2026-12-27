@@ -1,659 +1,147 @@
-# Parallel and Perpendicular Lines
+# Determining the Equation of a Straight Line
 
-In Grade 9 CAPS, you can tell immediately whether two straight lines on the Cartesian plane are **parallel**, **perpendicular**, or **neither** by comparing their gradients ($m_1$ and $m_2$). Once you know the gradient relationship, you can also determine the exact equation of a new parallel or perpendicular line passing through any given point $P(x_1\ ;\ y_1)$.
+This capstone lesson brings together everything you have mastered in Term 3 Linear Graphs: reading intercepts, calculating gradients, working with special horizontal and vertical lines, and applying parallel and perpendicular gradient rules. Given a graph, a table of values, two points, or a geometric relationship, you will determine the exact equation of a straight line in standard form $y = mx + c$ (or as a special line $y = c$ or $x = k$).
 
-Always work in your exercise book first: rearrange every equation into standard form $y = mx + c$ so you can read $m_1$ accurately, apply $m_2 = m_1$ (parallel) or $m_1 \times m_2 = -1$ (perpendicular), substitute the given point $(x_1\ ;\ y_1)$ to solve for $c$ with strictly **one equals sign ($=$) per line**, and then write your final equation clearly.
+Always write coordinates in South African semicolon form $(x\ ;\ y)$, use a decimal comma ($,$) whenever a decimal appears, and keep strictly one equals sign ($=$) per line in your working.
 
 ## Key Vocabulary
 
-- **Parallel Lines ($\parallel$):** Two distinct straight lines in the same plane that never intersect because they have the **exact same gradient** ($m_1 = m_2$) and different $y$-intercepts ($c_1 \neq c_2$). Any two distinct vertical lines ($x = k_1$ and $x = k_2$) are also parallel.
-- **Perpendicular Lines ($\perp$):** Two straight lines that intersect at a right angle ($90^\circ$). For two slanted lines, the product of their gradients equals $-1$: $m_1 \times m_2 = -1$.
-- **Negative Reciprocal ($m_2 = -\dfrac{1}{m_1}$):** The gradient of a line perpendicular to a slanted line with non-zero gradient $m_1$. To form the negative reciprocal, invert the fraction and change its sign (for example, $\dfrac{2}{3}$ becomes $-\dfrac{3}{2}$).
-- **Standard Form ($y = mx + c$):** The gradient–intercept form of a straight line. You must always isolate $y$ with coefficient $1$ before reading the gradient $m$.
-- **Special Perpendicular Pair:** Every horizontal line ($y = c$, gradient $m = 0$) is perpendicular to every vertical line ($x = k$, undefined gradient).
+- **Standard Form ($y = mx + c$):** The standard form of a slanted straight-line equation in Grade 9 CAPS, where $m$ is the gradient and $c$ is the $y$-intercept $(0\ ;\ c)$.
+- **Gradient Formula ($m = \dfrac{y_2 - y_1}{x_2 - x_1}$):** The exact ratio of vertical change ($\Delta y$) to horizontal change ($\Delta x$) between any two distinct points $(x_1\ ;\ y_1)$ and $(x_2\ ;\ y_2)$ on a line.
+- **Substitution Method:** Replacing $x$ and $y$ in $y = mx + c$ with the coordinates of a known point $(x_1\ ;\ y_1)$ after finding $m$, so you can solve for the unknown $y$-intercept $c$.
+- **Special Lines ($y = c$ and $x = k$):** A horizontal line through $(a\ ;\ b)$ has gradient $0$ and equation $y = b$; a vertical line through $(a\ ;\ b)$ has an undefined gradient and equation $x = a$.
+- **Integrated Multi-Line Graph:** A single Cartesian plane displaying multiple related lines (such as parallel lines $f$ and $g$ together with a horizontal or vertical special line $h$), where information from one line helps determine equations and intercepts of another.
 
-## Core Rules and Step-by-Step Methods
+## Method 1: Using the $y$-Intercept and Another Point (or Graph / Two Intercepts)
 
-1. **Rule 1 — Testing Whether Two Lines Are Parallel, Perpendicular, or Neither:**
-   - First rewrite both equations in standard form $y = mx + c$ (unless one or both are horizontal $y = c$ or vertical $x = k$).
-   - **Parallel:** $m_1 = m_2$ with $c_1 \neq c_2$ (or both lines are vertical, $x = k_1$ and $x = k_2$ with $k_1 \neq k_2$).
-   - **Perpendicular:** $m_1 \times m_2 = -1$ (or one line is horizontal $y = c$ and the other is vertical $x = k$).
-   - **Neither:** The gradients are neither equal nor negative reciprocals of each other.
-2. **Rule 2 — Finding a Parallel or Perpendicular Gradient (and Unknown $k$):**
-   - For a **parallel** line, keep the gradient identical: $m_2 = m_1$.
-   - For a **perpendicular** line, take the negative reciprocal: $m_2 = -\dfrac{1}{m_1}$ (check that $m_1 \times m_2 = -1$).
-   - To find an unknown coefficient $k$, write both equations in $y = mx + c$ form, set up $m_1 = m_2$ or $m_1 \times m_2 = -1$, and solve for $k$ with one equals sign per line.
-3. **Rule 3 — Determining the Equation of a Parallel Line Through $P(x_1\ ;\ y_1)$:**
-   - Read $m_1$ from the given line and set $m_2 = m_1$.
-   - Substitute $m_2$ and $P(x_1\ ;\ y_1)$ into $y = mx + c$ to solve for $c$.
-   - For special lines: a line parallel to $y = c_1$ through $(a\ ;\ b)$ is $y = b$; a line parallel to $x = k_1$ through $(a\ ;\ b)$ is $x = a$.
-4. **Rule 4 — Determining the Equation of a Perpendicular Line Through $P(x_1\ ;\ y_1)$:**
-   - Find $m_1$ from the reference line (from its equation, two points, or a graph).
-   - Calculate $m_2 = -\dfrac{1}{m_1}$, substitute $m_2$ and $P(x_1\ ;\ y_1)$ into $y = mx + c$ to solve for $c$, and write the full equation.
-   - For special lines: a line perpendicular to horizontal $y = c_1$ through $(a\ ;\ b)$ is vertical $x = a$; a line perpendicular to vertical $x = k_1$ through $(a\ ;\ b)$ is horizontal $y = b$.
+Whenever you are given a graph (or two points) where the **$y$-intercept $(0\ ;\ c)$** is already visible, you already know $c$ immediately:
 
-## Worked Example 1: Identifying Parallel Lines ($m_1 = m_2$)
+1. Read $c$ directly from the $y$-intercept $(0\ ;\ c)$.
+2. Calculate the gradient $m = \dfrac{y_2 - y_1}{x_2 - x_1}$ using $(0\ ;\ c)$ and the second marked point.
+3. Substitute $m$ and $c$ into standard form $y = mx + c$.
 
-Classify the relationship between the straight lines $y = 2x + 1$ and $2y = 4x - 6$ as **parallel**, **perpendicular**, or **neither**.
+### Worked Example 1a: From a Graph With $(0\ ;\ 3)$ and $(2\ ;\ 7)$
+
+Determine the equation of the straight line passing through $(0\ ;\ 3)$ and $(2\ ;\ 7)$.
+
+1. Read the $y$-intercept directly from $(0\ ;\ 3)$:
+   $$c = 3$$
+2. Calculate the gradient between $(0\ ;\ 3)$ and $(2\ ;\ 7)$:
+   $$m = \dfrac{7 - 3}{2 - 0}$$
+   $$m = \dfrac{4}{2}$$
+   $$m = 2$$
+3. Substitute $m = 2$ and $c = 3$ into $y = mx + c$:
+   $$y = 2x + 3$$
 
 ```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -5.0,
-    "yMax": 5.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_1",
-      "slope": 2.0,
-      "yIntercept": 1.0,
-      "points": [
-        {
-          "x": -3.0,
-          "y": -5.0
-        },
-        {
-          "x": 2.0,
-          "y": 5.0
-        }
-      ],
-      "label": "y = 2x + 1",
-      "labelPosition": {
-        "x": 91.74,
-        "y": 217.84
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true
-    },
-    {
-      "id": "line_2",
-      "slope": 2.0,
-      "yIntercept": -3.0,
-      "points": [
-        {
-          "x": -1.0,
-          "y": -5.0
-        },
-        {
-          "x": 4.0,
-          "y": 5.0
-        }
-      ],
-      "label": "y = 2x - 3",
-      "labelPosition": {
-        "x": 297.65,
-        "y": 96.16
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "secondary",
-      "arrows": true
-    }
-  ],
-  "points": [],
-  "annotations": [],
-  "altText": "Cartesian plane showing parallel straight lines y = 2x + 1 and y = 2x - 3 with equal gradient m = 2."
-}
+{"version":"1.0","kind":"cartesian","viewBox":{"width":360,"height":320},"plotArea":{"x":40.0,"y":30.0,"width":282.0,"height":254.0},"domain":{"xMin":-3.0,"xMax":4.0,"yMin":-2.0,"yMax":8.0,"xStep":1.0,"yStep":1.0},"axes":{"xLabel":"x","yLabel":"y","originLabel":"0","arrows":true,"showGrid":true,"showMinorGrid":false,"showTickLabels":true,"tickLabelHalo":true,"xTickStep":2.0,"yTickStep":2.0},"lines":[{"id":"l1","slope":2.0,"yIntercept":3.0,"points":[{"x":-2.5,"y":-2.0},{"x":2.5,"y":8.0}],"label":"y = 2x + 3","labelPosition":{"x":252.48,"y":103.33},"labelHalo":true,"style":"solid","colorRole":"primary","arrows":true}],"points":[{"id":"p1","x":0.0,"y":3.0,"label":"(0 ; 3)","showCoords":true,"marker":"filled","colorRole":"accent","labelOffset":{"dx":24.59,"dy":18.33},"labelX":185.45,"labelY":175.33,"labelHalo":true},{"id":"p2","x":2.0,"y":7.0,"label":"(2 ; 7)","showCoords":true,"marker":"filled","colorRole":"primary","labelOffset":{"dx":13.31,"dy":23.95},"labelX":254.74,"labelY":79.35,"labelHalo":true}],"annotations":[],"altText":"Cartesian plane showing straight line y = 2x + 3 passing through y-intercept (0 ; 3) and (2 ; 7)."}
 ```
 
-**Solution:**
+### Worked Example 1b: From Two Intercepts $(0\ ;\ 2)$ and $(4\ ;\ 0)$
 
-1. Read the gradient of the first line directly from $y = 2x + 1$:
+Determine the equation of the straight line with $y$-intercept $(0\ ;\ 2)$ and $x$-intercept $(4\ ;\ 0)$.
+
+1. Read $c$ from the $y$-intercept $(0\ ;\ 2)$:
+   $$c = 2$$
+2. Calculate the gradient using $(0\ ;\ 2)$ and $(4\ ;\ 0)$:
+   $$m = \dfrac{0 - 2}{4 - 0}$$
+   $$m = \dfrac{-2}{4}$$
+   $$m = -\dfrac{1}{2}$$
+3. Substitute $m = -\dfrac{1}{2}$ (or $-0{,}5$) and $c = 2$ into $y = mx + c$:
+   $$y = -\dfrac{1}{2}x + 2$$
+
+```cartesian-diagram
+{"version":"1.0","kind":"cartesian","viewBox":{"width":360,"height":320},"plotArea":{"x":40.0,"y":30.0,"width":282.0,"height":254.0},"domain":{"xMin":-3.0,"xMax":5.0,"yMin":-3.0,"yMax":5.0,"xStep":1.0,"yStep":1.0},"axes":{"xLabel":"x","yLabel":"y","originLabel":"0","arrows":true,"showGrid":true,"showMinorGrid":false,"showTickLabels":true,"tickLabelHalo":true,"xTickStep":1.0,"yTickStep":1.0},"lines":[{"id":"l1","slope":-0.5,"yIntercept":2.0,"points":[{"x":-3.0,"y":3.5},{"x":5.0,"y":-0.5}],"label":"y = -0,5x + 2","labelPosition":{"x":275.45,"y":149.35},"labelHalo":true,"style":"solid","colorRole":"primary","arrows":true}],"points":[{"id":"p1","x":0.0,"y":2.0,"label":"(0 ; 2)","showCoords":true,"marker":"filled","colorRole":"accent","labelOffset":{"dx":24.59,"dy":-18.33},"labelX":170.34,"labelY":106.92,"labelHalo":true},{"id":"p2","x":4.0,"y":0.0,"label":"(4 ; 0)","showCoords":true,"marker":"filled","colorRole":"primary","labelOffset":{"dx":0.0,"dy":-20.92},"labelX":286.75,"labelY":167.83,"labelHalo":true}],"annotations":[],"altText":"Cartesian plane showing straight line y = -0,5x + 2 passing through (0 ; 2) and (4 ; 0)."}
+```
+
+## Method 2: Using Gradient $m$ and One Point $(x_1\ ;\ y_1)$
+
+When you know the gradient $m$ and one point $(x_1\ ;\ y_1)$ that is not on the $y$-axis, substitute $m$, $x_1$, and $y_1$ into $y = mx + c$ to solve for $c$.
+
+### Worked Example 2: Gradient $m = 3$ Through $(1\ ;\ 5)$
+
+Determine the equation of the straight line with gradient $m = 3$ that passes through $(1\ ;\ 5)$.
+
+1. Write standard form and substitute $m = 3$:
+   $$y = 3x + c$$
+2. Substitute the point $(1\ ;\ 5)$ (so $x = 1$ and $y = 5$):
+   $$5 = 3(1) + c$$
+   $$5 = 3 + c$$
+   $$c = 2$$
+3. Write the final equation in standard form:
+   $$y = 3x + 2$$
+
+```cartesian-diagram
+{"version":"1.0","kind":"cartesian","viewBox":{"width":360,"height":320},"plotArea":{"x":40.0,"y":30.0,"width":282.0,"height":254.0},"domain":{"xMin":-3.0,"xMax":4.0,"yMin":-4.0,"yMax":8.0,"xStep":1.0,"yStep":1.0},"axes":{"xLabel":"x","yLabel":"y","originLabel":"0","arrows":true,"showGrid":true,"showMinorGrid":false,"showTickLabels":true,"tickLabelHalo":true,"xTickStep":2.0,"yTickStep":2.0},"lines":[{"id":"l1","slope":3.0,"yIntercept":2.0,"points":[{"x":-2.0,"y":-4.0},{"x":2.0,"y":8.0}],"label":"y = 3x + 2","labelPosition":{"x":229.2,"y":126.02},"labelHalo":true,"style":"solid","colorRole":"primary","arrows":true}],"points":[{"id":"p1","x":1.0,"y":5.0,"label":"(1 ; 5)","showCoords":true,"marker":"filled","colorRole":"accent","labelOffset":{"dx":29.18,"dy":0.0},"labelX":230.32,"labelY":93.5,"labelHalo":true},{"id":"p2","x":0.0,"y":2.0,"label":"(0 ; 2)","showCoords":true,"marker":"filled","colorRole":"secondary","labelOffset":{"dx":29.77,"dy":0.0},"labelX":190.63,"labelY":157.0,"labelHalo":true}],"annotations":[],"altText":"Cartesian plane showing straight line y = 3x + 2 with gradient 3 passing through (1 ; 5) and y-intercept (0 ; 2)."}
+```
+
+## Method 3: Using Two General Points (Neither Is the $y$-Intercept)
+
+When you are given two general points (or a table of values) and neither point is $(0\ ;\ c)$, combine the gradient formula with Method 2:
+
+1. Calculate $m = \dfrac{y_2 - y_1}{x_2 - x_1}$.
+2. Substitute $m$ and **either** of the two points into $y = mx + c$ to solve for $c$.
+3. Write the final equation $y = mx + c$ (and mentally check with the other point!).
+
+### Worked Example 3: Passing Through $(-1\ ;\ 5)$ and $(2\ ;\ -1)$
+
+Determine the equation of the straight line passing through $(-1\ ;\ 5)$ and $(2\ ;\ -1)$.
+
+1. Calculate the gradient $m$:
+   $$m = \dfrac{-1 - 5}{2 - (-1)}$$
+   $$m = \dfrac{-6}{3}$$
+   $$m = -2$$
+2. Substitute $m = -2$ and the point $(2\ ;\ -1)$ into $y = mx + c$:
+   $$-1 = -2(2) + c$$
+   $$-1 = -4 + c$$
+   $$c = 3$$
+3. Write the final equation in standard form:
+   $$y = -2x + 3$$
+
+```cartesian-diagram
+{"version":"1.0","kind":"cartesian","viewBox":{"width":360,"height":320},"plotArea":{"x":40.0,"y":30.0,"width":282.0,"height":254.0},"domain":{"xMin":-4.0,"xMax":4.0,"yMin":-4.0,"yMax":6.0,"xStep":1.0,"yStep":1.0},"axes":{"xLabel":"x","yLabel":"y","originLabel":"0","arrows":true,"showGrid":true,"showMinorGrid":false,"showTickLabels":true,"tickLabelHalo":true,"xTickStep":2.0,"yTickStep":2.0},"lines":[{"id":"l1","slope":-2.0,"yIntercept":3.0,"points":[{"x":-1.5,"y":6.0},{"x":3.5,"y":-4.0}],"label":"y = -2x + 3","labelPosition":{"x":304.85,"y":212.31},"labelHalo":true,"style":"solid","colorRole":"primary","arrows":true}],"points":[{"id":"p1","x":-1.0,"y":5.0,"label":"(-1 ; 5)","showCoords":true,"marker":"filled","colorRole":"primary","labelOffset":{"dx":-25.56,"dy":18.33},"labelX":120.19,"labelY":73.73,"labelHalo":true},{"id":"p2","x":2.0,"y":-1.0,"label":"(2 ; -1)","showCoords":true,"marker":"filled","colorRole":"accent","labelOffset":{"dx":-25.56,"dy":18.33},"labelX":225.94,"labelY":226.13,"labelHalo":true}],"annotations":[],"altText":"Cartesian plane showing straight line y = -2x + 3 passing through (-1 ; 5) and (2 ; -1)."}
+```
+
+## Method 4: Parallel and Perpendicular Lines Through a Point and Integrated Multi-Line Graphs
+
+In Grade 9 CAPS exams, you often find the gradient $m$ indirectly from a **parallel** ($m_2 = m_1$) or **perpendicular** ($m_1 \times m_2 = -1$) relationship, or by analysing several lines drawn on one Cartesian plane.
+
+### Worked Example 4a: Perpendicular Line Through a Point
+
+Determine the equation of the straight line perpendicular to $y = 2x - 1$ that passes through $(4\ ;\ 1)$.
+
+1. Read the gradient of $y = 2x - 1$:
    $$m_1 = 2$$
-2. Rearrange the second equation $2y = 4x - 6$ into $y = mx + c$ form by dividing every term by $2$:
-   $$2y = 4x - 6$$
-   $$y = 2x - 3$$
-   $$m_2 = 2$$
-3. Compare the gradients and $y$-intercepts: both gradients are $2$ ($m_1 = m_2$) and the $y$-intercepts are different ($1 \neq -3$), so the two lines are **parallel**.
+2. Switch the sign and flip the fraction ($m_1 \times m_2 = -1$):
+   $$m_2 = -\dfrac{1}{2}$$
+3. Substitute $m_2 = -\dfrac{1}{2}$ and $(4\ ;\ 1)$ into $y = mx + c$:
+   $$1 = -\dfrac{1}{2}(4) + c$$
+   $$1 = -2 + c$$
+   $$c = 3$$
+4. Write the final equation in standard form:
+   $$y = -\dfrac{1}{2}x + 3$$
 
-## Worked Example 2: Identifying Perpendicular Lines ($m_1 \times m_2 = -1$)
+### Worked Example 4b: Integrated Multi-Line Exam Graph
 
-Classify the relationship between the straight lines $y = 2x - 1$ and $y = -0{,}5x + 4$ as **parallel**, **perpendicular**, or **neither**.
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -4.0,
-    "xMax": 6.0,
-    "yMin": -4.0,
-    "yMax": 6.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_1",
-      "slope": 2.0,
-      "yIntercept": -1.0,
-      "points": [
-        {
-          "x": -1.5,
-          "y": -4.0
-        },
-        {
-          "x": 3.5,
-          "y": 6.0
-        }
-      ],
-      "label": "y = 2x - 1",
-      "labelPosition": {
-        "x": 188.13,
-        "y": 245.2
-      },
-      "labelHalo": true,
-      "leaderTo": {
-        "x": 144.34,
-        "y": 229.15
-      },
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true
-    },
-    {
-      "id": "line_2",
-      "slope": -0.5,
-      "yIntercept": 4.0,
-      "points": [
-        {
-          "x": -4.0,
-          "y": 6.0
-        },
-        {
-          "x": 6.0,
-          "y": 1.0
-        }
-      ],
-      "label": "y = -0,5x + 4",
-      "labelPosition": {
-        "x": 244.47,
-        "y": 156.4
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "secondary",
-      "arrows": true
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_p",
-      "x": 2.0,
-      "y": 3.0,
-      "label": "P(2 ; 3)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "accent",
-      "labelOffset": {
-        "dx": 39.37,
-        "dy": -11.83
-      },
-      "labelX": 248.57,
-      "labelY": 94.37,
-      "labelHalo": true
-    }
-  ],
-  "annotations": [],
-  "altText": "Cartesian plane showing perpendicular straight lines y = 2x - 1 and y = -0,5x + 4 intersecting at P(2 ; 3)."
-}
-```
-
-**Solution:**
-
-1. Read both gradients directly from $y = mx + c$:
-   $$m_1 = 2$$
-   $$m_2 = -0{,}5$$
-2. Write $-0{,}5$ as an exact fraction ($-\dfrac{1}{2}$) and test the product $m_1 \times m_2$:
-   $$m_1 \times m_2 = 2 \times \left(-\dfrac{1}{2}\right)$$
-   $$m_1 \times m_2 = -1$$
-3. Because $m_1 \times m_2 = -1$, the two lines intersect at $90^\circ$ and are **perpendicular**.
-
-## Worked Example 3: Horizontal and Vertical Perpendicular Lines
-
-Classify the relationship between $y = 2$ and $x = -3$, and state their point of intersection.
+In the Cartesian plane below, line $f$ has equation $y = 2x + 2$, line $g$ is **parallel** to line $f$ with $y$-intercept $(0\ ;\ -4)$, and line $h$ is a horizontal line passing through $(0\ ;\ 4)$.
 
 ```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -5.0,
-    "xMax": 5.0,
-    "yMin": -5.0,
-    "yMax": 5.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_h",
-      "slope": 0.0,
-      "yIntercept": 2.0,
-      "points": [
-        {
-          "x": -5.0,
-          "y": 2.0
-        },
-        {
-          "x": 5.0,
-          "y": 2.0
-        }
-      ],
-      "label": "y = 2",
-      "labelPosition": {
-        "x": 259.96,
-        "y": 125.76
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true
-    },
-    {
-      "id": "line_v",
-      "verticalX": -3.0,
-      "points": [
-        {
-          "x": -3.0,
-          "y": -5.0
-        },
-        {
-          "x": -3.0,
-          "y": 5.0
-        }
-      ],
-      "label": "x = -3",
-      "labelPosition": {
-        "x": 66.94,
-        "y": 85.88
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "secondary",
-      "arrows": true
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_p",
-      "x": -3.0,
-      "y": 2.0,
-      "label": "(-3 ; 2)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "accent",
-      "labelOffset": {
-        "dx": 25.99,
-        "dy": -18.33
-      },
-      "labelX": 122.39,
-      "labelY": 87.87,
-      "labelHalo": true
-    }
-  ],
-  "annotations": [],
-  "altText": "Cartesian plane showing horizontal line y = 2 perpendicular to vertical line x = -3 intersecting at (-3 ; 2)."
-}
+{"version":"1.0","kind":"cartesian","viewBox":{"width":360,"height":320},"plotArea":{"x":40.0,"y":30.0,"width":282.0,"height":254.0},"domain":{"xMin":-5.0,"xMax":5.0,"yMin":-6.0,"yMax":6.0,"xStep":1.0,"yStep":1.0},"axes":{"xLabel":"x","yLabel":"y","originLabel":"0","arrows":true,"showGrid":true,"showMinorGrid":false,"showTickLabels":true,"tickLabelHalo":true,"xTickStep":2.0,"yTickStep":2.0},"lines":[{"id":"line_f","slope":2.0,"yIntercept":2.0,"points":[{"x":-4.0,"y":-6.0},{"x":2.0,"y":6.0}],"label":"f","labelPosition":{"x":214.22,"y":95.1},"labelHalo":true,"style":"solid","colorRole":"primary","arrows":true},{"id":"line_g","slope":2.0,"yIntercept":-4.0,"points":[{"x":-1.0,"y":-6.0},{"x":5.0,"y":6.0}],"label":"g","labelPosition":{"x":298.82,"y":95.1},"labelHalo":true,"style":"solid","colorRole":"secondary","arrows":true},{"id":"line_h","slope":0.0,"yIntercept":4.0,"points":[{"x":-5.0,"y":4.0},{"x":5.0,"y":4.0}],"label":"h","labelPosition":{"x":259.96,"y":91.89},"labelHalo":true,"style":"solid","colorRole":"accent","arrows":true}],"points":[{"id":"pt_f0","x":0.0,"y":2.0,"label":"(0 ; 2)","showCoords":true,"marker":"filled","colorRole":"primary","labelOffset":{"dx":29.78,"dy":0.0},"labelX":210.78,"labelY":114.67,"labelHalo":true},{"id":"pt_g0","x":0.0,"y":-4.0,"label":"(0 ; -4)","showCoords":true,"marker":"filled","colorRole":"secondary","labelOffset":{"dx":-25.99,"dy":-18.33},"labelX":155.01,"labelY":223.34,"labelHalo":true},{"id":"pt_a","x":2.0,"y":0.0,"label":"A","showCoords":false,"marker":"filled","colorRole":"accent","labelOffset":{"dx":-13.76,"dy":-14.79},"labelX":223.64,"labelY":142.21,"labelHalo":true}],"annotations":[],"altText":"Integrated Cartesian plane showing parallel lines f (through (0 ; 2)) and g (through (0 ; -4) and x-intercept A), plus horizontal line h at y = 4."}
 ```
 
-**Solution:**
+1. **Equation of $g$:** Because $g \parallel f$, $m_g = 2$, and its $y$-intercept is $(0\ ;\ -4)$, so:
+   $$y = 2x - 4$$
+2. **Coordinates of $x$-intercept $A$ of line $g$:** Set $y = 0$ in $y = 2x - 4$:
+   $$0 = 2x - 4$$
+   $$2x = 4$$
+   $$x = 2$$
+   Therefore, $A$ is $(2\ ;\ 0)$.
+3. **Equation of horizontal line $h$:** Every point on $h$ has $y$-coordinate $4$, so:
+   $$y = 4$$
 
-1. Recognise each special line:
-   - $y = 2$ is a **horizontal** line (gradient $m_1 = 0$).
-   - $x = -3$ is a **vertical** line (gradient $m_2$ is undefined).
-2. Every horizontal line meets every vertical line at a right angle ($90^\circ$), so the two lines are **perpendicular**.
-3. Their point of intersection keeps $x = -3$ and $y = 2$, giving $(-3\ ;\ 2)$.
+## Watch Out
 
-## Worked Example 4: Determining the Equation of a Parallel Line Through a Point
-
-Determine the equation of the straight line parallel to $y = -3x + 2$ that passes through $P(1\ ;\ -4)$.
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -4.0,
-    "xMax": 4.0,
-    "yMin": -5.0,
-    "yMax": 5.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_ref",
-      "slope": -3.0,
-      "yIntercept": 2.0,
-      "points": [
-        {
-          "x": -1.0,
-          "y": 5.0
-        },
-        {
-          "x": 2.3333,
-          "y": -5.0
-        }
-      ],
-      "label": "y = -3x + 2",
-      "labelPosition": {
-        "x": 283.02,
-        "y": 216.89
-      },
-      "labelHalo": true,
-      "style": "dashed",
-      "colorRole": "secondary",
-      "arrows": true
-    },
-    {
-      "id": "line_par",
-      "slope": -3.0,
-      "yIntercept": -1.0,
-      "points": [
-        {
-          "x": -2.0,
-          "y": 5.0
-        },
-        {
-          "x": 1.3333,
-          "y": -5.0
-        }
-      ],
-      "label": "y = -3x - 1",
-      "labelPosition": {
-        "x": 98.14,
-        "y": 94.59
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_p",
-      "x": 1.0,
-      "y": -4.0,
-      "label": "P(1 ; -4)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "accent",
-      "labelOffset": {
-        "dx": 0.0,
-        "dy": 37.92
-      },
-      "labelX": 216.25,
-      "labelY": 296.52,
-      "leaderTo": {
-        "x": 216.25,
-        "y": 265.1
-      },
-      "labelHalo": true
-    }
-  ],
-  "annotations": [],
-  "altText": "Cartesian plane showing reference line y = -3x + 2 and parallel line y = -3x - 1 passing through P(1 ; -4)."
-}
-```
-
-**Solution:**
-
-1. Read the gradient of the given line $y = -3x + 2$:
-   $$m_1 = -3$$
-2. Because parallel lines share the same gradient:
-   $$m_2 = -3$$
-3. Substitute $m_2 = -3$ and $P(1\ ;\ -4)$ into $y = mx + c$ and solve for $c$:
-   $$-4 = -3(1) + c$$
-   $$-4 = -3 + c$$
-   $$c = -1$$
-4. Write the final equation in $y = mx + c$ form:
-   $$y = -3x - 1$$
-
-## Worked Example 5: Determining the Equation of a Perpendicular Line Through a Point
-
-Determine the equation of the straight line perpendicular to $y = \dfrac{2}{3}x - 2$ that passes through $P(2\ ;\ 1)$.
-
-```cartesian-diagram
-{
-  "version": "1.0",
-  "kind": "cartesian",
-  "viewBox": {
-    "width": 360,
-    "height": 320
-  },
-  "plotArea": {
-    "x": 40.0,
-    "y": 30.0,
-    "width": 282.0,
-    "height": 254.0
-  },
-  "domain": {
-    "xMin": -4.0,
-    "xMax": 6.0,
-    "yMin": -4.0,
-    "yMax": 6.0,
-    "xStep": 1.0,
-    "yStep": 1.0
-  },
-  "axes": {
-    "xLabel": "x",
-    "yLabel": "y",
-    "originLabel": "0",
-    "arrows": true,
-    "showGrid": true,
-    "showMinorGrid": false,
-    "showTickLabels": true,
-    "tickLabelHalo": true,
-    "xTickStep": 1.0,
-    "yTickStep": 1.0
-  },
-  "lines": [
-    {
-      "id": "line_ref",
-      "slope": 0.6667,
-      "yIntercept": -2.0,
-      "points": [
-        {
-          "x": -3.0,
-          "y": -4.0
-        },
-        {
-          "x": 6.0,
-          "y": 2.0
-        }
-      ],
-      "label": "y = (2/3)x - 2",
-      "labelPosition": {
-        "x": 253.0,
-        "y": 113.63
-      },
-      "labelHalo": true,
-      "leaderTo": {
-        "x": 282.12,
-        "y": 152.07
-      },
-      "style": "dashed",
-      "colorRole": "secondary",
-      "arrows": true
-    },
-    {
-      "id": "line_perp",
-      "slope": -1.5,
-      "yIntercept": 4.0,
-      "points": [
-        {
-          "x": -1.3333,
-          "y": 6.0
-        },
-        {
-          "x": 5.3333,
-          "y": -4.0
-        }
-      ],
-      "label": "y = -1,5x + 4",
-      "labelPosition": {
-        "x": 221.39,
-        "y": 244.72
-      },
-      "labelHalo": true,
-      "style": "solid",
-      "colorRole": "primary",
-      "arrows": true
-    }
-  ],
-  "points": [
-    {
-      "id": "pt_p",
-      "x": 2.0,
-      "y": 1.0,
-      "label": "P(2 ; 1)",
-      "showCoords": true,
-      "marker": "filled",
-      "colorRole": "accent",
-      "labelOffset": {
-        "dx": 26.17,
-        "dy": -18.33
-      },
-      "labelX": 235.37,
-      "labelY": 138.67,
-      "labelHalo": true
-    }
-  ],
-  "annotations": [],
-  "altText": "Cartesian plane showing reference line y = (2/3)x - 2 and perpendicular line y = -1,5x + 4 passing through P(2 ; 1)."
-}
-```
-
-**Solution:**
-
-1. Read the gradient of the reference line:
-   $$m_1 = \dfrac{2}{3}$$
-2. Calculate the perpendicular gradient using $m_1 \times m_2 = -1$ (invert and change the sign):
-   $$m_2 = -\dfrac{3}{2}$$
-   $$m_2 = -1{,}5$$
-3. Substitute $m_2 = -1{,}5$ and $P(2\ ;\ 1)$ into $y = mx + c$ and solve for $c$:
-   $$1 = -1{,}5(2) + c$$
-   $$1 = -3 + c$$
-   $$c = 4$$
-4. Write the final equation clearly using South African decimal-comma notation (or the equivalent exact fraction $y = -\dfrac{3}{2}x + 4$):
-   $$y = -1{,}5x + 4$$
-
-## Watch Out: Common Mistakes
-
-### Trap 1: Comparing Coefficients Before Isolating $y$
-- **Incorrect:** Looking at $2y = 4x - 6$ and $y = 4x + 1$, seeing $4$ in front of $x$ in both equations, and concluding they are parallel.
-- **Correct:** Divide $2y = 4x - 6$ by $2$ first to get $y = 2x - 3$. Because $m_1 = 2$ and $m_2 = 4$, the lines are **neither** parallel nor perpendicular.
-- **Why this happens:** Reading the coefficient of $x$ before rewriting the equation in standard $y = mx + c$ form.
-
-### Trap 2: Forgetting the Negative Sign or Forgetting to Invert for Perpendicular Lines
-- **Incorrect:** Saying the line perpendicular to $y = 2x + 1$ has gradient $m_2 = -2$ (forgot to invert) or $m_2 = \dfrac{1}{2}$ (forgot to change the sign).
-- **Correct:** Perpendicular slanted lines require **both** inversion and a sign change so that $m_1 \times m_2 = -1$: for $m_1 = 2$, $m_2 = -\dfrac{1}{2}$ (which is $-0{,}5$).
-- **Why this happens:** Doing only half of the negative-reciprocal rule instead of checking that $m_1 \times m_2 = -1$.
-
-### Trap 3: Keeping the Old $y$-Intercept When Finding a New Line
-- **Incorrect:** Finding the line parallel to $y = -3x + 2$ through $P(1\ ;\ -4)$ and writing $y = -3x + 2$ or $y = -3x - 4$.
-- **Correct:** Parallel lines share only the **gradient** ($m_2 = m_1$). You must substitute the new point $P(1\ ;\ -4)$ into $y = -3x + c$ to calculate the new $y$-intercept ($c = -1$), giving $y = -3x - 1$.
-- **Why this happens:** Assuming the $y$-coordinate of $P$ is automatically the $y$-intercept, or copying $c$ from the original line.
-
-### Trap 4: Mixing Up Horizontal and Vertical Special Lines
-- **Incorrect:** Writing $y = 5$ for the line perpendicular to $y = 3$ through $P(5\ ;\ -2)$.
-- **Correct:** A line perpendicular to horizontal $y = 3$ must be **vertical** ($x = k$). Passing through $P(5\ ;\ -2)$ fixes the $x$-coordinate at $5$, giving $x = 5$.
-- **Why this happens:** Copying the variable $y$ from the reference line instead of switching between horizontal ($y = c$) and vertical ($x = k$) for perpendicular special lines.
+- **Always write the full equation:** Do not stop after finding $c = 2$; finalise your answer as $y = 3x + 2$ (including $y =$ or $x =$).
+- **Rewrite equations not yet in standard form first:** Before finding a parallel or perpendicular gradient from an equation like $2y + 4x = 6$, isolate $y$ into standard form $y = mx + c$ first.
+- **Keep coordinates in $(x\ ;\ y)$ order and use brackets around negative numbers:** Substituting $(-1\ ;\ 5)$ carefully prevents sign slips when subtracting negative values in $m = \dfrac{y_2 - y_1}{x_2 - x_1}$.
+- **Use South African notation:** Write coordinates with a semicolon $(x\ ;\ y)$ and decimals with a comma (for example, $y = 0{,}5x + 1$, never a decimal point).

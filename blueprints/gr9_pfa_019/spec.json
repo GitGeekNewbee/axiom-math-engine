@@ -1,6 +1,6 @@
 {
   "node_id": "gr9_pfa_019",
-  "title": "Parallel and Perpendicular Lines",
+  "title": "Determining the Equation of a Straight Line",
   "grade": 9,
   "term": 3,
   "topic": "Patterns, Functions and Algebra",
@@ -14,37 +14,20 @@
     "q1_q2_fluency": {
       "tasks": [
         {
-          "task_id": "pfa_par_perp_classify",
+          "task_id": "pfa_eq_method1_graph_or_intercepts",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
             "ans_display": {"derived": "ans_display"},
-            "constraints": []
+            "constraints": ["m != 0"]
           },
-          "prompt_template": "Rearrange each linear equation into $y = mx + c$ form on paper if needed, compare the gradients, and classify the two lines as parallel, perpendicular, or neither.",
+          "prompt_template": "Analyse the straight-line graph on the Cartesian plane below and determine the equation of the line in standard form $y = mx + c$.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Write each equation in standard form $y = mx + c$ (or identify horizontal and vertical special lines).",
-            "Compare the gradients: parallel lines share equal gradients, perpendicular slanted lines have gradient product $-1$, and a horizontal line is perpendicular to a vertical line.",
-            "The two lines are $[[ans_display]]$."
-          ]
-        },
-        {
-          "task_id": "pfa_par_perp_graph_match",
-          "ui_input_type": "single_select_mcq",
-          "grading_mode": "symbolic_exact",
-          "rounding": null,
-          "parameters": {
-            "target_letter": {"choices": ["A", "B", "C"]},
-            "constraints": []
-          },
-          "prompt_template": "Analyse the labelled straight lines on the Cartesian plane below and identify which line ($A$, $B$, or $C$) has the required parallel or perpendicular relationship to the reference line.",
-          "target_answer": "[[target_letter]]",
-          "solution_steps_template": [
-            "Identify the gradient $m_1$ of the reference line from its equation.",
-            "Determine the required target gradient (equal for parallel, or negative reciprocal for perpendicular).",
-            "Compare the slopes of the labelled lines on the Cartesian plane: Line $[[target_letter]]$."
+            "Read the $y$-intercept $(0\\ ;\\ c)$ directly from where the line crosses the $y$-axis.",
+            "Calculate the gradient $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ using $(0\\ ;\\ c)$ and the second marked grid point.",
+            "Substitute $m$ and $c$ into standard form: $[[ans_display]]$."
           ]
         }
       ]
@@ -52,49 +35,49 @@
     "q3_q4_standard": {
       "tasks": [
         {
-          "task_id": "pfa_par_perp_gradient_and_k",
+          "task_id": "pfa_eq_method2_grad_and_point",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
           "parameters": {
             "ans_display": {"derived": "ans_display"},
-            "constraints": ["m1 != 0"]
+            "constraints": ["m != 0"]
           },
-          "prompt_template": "Use the parallel ($m_1 = m_2$) or perpendicular ($m_1 \\times m_2 = -1$) gradient rule on paper to determine the required gradient or unknown value $k$.",
+          "prompt_template": "Determine the equation of the straight line in standard form $y = mx + c$ using the given gradient $m$ and point on the line.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Rearrange any given equation into $y = mx + c$ form on paper to read $m_1$ clearly.",
-            "Apply the parallel rule (equal gradients) or the perpendicular rule (negative reciprocal) with one equals sign per line.",
-            "The required value is $[[ans_display]]$."
-          ]
-        }
-      ]
-    },
-    "q5_parallel_equation": {
-      "tasks": [
-        {
-          "task_id": "pfa_eq_parallel_line",
-          "ui_input_type": "math_input",
-          "grading_mode": "symbolic_exact",
-          "rounding": null,
-          "parameters": {
-            "ans_display": {"derived": "ans_display"},
-            "constraints": ["c1 != c2"]
-          },
-          "prompt_template": "Determine the exact equation of the straight line parallel to the given line that passes through the specified point.",
-          "target_answer": "[[ans_display]]",
-          "solution_steps_template": [
-            "Identify the gradient $m_1$ of the given line (or recognise a horizontal or vertical special line).",
-            "Since parallel lines share the same gradient, substitute $m_2$ and the given point $(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$.",
+            "Write standard form $y = mx + c$ and substitute the given gradient $m$.",
+            "Substitute the coordinates of the given point $(x_1\\ ;\\ y_1)$ and solve for $c$ with one equals sign per line.",
             "Write the final equation clearly: $[[ans_display]]$."
           ]
         }
       ]
     },
-    "q6_hots_perpendicular_equation": {
+    "q5_method3_two_points_or_table": {
       "tasks": [
         {
-          "task_id": "pfa_eq_perpendicular_line",
+          "task_id": "pfa_eq_method3_two_points_table",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": ["m != 0", "x1 != x2"]
+          },
+          "prompt_template": "Determine the equation of the straight line in standard form $y = mx + c$ from the two given points or table of values.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Calculate the gradient $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ using two distinct points on the line.",
+            "Substitute $m$ and either point $(x\\ ;\\ y)$ into $y = mx + c$ to solve for $c$ with one equals sign per line.",
+            "Write the final equation clearly: $[[ans_display]]$."
+          ]
+        }
+      ]
+    },
+    "q6_hots_capstone_par_perp_and_multiline": {
+      "tasks": [
+        {
+          "task_id": "pfa_eq_capstone_par_perp",
           "ui_input_type": "math_input",
           "grading_mode": "symbolic_exact",
           "rounding": null,
@@ -102,12 +85,47 @@
             "ans_display": {"derived": "ans_display"},
             "constraints": []
           },
-          "prompt_template": "Determine the exact equation of the straight line perpendicular to the given line that passes through the specified point.",
+          "prompt_template": "Determine the exact equation of the straight line parallel or perpendicular to the given line that passes through the specified point.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Find the gradient $m_1$ of the reference line (or identify whether it is horizontal or vertical).",
-            "Calculate the perpendicular gradient using $m_1 \\times m_2 = -1$ (negative reciprocal), or switch between horizontal and vertical special lines.",
-            "Substitute $m_2$ and the given point $(x_1\\ ;\\ y_1)$ into $y = mx + c$ to solve for $c$, then write the final equation: $[[ans_display]]$."
+            "Determine the gradient of the reference line (rewriting into $y = mx + c$ first if needed, or recognising horizontal/vertical special lines).",
+            "Apply equal gradients for parallel lines or $m_1 \\times m_2 = -1$ for perpendicular lines, then substitute the given point to solve for $c$.",
+            "Write the final equation clearly: $[[ans_display]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_eq_capstone_multiline_eq",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_display": {"derived": "ans_display"},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the integrated multi-line graph on the Cartesian plane below and determine the equation of line $g$ in standard form $y = mx + c$.",
+          "target_answer": "[[ans_display]]",
+          "solution_steps_template": [
+            "Since line $g$ is parallel to line $f$, use the equal gradient $m_g = m_f$.",
+            "Read the $y$-intercept $(0\\ ;\\ c)$ of line $g$ directly from the Cartesian plane.",
+            "Write the equation of line $g$: $[[ans_display]]$."
+          ]
+        },
+        {
+          "task_id": "pfa_eq_capstone_multiline_intercept",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the integrated multi-line graph on the Cartesian plane below and determine the exact coordinates of intercept point $A$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Identify the equation of the line passing through point $A$ on the Cartesian plane.",
+            "Set $y = 0$ for an $x$-intercept and solve with one equals sign per line.",
+            "Point $A$ has coordinates $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
         }
       ]
@@ -115,28 +133,24 @@
   },
   "trap_diagnostics": [
     {
-      "trap_id": "perp_forgot_negative_sign",
+      "trap_id": "swapped_gradient_and_intercept",
       "applies_to_tasks": [
-        "pfa_par_perp_gradient_and_k"
+        "pfa_eq_method1_graph_or_intercepts",
+        "pfa_eq_method2_grad_and_point",
+        "pfa_eq_method3_two_points_table",
+        "pfa_eq_capstone_par_perp",
+        "pfa_eq_capstone_multiline_eq"
       ],
-      "trigger_condition": "submitted_value is not None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
-      "feedback": "Check the sign in the perpendicular rule $m_1 \\times m_2 = -1$: you must invert the gradient AND change its sign (negative reciprocal)."
+      "trigger_condition": "submitted_value is not None and m_val is not None and m_val != 0 and c_val is not None and m_val != c_val and abs(submitted_value - c_val) < 1e-6",
+      "feedback": "Check which value is the gradient ($m$, multiplying $x$) and which value is the $y$-intercept ($c$, the constant term) in $y = mx + c$, and write the full equation with $y =$."
     },
     {
-      "trap_id": "perp_forgot_reciprocal",
+      "trap_id": "swapped_xy_coordinates",
       "applies_to_tasks": [
-        "pfa_par_perp_gradient_and_k"
+        "pfa_eq_capstone_multiline_intercept"
       ],
-      "trigger_condition": "submitted_value is not None and m1_val is not None and ans_float is not None and abs(abs(m1_val) - 1.0) > 1e-6 and abs(submitted_value + m1_val) < 1e-6 and abs(submitted_value - ans_float) > 1e-6",
-      "feedback": "For perpendicular lines, changing the sign alone is not enough: you must also invert the gradient so that $m_1 \\times m_2 = -1$."
-    },
-    {
-      "trap_id": "used_parallel_instead_of_perp",
-      "applies_to_tasks": [
-        "pfa_par_perp_gradient_and_k"
-      ],
-      "trigger_condition": "submitted_value is not None and m1_val is not None and ans_float is not None and abs(submitted_value - m1_val) < 1e-6 and abs(submitted_value - ans_float) > 1e-6",
-      "feedback": "Equal gradients ($m_1 = m_2$) give parallel lines, not perpendicular lines. For perpendicular lines, use $m_1 \\times m_2 = -1$."
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and abs(submitted_value - target_y) < 1e-6 and abs(submitted_c - target_x) < 1e-6",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-value first and the vertical $y$-value second in South African $(x\\ ;\\ y)$ form."
     }
   ],
   "prerequisite_ids": ["gr9_pfa_018"],
