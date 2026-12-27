@@ -414,7 +414,7 @@
       "weight": 0.5
     },
     {
-      "prerequisite_id": "gr9_equ_001",
+      "prerequisite_id": "gr9_int_002",
       "target_id": "gr9_pfa_015",
       "weight": 0.5
     },
@@ -762,6 +762,7 @@
         "gr9_alg_001",
         "gr9_alg_004",
         "gr9_alg_008",
+        "gr9_pfa_015",
         "gr9_pfa_016"
       ]
     },
@@ -2085,8 +2086,7 @@
         "gr9_ssg_008",
         "gr9_equ_002",
         "gr9_equ_004",
-        "gr9_equ_005",
-        "gr9_pfa_015"
+        "gr9_equ_005"
       ]
     },
     "gr9_ssg_008": {
@@ -2668,7 +2668,7 @@
     },
     "gr9_pfa_014": {
       "node_id": "gr9_pfa_014",
-      "title": "Plotting Coordinates From Tables on the Cartesian Plane",
+      "title": "The Cartesian Plane, Plotting Points, and the Table Method",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
@@ -2707,7 +2707,7 @@
     },
     "gr9_pfa_015": {
       "node_id": "gr9_pfa_015",
-      "title": "Intercepts of Straight-Line Graphs",
+      "title": "Standard Form (y = mx + c), Gradient, and the Gradient-Intercept Method",
       "grade": 9,
       "term": 3,
       "topic": "Patterns, Functions and Algebra",
@@ -2723,7 +2723,7 @@
       "is_compiled": true,
       "prerequisite_ids": [
         "gr9_pfa_014",
-        "gr9_equ_001"
+        "gr9_int_002"
       ],
       "prerequisite_edges": [
         {
@@ -2731,13 +2731,13 @@
           "weight": 0.5
         },
         {
-          "prerequisite_id": "gr9_equ_001",
+          "prerequisite_id": "gr9_int_002",
           "weight": 0.5
         }
       ],
       "fire_credit_weights": {
         "gr9_pfa_014": 0.35,
-        "gr9_equ_001": 0.35
+        "gr9_int_002": 0.35
       },
       "unlocks": [
         "gr9_pfa_017"

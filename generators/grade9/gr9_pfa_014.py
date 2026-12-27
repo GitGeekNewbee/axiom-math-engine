@@ -1,13 +1,15 @@
-"""Standalone micro-generator for gr9_pfa_014: Plotting Coordinates From Tables on the Cartesian Plane.
+"""Standalone micro-generator for gr9_pfa_014: The Cartesian Plane, Plotting Points, and the Table Method.
 
 Wave 6 Entry Bridge Node using the Stage 0 deterministic Cartesian Plane Renderer
 (``kind: "cartesian"`` v1.0) across a 4-KP Grade 9 CAPS mastery progression:
-  - KP 1: Reading coordinates across all four quadrants, the x- and y-axes, and the origin in SA (x ; y) form
-  - KP 2: From input–output tables (domain & range) to missing y-values and ordered pairs (x ; y)
-  - KP 3: Connecting plotted points on a Cartesian plane with tables & equations (reading missing table
-          values, reading exact (x ; y) for a given domain x, and identifying labelled point A/B/C/D)
-  - KP 4: Checking whether a point lies on a line (missing coordinate k) and translating points on the
-          Cartesian plane (MOTS / HOTS)
+  - KP 1: Axes, origin, Quadrants I–IV, and reading coordinates (x ; y) from a Cartesian plane
+  - KP 2: Plotting points and identifying quadrants / axes (Quadrant I–IV, x-axis, y-axis, origin)
+          or matching an ordered pair (x ; y) to a labelled plotted point (A, B, C, D)
+  - KP 3: The Table Method for integer linear equations (y = mx + c and equations not yet in
+          standard form such as y - 3x = -2), finding missing y-values or ordered pairs (x ; y)
+  - KP 4: The Table Method for fractional gradients using multiples of the denominator
+          (e.g. y = (1/2)x + 2, y = (1/3)x + 1, y = (x - 4)/2) and matching a completed table
+          to the correct plotted straight line (A, B, C) on a validated Cartesian diagram
 """
 
 from __future__ import annotations
@@ -51,28 +53,28 @@ NODE_ID = "gr9_pfa_014"
 
 _RULE_SUMMARY_BY_KP: dict[int, str] = {
     1: (
-        "**Reading Coordinates on the Cartesian Plane:**\n"
-        "1. Always start at the origin $O(0\\ ;\\ 0)$ and move **horizontally ($x$-value) first**, then **vertically ($y$-value) second**.\n"
+        "**Axes, Origin, Quadrants I–IV, and Reading Coordinates $(x\\ ;\\ y)$:**\n"
+        "1. Always start at the origin $O(0\\ ;\\ 0)$ and move **horizontally ($x$-value / domain) first**, then **vertically ($y$-value / range) second**.\n"
         "2. Points on the $x$-axis have $y = 0$, written $(a\\ ;\\ 0)$; points on the $y$-axis have $x = 0$, written $(0\\ ;\\ b)$.\n"
         "3. Write coordinates in South African semicolon form $(x\\ ;\\ y)$ — never swap $(x\\ ;\\ y)$ into $(y\\ ;\\ x)$."
     ),
     2: (
-        "**From Input–Output Tables to Ordered Pairs $(x\\ ;\\ y)$:**\n"
-        "1. Each column links a **domain input ($x$)** in the top row to a **range output ($y$)** in the bottom row.\n"
-        "2. Substitute the given $x$-value into the linear rule (using brackets for negative inputs) and calculate $y$ with one equals sign per line.\n"
-        "3. Pair the horizontal input first and the vertical output second as $(x\\ ;\\ y)$."
+        "**Plotting Points and Quadrant / Axis Identification:**\n"
+        "1. Check the signs of $(x\\ ;\\ y)$: Quadrant I is $(+\\ ;\\ +)$, Quadrant II is $(-\\ ;\\ +)$, Quadrant III is $(-\\ ;\\ -)$, and Quadrant IV is $(+\\ ;\\ -)$.\n"
+        "2. If $y = 0$ (with $x \\neq 0$), the point lies on the **$x$-axis**; if $x = 0$ (with $y \\neq 0$), it lies on the **$y$-axis**; $(0\\ ;\\ 0)$ is the **origin**.\n"
+        "3. When plotting or matching a labelled point, move horizontally ($x$) first and vertically ($y$) second."
     ),
     3: (
-        "**Connecting Plotted Points, Tables, and Equations:**\n"
-        "1. Locate the given domain value $x$ on the horizontal $x$-axis.\n"
-        "2. Move vertically to the plotted point and read its vertical $y$-value on the $y$-axis.\n"
-        "3. Always check that $x$ (horizontal) matches the top table row and $y$ (vertical) matches the bottom table row."
+        "**The Table Method for Integer Linear Equations:**\n"
+        "1. If the equation is not yet in standard form $y = mx + c$ (for example, $y - 3x = -2$), isolate $y$ first.\n"
+        "2. Substitute each domain value $x$ in brackets into the rule and calculate the range value $y$ with one equals sign per line.\n"
+        "3. Pair the horizontal input first and the vertical output second as $(x\\ ;\\ y)$ ready for plotting."
     ),
     4: (
-        "**Points on a Line and Cartesian Translations:**\n"
-        "1. A point $(x\\ ;\\ y)$ lies on a straight line $y = mx + c$ when substituting $x$ and $y$ makes both sides equal.\n"
-        "2. To find a missing coordinate $k$, substitute the known coordinate into the equation and solve with one equals sign per line.\n"
-        "3. For a translation, add horizontal shifts to $x$ (right $+$, left $-$) and vertical shifts to $y$ (up $+$, down $-$)."
+        "**The Table Method for Fractional Gradients and Graph Matching:**\n"
+        "1. When an equation has a fractional gradient (such as $y = \\dfrac{1}{2}x + 2$ or $y = \\dfrac{x - 4}{2}$), choose domain $x$-values that are **multiples of the denominator** so $y$ simplifies cleanly to an integer.\n"
+        "2. Substitute the chosen $x$-value carefully, simplify the fraction first, then add or subtract the constant term.\n"
+        "3. To match a completed table to a graphed straight line, verify that every ordered pair $(x\\ ;\\ y)$ from the table lies on that line."
     ),
 }
 
@@ -82,19 +84,19 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
         ("pfa_read_coords_all_quadrants", "axis_or_origin_point"),
     ],
     2: [
-        ("pfa_table_to_ordered_pair", "table_missing_y_int"),
-        ("pfa_table_to_ordered_pair", "table_to_ordered_pair"),
-        ("pfa_table_to_ordered_pair", "table_missing_y_half"),
+        ("pfa_identify_quadrant_or_axis", "identify_quadrant"),
+        ("pfa_identify_quadrant_or_axis", "identify_axis_or_origin"),
+        ("pfa_identify_plotted_point", "match_coord_to_letter"),
     ],
     3: [
-        ("pfa_read_table_from_graph", "graph_missing_table_y"),
-        ("pfa_read_table_from_graph", "graph_coord_for_domain_x"),
-        ("pfa_identify_plotted_point", "match_table_entry_to_letter"),
+        ("pfa_table_method_integer", "table_missing_y_int"),
+        ("pfa_table_method_integer", "table_to_ordered_pair_int"),
+        ("pfa_table_method_integer", "table_rearranged_eq_int"),
     ],
     4: [
-        ("pfa_point_on_line_and_translation", "missing_x_on_line"),
-        ("pfa_point_on_line_and_translation", "missing_y_on_line"),
-        ("pfa_point_on_line_and_translation", "translate_point_on_plane"),
+        ("pfa_table_method_fraction", "table_frac_missing_y"),
+        ("pfa_table_method_fraction", "table_frac_single_expr_pair"),
+        ("pfa_match_table_to_line", "match_table_to_line"),
     ],
 }
 
@@ -158,6 +160,53 @@ def _format_xy_markdown_table(
     )
 
 
+def _format_rearranged_eq(m: int, c: int) -> str:
+    """Format an equation not yet in standard form, e.g. ``y - 3x = -2`` or ``y + 2x = 5``."""
+    neg_m = -m
+    if neg_m == 1:
+        x_part = "+ x"
+    elif neg_m == -1:
+        x_part = "- x"
+    elif neg_m > 0:
+        x_part = f"+ {neg_m}x"
+    else:
+        x_part = f"- {abs(neg_m)}x"
+    return f"y {x_part} = {c}"
+
+
+def _format_frac_eq_latex(num: int, den: int, c: int) -> str:
+    """Format ``y = (num/den)x + c`` in clean LaTeX."""
+    sign = "-" if num < 0 else ""
+    frac_str = f"{sign}\\dfrac{{{abs(num)}}}{{{den}}}x"
+    if c == 0:
+        return f"y = {frac_str}"
+    if c > 0:
+        return f"y = {frac_str} + {c}"
+    return f"y = {frac_str} - {abs(c)}"
+
+
+def _format_single_frac_eq_latex(b: int, den: int) -> str:
+    """Format ``y = (x + b) / den`` cleanly in LaTeX."""
+    b_part = f"+ {b}" if b > 0 else f"- {abs(b)}"
+    return f"y = \\dfrac{{x {b_part}}}{{{den}}}"
+
+
+def _quadrant_or_axis_name(x: int, y: int) -> str:
+    if x == 0 and y == 0:
+        return "origin"
+    if y == 0:
+        return "x-axis"
+    if x == 0:
+        return "y-axis"
+    if x > 0 and y > 0:
+        return "Quadrant I"
+    if x < 0 and y > 0:
+        return "Quadrant II"
+    if x < 0 and y < 0:
+        return "Quadrant III"
+    return "Quadrant IV"
+
+
 def _select_cycled_slot(
     cognitive_level: int,
     seed: int | None,
@@ -196,6 +245,7 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
 # Precomputed Deterministic Parameter Pools (Zero Collisions / Non-Degenerate)
 # ---------------------------------------------------------------------------
 
+
 def _build_kp1_quadrant_pool() -> list[tuple[tuple[int, int], tuple[int, int], tuple[int, int], int]]:
     """Triples of well-separated points (A, B, C) across quadrants with target_idx in {0, 1, 2}."""
     quad_pts: dict[int, list[tuple[int, int]]] = {1: [], 2: [], 3: [], 4: []}
@@ -203,8 +253,8 @@ def _build_kp1_quadrant_pool() -> list[tuple[tuple[int, int], tuple[int, int], t
         for y in (-4, -3, -2, -1, 1, 2, 3, 4):
             if abs(x) == abs(y):
                 continue
-            if x == -3 and y == 2:
-                continue  # Reserve lesson.md Worked Example 1 point A(-3 ; 2)
+            if (x, y) in {(-3, 2), (2, -3)}:
+                continue  # Reserve lesson.md Worked Example 1 points
             if x > 0 and y > 0:
                 quad_pts[1].append((x, y))
             elif x < 0 and y > 0:
@@ -256,57 +306,23 @@ def _build_kp1_axis_pool() -> list[tuple[tuple[int, int], tuple[int, int], tuple
 _KP1_QUAD_POOL = _build_kp1_quadrant_pool()
 _KP1_AXIS_POOL = _build_kp1_axis_pool()
 
-# KP 2 pools: (m, c, xs, missing_idx)
-_KP2_INT_POOL: list[tuple[int, int, tuple[int, int, int, int], int]] = [
-    (m, c, xs, miss_idx)
-    for m in (-3, -2, -1, 1, 2, 3)
-    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
-    if not (m == 2 and c == -1)  # Reserve lesson.md Worked Example 2
-    for xs in ((-2, -1, 0, 1), (-1, 0, 1, 2), (-2, 0, 1, 2), (-1, 0, 2, 3))
-    for miss_idx in (0, 1, 2, 3)
-    if all(-10 <= m * x + c <= 10 for x in xs)
-    and xs[miss_idx] != m * xs[miss_idx] + c  # Ensure x != y so swapped (y ; x) is distinguishable
+# KP 2 pools
+_KP2_QUADRANT_POOL: list[tuple[int, int]] = [
+    (x, y)
+    for x in (-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7)
+    for y in (-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7)
+    if abs(x) != abs(y) and (x, y) not in {(-3, 2), (2, -3), (3, 2), (-3, -2), (3, -2)}
 ]
 
-_KP2_HALF_POOL: list[tuple[Decimal, int, tuple[int, int, int, int], int]] = [
-    (m_dec, c, xs, miss_idx)
-    for m_dec in (dec("-1.5"), dec("-0.5"), dec("0.5"), dec("1.5"))
-    for c in (-3, -2, -1, 1, 2, 3)
-    for xs in ((-3, -1, 0, 2), (-2, -1, 0, 3), (-3, 0, 1, 2), (-2, 0, 1, 3))
-    for miss_idx in (0, 1, 2, 3)
-    if (m_dec * dec(xs[miss_idx]) + dec(c)) != int(m_dec * dec(xs[miss_idx]) + dec(c))
-    and abs(m_dec * dec(xs[miss_idx]) + dec(c)) <= dec("8")
+_KP2_AXIS_POOL: list[tuple[int, int]] = [
+    (-6, 0), (-5, 0), (-4, 0), (-3, 0), (-2, 0), (-1, 0),
+    (1, 0), (2, 0), (3, 0), (5, 0), (6, 0),
+    (0, -6), (0, -5), (0, -3), (0, -2), (0, -1),
+    (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6),
+    (0, 0),
 ]
 
-# KP 3a/3b pool: collinear points cleanly inside [-5, 5] x [-5, 5] with 4 integer points
-def _build_kp3_line_pool() -> list[tuple[int, int, tuple[int, int, int, int], int]]:
-    pool: list[tuple[int, int, tuple[int, int, int, int], int]] = []
-    for m in (-2, -1, 1, 2):
-        for c in (-3, -2, -1, 0, 1, 2, 3):
-            if m == -1 and c == 2:
-                continue  # Reserve lesson.md Worked Example 3
-            valid_xs = [x for x in range(-4, 5) if -4 <= m * x + c <= 4]
-            if len(valid_xs) < 4:
-                continue
-            # Pick 4 well-spaced x-values (prefer stride 2 if possible, else consecutive)
-            if len(valid_xs) >= 7:
-                xs_choice = (valid_xs[0], valid_xs[2], valid_xs[4], valid_xs[6])
-            else:
-                start = (len(valid_xs) - 4) // 2
-                xs_choice = tuple(valid_xs[start : start + 4])  # type: ignore[assignment]
-            for target_idx in range(4):
-                tx = xs_choice[target_idx]
-                ty = m * tx + c
-                if tx != ty:
-                    pool.append((m, c, xs_choice, target_idx))
-    return pool
-
-
-_KP3_LINE_POOL = _build_kp3_line_pool()
-
-# KP 3c pool: (tx, ty) with |tx| != |ty|, tx != 0, ty != 0, and min distance >= 2 between all 4
-# of (tx, ty), (ty, tx), (-tx, ty), (tx, -ty).
-_KP3_MATCH_POOL: list[tuple[int, int, int]] = [
+_KP2_MATCH_POOL: list[tuple[int, int, int]] = [
     (tx, ty, perm_idx)
     for tx in (-4, -3, -2, -1, 1, 2, 3, 4)
     for ty in (-4, -3, -2, -1, 1, 2, 3, 4)
@@ -321,41 +337,89 @@ _KP3_MATCH_POOL: list[tuple[int, int, int]] = [
     for perm_idx in range(4)
 ]
 
-# KP 4 pools
-_KP4_MISSING_X_POOL: list[tuple[int, int, Decimal, Decimal]] = []
-for _m in (-4, -3, -2, -1, 1, 2, 3, 4):
-    for _c in (-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6):
-        if _m == 2 and _c == -1:
-            continue  # Reserve lesson.md Worked Example 4A
-        for _k2 in range(-10, 11):
-            if _k2 == 0:
-                continue
-            _k = dec(_k2) / dec(2)
-            _y = dec(_m) * _k + dec(_c)
-            if _y == int(_y) and -12 <= int(_y) <= 12 and _k != _y:
-                _KP4_MISSING_X_POOL.append((_m, _c, _k, _y))
-
-_KP4_MISSING_Y_POOL: list[tuple[Decimal, int, int, Decimal]] = []
-for _m_dec in (dec("-3"), dec("-2"), dec("-1.5"), dec("-0.5"), dec("0.5"), dec("1.5"), dec("2"), dec("3")):
-    for _c in (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5):
-        for _x in (-4, -3, -2, -1, 1, 2, 3, 4):
-            _y = _m_dec * dec(_x) + dec(_c)
-            if abs(_y) <= dec("12") and _y != dec(_x):
-                _KP4_MISSING_Y_POOL.append((_m_dec, _c, _x, _y))
-
-_KP4_TRANSLATE_POOL: list[tuple[int, int, int, int]] = [
-    (x0, y0, dx, dy)
-    for x0 in (-4, -3, -2, -1, 1, 2, 3, 4)
-    for y0 in (-4, -3, -2, -1, 1, 2, 3, 4)
-    for dx in (-5, -4, -3, -2, 2, 3, 4, 5)
-    for dy in (-5, -4, -3, -2, 2, 3, 4, 5)
-    if -4 <= x0 + dx <= 4
-    and -4 <= y0 + dy <= 4
-    and (x0 + dx) != (y0 + dy)
-    and abs(dx) != abs(dy)
-    and _dist_sq((x0, y0), (x0 + dx, y0 + dy)) >= 13
-    and not (x0 == -2 and y0 == 3 and dx == 4 and dy == -5)  # Reserve lesson.md Worked Example 4B
+# KP 3 pools: (m, c, xs, missing_idx)
+_KP3_INT_POOL: list[tuple[int, int, tuple[int, int, int, int], int]] = [
+    (m, c, xs, miss_idx)
+    for m in (-3, -2, -1, 1, 2, 3)
+    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
+    if not (m == 2 and c == -1)  # Reserve lesson.md Worked Example 2
+    for xs in ((-2, -1, 0, 1), (-1, 0, 1, 2), (-2, 0, 1, 2), (-1, 0, 2, 3))
+    for miss_idx in (0, 1, 2, 3)
+    if all(-10 <= m * x + c <= 10 for x in xs)
+    and xs[miss_idx] != m * xs[miss_idx] + c  # Ensure x != y so swapped (y ; x) is distinguishable
 ]
+
+_KP3_REARRANGED_POOL: list[tuple[int, int, tuple[int, int, int, int], int]] = [
+    (m, c, xs, miss_idx)
+    for m in (-3, -2, -1, 1, 2, 3)
+    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
+    if not (m == 3 and c == -2)  # Reserve lesson.md example y - 3x = -2
+    for xs in ((-2, -1, 0, 1), (-1, 0, 1, 2), (-2, 0, 1, 2))
+    for miss_idx in (0, 1, 2, 3)
+    if all(-10 <= m * x + c <= 10 for x in xs)
+    and xs[miss_idx] != m * xs[miss_idx] + c
+]
+
+# KP 4a pool: fractional gradients with multiples of denominator as x-values
+# (num, den, c, xs, miss_idx)
+_KP4_FRAC_POOL: list[tuple[int, int, int, tuple[int, int, int, int], int]] = []
+for _num, _den, _xs_opts in (
+    (1, 2, ((-4, -2, 0, 2), (-2, 0, 2, 4))),
+    (-1, 2, ((-4, -2, 0, 2), (-2, 0, 2, 4))),
+    (3, 2, ((-4, -2, 0, 2), (-2, 0, 2, 4))),
+    (-3, 2, ((-4, -2, 0, 2), (-2, 0, 2, 4))),
+    (1, 3, ((-6, -3, 0, 3), (-3, 0, 3, 6))),
+    (-1, 3, ((-6, -3, 0, 3), (-3, 0, 3, 6))),
+    (2, 3, ((-6, -3, 0, 3), (-3, 0, 3, 6))),
+    (-2, 3, ((-6, -3, 0, 3), (-3, 0, 3, 6))),
+):
+    for _c in (-4, -3, -2, -1, 1, 2, 3, 4):
+        if _num == 1 and _den == 2 and _c == 2:
+            continue  # Reserve lesson.md Worked Example 3
+        for _xs in _xs_opts:
+            _ys = [(_num * x) // _den + _c for x in _xs]
+            if not all(-9 <= y <= 9 for y in _ys):
+                continue
+            for _miss_idx in (0, 1, 2, 3):
+                if _xs[_miss_idx] != _ys[_miss_idx] and _ys[_miss_idx] != 0:
+                    _KP4_FRAC_POOL.append((_num, _den, _c, _xs, _miss_idx))
+
+# KP 4b pool: single-fraction equations y = (x + b) / den with multiples of den -> ordered pair (x ; y)
+_KP4_SINGLE_FRAC_POOL: list[tuple[int, int, tuple[int, int, int, int], int]] = []
+for _den, _bs, _xs_opts in (
+    (2, (-6, -2, 2, 4, 6), ((-4, -2, 0, 2), (-2, 0, 2, 4))),  # Reserve b = -4 for lesson.md
+    (3, (-6, -3, 3, 6), ((-6, -3, 0, 3), (-3, 0, 3, 6))),
+):
+    for _b in _bs:
+        for _xs in _xs_opts:
+            _ys = [(x + _b) // _den for x in _xs]
+            if not all(-6 <= y <= 6 for y in _ys):
+                continue
+            for _miss_idx in (0, 1, 2, 3):
+                if _xs[_miss_idx] != _ys[_miss_idx]:
+                    _KP4_SINGLE_FRAC_POOL.append((_b, _den, _xs, _miss_idx))
+
+# KP 4c pool: match completed table to one of 3 plotted straight lines (A, B, C)
+# Each entry: (target_m, target_c, dist1_m, dist1_c, dist2_m, dist2_c, xs, perm_idx)
+_KP4_LINE_MATCH_POOL: list[tuple[Decimal, int, Decimal, int, Decimal, int, tuple[int, int, int], int]] = []
+for _m_dec, _xs in (
+    (dec("2"), (-1, 0, 1)),
+    (dec("-2"), (-1, 0, 1)),
+    (dec("1"), (-2, 0, 2)),
+    (dec("-1"), (-2, 0, 2)),
+    (dec("0.5"), (-2, 0, 2)),
+    (dec("-0.5"), (-2, 0, 2)),
+):
+    for _c in (-3, -2, -1, 1, 2, 3):
+        _ys = [_m_dec * dec(x) + dec(_c) for x in _xs]
+        if not all(abs(y) <= dec("4") for y in _ys):
+            continue
+        # Distractor 1: opposite gradient sign, same c
+        d1_m, d1_c = -_m_dec, _c
+        # Distractor 2: same gradient, opposite y-intercept sign
+        d2_m, d2_c = _m_dec, -_c
+        for _perm_idx in range(3):
+            _KP4_LINE_MATCH_POOL.append((_m_dec, _c, d1_m, d1_c, d2_m, d2_c, _xs, _perm_idx))
 
 
 # ---------------------------------------------------------------------------
@@ -366,7 +430,7 @@ _KP4_TRANSLATE_POOL: list[tuple[int, int, int, int]] = [
 @lru_cache(maxsize=512)
 def _build_points_diagram_cached(
     points_tuple: tuple[tuple[str, int, int, str, bool, str], ...],
-    line_spec_tuple: tuple[int, int, str, str] | None,
+    line_spec_tuple: tuple[str, int, str, str] | None,
     alt_text: str,
 ) -> dict[str, Any]:
     """Build and validate a ``kind='cartesian'`` diagram on ``[-5, 5] x [-5, 5]``."""
@@ -375,12 +439,12 @@ def _build_points_diagram_cached(
 
     lines: list[dict[str, Any]] = []
     if line_spec_tuple is not None:
-        slope, y_int, line_label, line_style = line_spec_tuple
+        slope_str, y_int, line_label, line_style = line_spec_tuple
         lines.append(
             make_cartesian_line(
                 "line_main",
                 domain=domain,
-                slope=slope,
+                slope=Decimal(slope_str),
                 y_intercept=y_int,
                 label=line_label if line_label else None,
                 style=line_style,  # type: ignore[arg-type]
@@ -420,12 +484,61 @@ def _build_points_diagram_cached(
 def _build_points_diagram(
     points: list[tuple[str, int, int, str, bool, str]],
     *,
-    line_spec: tuple[int, int, str, str] | None = None,
+    line_spec: tuple[Decimal | int, int, str, str] | None = None,
     alt_text: str,
 ) -> dict[str, Any]:
-    return copy.deepcopy(
-        _build_points_diagram_cached(tuple(points), line_spec, alt_text)
+    norm_line = (
+        (str(line_spec[0]), line_spec[1], line_spec[2], line_spec[3])
+        if line_spec is not None
+        else None
     )
+    return copy.deepcopy(
+        _build_points_diagram_cached(tuple(points), norm_line, alt_text)
+    )
+
+
+@lru_cache(maxsize=256)
+def _build_three_lines_diagram_cached(
+    lines_tuple: tuple[tuple[str, str, int, str, str], ...],
+    alt_text: str,
+) -> dict[str, Any]:
+    """Build and validate a ``kind='cartesian'`` diagram with three labelled lines A, B, C."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    axes = _make_axes_config(x_tick_step=1, y_tick_step=1)
+    lines = [
+        make_cartesian_line(
+            lid,
+            domain=domain,
+            slope=Decimal(m_str),
+            y_intercept=c_val,
+            label=lbl,
+            style="solid",
+            color_role=color_role,  # type: ignore[arg-type]
+            arrows=True,
+            highlight_id=lid,
+        )
+        for lid, m_str, c_val, lbl, color_role in lines_tuple
+    ]
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=axes,
+        lines=lines,
+        points=[],
+        alt_text=alt_text,
+    )
+    errors = validate_cartesian_spec(spec)
+    if errors:
+        raise ValueError(f"Invalid 3-line Cartesian diagram spec in {NODE_ID}: {errors}")
+    return spec
+
+
+def _build_three_lines_diagram(
+    lines_spec: list[tuple[str, Decimal, int, str, str]],
+    *,
+    alt_text: str,
+) -> dict[str, Any]:
+    norm = tuple((lid, str(m), c, lbl, role) for lid, m, c, lbl, role in lines_spec)
+    return copy.deepcopy(_build_three_lines_diagram_cached(norm, alt_text))
 
 
 # ---------------------------------------------------------------------------
@@ -439,6 +552,7 @@ def _sample_params(
     seed: int | None,
     rng: random.Random,
 ) -> dict[str, Any]:
+    # KP 1
     if task_id == "pfa_read_coords_all_quadrants":
         pool = _KP1_QUAD_POOL if sub_variant == "quadrant_point" else _KP1_AXIS_POOL
         salt = 101 if sub_variant == "quadrant_point" else 109
@@ -456,28 +570,48 @@ def _sample_params(
             "target_y": ty,
         }
 
-    if task_id == "pfa_table_to_ordered_pair":
-        if sub_variant == "table_missing_y_half":
-            m_dec, c, xs, miss_idx = _pick_from_pool(_KP2_HALF_POOL, seed, rng, salt=211)
-            ys_full = [m_dec * dec(x) + dec(c) for x in xs]
-            tx = xs[miss_idx]
-            ty = ys_full[miss_idx]
-            return {
-                "sub_variant": sub_variant,
-                "m": m_dec,
-                "c": c,
-                "xs": list(xs),
-                "ys_full": ys_full,
-                "miss_idx": miss_idx,
-                "target_x": dec(tx),
-                "target_y": ty,
-                "ans_dec": ty,
-                "ans_display": _sa_plain_num(ty),
-                "eq_display": format_sa_linear_equation(slope=m_dec, y_intercept=c),
-            }
+    # KP 2a / 2b: Quadrant or axis identification
+    if task_id == "pfa_identify_quadrant_or_axis":
+        if sub_variant == "identify_quadrant":
+            tx, ty = _pick_from_pool(_KP2_QUADRANT_POOL, seed, rng, salt=201)
+        else:
+            tx, ty = _pick_from_pool(_KP2_AXIS_POOL, seed, rng, salt=209)
+        loc = _quadrant_or_axis_name(tx, ty)
+        return {
+            "sub_variant": sub_variant,
+            "target_x": tx,
+            "target_y": ty,
+            "target_location": loc,
+        }
 
-        salt = 201 if sub_variant == "table_missing_y_int" else 207
-        m, c, xs, miss_idx = _pick_from_pool(_KP2_INT_POOL, seed, rng, salt=salt)
+    # KP 2c: Match ordered pair to labelled plotted point A/B/C/D
+    if task_id == "pfa_identify_plotted_point":
+        tx, ty, perm_idx = _pick_from_pool(_KP2_MATCH_POOL, seed, rng, salt=217)
+        raw_pts = [(tx, ty), (ty, tx), (-tx, ty), (tx, -ty)]
+        rotated = raw_pts[perm_idx:] + raw_pts[:perm_idx]
+        target_pos = rotated.index((tx, ty))
+        letters = ["A", "B", "C", "D"]
+        return {
+            "sub_variant": sub_variant,
+            "pts": rotated,
+            "letters": letters,
+            "target_idx": target_pos,
+            "target_letter": letters[target_pos],
+            "target_x": tx,
+            "target_y": ty,
+        }
+
+    # KP 3: Table method for integer linear equations
+    if task_id == "pfa_table_method_integer":
+        if sub_variant == "table_rearranged_eq_int":
+            m, c, xs, miss_idx = _pick_from_pool(_KP3_REARRANGED_POOL, seed, rng, salt=313)
+            eq_display = _format_rearranged_eq(m, c)
+            std_eq = format_sa_linear_equation(slope=m, y_intercept=c)
+        else:
+            salt = 301 if sub_variant == "table_missing_y_int" else 307
+            m, c, xs, miss_idx = _pick_from_pool(_KP3_INT_POOL, seed, rng, salt=salt)
+            eq_display = format_sa_linear_equation(slope=m, y_intercept=c)
+            std_eq = eq_display
         ys_full = [dec(m * x + c) for x in xs]
         tx = xs[miss_idx]
         ty = ys_full[miss_idx]
@@ -492,83 +626,72 @@ def _sample_params(
             "target_y": ty,
             "ans_dec": ty,
             "ans_display": _sa_plain_num(ty),
-            "eq_display": format_sa_linear_equation(slope=m, y_intercept=c),
+            "eq_display": eq_display,
+            "std_eq": std_eq,
         }
 
-    if task_id == "pfa_read_table_from_graph":
-        salt = 301 if sub_variant == "graph_missing_table_y" else 307
-        m, c, xs, target_idx = _pick_from_pool(_KP3_LINE_POOL, seed, rng, salt=salt)
-        ys_full = [m * x + c for x in xs]
-        tx = xs[target_idx]
-        ty = ys_full[target_idx]
+    # KP 4a / 4b: Table method for fractional gradients
+    if task_id == "pfa_table_method_fraction":
+        if sub_variant == "table_frac_missing_y":
+            num, den, c, xs, miss_idx = _pick_from_pool(_KP4_FRAC_POOL, seed, rng, salt=401)
+            ys_full = [dec((num * x) // den + c) for x in xs]
+            tx = xs[miss_idx]
+            ty = ys_full[miss_idx]
+            eq_latex = _format_frac_eq_latex(num, den, c)
+            return {
+                "sub_variant": sub_variant,
+                "num": num,
+                "den": den,
+                "c": c,
+                "xs": list(xs),
+                "ys_full": ys_full,
+                "miss_idx": miss_idx,
+                "target_x": dec(tx),
+                "target_y": ty,
+                "ans_dec": ty,
+                "ans_display": _sa_plain_num(ty),
+                "eq_display": eq_latex,
+            }
+
+        # table_frac_single_expr_pair
+        b, den, xs, miss_idx = _pick_from_pool(_KP4_SINGLE_FRAC_POOL, seed, rng, salt=409)
+        ys_full = [dec((x + b) // den) for x in xs]
+        tx = xs[miss_idx]
+        ty = ys_full[miss_idx]
+        eq_latex = _format_single_frac_eq_latex(b, den)
         return {
             "sub_variant": sub_variant,
-            "m": m,
-            "c": c,
+            "b": b,
+            "den": den,
             "xs": list(xs),
             "ys_full": ys_full,
-            "target_idx": target_idx,
-            "target_x": tx,
+            "miss_idx": miss_idx,
+            "target_x": dec(tx),
             "target_y": ty,
-            "ans_dec": dec(ty),
+            "ans_dec": ty,
             "ans_display": _sa_plain_num(ty),
-            "eq_display": format_sa_linear_equation(slope=m, y_intercept=c),
+            "eq_display": eq_latex,
         }
 
-    if task_id == "pfa_identify_plotted_point":
-        tx, ty, perm_idx = _pick_from_pool(_KP3_MATCH_POOL, seed, rng, salt=313)
-        raw_pts = [(tx, ty), (ty, tx), (-tx, ty), (tx, -ty)]
-        # Deterministic rotation based on perm_idx so A, B, C, D are equally balanced
-        rotated = raw_pts[perm_idx:] + raw_pts[:perm_idx]
-        target_pos = rotated.index((tx, ty))
-        letters = ["A", "B", "C", "D"]
-        return {
-            "sub_variant": sub_variant,
-            "pts": rotated,
-            "letters": letters,
-            "target_idx": target_pos,
-            "target_letter": letters[target_pos],
-            "target_x": tx,
-            "target_y": ty,
-        }
-
-    # KP 4: pfa_point_on_line_and_translation
-    if sub_variant == "missing_x_on_line":
-        m, c, k_dec, y_dec = _pick_from_pool(_KP4_MISSING_X_POOL, seed, rng, salt=401)
-        return {
-            "sub_variant": sub_variant,
-            "m": m,
-            "c": c,
-            "k_dec": k_dec,
-            "y_dec": y_dec,
-            "ans_dec": k_dec,
-            "ans_display": _sa_plain_num(k_dec),
-            "eq_display": format_sa_linear_equation(slope=m, y_intercept=c),
-        }
-
-    if sub_variant == "missing_y_on_line":
-        m_dec, c, x_val, k_dec = _pick_from_pool(_KP4_MISSING_Y_POOL, seed, rng, salt=407)
-        return {
-            "sub_variant": sub_variant,
-            "m": m_dec,
-            "c": c,
-            "x_val": x_val,
-            "k_dec": k_dec,
-            "ans_dec": k_dec,
-            "ans_display": _sa_plain_num(k_dec),
-            "eq_display": format_sa_linear_equation(slope=m_dec, y_intercept=c),
-        }
-
-    # translate_point_on_plane
-    x0, y0, dx, dy = _pick_from_pool(_KP4_TRANSLATE_POOL, seed, rng, salt=413)
+    # KP 4c: Match completed table to graphed line A/B/C
+    tm, tc, d1m, d1c, d2m, d2c, xs, perm_idx = _pick_from_pool(
+        _KP4_LINE_MATCH_POOL, seed, rng, salt=419
+    )
+    raw_lines = [(tm, tc), (d1m, d1c), (d2m, d2c)]
+    rotated = raw_lines[perm_idx:] + raw_lines[:perm_idx]
+    target_idx = rotated.index((tm, tc))
+    letters = ["A", "B", "C"]
+    ys_full = [tm * dec(x) + dec(tc) for x in xs]
     return {
         "sub_variant": sub_variant,
-        "x0": x0,
-        "y0": y0,
-        "dx": dx,
-        "dy": dy,
-        "target_x": x0 + dx,
-        "target_y": y0 + dy,
+        "lines_mc": rotated,
+        "letters": letters,
+        "target_idx": target_idx,
+        "target_letter": letters[target_idx],
+        "target_m": tm,
+        "target_c": tc,
+        "xs": list(xs),
+        "ys_full": ys_full,
     }
 
 
@@ -577,13 +700,16 @@ def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, 
     if sv in {
         "quadrant_point",
         "axis_or_origin_point",
-        "table_to_ordered_pair",
-        "graph_coord_for_domain_x",
-        "translate_point_on_plane",
+        "table_to_ordered_pair_int",
+        "table_frac_single_expr_pair",
     }:
         return (_sa_plain_num(params["target_x"]), _sa_plain_num(params["target_y"]))
+    if task_id == "pfa_identify_quadrant_or_axis":
+        return (str(params["target_location"]), str(params["target_x"]), str(params["target_y"]))
     if task_id == "pfa_identify_plotted_point":
-        return (str(params["target_letter"]), str(params["target_x"]), str(params["target_y"]))
+        return (str(params["target_x"]), str(params["target_y"]))
+    if task_id == "pfa_match_table_to_line":
+        return (str(params["target_m"]), str(params["target_c"]))
     return (str(params["ans_display"]),)
 
 
@@ -659,7 +785,7 @@ def _render_problem_parts(
         modelled_steps = [
             WorkedExampleStep(
                 step_latex=f"From $O(0\\ ;\\ 0)$, read the horizontal position along the $x$-axis first: $x = {tx}$.",
-                explanation_short="Always read the horizontal $x$-coordinate (input) before the vertical $y$-coordinate.",
+                explanation_short="Always read the horizontal $x$-coordinate (domain) before the vertical $y$-coordinate.",
                 active_highlight_ids=[f"pt_{lbl.lower()}"],
             ),
             WorkedExampleStep(
@@ -678,193 +804,67 @@ def _render_problem_parts(
             "diagram_spec": diagram_spec,
         }
 
-    # ---- KP 2 ----
-    if task_id == "pfa_table_to_ordered_pair":
-        m_dec: Decimal = params["m"]
-        c: int = params["c"]
-        xs: list[int] = params["xs"]
-        ys_full: list[Decimal] = params["ys_full"]
-        miss_idx: int = params["miss_idx"]
-        tx_int: int = int(params["target_x"])
-        ty_dec: Decimal = params["target_y"]
-        eq_display: str = params["eq_display"]
-        m_latex = _sa_latex_num(m_dec)
-        ty_latex = _sa_latex_num(ty_dec)
-        ty_plain = _sa_plain_num(ty_dec)
-        prod_dec = m_dec * dec(tx_int)
-        prod_latex = _sa_latex_num(prod_dec)
-        c_part = f"+ {abs(c)}" if c > 0 else f"- {abs(c)}"
+    # ---- KP 2a / 2b: Identify Quadrant or Axis ----
+    if task_id == "pfa_identify_quadrant_or_axis":
+        tx = params["target_x"]
+        ty = params["target_y"]
+        loc = params["target_location"]
+        coord_latex = _sa_coord_latex(tx, ty)
 
-        ys_table: list[int | Decimal | None] = [
-            None if i == miss_idx else ys_full[i] for i in range(len(xs))
-        ]
-        table_md = _format_xy_markdown_table(xs, ys_table)
-
-        # Build a clean Cartesian diagram for the worked example if all points fit in [-5, 5]
         diagram_spec = None
-        if is_worked_example and m_dec == int(m_dec):
-            in_bounds = [
-                (xs[i], int(ys_full[i]))
-                for i in range(len(xs))
-                if -5 <= xs[i] <= 5 and -5 <= int(ys_full[i]) <= 5
+        if is_worked_example and -4 <= tx <= 4 and -4 <= ty <= 4:
+            diagram_spec = _build_points_diagram(
+                [("pt_p", tx, ty, "P", True, "secondary")],
+                alt_text=f"Cartesian plane showing plotted point P{format_sa_coord(tx, ty)} in {loc}.",
+            )
+
+        if sv == "identify_quadrant":
+            prompt_sa = (
+                f"In which quadrant of the Cartesian plane does the point $P{coord_latex}$ lie?"
+            )
+            x_sign = "positive ($x > 0$, right of the $y$-axis)" if tx > 0 else "negative ($x < 0$, left of the $y$-axis)"
+            y_sign = "positive ($y > 0$, above the $x$-axis)" if ty > 0 else "negative ($y < 0$, below the $x$-axis)"
+            steps_sa = [
+                f"Check the horizontal $x$-coordinate: $x = {tx}$ is {x_sign}.",
+                f"Check the vertical $y$-coordinate: $y = {ty}$ is {y_sign}.",
+                f"Therefore, $P{coord_latex}$ lies in **{loc}**.",
             ]
-            if len(in_bounds) >= 2:
-                diag_pts = [
-                    (
-                        f"tbl_p{i}",
-                        px,
-                        py,
-                        "",
-                        True,
-                        "secondary" if px == tx_int else "primary",
-                    )
-                    for i, (px, py) in enumerate(in_bounds[:3])
+        else:
+            prompt_sa = (
+                f"Where on the Cartesian plane does the point $P{coord_latex}$ lie?"
+            )
+            if loc == "origin":
+                steps_sa = [
+                    "Both the horizontal coordinate ($x = 0$) and vertical coordinate ($y = 0$) are zero.",
+                    "Therefore, $P(0\\ ;\\ 0)$ lies at the **origin**.",
                 ]
-                diagram_spec = _build_points_diagram(
-                    diag_pts,
-                    line_spec=(int(m_dec), c, eq_display, "dashed"),
-                    alt_text=f"Cartesian plane showing plotted table points along {eq_display}.",
-                )
-
-        if sv == "table_to_ordered_pair":
-            prompt_sa = (
-                f"The input–output table below follows the linear rule ${eq_display}$.\n\n"
-                f"{table_md}\n\n"
-                f"Calculate the missing range value for $x = {tx_int}$ and write the completed "
-                "ordered pair ready for plotting in South African $(x\\ ;\\ y)$ form."
-            )
-            steps_sa = [
-                f"Substitute the domain input $x = {tx_int}$ into ${eq_display}$:",
-                f"$y = {m_latex}({tx_int}) {c_part}$",
-                f"$y = {prod_latex} {c_part}$",
-                f"$y = {ty_latex}$",
-                f"Write the input $x$ first and output $y$ second: ${_sa_coord_latex(tx_int, ty_dec)}$.",
-            ]
-            target_list = [str(tx_int), ty_plain]
-        else:
-            dec_note = (
-                " Use a South African decimal comma (for example, $1{,}5$)."
-                if sv == "table_missing_y_half"
-                else " Give your answer as a single number."
-            )
-            prompt_sa = (
-                f"The input–output table below follows the linear rule ${eq_display}$.\n\n"
-                f"{table_md}\n\n"
-                f"Calculate the missing output (range) value $y$ when $x = {tx_int}$.{dec_note}"
-            )
-            steps_sa = [
-                f"Substitute the domain input $x = {tx_int}$ into ${eq_display}$:",
-                f"$y = {m_latex}({tx_int}) {c_part}$",
-                f"$y = {prod_latex} {c_part}$",
-                f"$y = {ty_latex}$",
-            ]
-            target_list = [ty_plain]
-
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
-                explanation_short="Substitute the domain value $x$ in brackets into the linear rule.",
-                active_highlight_ids=["line_main"] if diagram_spec else None,
-            ),
-            WorkedExampleStep(
-                step_latex=f"$y = {prod_latex} {c_part}$",
-                explanation_short="Multiply first, checking the sign carefully, then combine with the constant term.",
-                active_highlight_ids=None,
-            ),
-        ]
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": target_list,
-            "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": ty_plain,
-            "diagram_spec": diagram_spec,
-        }
-
-    # ---- KP 3a & 3b: Read Table / Coord From Graph ----
-    if task_id == "pfa_read_table_from_graph":
-        m: int = params["m"]
-        c: int = params["c"]
-        xs: list[int] = params["xs"]
-        ys_full: list[int] = params["ys_full"]
-        target_idx: int = params["target_idx"]
-        tx: int = params["target_x"]
-        ty: int = params["target_y"]
-        eq_display: str = params["eq_display"]
-
-        diag_pts = [
-            (
-                f"gp_{i}",
-                xs[i],
-                ys_full[i],
-                "",
-                is_worked_example and i == target_idx,
-                "secondary" if i == target_idx else "primary",
-            )
-            for i in range(len(xs))
-        ]
-        diagram_spec = _build_points_diagram(
-            diag_pts,
-            line_spec=(m, c, "", "dashed"),
-            alt_text=(
-                "Cartesian plane showing four collinear plotted points along a straight-line pattern."
-            ),
-        )
-
-        if sv == "graph_missing_table_y":
-            ys_table: list[int | Decimal | None] = [
-                None if i == target_idx else ys_full[i] for i in range(len(xs))
-            ]
-            table_md = _format_xy_markdown_table(xs, ys_table)
-            prompt_sa = (
-                "The Cartesian plane below shows four plotted points that match the input–output table.\n\n"
-                f"{table_md}\n\n"
-                f"Use the plotted points on the graph to find the missing $y$-value when $x = {tx}$. "
-                "Give your answer as a single number."
-            )
-            steps_sa = [
-                f"Locate the domain value $x = {tx}$ on the horizontal $x$-axis.",
-                f"Move vertically to the plotted point at $x = {tx}$ and read across to the vertical $y$-axis.",
-                f"$y = {ty}$",
-            ]
-            target_list = [str(ty)]
-        else:
-            if is_worked_example:
-                prompt_sa = (
-                    f"Four points along the linear pattern ${eq_display}$ are plotted on the Cartesian plane below. "
-                    f"Determine the exact coordinates of the plotted point with domain value $x = {tx}$ "
-                    "in South African $(x\\ ;\\ y)$ form."
-                )
+            elif loc == "x-axis":
+                steps_sa = [
+                    f"The horizontal coordinate is $x = {tx}$ (non-zero), while the vertical coordinate is $y = 0$.",
+                    "Every point with $y = 0$ lies directly on the **$x$-axis**.",
+                ]
             else:
-                prompt_sa = (
-                    "Four points from a linear pattern are plotted on the Cartesian plane below. "
-                    f"Write down the exact coordinates of the plotted point whose domain value is $x = {tx}$ "
-                    "in South African $(x\\ ;\\ y)$ form."
-                )
-            steps_sa = [
-                f"Locate $x = {tx}$ on the horizontal $x$-axis.",
-                f"Move vertically to the plotted point and read its vertical coordinate: $y = {ty}$.",
-                f"Write the ordered pair with $x$ first and $y$ second: ${_sa_coord_latex(tx, ty)}$.",
-            ]
-            target_list = [str(tx), str(ty)]
+                steps_sa = [
+                    f"The horizontal coordinate is $x = 0$, while the vertical coordinate is $y = {ty}$ (non-zero).",
+                    "Every point with $x = 0$ lies directly on the **$y$-axis**.",
+                ]
 
         y_step_expr = f"$y = 0 + {ty}$" if ty >= 0 else f"$y = 0 - {abs(ty)}$"
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"Find $x = {tx}$ on the horizontal $x$-axis and follow the vertical grid line to the plotted point on ${eq_display}$.",
-                explanation_short="The domain value $x$ always tells you where to look horizontally.",
-                active_highlight_ids=[f"gp_{target_idx}"],
+                step_latex=f"Read the horizontal coordinate first: $x = {tx}$.",
+                explanation_short="The sign of $x$ tells you whether the point is left, right, or on the $y$-axis.",
+                active_highlight_ids=["pt_p"] if diagram_spec else None,
             ),
             WorkedExampleStep(
                 step_latex=y_step_expr,
-                explanation_short="From the $x$-axis ($y = 0$), read vertically to the plotted point to find its range output $y$.",
-                active_highlight_ids=[f"gp_{target_idx}"],
+                explanation_short="Now identify the vertical coordinate $y$ to determine the exact quadrant or axis.",
+                active_highlight_ids=["pt_p"] if diagram_spec else None,
             ),
         ]
         return {
             "prompt_sa": prompt_sa,
-            "target_list": target_list,
+            "target_list": [loc],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
             "faded_prompt": r"$y = \square$",
@@ -872,7 +872,7 @@ def _render_problem_parts(
             "diagram_spec": diagram_spec,
         }
 
-    # ---- KP 3c: Identify Labelled Point (A/B/C/D) ----
+    # ---- KP 2c: Identify Labelled Plotted Point (A/B/C/D) ----
     if task_id == "pfa_identify_plotted_point":
         pts = params["pts"]
         letters = params["letters"]
@@ -898,22 +898,15 @@ def _render_problem_parts(
             diag_pts,
             alt_text="Cartesian plane showing four labelled points A, B, C, and D across the four quadrants.",
         )
-        table_md = (
-            f"| $x$ (domain) | ${tx}$ |\n"
-            "| :--- | :---: |\n"
-            f"| $y$ (range) | ${ty}$ |"
-        )
         if is_worked_example:
             prompt_sa = (
-                "Locate the plotted point on the Cartesian plane below that matches this table entry.\n\n"
-                f"{table_md}\n\n"
+                "Locate the plotted point on the Cartesian plane below that matches this ordered pair.\n\n"
                 f"Identify which labelled point ($A$, $B$, $C$, or $D$) corresponds to ${coord_latex}$."
             )
         else:
             prompt_sa = (
-                "Use the Cartesian plane below to match the table entry to its plotted point.\n\n"
-                f"{table_md}\n\n"
-                f"Which labelled point ($A$, $B$, $C$, or $D$) represents the ordered pair ${coord_latex}$?"
+                "Use the Cartesian plane below to locate the plotted point for the given ordered pair.\n\n"
+                f"Which labelled point ($A$, $B$, $C$, or $D$) represents ${coord_latex}$?"
             )
         h_dir = "right" if tx > 0 else "left"
         v_dir = "up" if ty > 0 else "down"
@@ -925,13 +918,13 @@ def _render_problem_parts(
         y_step_expr = f"$y = 0 + {ty}$" if ty >= 0 else f"$y = 0 - {abs(ty)}$"
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"From $O(0\\ ;\\ 0)$, move horizontally first to $x = {tx}$ ({abs(tx)} units {h_dir}).",
-                explanation_short="Always use the domain value $x$ for the horizontal movement first.",
+                step_latex=f"From $O(0\\ ;\\ 0)$, move horizontally first to $x = {tx}$ (${abs(tx)}$ units {h_dir}).",
+                explanation_short="Always use the horizontal $x$-coordinate first.",
                 active_highlight_ids=[f"pt_{t_letter.lower()}"],
             ),
             WorkedExampleStep(
                 step_latex=y_step_expr,
-                explanation_short=f"Move vertically {abs(ty)} units {v_dir} from $y = 0$ to land on point ${t_letter}$.",
+                explanation_short=f"Move vertically ${abs(ty)}$ units {v_dir} from $y = 0$ to land on point ${t_letter}$.",
                 active_highlight_ids=[f"pt_{t_letter.lower()}"],
             ),
         ]
@@ -945,181 +938,276 @@ def _render_problem_parts(
             "diagram_spec": diagram_spec,
         }
 
-    # ---- KP 4: Missing Coordinate on a Line & Translation ----
-    if sv == "missing_x_on_line":
-        m = params["m"]
-        c = params["c"]
-        k_dec = params["k_dec"]
-        y_dec = params["y_dec"]
-        eq_display = params["eq_display"]
-        rhs_eq = eq_display.split("=", 1)[1].strip()
-        rhs_k = rhs_eq.replace("x", "k")
-        y_minus_c = int(y_dec) - c
-        k_latex = _sa_latex_num(k_dec)
-        k_plain = _sa_plain_num(k_dec)
-        y_int_val = int(y_dec)
-        dec_note = (
-            " Use a South African decimal comma if your answer is a decimal (for example, $1{,}5$)."
-            if "," in k_plain
-            else " Give your answer as a single number."
-        )
-        prompt_sa = (
-            f"The point $(k\\ ;\\ {y_int_val})$ lies on the straight line ${eq_display}$. "
-            f"Calculate the value of $k$.{dec_note}"
-        )
-        mk_lhs = "k" if m == 1 else ("-k" if m == -1 else f"{m}k")
-        steps_sa = [
-            f"Substitute $x = k$ and $y = {y_int_val}$ into ${eq_display}$:",
-            f"${y_int_val} = {rhs_k}$",
-            f"${mk_lhs} = {y_minus_c}$",
-            f"$k = {k_latex}$",
+    # ---- KP 3: Table Method for Integer Linear Equations ----
+    if task_id == "pfa_table_method_integer":
+        m_dec: Decimal = params["m"]
+        c: int = params["c"]
+        xs: list[int] = params["xs"]
+        ys_full: list[Decimal] = params["ys_full"]
+        miss_idx: int = params["miss_idx"]
+        tx_int: int = int(params["target_x"])
+        ty_dec: Decimal = params["target_y"]
+        eq_display: str = params["eq_display"]
+        std_eq: str = params["std_eq"]
+        m_latex = _sa_latex_num(m_dec)
+        ty_latex = _sa_latex_num(ty_dec)
+        ty_plain = _sa_plain_num(ty_dec)
+        prod_dec = m_dec * dec(tx_int)
+        prod_latex = _sa_latex_num(prod_dec)
+        c_part = f"+ {abs(c)}" if c > 0 else f"- {abs(c)}"
+
+        ys_table: list[int | Decimal | None] = [
+            None if i == miss_idx else ys_full[i] for i in range(len(xs))
         ]
-        if m == 1:
+        table_md = _format_xy_markdown_table(xs, ys_table)
+
+        diagram_spec = None
+        if is_worked_example:
+            in_bounds = [
+                (xs[i], int(ys_full[i]))
+                for i in range(len(xs))
+                if -5 <= xs[i] <= 5 and -5 <= int(ys_full[i]) <= 5
+            ]
+            if len(in_bounds) >= 2:
+                diag_pts = [
+                    (
+                        f"tbl_p{i}",
+                        px,
+                        py,
+                        "",
+                        True,
+                        "secondary" if px == tx_int else "primary",
+                    )
+                    for i, (px, py) in enumerate(in_bounds[:3])
+                ]
+                diagram_spec = _build_points_diagram(
+                    diag_pts,
+                    line_spec=(m_dec, c, std_eq, "dashed"),
+                    alt_text=f"Cartesian plane showing plotted table points along {std_eq}.",
+                )
+
+        if sv == "table_to_ordered_pair_int":
+            prompt_sa = (
+                f"Use the Table Method for the linear equation ${eq_display}$.\n\n"
+                f"{table_md}\n\n"
+                f"Calculate the missing range value for $x = {tx_int}$ and write the completed "
+                "ordered pair ready for plotting in South African $(x\\ ;\\ y)$ form."
+            )
+            steps_sa = [
+                f"Substitute the domain value $x = {tx_int}$ into ${eq_display}$:",
+                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {prod_latex} {c_part}$",
+                f"$y = {ty_latex}$",
+                f"Write the horizontal input $x$ first and vertical output $y$ second: ${_sa_coord_latex(tx_int, ty_dec)}$.",
+            ]
+            target_list = [str(tx_int), ty_plain]
             modelled_steps = [
                 WorkedExampleStep(
-                    step_latex=f"Since $(k\\ ;\\ {y_int_val})$ lies on ${eq_display}$, substitute $x = k$ and $y = {y_int_val}$.",
-                    explanation_short="Every point on a line satisfies its equation.",
+                    step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
+                    explanation_short="Substitute the domain value $x$ in brackets into the linear equation.",
+                    active_highlight_ids=["line_main"] if diagram_spec else None,
                 ),
                 WorkedExampleStep(
-                    step_latex=f"${y_int_val} = {rhs_k}$",
-                    explanation_short="Isolate $k$ using the inverse operation on the constant term.",
+                    step_latex=f"$y = {prod_latex} {c_part}$",
+                    explanation_short="Multiply first, checking the sign carefully, then combine with the constant term.",
+                ),
+            ]
+        elif sv == "table_rearranged_eq_int":
+            prompt_sa = (
+                f"The equation ${eq_display}$ is not yet in standard form ($y = mx + c$). "
+                "Use the Table Method to complete the table below.\n\n"
+                f"{table_md}\n\n"
+                f"Calculate the missing range value $y$ when $x = {tx_int}$. Give your answer as a single number."
+            )
+            steps_sa = [
+                f"Rewrite ${eq_display}$ into standard form ($y = mx + c$) by isolating $y$:",
+                f"${std_eq}$",
+                f"Substitute $x = {tx_int}$ into ${std_eq}$:",
+                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {prod_latex} {c_part}$",
+                f"$y = {ty_latex}$",
+            ]
+            target_list = [ty_plain]
+            modelled_steps = [
+                WorkedExampleStep(
+                    step_latex=f"${std_eq}$",
+                    explanation_short=f"Rewrite ${eq_display}$ into standard form $y = mx + c$ before substituting.",
+                    active_highlight_ids=["line_main"] if diagram_spec else None,
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$y = {prod_latex} {c_part}$",
+                    explanation_short=f"Substitute $x = {tx_int}$ into ${std_eq}$ and simplify the product first.",
                 ),
             ]
         else:
+            prompt_sa = (
+                f"Use the Table Method for the linear equation ${eq_display}$.\n\n"
+                f"{table_md}\n\n"
+                f"Calculate the missing output (range) value $y$ when $x = {tx_int}$. Give your answer as a single number."
+            )
+            steps_sa = [
+                f"Substitute the domain value $x = {tx_int}$ into ${eq_display}$:",
+                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {prod_latex} {c_part}$",
+                f"$y = {ty_latex}$",
+            ]
+            target_list = [ty_plain]
             modelled_steps = [
                 WorkedExampleStep(
-                    step_latex=f"${y_int_val} = {rhs_k}$",
-                    explanation_short=f"Substitute $x = k$ and $y = {y_int_val}$ into the line equation.",
+                    step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
+                    explanation_short="Substitute the domain value $x$ in brackets into the linear rule.",
+                    active_highlight_ids=["line_main"] if diagram_spec else None,
                 ),
                 WorkedExampleStep(
-                    step_latex=f"${mk_lhs} = {y_minus_c}$",
-                    explanation_short="Isolate the $k$-term, then divide both sides by the coefficient of $k$.",
+                    step_latex=f"$y = {prod_latex} {c_part}$",
+                    explanation_short="Evaluate the product first, then add or subtract the constant term.",
                 ),
             ]
+
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [k_plain],
+            "target_list": target_list,
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$k = \square$",
-            "faded_canonical": k_plain,
+            "faded_prompt": r"$y = \square$",
+            "faded_canonical": ty_plain,
+            "diagram_spec": diagram_spec,
+        }
+
+    # ---- KP 4a / 4b: Table Method for Fractional Gradients ----
+    if task_id == "pfa_table_method_fraction":
+        den: int = params["den"]
+        xs = params["xs"]
+        ys_full = params["ys_full"]
+        miss_idx = params["miss_idx"]
+        tx_int = int(params["target_x"])
+        ty_dec = params["target_y"]
+        eq_latex = params["eq_display"]
+        ty_plain = _sa_plain_num(ty_dec)
+        ty_latex = _sa_latex_num(ty_dec)
+
+        ys_table = [None if i == miss_idx else ys_full[i] for i in range(len(xs))]
+        table_md = _format_xy_markdown_table(xs, ys_table)
+
+        if sv == "table_frac_missing_y":
+            num: int = params["num"]
+            c = params["c"]
+            sign = "-" if num < 0 else ""
+            frac_sub = f"{sign}\\dfrac{{{abs(num)}}}{{{den}}}({tx_int})"
+            prod_int = (num * tx_int) // den
+            c_part = f"+ {c}" if c > 0 else f"- {abs(c)}"
+            prompt_sa = (
+                f"The input–output table below uses multiples of the denominator ${den}$ for the linear equation ${eq_latex}$.\n\n"
+                f"{table_md}\n\n"
+                f"Calculate the missing range value $y$ when $x = {tx_int}$. Give your answer as a single integer."
+            )
+            steps_sa = [
+                f"Substitute $x = {tx_int}$ (a multiple of ${den}$) into ${eq_latex}$:",
+                f"$y = {frac_sub} {c_part}$",
+                f"$y = {prod_int} {c_part}$",
+                f"$y = {ty_latex}$",
+            ]
+            modelled_steps = [
+                WorkedExampleStep(
+                    step_latex=f"$y = {frac_sub} {c_part}$",
+                    explanation_short=f"Substitute $x = {tx_int}$ (a multiple of the denominator ${den}$) so the fraction simplifies cleanly.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$y = {prod_int} {c_part}$",
+                    explanation_short="Simplify the fraction first to get an integer, then add or subtract the constant term.",
+                ),
+            ]
+            target_list = [ty_plain]
+        else:
+            b: int = params["b"]
+            b_part = f"+ {b}" if b > 0 else f"- {abs(b)}"
+            num_val = tx_int + b
+            prompt_sa = (
+                f"The input–output table below uses multiples of the denominator ${den}$ for the equation ${eq_latex}$.\n\n"
+                f"{table_md}\n\n"
+                f"Calculate the missing output when $x = {tx_int}$ and write the completed ordered pair in South African $(x\\ ;\\ y)$ form."
+            )
+            steps_sa = [
+                f"Substitute $x = {tx_int}$ into ${eq_latex}$:",
+                f"$y = \\dfrac{{{tx_int} {b_part}}}{{{den}}}$",
+                f"$y = \\dfrac{{{num_val}}}{{{den}}}$",
+                f"$y = {ty_latex}$",
+                f"Write the completed ordered pair with $x$ first and $y$ second: ${_sa_coord_latex(tx_int, ty_dec)}$.",
+            ]
+            modelled_steps = [
+                WorkedExampleStep(
+                    step_latex=f"$y = \\dfrac{{{tx_int} {b_part}}}{{{den}}}$",
+                    explanation_short="Substitute the domain value $x$ into the numerator first.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$y = \\dfrac{{{num_val}}}{{{den}}}$",
+                    explanation_short=f"Simplify the numerator, then divide by the denominator ${den}$.",
+                ),
+            ]
+            target_list = [str(tx_int), ty_plain]
+
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": target_list,
+            "steps_sa": steps_sa,
+            "modelled_steps": modelled_steps,
+            "faded_prompt": r"$y = \square$",
+            "faded_canonical": ty_plain,
             "diagram_spec": None,
         }
 
-    if sv == "missing_y_on_line":
-        m_dec = params["m"]
-        c = params["c"]
-        x_val = params["x_val"]
-        k_dec = params["k_dec"]
-        eq_display = params["eq_display"]
-        m_latex = _sa_latex_num(m_dec)
-        prod_dec = m_dec * dec(x_val)
-        prod_latex = _sa_latex_num(prod_dec)
-        k_latex = _sa_latex_num(k_dec)
-        k_plain = _sa_plain_num(k_dec)
-        c_part = f"+ {abs(c)}" if c > 0 else f"- {abs(c)}"
-        dec_note = (
-            " Use a South African decimal comma (for example, $-1{,}5$)."
-            if "," in k_plain
-            else " Give your answer as a single number."
-        )
-        prompt_sa = (
-            f"The point $({x_val}\\ ;\\ k)$ lies on the straight line ${eq_display}$. "
-            f"Calculate the value of $k$.{dec_note}"
-        )
-        steps_sa = [
-            f"Substitute $x = {x_val}$ and $y = k$ into ${eq_display}$:",
-            f"$k = {m_latex}({x_val}) {c_part}$",
-            f"$k = {prod_latex} {c_part}$",
-            f"$k = {k_latex}$",
-        ]
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=f"$k = {m_latex}({x_val}) {c_part}$",
-                explanation_short="Substitute the known $x$-coordinate in brackets and replace $y$ with $k$.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$k = {prod_latex} {c_part}$",
-                explanation_short="Simplify the product first, then add or subtract the constant term.",
-            ),
-        ]
-        return {
-            "prompt_sa": prompt_sa,
-            "target_list": [k_plain],
-            "steps_sa": steps_sa,
-            "modelled_steps": modelled_steps,
-            "faded_prompt": r"$k = \square$",
-            "faded_canonical": k_plain,
-            "diagram_spec": None,
-        }
+    # ---- KP 4c: Match Completed Table to Plotted Line (A, B, C) ----
+    lines_mc: list[tuple[Decimal, int]] = params["lines_mc"]
+    letters = params["letters"]
+    t_letter = params["target_letter"]
+    tc: int = params["target_c"]
+    xs = params["xs"]
+    ys_full = params["ys_full"]
+    table_md = _format_xy_markdown_table(xs, ys_full)
 
-    # translate_point_on_plane
-    x0 = params["x0"]
-    y0 = params["y0"]
-    dx = params["dx"]
-    dy = params["dy"]
-    tx = params["target_x"]
-    ty = params["target_y"]
-    h_word = "right" if dx > 0 else "left"
-    v_word = "up" if dy > 0 else "down"
-    h_op = f"+ {dx}" if dx > 0 else f"- {abs(dx)}"
-    v_op = f"+ {dy}" if dy > 0 else f"- {abs(dy)}"
-
-    if is_worked_example:
-        diag_pts = [
-            ("pt_p", x0, y0, "P", True, "primary"),
-            ("pt_p_img", tx, ty, "P'", True, "secondary"),
-        ]
-        alt_text = (
-            f"Cartesian plane showing point P{format_sa_coord(x0, y0)} translated to "
-            f"image point P'{format_sa_coord(tx, ty)}."
-        )
-    else:
-        diag_pts = [
-            ("pt_p", x0, y0, "P", False, "primary"),
-        ]
-        alt_text = "Cartesian plane showing plotted point P ready to be translated."
-
-    diagram_spec = _build_points_diagram(diag_pts, alt_text=alt_text)
-    if is_worked_example:
-        prompt_sa = (
-            f"Point $P{_sa_coord_latex(x0, y0)}$ is shown on the Cartesian plane below. It is translated "
-            f"${abs(dx)}$ units {h_word} and ${abs(dy)}$ units {v_word} to form its image $P'$. "
-            "Determine the coordinates of $P'$ in South African $(x\\ ;\\ y)$ form."
-        )
-    else:
-        prompt_sa = (
-            f"Point $P$ is shown on the Cartesian plane below. It is translated ${abs(dx)}$ units {h_word} "
-            f"and ${abs(dy)}$ units {v_word} to form its image $P'$. "
-            "Write down the coordinates of $P'$ in South African $(x\\ ;\\ y)$ form."
-        )
-    steps_sa = [
-        f"Read the starting coordinates of $P$ (horizontal $x$ first, vertical $y$ second): $P{_sa_coord_latex(x0, y0)}$.",
-        f"Apply the horizontal shift (${abs(dx)}$ units {h_word}): $x' = {x0} {h_op}$",
-        f"$x' = {tx}$",
-        f"Apply the vertical shift (${abs(dy)}$ units {v_word}): $y' = {y0} {v_op}$",
-        f"$y' = {ty}$",
-        f"Write the image coordinates in South African form: $P'{_sa_coord_latex(tx, ty)}$.",
+    color_roles = ["primary", "secondary", "accent"]
+    lines_spec = [
+        (f"line_{letters[i].lower()}", lines_mc[i][0], lines_mc[i][1], letters[i], color_roles[i])
+        for i in range(3)
     ]
+    diagram_spec = _build_three_lines_diagram(
+        lines_spec,
+        alt_text="Cartesian plane showing three labelled straight lines A, B, and C.",
+    )
+    prompt_sa = (
+        "The completed input–output table below represents one of the three straight lines ($A$, $B$, or $C$) "
+        "plotted on the Cartesian plane.\n\n"
+        f"{table_md}\n\n"
+        "Which plotted straight line ($A$, $B$, or $C$) matches this table of values?"
+    )
+    p0_latex = _sa_coord_latex(xs[1], ys_full[1])
+    p2_latex = _sa_coord_latex(xs[2], ys_full[2])
+    steps_sa = [
+        f"Check the point where $x = 0$: from the table, the graph must pass through ${p0_latex}$ on the $y$-axis.",
+        f"Check a second ordered pair from the table, ${p2_latex}$, to confirm the direction of the line.",
+        f"Only **Line ${t_letter}$** passes through every ordered pair in the table.",
+    ]
+    y_check = int(ys_full[2])
+    y_step_expr = f"$y = {tc} + {y_check - tc}$" if y_check - tc >= 0 else f"$y = {tc} - {abs(y_check - tc)}$"
     modelled_steps = [
         WorkedExampleStep(
-            step_latex=f"$x' = {x0} {h_op}$",
-            explanation_short=f"Read $P{_sa_coord_latex(x0, y0)}$ and apply the horizontal shift (${abs(dx)}$ units {h_word}) to $x$.",
-            active_highlight_ids=["pt_p", "pt_p_img"],
+            step_latex=f"At $x = 0$, the table gives ${p0_latex}$, so the line cuts the $y$-axis at $y = {tc}$.",
+            explanation_short="Use the $x = 0$ column first to eliminate any line with a different $y$-intercept.",
+            active_highlight_ids=[f"line_{t_letter.lower()}"],
         ),
         WorkedExampleStep(
-            step_latex=f"$y' = {y0} {v_op}$",
-            explanation_short=f"Apply the vertical shift (${abs(dy)}$ units {v_word}) to $y$ (up adds, down subtracts).",
-            active_highlight_ids=["pt_p_img"],
+            step_latex=y_step_expr,
+            explanation_short=f"Now check the $y$-value at $x = {xs[2]}$ to confirm which line passes through ${p2_latex}$ (Line ${t_letter}$).",
+            active_highlight_ids=[f"line_{t_letter.lower()}"],
         ),
     ]
     return {
         "prompt_sa": prompt_sa,
-        "target_list": [str(tx), str(ty)],
+        "target_list": [t_letter],
         "steps_sa": steps_sa,
         "modelled_steps": modelled_steps,
-        "faded_prompt": r"$y' = \square$",
-        "faded_canonical": str(ty),
+        "faded_prompt": r"$y = \square$",
+        "faded_canonical": str(y_check),
         "diagram_spec": diagram_spec,
     }
 
@@ -1148,7 +1236,71 @@ def _build_distractors_and_misconceptions(
     sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
 
-    # 1. Single-select MCQ task: KP 3c (Point A/B/C/D)
+    # 1. Single-select MCQ: KP 2a/2b (Quadrant / Axis)
+    if task_id == "pfa_identify_quadrant_or_axis":
+        loc: str = params["target_location"]
+        if sv == "identify_quadrant":
+            choices = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV"]
+            mc_options = [
+                MultipleChoiceOption(option_id=opt, label_sa_latex=opt)
+                for opt in choices
+            ]
+            for opt in choices:
+                if opt != loc:
+                    misconceptions[opt] = (
+                        "Check the signs of $x$ (positive right, negative left) and $y$ (positive up, negative down). "
+                        "Quadrants are numbered I, II, III, IV anticlockwise from the top-right."
+                    )
+            hint1 = (
+                "Check the sign of the first coordinate ($x$: left is negative, right is positive) "
+                "and the sign of the second coordinate ($y$: down is negative, up is positive)."
+            )
+            hint2 = (
+                "Match the sign pattern $(+\\ ;\\ +)$, $(-\\ ;\\ +)$, $(-\\ ;\\ -)$, or $(+\\ ;\\ -)$ "
+                "moving anticlockwise from Quadrant I in the top-right."
+            )
+        else:
+            choices = ["x-axis", "y-axis", "origin", "Quadrant I"]
+            label_map = {
+                "x-axis": "$x$-axis",
+                "y-axis": "$y$-axis",
+                "origin": "Origin $(0\\ ;\\ 0)$",
+                "Quadrant I": "Quadrant I",
+            }
+            mc_options = [
+                MultipleChoiceOption(option_id=opt, label_sa_latex=label_map[opt])
+                for opt in choices
+            ]
+            for opt in choices:
+                if opt != loc:
+                    misconceptions[opt] = (
+                        "Remember: points on the $x$-axis have $y = 0$, points on the $y$-axis have $x = 0$, "
+                        "and $(0\\ ;\\ 0)$ is the origin."
+                    )
+            hint1 = (
+                "Check whether $x = 0$, $y = 0$, or both are zero. A point with a zero coordinate lies on an axis or at the origin, never inside a quadrant."
+            )
+            hint2 = (
+                "Remember: $(a\\ ;\\ 0)$ lies on the horizontal $x$-axis, $(0\\ ;\\ b)$ lies on the vertical $y$-axis, and $(0\\ ;\\ 0)$ is the origin."
+            )
+
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=hint1,
+                expected_sub_answer_exprs=[loc],
+                expected_arity=1,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=hint2,
+                expected_sub_answer_exprs=[loc],
+                expected_arity=1,
+            ),
+        ]
+        return mc_options, loc, misconceptions, socratic_steps
+
+    # 2. Single-select MCQ: KP 2c (Point A/B/C/D)
     if task_id == "pfa_identify_plotted_point":
         t_letter: str = params["target_letter"]
         pts: list[tuple[int, int]] = params["pts"]
@@ -1174,8 +1326,8 @@ def _build_distractors_and_misconceptions(
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=(
-                    "Start at the origin $O(0\\ ;\\ 0)$. Use the top table value ($x$) to move horizontally first, "
-                    "then use the bottom table value ($y$) to move vertically."
+                    "Start at the origin $O(0\\ ;\\ 0)$. Use the first number ($x$) to move horizontally first, "
+                    "then use the second number ($y$) to move vertically."
                 ),
                 expected_sub_answer_exprs=[t_letter],
                 expected_arity=1,
@@ -1191,13 +1343,46 @@ def _build_distractors_and_misconceptions(
         ]
         return mc_options, t_letter, misconceptions, socratic_steps
 
-    # 2. Coordinate-pair tasks (arity 2): KP 1, KP 2 (ordered pair), KP 3b, KP 4 (translation)
+    # 3. Single-select MCQ: KP 4c (Match Table to Line A/B/C)
+    if task_id == "pfa_match_table_to_line":
+        t_letter = params["target_letter"]
+        mc_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
+        ]
+        for opt_id in ("A", "B", "C", "None"):
+            if opt_id != t_letter:
+                misconceptions[opt_id] = (
+                    "Test at least two ordered pairs $(x\\ ;\\ y)$ from the table on the graph, starting with the column where $x = 0$."
+                )
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Start with the column where $x = 0$ in the table to see where the matching line must cross the vertical $y$-axis."
+                ),
+                expected_sub_answer_exprs=[t_letter],
+                expected_arity=1,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    "Test a second column $(x\\ ;\\ y)$ from the table to see which of the remaining lines passes directly through that point."
+                ),
+                expected_sub_answer_exprs=[t_letter],
+                expected_arity=1,
+            ),
+        ]
+        return mc_options, t_letter, misconceptions, socratic_steps
+
+    # 4. Coordinate-pair tasks (arity 2): KP 1, KP 3 (ordered pair), KP 4b (single-fraction ordered pair)
     if sv in {
         "quadrant_point",
         "axis_or_origin_point",
-        "table_to_ordered_pair",
-        "graph_coord_for_domain_x",
-        "translate_point_on_plane",
+        "table_to_ordered_pair_int",
+        "table_frac_single_expr_pair",
     }:
         tx = int(params["target_x"])
         ty = int(params["target_y"])
@@ -1244,27 +1429,20 @@ def _build_distractors_and_misconceptions(
             hint2 = (
                 "Write your answer in South African semicolon form $(x\\ ;\\ y)$, checking both signs carefully."
             )
-        elif sv == "table_to_ordered_pair":
+        elif sv == "table_to_ordered_pair_int":
             hint1 = (
-                "Substitute the given domain value $x$ into the linear rule to calculate $y$, then pair them in $(x\\ ;\\ y)$ form."
+                "Substitute the given domain value $x$ in brackets into the linear equation to calculate $y$, "
+                "then pair them in $(x\\ ;\\ y)$ form."
             )
             hint2 = (
                 "Remember: the input $x$ goes first and the calculated output $y$ goes second, separated by a semicolon."
             )
-        elif sv == "graph_coord_for_domain_x":
-            hint1 = (
-                f"Find $x = {tx}$ on the horizontal $x$-axis, then move vertically to the plotted point to read its $y$-coordinate."
-            )
-            hint2 = (
-                "Pair the horizontal $x$-value first and the vertical $y$-value second in South African $(x\\ ;\\ y)$ form."
-            )
         else:
             hint1 = (
-                "Read the starting coordinates of $P(x\\ ;\\ y)$ first. Apply the horizontal shift to $x$ "
-                "(right adds, left subtracts) and the vertical shift to $y$ (up adds, down subtracts)."
+                "Substitute the chosen multiple-of-denominator $x$-value into the numerator first, then divide by the denominator to find $y$."
             )
             hint2 = (
-                "Check each new coordinate separately before writing $P'$ in South African $(x\\ ;\\ y)$ form."
+                "Write the completed ordered pair with $x$ first and $y$ second in South African $(x\\ ;\\ y)$ form."
             )
 
         socratic_steps = [
@@ -1283,72 +1461,48 @@ def _build_distractors_and_misconceptions(
         ]
         return mc_options, correct_opt, misconceptions, socratic_steps
 
-    # 3. Single-value numeric tasks (arity 1): KP 2 (missing y), KP 3a (graph table y), KP 4 (missing k)
+    # 5. Single-value numeric tasks (arity 1): KP 3 (missing y / rearranged), KP 4a (fractional gradient)
     ans_dec: Decimal = params["ans_dec"]
     ans_plain: str = params["ans_display"]
     ans_latex = _sa_latex_num(ans_dec)
-    raw_distractors: list[Decimal] = [-ans_dec, ans_dec + dec(1), ans_dec - dec(1), ans_dec + dec(2)]
+    tx_dec = dec(params["target_x"])
+    c_dec = dec(params["c"])
+    raw_distractors: list[Decimal] = [
+        -ans_dec,
+        ans_dec + dec(1),
+        ans_dec - dec(1),
+        ans_dec + dec(2),
+        tx_dec,
+        ans_dec - dec(2) * c_dec,
+        c_dec,
+    ]
+    misconceptions[_sa_plain_num(-ans_dec)] = (
+        "Check your sign carefully when multiplying by a negative number or combining the constant term."
+    )
+    misconceptions[_sa_plain_num(tx_dec)] = (
+        "That is the input (domain) value $x$. Substitute $x$ into the equation to calculate the output (range) value $y$."
+    )
 
-    if task_id == "pfa_table_to_ordered_pair":
-        tx_dec = dec(params["target_x"])
-        c_dec = dec(params["c"])
-        raw_distractors.extend([tx_dec, ans_dec - dec(2) * c_dec, c_dec])
-        misconceptions[_sa_plain_num(-ans_dec)] = (
-            "Check your sign when multiplying by a negative number or adding/subtracting the constant term."
+    if sv == "table_rearranged_eq_int":
+        hint1 = (
+            "Rewrite the equation into standard form $y = mx + c$ first by moving the $x$-term to the right-hand side (flipping its sign)."
         )
-        misconceptions[_sa_plain_num(tx_dec)] = (
-            "That is the input (domain) value $x$. Substitute $x$ into the rule to calculate the output $y$."
+        hint2 = (
+            "Now substitute the given domain value $x$ in brackets into $y = mx + c$ and simplify with one equals sign per line."
         )
+    elif sv == "table_frac_missing_y":
+        hint1 = (
+            "Substitute the given $x$-value (a multiple of the denominator) into the fractional term and simplify it to an integer first."
+        )
+        hint2 = (
+            "After simplifying the fraction, add or subtract the constant term carefully (watching negative signs)."
+        )
+    else:
         hint1 = (
             "Substitute the given domain value $x$ in brackets into the linear rule and evaluate step by step."
         )
         hint2 = (
             "Multiply the gradient by $x$ first (watching negative signs), then add or subtract the constant term."
-        )
-    elif task_id == "pfa_read_table_from_graph":
-        tx_dec = dec(params["target_x"])
-        raw_distractors.extend([tx_dec, -tx_dec])
-        misconceptions[_sa_plain_num(tx_dec)] = (
-            "That is the horizontal $x$-value. Move vertically from $x$ to the plotted point and read across to the $y$-axis."
-        )
-        misconceptions[_sa_plain_num(-ans_dec)] = (
-            "Check whether the plotted point lies above the $x$-axis (positive $y$) or below the $x$-axis (negative $y$)."
-        )
-        hint1 = (
-            "Locate the given $x$-value on the horizontal $x$-axis, then move straight up or down to the plotted point."
-        )
-        hint2 = (
-            "From the plotted point, read horizontally across to the vertical $y$-axis to find the missing range value."
-        )
-    elif sv == "missing_x_on_line":
-        y_dec = params["y_dec"]
-        raw_distractors.extend([y_dec, dec(params["c"]), ans_dec + dec("0.5")])
-        misconceptions[_sa_plain_num(-ans_dec)] = (
-            "Check the sign when you move the constant term across the equals sign or divide by the coefficient of $k$."
-        )
-        misconceptions[_sa_plain_num(y_dec)] = (
-            "That is the given $y$-coordinate. Substitute $x = k$ and $y$ into the equation, then solve for $k$."
-        )
-        hint1 = (
-            "Substitute $x = k$ and the given $y$-value into the straight-line equation to form a linear equation in $k$."
-        )
-        hint2 = (
-            "Move the constant term to the other side (flipping its sign), then divide by the coefficient of $k$."
-        )
-    else:  # missing_y_on_line
-        x_dec = dec(params["x_val"])
-        raw_distractors.extend([x_dec, dec(params["c"]), ans_dec - dec(2) * dec(params["c"])])
-        misconceptions[_sa_plain_num(-ans_dec)] = (
-            "Check your signs carefully when multiplying and combining the constant term."
-        )
-        misconceptions[_sa_plain_num(x_dec)] = (
-            "That is the given $x$-coordinate. Substitute it into the equation to calculate $y = k$."
-        )
-        hint1 = (
-            "Substitute the given $x$-coordinate in brackets into the equation and replace $y$ with $k$."
-        )
-        hint2 = (
-            "Evaluate the product first (watching negative signs), then add or subtract the constant term."
         )
 
     distractor_strs = [_sa_latex_num(d) for d in raw_distractors]
@@ -1398,7 +1552,7 @@ def _sample_distinct_worked_example_params(
 
 @register_node_generator(NODE_ID)
 class CartesianCoordinatesTablesGenerator(QuestionGenerator):
-    """Atomic micro-generator for gr9_pfa_014: Plotting Coordinates From Tables on the Cartesian Plane."""
+    """Atomic micro-generator for gr9_pfa_014: The Cartesian Plane, Plotting Points, and the Table Method."""
 
     def generate(
         self,
@@ -1422,7 +1576,7 @@ class CartesianCoordinatesTablesGenerator(QuestionGenerator):
             kp_level,
             seed,
             active_params=params,
-            active_target=tuple(rendered["target_list"]),
+            active_target=_target_key_from_params(task_id, params),
         )
         we_rendered = _render_problem_parts(task_id, we_params, is_worked_example=True)
         worked_example = _build_worked_example(kp_level, we_rendered)
@@ -1442,7 +1596,7 @@ class CartesianCoordinatesTablesGenerator(QuestionGenerator):
                     break
                 if cand_k not in misconceptions:
                     misconceptions[cand_k] = (
-                        "Check both the horizontal $x$-value (first) and vertical $y$-value (second) carefully on the grid."
+                        "Check both the horizontal $x$-value (first) and vertical $y$-value (second) carefully."
                     )
         elif "ans_dec" in params:
             for delta in (dec(1), dec(-1), dec(2)):
@@ -1464,6 +1618,8 @@ class CartesianCoordinatesTablesGenerator(QuestionGenerator):
                 seed_params_safe[k] = _sa_plain_num(v)
             elif isinstance(v, list) and v and isinstance(v[0], Decimal):
                 seed_params_safe[k] = [_sa_plain_num(x) for x in v]
+            elif isinstance(v, list) and v and isinstance(v[0], tuple) and isinstance(v[0][0], Decimal):
+                seed_params_safe[k] = [(_sa_plain_num(a), b) for a, b in v]
             else:
                 seed_params_safe[k] = v
         if "ans_dec" in params and len(rendered["target_list"]) == 1:

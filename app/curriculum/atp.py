@@ -82,7 +82,7 @@ _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     ("gr9_ssg_003", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_004", 2, "Geometry of 2D Shapes"),
     ("gr9_ssg_015", 2, "Geometry of 2D Shapes"),
-    # Term 3 — Patterns, Functions and Algebra (Linear Graphs: Coordinates & Tables, Intercepts, Gradient & Special Lines, Sketching & Interpreting, Equation of a Straight Line, Parallel & Perpendicular Lines)
+    # Term 3 — Patterns, Functions and Algebra (Linear Graphs: Cartesian Plane & Table Method, Standard Form & Gradient-Intercept Method, Gradient & Special Lines, Sketching & Interpreting, Equation of a Straight Line, Parallel & Perpendicular Lines)
     ("gr9_pfa_014", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_015", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_016", 3, "Patterns, Functions and Algebra"),
