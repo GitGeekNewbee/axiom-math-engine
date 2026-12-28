@@ -135,6 +135,7 @@ class PrintStudioMemoItem(BaseModel):
     expected_reason_sa: str | None = None
     correct_option_id: str | None = None
     correct_option_label: str | None = None
+    solution_visual_spec: dict[str, Any] | None = None
 
 
 class PrintStudioPackResponse(BaseModel):
@@ -271,6 +272,89 @@ def _format_sa_canonical_answer(raw: str, ui_input_type: str) -> str:
         return raw
     converted = re.sub(r"(\d)\.(?=\d)", r"\1,", raw.replace("**", "^"))
     return _format_sa_thousands_in_text(converted)
+
+
+_SA_COORD_SCALAR_RE = re.compile(
+    r"^[+-]?(?:\d+(?:,\d+)?(?:/\d+)?|\d{1,3}(?: \d{3})+(?:,\d+)?)$"
+)
+_SA_SINGLE_COORD_STR_RE = re.compile(
+    r"^\(?\s*([+-]?(?:\d+(?:,\d+)?(?:/\d+)?|\d{1,3}(?: \d{3})+(?:,\d+)?))\s*;\s*"
+    r"([+-]?(?:\d+(?:,\d+)?(?:/\d+)?|\d{1,3}(?: \d{3})+(?:,\d+)?))\s*\)?$"
+)
+_COORD_PROMPT_SIGNAL_RE = re.compile(
+    r"(?:\(\s*x\s*(?:\\\s*)?;\s*(?:\\\s*)?y\s*\)|"
+    r"\(\s*[a-z]\s*(?:\\\s*)?;\s*(?:\\\s*)?0\s*\)|"
+    r"\(\s*0\s*(?:\\\s*)?;\s*(?:\\\s*)?[a-z]\s*\)|"
+    r"\bcoordinates?\b|\bordered pair\b|\b[xy]-intercept\b|\bpoint of intersection\b)",
+    re.IGNORECASE,
+)
+
+
+def _format_mcq_final_answer(option_id: str | None, option_label: str | None) -> str:
+    """Format a single-select MCQ memo answer cleanly as 'Option X: <label>' without duplicating X."""
+    opt_id = (option_id or "").strip().upper()
+    label = (option_label or "").strip()
+    if opt_id and label:
+        redundant_prefix = re.compile(
+            rf"^(?:Option\s+)?{re.escape(opt_id)}\s*:\s*",
+            re.IGNORECASE,
+        )
+        clean_label = redundant_prefix.sub("", label).strip()
+        return f"Option {opt_id}: {clean_label}" if clean_label else f"Option {opt_id}"
+    if opt_id:
+        return f"Option {opt_id}"
+    return label
+
+
+def _has_coordinate_pair_signal(bundle: Any) -> bool:
+    """Return True when bundle metadata or prompt indicates a single Cartesian coordinate-pair answer."""
+    seed_params = getattr(bundle, "seed_parameters", None) or {}
+    if seed_params.get("target_x") is not None and seed_params.get("target_y") is not None:
+        return True
+    worked_example = getattr(bundle, "worked_example", None)
+    if worked_example is not None and getattr(worked_example, "faded_step_input_type", None) == "coordinate":
+        return True
+    prompt = getattr(bundle, "prompt_sa_latex", None) or ""
+    return bool(_COORD_PROMPT_SIGNAL_RE.search(prompt))
+
+
+def _format_single_coordinate_pair_answer(
+    canonical_sa: list[str],
+    *,
+    ui_input_type: str,
+    bundle: Any,
+) -> str | None:
+    """Format a single Cartesian coordinate pair in SA '(x ; y)' notation without affecting multi-part answers."""
+    if ui_input_type != "math_input":
+        return None
+    if len(canonical_sa) == 2:
+        x_part = canonical_sa[0].strip()
+        y_part = canonical_sa[1].strip()
+        if (
+            _SA_COORD_SCALAR_RE.match(x_part)
+            and _SA_COORD_SCALAR_RE.match(y_part)
+            and _has_coordinate_pair_signal(bundle)
+        ):
+            return f"({x_part} ; {y_part})"
+    elif len(canonical_sa) == 1:
+        raw_pair = canonical_sa[0].strip()
+        match = _SA_SINGLE_COORD_STR_RE.match(raw_pair)
+        if match and (
+            (raw_pair.startswith("(") and raw_pair.endswith(")"))
+            or _has_coordinate_pair_signal(bundle)
+        ):
+            return f"({match.group(1)} ; {match.group(2)})"
+    return None
+
+
+def _normalise_parenthesised_coord_spacing(raw: str) -> str:
+    """Normalise '(x;y)' spacing to SA '(x ; y)' for already-parenthesised coordinate strings."""
+    stripped = raw.strip()
+    if stripped.startswith("(") and stripped.endswith(")"):
+        match = _SA_SINGLE_COORD_STR_RE.match(stripped)
+        if match:
+            return f"({match.group(1)} ; {match.group(2)})"
+    return raw
 
 
 def _is_proof_rows_json(raw: str) -> bool:
@@ -957,6 +1041,9 @@ async def generate_print_studio_pack(
             ui_input_type=ui_type,
             has_printed_mc_options=has_printed_mc,
         )
+        has_sketch_solution_visual = bool(
+            bundle.sketch_task is not None and bundle.sketch_task.solution_visual_spec
+        )
         safe_sr_spec = _client_safe_statement_reason_spec(bundle.statement_reason_spec)
         worksheet_items.append(
             PrintStudioWorksheetItem(
@@ -965,7 +1052,7 @@ async def generate_print_studio_pack(
                 seed=used_seed,
                 prompt_sa_latex=print_safe_prompt,
                 ui_input_type=ui_type,
-                diagram_spec=bundle.diagram_spec,
+                diagram_spec=None if has_sketch_solution_visual else bundle.diagram_spec,
                 visual_payload=(
                     bundle.visual_payload.model_dump(mode="json")
                     if bundle.visual_payload is not None
@@ -1039,12 +1126,25 @@ async def generate_print_studio_pack(
         elif is_json_proof_only:
             final_answer_sa = worked_steps_sa[-1] if worked_steps_sa else "See worked proof above."
             canonical_sa = [final_answer_sa]
-        elif is_mcq and correct_opt_label:
-            final_answer_sa = f"{correct_opt_id}: {correct_opt_label}"
+        elif is_mcq and (correct_opt_id or correct_opt_label):
+            final_answer_sa = _format_mcq_final_answer(correct_opt_id, correct_opt_label)
         elif ui_type == "multi_line_steps" and canonical_sa:
             final_answer_sa = canonical_sa[-1]
         else:
-            final_answer_sa = "; ".join(canonical_sa)
+            coord_pair_sa = _format_single_coordinate_pair_answer(
+                canonical_sa,
+                ui_input_type=ui_type,
+                bundle=bundle,
+            )
+            if coord_pair_sa is not None:
+                canonical_sa = [coord_pair_sa]
+                final_answer_sa = coord_pair_sa
+            else:
+                if ui_type == "sketch_with_self_check":
+                    canonical_sa = [
+                        _normalise_parenthesised_coord_spacing(ans) for ans in canonical_sa
+                    ]
+                final_answer_sa = "; ".join(canonical_sa)
 
         if not is_json_proof_only and not has_embedded_reason and final_answer_sa:
             if bundle.expected_reason_code and not _final_answer_has_reason(
@@ -1104,6 +1204,9 @@ async def generate_print_studio_pack(
                 expected_reason_sa=reason_sa,
                 correct_option_id=correct_opt_id,
                 correct_option_label=correct_opt_label,
+                solution_visual_spec=(
+                    bundle.sketch_task.solution_visual_spec if has_sketch_solution_visual else None
+                ),
             )
         )
 

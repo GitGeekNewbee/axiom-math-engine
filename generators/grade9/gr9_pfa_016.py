@@ -1151,21 +1151,18 @@ def _render_problem_parts(
         origin_eq = params["origin_eq"]
         if is_worked_example:
             prompt_sa = (
-                "Inspect the four equations below and identify which straight line passes through the origin $(0\\ ;\\ 0)$ "
+                "Inspect the four straight-line equations below and identify which straight line passes through the origin $(0\\ ;\\ 0)$ "
                 "and therefore cannot be sketched with the Dual-Intercept Method alone:\n\n"
-                f"- $A$: ${opts['A']}$\n"
-                f"- $B$: ${opts['B']}$\n"
-                f"- $C$: ${opts['C']}$\n"
-                f"- $D$: ${opts['D']}$"
+                f"- ${opts['A']}$\n"
+                f"- ${opts['B']}$\n"
+                f"- ${opts['C']}$\n"
+                f"- ${opts['D']}$"
             )
         else:
             prompt_sa = (
                 "Analyse the four straight-line equations below. "
-                "Which equation cannot be sketched using the Dual-Intercept Method alone because both intercepts give the single point $(0\\ ;\\ 0)$?\n\n"
-                f"- $A$: ${opts['A']}$\n"
-                f"- $B$: ${opts['B']}$\n"
-                f"- $C$: ${opts['C']}$\n"
-                f"- $D$: ${opts['D']}$"
+                "Which equation cannot be sketched using the Dual-Intercept Method alone "
+                "because both intercepts give the single point $(0\\ ;\\ 0)$?"
             )
         steps_sa = [
             "For the Dual-Intercept Method to produce two distinct points, the line must not pass through the origin $(0\\ ;\\ 0)$.",

@@ -258,3 +258,43 @@ def test_gr9_pfa_016_kp2_kp3_and_kp4_grading_decimal_comma_and_invalid_inputs() 
         "fails_origin_mcq",
         "second_intercept_calc",
     }
+
+
+def test_gr9_pfa_016_fails_origin_mcq_no_inline_option_list() -> None:
+    """fails_origin_mcq renders options strictly via mc_options / faded_step_options with no inline A-D list."""
+    node = _make_node()
+    checked = 0
+    inline_option_re = re.compile(r"(?m)^\s*-\s*\$?[A-D]\$?\s*:")
+    for seed in range(1, 31):
+        bundle = generate_problem_for_node(node, cognitive_level=4, seed=seed)
+        if bundle.seed_parameters.get("sub_variant") != "fails_origin_mcq":
+            continue
+        checked += 1
+        assert bundle.ui_input_type == "single_select_mcq"
+        assert bundle.mc_options is not None and [o.option_id for o in bundle.mc_options] == [
+            "A",
+            "B",
+            "C",
+            "D",
+        ]
+        assert inline_option_re.search(bundle.prompt_sa_latex) is None, (
+            f"Duplicate inline A-D option list in prompt_sa_latex: {bundle.prompt_sa_latex!r}"
+        )
+        assert "**" not in bundle.prompt_sa_latex
+        for line in bundle.prompt_sa_latex.splitlines():
+            assert line.count("=") <= 1
+
+        assert bundle.worked_example is not None
+        we_prompt = bundle.worked_example.example_prompt_sa_latex
+        assert inline_option_re.search(we_prompt) is None, (
+            f"Duplicate inline A-D option list in worked example prompt: {we_prompt!r}"
+        )
+        assert "**" not in we_prompt
+        assert bundle.worked_example.faded_step_options is not None
+        assert [o.option_id for o in bundle.worked_example.faded_step_options] == [
+            "A",
+            "B",
+            "C",
+            "D",
+        ]
+    assert checked >= 3, "Expected fails_origin_mcq to appear across KP4 seeds 1..30"

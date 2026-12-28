@@ -1099,6 +1099,167 @@ async def test_print_studio_geometry_proof_json_and_pipe_answers_cleaned(
     assert _final_answer_has_reason(formatted_sim, "||| △s") is True
 
 
+@pytest.mark.asyncio
+async def test_print_studio_sketch_solution_visual_mcq_dedup_and_sa_coordinates(
+    async_client: AsyncClient,
+) -> None:
+    """Print Studio exposes sketch solution_visual_spec on Memo only, deduplicates MCQ letters, and wraps SA coordinates."""
+    from types import SimpleNamespace
+
+    from app.api.teacher import (
+        _format_mcq_final_answer,
+        _format_single_coordinate_pair_answer,
+    )
+    from generators.grade9._cartesian_layout import validate_cartesian_spec
+
+    teacher_id = uuid.uuid4()
+    teacher_headers = {"Authorization": f"Bearer {_make_token(teacher_id, 'teacher', 'Ms Naidoo')}"}
+
+    # 1. gr9_pfa_016 multi-KP pack covers coordinate math_input (KP1-4), MCQs (KP4), and Option B sketching (KP4)
+    resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_pfa_016/pack",
+        params={"kp1": 2, "kp2": 3, "kp3": 2, "kp4": 6, "seed": 1},
+        headers=teacher_headers,
+    )
+    assert resp.status_code == 200
+    pack = resp.json()
+    assert pack["count"] == 13
+
+    sketch_count = 0
+    mcq_count = 0
+    coord_count = 0
+    saw_fails_origin = False
+
+    for w_item, m_item in zip(pack["worksheet_items"], pack["memo_items"], strict=True):
+        # Worksheet must never expose solution_visual_spec
+        assert "solution_visual_spec" not in w_item
+
+        ui_type = w_item["ui_input_type"]
+        if ui_type == "sketch_with_self_check":
+            sketch_count += 1
+            # Worksheet stays 100% spoiler-free; Memo gets validated Cartesian solution graph
+            assert w_item["diagram_spec"] is None
+            sol_spec = m_item["solution_visual_spec"]
+            assert isinstance(sol_spec, dict)
+            assert sol_spec.get("kind") == "cartesian"
+            assert validate_cartesian_spec(sol_spec) == []
+        else:
+            # Non-sketching items keep Memo uncluttered
+            assert m_item["solution_visual_spec"] is None
+
+        if ui_type == "single_select_mcq":
+            mcq_count += 1
+            opt_id = m_item["correct_option_id"]
+            opt_lbl = m_item["correct_option_label"]
+            assert opt_id in {"A", "B", "C", "D"}
+            assert opt_lbl is not None
+            final_ans = m_item["final_answer_sa"]
+            assert final_ans == f"Option {opt_id}: {opt_lbl}"
+            # Never duplicate the option letter (e.g. "Option C C: Line C" or "Option C: C:")
+            assert not re.match(rf"^Option\s+{opt_id}\s+{opt_id}\b", final_ans)
+            assert not re.match(rf"^Option\s+{opt_id}:\s*{opt_id}\s*:", final_ans)
+            if "Dual-Intercept Method alone because both intercepts" in w_item["prompt_sa_latex"]:
+                saw_fails_origin = True
+                assert "- $A$:" not in w_item["prompt_sa_latex"]
+                assert "- A:" not in w_item["prompt_sa_latex"]
+                assert len(w_item["mc_options"] or []) == 4
+
+        elif ui_type == "math_input":
+            coord_count += 1
+            final_ans = m_item["final_answer_sa"]
+            assert re.fullmatch(r"\([^;]+ ; [^;]+\)", final_ans), (
+                f"Expected SA parenthesised coordinate '(x ; y)', got {final_ans!r}"
+            )
+            assert m_item["canonical_answers_sa"] == [final_ans]
+
+    assert sketch_count >= 1
+    assert mcq_count >= 2
+    assert coord_count >= 7
+    assert saw_fails_origin is True
+
+    # 2. Verify another Wave 6 sketching node (gr9_pfa_015 KP 4) also exposes solution_visual_spec on Memo only
+    resp_15 = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_pfa_015/pack",
+        params={"kp": 4, "count": 4, "seed": 2},
+        headers=teacher_headers,
+    )
+    assert resp_15.status_code == 200
+    pack_15 = resp_15.json()
+    sketches_15 = [
+        (w, m)
+        for w, m in zip(pack_15["worksheet_items"], pack_15["memo_items"], strict=True)
+        if w["ui_input_type"] == "sketch_with_self_check"
+    ]
+    assert len(sketches_15) >= 1
+    for w_item, m_item in sketches_15:
+        assert w_item["diagram_spec"] is None
+        assert isinstance(m_item["solution_visual_spec"], dict)
+        assert validate_cartesian_spec(m_item["solution_visual_spec"]) == []
+
+    # 3. Non-coordinate multi-part and two-box-bounds answers must NOT be wrapped in coordinate parentheses
+    for node_id in ("gr9_num_002", "gr9_rat_001"):
+        r_non_coord = await async_client.get(
+            f"/v1/teacher/curriculum/nodes/{node_id}/pack",
+            params={"kp": 1, "count": 2, "seed": 1},
+            headers=teacher_headers,
+        )
+        assert r_non_coord.status_code == 200
+        for m_item in r_non_coord.json()["memo_items"]:
+            assert not m_item["final_answer_sa"].startswith("("), (
+                f"{node_id} should not be wrapped in coordinate parens: {m_item['final_answer_sa']!r}"
+            )
+            assert m_item["solution_visual_spec"] is None
+
+    # 4. Direct unit checks for MCQ and coordinate helpers
+    assert _format_mcq_final_answer("C", "Line $C$") == "Option C: Line $C$"
+    assert _format_mcq_final_answer("C", "C: Line $C$") == "Option C: Line $C$"
+    assert _format_mcq_final_answer("A", "Option A: Line $A$") == "Option A: Line $A$"
+    assert _format_mcq_final_answer("D", "Option B (Compound Interest)") == (
+        "Option D: Option B (Compound Interest)"
+    )
+
+    coord_bundle = SimpleNamespace(
+        seed_parameters={"target_x": 4, "target_y": -4},
+        worked_example=None,
+        prompt_sa_latex="Find the intercept in $(x\\ ;\\ y)$ form.",
+    )
+    assert (
+        _format_single_coordinate_pair_answer(
+            ["4", "-4"], ui_input_type="math_input", bundle=coord_bundle
+        )
+        == "(4 ; -4)"
+    )
+    assert (
+        _format_single_coordinate_pair_answer(
+            ["3;0"], ui_input_type="math_input", bundle=coord_bundle
+        )
+        == "(3 ; 0)"
+    )
+    assert (
+        _format_single_coordinate_pair_answer(
+            ["-1 ; 1"], ui_input_type="math_input", bundle=coord_bundle
+        )
+        == "(-1 ; 1)"
+    )
+    assert (
+        _format_single_coordinate_pair_answer(
+            ["69", "115"], ui_input_type="multi_part_inputs", bundle=coord_bundle
+        )
+        is None
+    )
+    non_coord_bundle = SimpleNamespace(
+        seed_parameters={},
+        worked_example=None,
+        prompt_sa_latex="Solve for both values of $x$.",
+    )
+    assert (
+        _format_single_coordinate_pair_answer(
+            ["-2", "5"], ui_input_type="math_input", bundle=non_coord_bundle
+        )
+        is None
+    )
+
+
 # ---------------------------------------------------------------------------
 # 8. Teacher God Mode Answer + Reset-Self (Independent of Inspector Flag)
 # ---------------------------------------------------------------------------
