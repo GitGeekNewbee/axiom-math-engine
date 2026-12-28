@@ -29,7 +29,13 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
 
-from app.api.practice import _generate_deduped_bundle, _normalise_latex_key
+from app.api.practice import (
+    MCQ_UI_INPUT_TYPES,
+    _bundle_dedup_key,
+    _generate_deduped_bundle,
+    _normalise_latex_key,
+    _session_dedup_key,
+)
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_and_validate_seed_files, seed_curriculum_to_db
 from app.db.models import (
@@ -691,7 +697,7 @@ def test_phase0_sub_variant_twin_locking_all_four_kps(
             )
             assert b1.seed_parameters.get("sub_variant") == sv
 
-            seen = {_normalise_latex_key(b1.prompt_sa_latex)}
+            seen = {_bundle_dedup_key(b1)}
             b2 = _generate_deduped_bundle(
                 node,
                 cognitive_level=kp,
@@ -700,4 +706,145 @@ def test_phase0_sub_variant_twin_locking_all_four_kps(
                 required_sub_variant=sv,
             )
             assert b2.seed_parameters.get("sub_variant") == sv
-            assert _normalise_latex_key(b2.prompt_sa_latex) != _normalise_latex_key(b1.prompt_sa_latex)
+            assert _bundle_dedup_key(b2) != _bundle_dedup_key(b1)
+            if _normalise_latex_key(b2.prompt_sa_latex) == _normalise_latex_key(b1.prompt_sa_latex):
+                assert b1.ui_input_type in MCQ_UI_INPUT_TYPES
+                opts1 = sorted(
+                    _normalise_latex_key(o.label_sa_latex) for o in (b1.mc_options or [])
+                )
+                opts2 = sorted(
+                    _normalise_latex_key(o.label_sa_latex) for o in (b2.mc_options or [])
+                )
+                assert opts1 and opts2 and opts2 != opts1
+
+
+def test_fixed_stem_mcq_dedup_live_session_and_shuffle_invariance(
+    caps_graph: ImmutableCAPSGraph,
+) -> None:
+    """Fixed-stem MCQs (fails_origin_mcq) deduplicate by equation set, ignore option order, and spawn fresh twins live."""
+    node = caps_graph.get_node("gr9_pfa_016")
+    b1 = _generate_deduped_bundle(
+        node,
+        cognitive_level=4,
+        seed=1,
+        seen_problem_latex=set(),
+        required_sub_variant="fails_origin_mcq",
+    )
+    assert b1.seed_parameters.get("sub_variant") == "fails_origin_mcq"
+    assert b1.mc_options and len(b1.mc_options) == 4
+
+    # 1. Re-ordering the exact same 4 equation options yields an identical session/bundle fingerprint.
+    reversed_opts = [
+        {"option_id": lt, "label_sa_latex": opt.label_sa_latex}
+        for lt, opt in zip(("A", "B", "C", "D"), reversed(b1.mc_options), strict=True)
+    ]
+    assert _session_dedup_key(
+        {
+            "prompt_sa_latex": b1.prompt_sa_latex,
+            "ui_input_type": b1.ui_input_type,
+            "mc_options": reversed_opts,
+        }
+    ) == _bundle_dedup_key(b1)
+
+    # 2. Non-MCQ items ignore hidden placement mc_options so identical stems still deduplicate.
+    sketch_b = _generate_deduped_bundle(
+        node,
+        cognitive_level=4,
+        seed=1,
+        seen_problem_latex=set(),
+        required_sub_variant="sketch_dual_intercept",
+    )
+    assert _bundle_dedup_key(sketch_b) == _normalise_latex_key(sketch_b.prompt_sa_latex)
+
+    # 3. End-to-end live session: failing fails_origin_mcq spawns a fresh twin with a different equation set,
+    #    and a subsequent /next request with the same seed also deduplicates via _load_seen_problem_latex.
+    learner_id = uuid.uuid4()
+    app, engine = _make_test_client(caps_graph, learner_id)
+    try:
+        with TestClient(app) as client:
+            next_res = client.get(
+                "/v1/practice/next",
+                params={
+                    "learner_id": str(learner_id),
+                    "node_id": "gr9_pfa_016",
+                    "cognitive_level": 4,
+                    "sub_variant": "fails_origin_mcq",
+                    "seed": 3,
+                },
+            )
+            assert next_res.status_code == 200
+            first_prob = next_res.json()
+            assert first_prob["sub_variant"] == "fails_origin_mcq"
+            first_opts = sorted(
+                _normalise_latex_key(o["label_sa_latex"]) for o in first_prob["mc_options"]
+            )
+
+            # Pick a guaranteed wrong option via the inspector endpoint.
+            ans_res = client.get(
+                "/v1/practice/inspector/answer",
+                params={"problem_instance_id": first_prob["problem_instance_id"]},
+            )
+            assert ans_res.status_code == 200
+            correct_opt_id = ans_res.json()["correct_option_id"]
+            wrong_opt_id = next(
+                o["option_id"]
+                for o in first_prob["mc_options"]
+                if o["option_id"] != correct_opt_id
+            )
+
+            sub_res = client.post(
+                "/v1/practice/submit",
+                json={
+                    "learner_id": str(learner_id),
+                    "problem_instance_id": first_prob["problem_instance_id"],
+                    "raw_input": wrong_opt_id,
+                    "event_id": str(uuid.uuid4()),
+                    "client_timestamp": utc_now().isoformat(),
+                },
+            )
+            assert sub_res.status_code == 200
+            sub_body = sub_res.json()
+            assert sub_body["is_correct"] is False
+            twin_prob = sub_body["next_problem"]
+            if twin_prob is None:
+                sub2_res = client.post(
+                    "/v1/practice/submit",
+                    json={
+                        "learner_id": str(learner_id),
+                        "problem_instance_id": first_prob["problem_instance_id"],
+                        "raw_input": wrong_opt_id,
+                        "event_id": str(uuid.uuid4()),
+                        "client_timestamp": utc_now().isoformat(),
+                    },
+                )
+                assert sub2_res.status_code == 200
+                sub2_body = sub2_res.json()
+                assert sub2_body["is_correct"] is False
+                twin_prob = sub2_body["next_problem"]
+            assert twin_prob is not None
+            assert twin_prob["sub_variant"] == "fails_origin_mcq"
+            twin_opts = sorted(
+                _normalise_latex_key(o["label_sa_latex"]) for o in twin_prob["mc_options"]
+            )
+            assert twin_opts != first_opts
+
+            # Subsequent /next with the exact same seed=3 must skip the already-seen equation set.
+            next_again_res = client.get(
+                "/v1/practice/next",
+                params={
+                    "learner_id": str(learner_id),
+                    "node_id": "gr9_pfa_016",
+                    "cognitive_level": 4,
+                    "sub_variant": "fails_origin_mcq",
+                    "seed": 3,
+                },
+            )
+            assert next_again_res.status_code == 200
+            next_again_prob = next_again_res.json()
+            assert next_again_prob["sub_variant"] == "fails_origin_mcq"
+            next_again_opts = sorted(
+                _normalise_latex_key(o["label_sa_latex"]) for o in next_again_prob["mc_options"]
+            )
+            assert next_again_opts != first_opts
+    finally:
+        asyncio.run(engine.dispose())

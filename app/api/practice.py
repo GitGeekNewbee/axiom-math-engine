@@ -276,10 +276,69 @@ def _normalise_latex_key(text: str | None) -> str:
     return re.sub(r"\s+", "", text or "")
 
 
+def _extract_normalised_mc_option_labels(mc_options: Any) -> list[str]:
+    """Return sorted normalised option label strings from MultipleChoiceOption or dict items."""
+    if not mc_options:
+        return []
+    labels: list[str] = []
+    for opt in mc_options:
+        if isinstance(opt, dict):
+            raw = opt.get("label_sa_latex")
+        else:
+            raw = getattr(opt, "label_sa_latex", None)
+        if raw is not None:
+            norm = _normalise_latex_key(str(raw))
+            if norm:
+                labels.append(norm)
+    return sorted(labels)
+
+
+def _problem_dedup_key(
+    prompt_sa_latex: str | None,
+    *,
+    ui_input_type: str | None = None,
+    mc_options: Any = None,
+) -> str:
+    """Build a canonical deduplication fingerprint for a problem or active session.
+
+    For MCQ items (``single_select_mcq`` / ``multi_select_chips``) with ``mc_options``,
+    incorporates sorted normalised option labels alongside the normalised prompt stem so
+    fixed-stem MCQs (e.g. ``fails_origin_mcq``) distinguish distinct option/equation sets
+    while still rejecting order-only shuffles of the same options. For non-MCQ items,
+    returns ``_normalise_latex_key(prompt_sa_latex)`` unchanged so hidden placement
+    ``mc_options`` never mask identical typed or sketching prompts.
+    """
+    prompt_key = _normalise_latex_key(prompt_sa_latex)
+    if ui_input_type in MCQ_UI_INPUT_TYPES:
+        option_labels = _extract_normalised_mc_option_labels(mc_options)
+        if option_labels:
+            return f"{prompt_key}||{'|'.join(option_labels)}"
+    return prompt_key
+
+
+def _bundle_dedup_key(bundle: GeneratedProblemBundle) -> str:
+    """Canonical deduplication fingerprint for a generated problem bundle."""
+    return _problem_dedup_key(
+        bundle.prompt_sa_latex,
+        ui_input_type=bundle.ui_input_type,
+        mc_options=bundle.mc_options,
+    )
+
+
+def _session_dedup_key(sol_data: dict[str, Any] | None) -> str:
+    """Canonical deduplication fingerprint for an ``ActiveProblemSession`` server blob."""
+    blob = sol_data or {}
+    return _problem_dedup_key(
+        blob.get("prompt_sa_latex"),
+        ui_input_type=blob.get("ui_input_type"),
+        mc_options=blob.get("mc_options"),
+    )
+
+
 async def _load_seen_problem_latex(
     db: AsyncSession, learner_id: uuid.UUID, node_id: str, cognitive_level: int
 ) -> set[str]:
-    """Prompts already answered by this learner at this node/KP (``seen_problem_latex``)."""
+    """Fingerprints of problems already answered by this learner at this node/KP."""
     ev = await db.execute(
         select(FSRSReviewEvent.problem_instance_id).where(
             FSRSReviewEvent.learner_id == learner_id,
@@ -296,8 +355,9 @@ async def _load_seen_problem_latex(
         )
     )
     return {
-        _normalise_latex_key((blob or {}).get("prompt_sa_latex"))
+        key
         for blob in rows.scalars().all()
+        if (key := _session_dedup_key(blob))
     }
 
 
@@ -310,7 +370,7 @@ def _generate_deduped_bundle(
     required_sub_variant: str | None = None,
     required_task_id: str | None = None,
 ) -> GeneratedProblemBundle:
-    """Generate a bundle whose prompt never repeats a seen prompt or its own worked example.
+    """Generate a bundle whose fingerprint never repeats a seen item or its own worked example.
 
     When ``required_sub_variant`` (or ``required_task_id``) is specified — e.g. for
     "Try a Similar Problem" twin locking — probes fresh seeds to preserve the failed
@@ -341,13 +401,17 @@ def _generate_deduped_bundle(
         )
         if first is None:
             first = bundle
-        prompt_key = _normalise_latex_key(bundle.prompt_sa_latex)
-        we_key = _normalise_latex_key(
-            bundle.worked_example.example_prompt_sa_latex
+        bundle_key = _bundle_dedup_key(bundle)
+        we_key = (
+            _problem_dedup_key(
+                bundle.worked_example.example_prompt_sa_latex,
+                ui_input_type=bundle.ui_input_type,
+                mc_options=bundle.worked_example.faded_step_options,
+            )
             if bundle.worked_example is not None
-            else None
+            else ""
         )
-        is_distinct = prompt_key not in avoid and prompt_key != we_key
+        is_distinct = bundle_key not in avoid and bundle_key != we_key
         if is_distinct and first_unseen_any is None:
             first_unseen_any = bundle
 
@@ -2983,7 +3047,7 @@ async def submit_practice_attempt(
             int(session_row.cognitive_level),
             sib_seed,
             seen_latex,
-            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+            extra_avoid=_session_dedup_key(sol_data),
             required_sub_variant=prior_sub_variant,
             required_task_id=prior_task_id,
         )
@@ -3018,7 +3082,7 @@ async def submit_practice_attempt(
             int(session_row.cognitive_level),
             l1_seed,
             seen_latex,
-            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+            extra_avoid=_session_dedup_key(sol_data),
             required_sub_variant=prior_sub_variant,
             required_task_id=prior_task_id,
         )
@@ -3053,7 +3117,7 @@ async def submit_practice_attempt(
             int(session_row.cognitive_level),
             l2_seed,
             seen_latex,
-            extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+            extra_avoid=_session_dedup_key(sol_data),
         )
         l2_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
@@ -3429,7 +3493,7 @@ async def submit_sketch_self_check(
         int(session_row.cognitive_level),
         twin_seed,
         seen_latex,
-        extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+        extra_avoid=_session_dedup_key(sol_data),
         required_sub_variant=prior_sub_variant,
         required_task_id=prior_task_id,
     )
