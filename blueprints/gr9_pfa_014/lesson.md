@@ -137,7 +137,7 @@ The Cartesian plane is formed by two perpendicular number lines that intersect a
    - Move **vertically** second (up for positive $y$, down for negative $y$).
    - **Never swap $(x\ ;\ y)$ into $(y\ ;\ x)$:** a point on the $x$-axis always has $y = 0$, written $(a\ ;\ 0)$, and a point on the $y$-axis always has $x = 0$, written $(0\ ;\ b)$.
 2. **Using the Table Method for Integer Linear Equations:**
-   - If the equation is not yet in standard form $y = mx + c$ (for example, $y - 3x = -2$), isolate $y$ first so it reads $y = 3x - 2$.
+   - If $y$ is not yet alone on the left-hand side (for example, $y - 3x = -2$), isolate $y$ first so it reads $y = 3x - 2$.
    - Choose simple consecutive integer domain values such as $x \in \{-2\ ;\ -1\ ;\ 0\ ;\ 1\ ;\ 2\}$.
    - Substitute each $x$-value in brackets into the rule, evaluate $y$ with strictly one equals sign per line, and pair them as $(x\ ;\ y)$.
 3. **Choosing Smart $x$-Values for Fractional Gradients:**

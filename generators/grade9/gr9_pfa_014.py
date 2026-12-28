@@ -5,8 +5,8 @@ Wave 6 Entry Bridge Node using the Stage 0 deterministic Cartesian Plane Rendere
   - KP 1: Axes, origin, Quadrants I–IV, and reading coordinates (x ; y) from a Cartesian plane
   - KP 2: Plotting points and identifying quadrants / axes (Quadrant I–IV, x-axis, y-axis, origin)
           or matching an ordered pair (x ; y) to a labelled plotted point (A, B, C, D)
-  - KP 3: The Table Method for integer linear equations (y = mx + c and equations not yet in
-          standard form such as y - 3x = -2), finding missing y-values or ordered pairs (x ; y)
+  - KP 3: The Table Method for integer linear equations (equations with y isolated and
+          rearranged equations such as y - 3x = -2), finding missing y-values or ordered pairs (x ; y)
   - KP 4: The Table Method for fractional gradients using multiples of the denominator
           (e.g. y = (1/2)x + 2, y = (1/3)x + 1, y = (x - 4)/2) and matching a completed table
           to the correct plotted straight line (A, B, C) on a validated Cartesian diagram
@@ -66,8 +66,8 @@ _RULE_SUMMARY_BY_KP: dict[int, str] = {
     ),
     3: (
         "**The Table Method for Integer Linear Equations:**\n"
-        "1. If the equation is not yet in standard form $y = mx + c$ (for example, $y - 3x = -2$), isolate $y$ first.\n"
-        "2. Substitute each domain value $x$ in brackets into the rule and calculate the range value $y$ with one equals sign per line.\n"
+        "1. If $y$ is not yet alone on the left-hand side (for example, $y - 3x = -2$), isolate $y$ first.\n"
+        "2. Substitute each domain value $x$ in brackets into the equation and calculate the range value $y$ with one equals sign per line.\n"
         "3. Pair the horizontal input first and the vertical output second as $(x\\ ;\\ y)$ ready for plotting."
     ),
     4: (
@@ -161,7 +161,7 @@ def _format_xy_markdown_table(
 
 
 def _format_rearranged_eq(m: int, c: int) -> str:
-    """Format an equation not yet in standard form, e.g. ``y - 3x = -2`` or ``y + 2x = 5``."""
+    """Format a linear equation where y is not yet isolated, e.g. ``y - 3x = -2`` or ``y + 2x = 5``."""
     neg_m = -m
     if neg_m == 1:
         x_part = "+ x"
@@ -743,15 +743,12 @@ def _render_problem_parts(
                 pts[i][0],
                 pts[i][1],
                 labels[i],
-                is_worked_example and i == t_idx,
+                False,
                 "secondary" if i == t_idx else color_roles[i % len(color_roles)],
             )
             for i in range(3)
         ]
-        alt_text = (
-            f"Cartesian plane with labelled points A, B, and C, highlighting point {lbl}"
-            + (f" at {format_sa_coord(tx, ty)}." if is_worked_example else ".")
-        )
+        alt_text = f"Cartesian plane with labelled points A, B, and C, highlighting point {lbl}."
         diagram_spec = _build_points_diagram(diag_pts, alt_text=alt_text)
 
         if is_worked_example:
@@ -781,16 +778,15 @@ def _render_problem_parts(
             f"Then {v_desc} to reach point ${lbl}$.",
             f"Write the horizontal $x$-value first and the vertical $y$-value second: ${lbl}{coord_latex}$.",
         ]
-        y_step_expr = f"$y = 0 + {ty}$" if ty >= 0 else f"$y = 0 - {abs(ty)}$"
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"From $O(0\\ ;\\ 0)$, read the horizontal position along the $x$-axis first: $x = {tx}$.",
+                step_latex=f"Move horizontally from $O(0\\ ;\\ 0)$ to reach point ${lbl}$: $x = {tx}$.",
                 explanation_short="Always read the horizontal $x$-coordinate (domain) before the vertical $y$-coordinate.",
                 active_highlight_ids=[f"pt_{lbl.lower()}"],
             ),
             WorkedExampleStep(
-                step_latex=y_step_expr,
-                explanation_short=f"From $y = 0$ on the $x$-axis, move vertically to point ${lbl}$ to read its $y$-coordinate.",
+                step_latex=f"Move vertically from the $x$-axis to point ${lbl}$: $y = {ty}$.",
+                explanation_short="Read the vertical $y$-coordinate second, then combine into $(x\\ ;\\ y)$ form.",
                 active_highlight_ids=[f"pt_{lbl.lower()}"],
             ),
         ]
@@ -799,8 +795,10 @@ def _render_problem_parts(
             "target_list": [str(tx), str(ty)],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": str(ty),
+            "faded_prompt": rf"$\text{{Coordinates of }} {lbl}:\ \square$",
+            "faded_canonical": format_sa_coord(tx, ty),
+            "faded_input_type": "coordinate",
+            "faded_options": None,
             "diagram_spec": diagram_spec,
         }
 
@@ -811,14 +809,23 @@ def _render_problem_parts(
         loc = params["target_location"]
         coord_latex = _sa_coord_latex(tx, ty)
 
+        # Keep worked example spoiler-free: no diagram revealing the quadrant/axis visually
         diagram_spec = None
-        if is_worked_example and -4 <= tx <= 4 and -4 <= ty <= 4:
-            diagram_spec = _build_points_diagram(
-                [("pt_p", tx, ty, "P", True, "secondary")],
-                alt_text=f"Cartesian plane showing plotted point P{format_sa_coord(tx, ty)} in {loc}.",
-            )
 
         if sv == "identify_quadrant":
+            quad_map = {
+                "Quadrant I": "A",
+                "Quadrant II": "B",
+                "Quadrant III": "C",
+                "Quadrant IV": "D",
+            }
+            correct_letter = quad_map[loc]
+            faded_options = [
+                MultipleChoiceOption(option_id="A", label_sa_latex="Quadrant I"),
+                MultipleChoiceOption(option_id="B", label_sa_latex="Quadrant II"),
+                MultipleChoiceOption(option_id="C", label_sa_latex="Quadrant III"),
+                MultipleChoiceOption(option_id="D", label_sa_latex="Quadrant IV"),
+            ]
             prompt_sa = (
                 f"In which quadrant of the Cartesian plane does the point $P{coord_latex}$ lie?"
             )
@@ -827,48 +834,76 @@ def _render_problem_parts(
             steps_sa = [
                 f"Check the horizontal $x$-coordinate: $x = {tx}$ is {x_sign}.",
                 f"Check the vertical $y$-coordinate: $y = {ty}$ is {y_sign}.",
-                f"Therefore, $P{coord_latex}$ lies in **{loc}**.",
+                f"Therefore, $P{coord_latex}$ lies in {loc}.",
+            ]
+            modelled_steps = [
+                WorkedExampleStep(
+                    step_latex=f"Check the sign of the horizontal coordinate: $x = {tx}$ ({'positive, right' if tx > 0 else 'negative, left'}).",
+                    explanation_short="The sign of $x$ tells you whether the point is left or right of the $y$-axis.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"Check the sign of the vertical coordinate: $y = {ty}$ ({'positive, up' if ty > 0 else 'negative, down'}).",
+                    explanation_short="Combine the sign pair $(x\\ ;\\ y)$ moving anticlockwise from top-right.",
+                ),
             ]
         else:
+            axis_map = {
+                "x-axis": "A",
+                "y-axis": "B",
+                "origin": "C",
+                "Quadrant I": "D",
+            }
+            correct_letter = axis_map[loc]
+            faded_options = [
+                MultipleChoiceOption(option_id="A", label_sa_latex="$x$-axis"),
+                MultipleChoiceOption(option_id="B", label_sa_latex="$y$-axis"),
+                MultipleChoiceOption(option_id="C", label_sa_latex="Origin $(0\\ ;\\ 0)$"),
+                MultipleChoiceOption(option_id="D", label_sa_latex="Quadrant I"),
+            ]
             prompt_sa = (
                 f"Where on the Cartesian plane does the point $P{coord_latex}$ lie?"
             )
             if loc == "origin":
                 steps_sa = [
-                    "Both the horizontal coordinate ($x = 0$) and vertical coordinate ($y = 0$) are zero.",
-                    "Therefore, $P(0\\ ;\\ 0)$ lies at the **origin**.",
+                    "The horizontal coordinate is $x = 0$.",
+                    "The vertical coordinate is also $y = 0$.",
+                    "Therefore, $P(0\\ ;\\ 0)$ lies at the origin.",
                 ]
+                step2_txt = "Notice that the vertical coordinate is also $y = 0$."
             elif loc == "x-axis":
                 steps_sa = [
-                    f"The horizontal coordinate is $x = {tx}$ (non-zero), while the vertical coordinate is $y = 0$.",
-                    "Every point with $y = 0$ lies directly on the **$x$-axis**.",
+                    f"The horizontal coordinate is $x = {tx}$ (non-zero).",
+                    "The vertical coordinate is $y = 0$.",
+                    "Every point with $y = 0$ lies directly on the $x$-axis.",
                 ]
+                step2_txt = "Notice that the vertical coordinate is $y = 0$."
             else:
                 steps_sa = [
-                    f"The horizontal coordinate is $x = 0$, while the vertical coordinate is $y = {ty}$ (non-zero).",
-                    "Every point with $x = 0$ lies directly on the **$y$-axis**.",
+                    "The horizontal coordinate is $x = 0$.",
+                    f"The vertical coordinate is $y = {ty}$ (non-zero).",
+                    "Every point with $x = 0$ lies directly on the $y$-axis.",
                 ]
+                step2_txt = f"Notice that the vertical coordinate is $y = {ty}$ (non-zero)."
+            modelled_steps = [
+                WorkedExampleStep(
+                    step_latex=f"Read the horizontal coordinate first: $x = {tx}$.",
+                    explanation_short="Check whether $x$ is zero or non-zero.",
+                ),
+                WorkedExampleStep(
+                    step_latex=step2_txt,
+                    explanation_short="A zero coordinate places the point on an axis or at the origin.",
+                ),
+            ]
 
-        y_step_expr = f"$y = 0 + {ty}$" if ty >= 0 else f"$y = 0 - {abs(ty)}$"
-        modelled_steps = [
-            WorkedExampleStep(
-                step_latex=f"Read the horizontal coordinate first: $x = {tx}$.",
-                explanation_short="The sign of $x$ tells you whether the point is left, right, or on the $y$-axis.",
-                active_highlight_ids=["pt_p"] if diagram_spec else None,
-            ),
-            WorkedExampleStep(
-                step_latex=y_step_expr,
-                explanation_short="Now identify the vertical coordinate $y$ to determine the exact quadrant or axis.",
-                active_highlight_ids=["pt_p"] if diagram_spec else None,
-            ),
-        ]
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [loc],
+            "target_list": [correct_letter],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": str(ty),
+            "faded_prompt": r"$\text{Location}:\ \square$",
+            "faded_canonical": correct_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
             "diagram_spec": diagram_spec,
         }
 
@@ -876,7 +911,6 @@ def _render_problem_parts(
     if task_id == "pfa_identify_plotted_point":
         pts = params["pts"]
         letters = params["letters"]
-        t_idx = params["target_idx"]
         t_letter = params["target_letter"]
         tx = params["target_x"]
         ty = params["target_y"]
@@ -889,7 +923,7 @@ def _render_problem_parts(
                 pts[i][0],
                 pts[i][1],
                 letters[i],
-                is_worked_example and i == t_idx,
+                False,
                 color_roles[i],
             )
             for i in range(4)
@@ -913,28 +947,31 @@ def _render_problem_parts(
         steps_sa = [
             f"Start at the origin $O(0\\ ;\\ 0)$ and move ${abs(tx)}$ unit{'s' if abs(tx) != 1 else ''} {h_dir} along the $x$-axis to $x = {tx}$.",
             f"Then move ${abs(ty)}$ unit{'s' if abs(ty) != 1 else ''} {v_dir} parallel to the $y$-axis to $y = {ty}$.",
-            f"The plotted point at ${coord_latex}$ is point ${t_letter}$.",
+            f"The plotted point at ${coord_latex}$ is Point ${t_letter}$.",
         ]
-        y_step_expr = f"$y = 0 + {ty}$" if ty >= 0 else f"$y = 0 - {abs(ty)}$"
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"From $O(0\\ ;\\ 0)$, move horizontally first to $x = {tx}$ (${abs(tx)}$ units {h_dir}).",
+                step_latex=f"Start at $O(0\\ ;\\ 0)$ and move ${abs(tx)}$ units {h_dir} along the $x$-axis to $x = {tx}$.",
                 explanation_short="Always use the horizontal $x$-coordinate first.",
-                active_highlight_ids=[f"pt_{t_letter.lower()}"],
             ),
             WorkedExampleStep(
-                step_latex=y_step_expr,
-                explanation_short=f"Move vertically ${abs(ty)}$ units {v_dir} from $y = 0$ to land on point ${t_letter}$.",
-                active_highlight_ids=[f"pt_{t_letter.lower()}"],
+                step_latex=f"From $x = {tx}$, move ${abs(ty)}$ units {v_dir} parallel to the $y$-axis to $y = {ty}$.",
+                explanation_short="Identify which plotted letter sits at this exact grid intersection.",
             ),
+        ]
+        faded_options = [
+            MultipleChoiceOption(option_id=ltr, label_sa_latex=f"Point ${ltr}$")
+            for ltr in letters
         ]
         return {
             "prompt_sa": prompt_sa,
             "target_list": [t_letter],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": str(ty),
+            "faded_prompt": r"$\text{Matching point}:\ \square$",
+            "faded_canonical": t_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
             "diagram_spec": diagram_spec,
         }
 
@@ -961,29 +998,23 @@ def _render_problem_parts(
         ]
         table_md = _format_xy_markdown_table(xs, ys_table)
 
+        # Plot only the already-known table points (never the missing target point) to prevent spoilers
         diagram_spec = None
         if is_worked_example:
-            in_bounds = [
+            known_in_bounds = [
                 (xs[i], int(ys_full[i]))
                 for i in range(len(xs))
-                if -5 <= xs[i] <= 5 and -5 <= int(ys_full[i]) <= 5
+                if i != miss_idx and -5 <= xs[i] <= 5 and -5 <= int(ys_full[i]) <= 5
             ]
-            if len(in_bounds) >= 2:
+            if len(known_in_bounds) >= 2:
                 diag_pts = [
-                    (
-                        f"tbl_p{i}",
-                        px,
-                        py,
-                        "",
-                        True,
-                        "secondary" if px == tx_int else "primary",
-                    )
-                    for i, (px, py) in enumerate(in_bounds[:3])
+                    (f"tbl_p{i}", px, py, "", True, "primary")
+                    for i, (px, py) in enumerate(known_in_bounds[:3])
                 ]
                 diagram_spec = _build_points_diagram(
                     diag_pts,
-                    line_spec=(m_dec, c, std_eq, "dashed"),
-                    alt_text=f"Cartesian plane showing plotted table points along {std_eq}.",
+                    line_spec=None,
+                    alt_text="Cartesian plane showing the already-known ordered pairs from the table.",
                 )
 
         if sv == "table_to_ordered_pair_int":
@@ -1005,22 +1036,24 @@ def _render_problem_parts(
                 WorkedExampleStep(
                     step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
                     explanation_short="Substitute the domain value $x$ in brackets into the linear equation.",
-                    active_highlight_ids=["line_main"] if diagram_spec else None,
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {prod_latex} {c_part}$",
-                    explanation_short="Multiply first, checking the sign carefully, then combine with the constant term.",
+                    explanation_short="Multiply first, then combine with the constant term and pair as $(x\\ ;\\ y)$.",
                 ),
             ]
+            faded_prompt = r"$\text{Ordered pair}:\ \square$"
+            faded_canonical = format_sa_coord(tx_int, ty_dec)
+            faded_input_type = "coordinate"
         elif sv == "table_rearranged_eq_int":
             prompt_sa = (
-                f"The equation ${eq_display}$ is not yet in standard form ($y = mx + c$). "
-                "Use the Table Method to complete the table below.\n\n"
+                f"Use the Table Method to complete the table below for the equation ${eq_display}$.\n\n"
                 f"{table_md}\n\n"
-                f"Calculate the missing range value $y$ when $x = {tx_int}$. Give your answer as a single number."
+                f"Isolate $y$ first if needed, then calculate the missing range value $y$ when $x = {tx_int}$. "
+                "Give your answer as a single number."
             )
             steps_sa = [
-                f"Rewrite ${eq_display}$ into standard form ($y = mx + c$) by isolating $y$:",
+                f"Isolate $y$ on the left-hand side of ${eq_display}$:",
                 f"${std_eq}$",
                 f"Substitute $x = {tx_int}$ into ${std_eq}$:",
                 f"$y = {m_latex}({tx_int}) {c_part}$",
@@ -1031,14 +1064,16 @@ def _render_problem_parts(
             modelled_steps = [
                 WorkedExampleStep(
                     step_latex=f"${std_eq}$",
-                    explanation_short=f"Rewrite ${eq_display}$ into standard form $y = mx + c$ before substituting.",
-                    active_highlight_ids=["line_main"] if diagram_spec else None,
+                    explanation_short=f"Isolate $y$ on the left-hand side of ${eq_display}$ before substituting.",
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {prod_latex} {c_part}$",
                     explanation_short=f"Substitute $x = {tx_int}$ into ${std_eq}$ and simplify the product first.",
                 ),
             ]
+            faded_prompt = r"$y = \square$"
+            faded_canonical = ty_plain
+            faded_input_type = "numeric"
         else:
             prompt_sa = (
                 f"Use the Table Method for the linear equation ${eq_display}$.\n\n"
@@ -1055,22 +1090,26 @@ def _render_problem_parts(
             modelled_steps = [
                 WorkedExampleStep(
                     step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
-                    explanation_short="Substitute the domain value $x$ in brackets into the linear rule.",
-                    active_highlight_ids=["line_main"] if diagram_spec else None,
+                    explanation_short="Substitute the domain value $x$ in brackets into the linear equation.",
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {prod_latex} {c_part}$",
                     explanation_short="Evaluate the product first, then add or subtract the constant term.",
                 ),
             ]
+            faded_prompt = r"$y = \square$"
+            faded_canonical = ty_plain
+            faded_input_type = "numeric"
 
         return {
             "prompt_sa": prompt_sa,
             "target_list": target_list,
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": ty_plain,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "faded_input_type": faded_input_type,
+            "faded_options": None,
             "diagram_spec": diagram_spec,
         }
 
@@ -1118,6 +1157,9 @@ def _render_problem_parts(
                 ),
             ]
             target_list = [ty_plain]
+            faded_prompt = r"$y = \square$"
+            faded_canonical = ty_plain
+            faded_input_type = "numeric"
         else:
             b: int = params["b"]
             b_part = f"+ {b}" if b > 0 else f"- {abs(b)}"
@@ -1141,18 +1183,23 @@ def _render_problem_parts(
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = \\dfrac{{{num_val}}}{{{den}}}$",
-                    explanation_short=f"Simplify the numerator, then divide by the denominator ${den}$.",
+                    explanation_short=f"Divide by ${den}$ to find $y$, then pair $x$ and $y$ as $(x\\ ;\\ y)$.",
                 ),
             ]
             target_list = [str(tx_int), ty_plain]
+            faded_prompt = r"$\text{Ordered pair}:\ \square$"
+            faded_canonical = format_sa_coord(tx_int, ty_dec)
+            faded_input_type = "coordinate"
 
         return {
             "prompt_sa": prompt_sa,
             "target_list": target_list,
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": ty_plain,
+            "faded_prompt": faded_prompt,
+            "faded_canonical": faded_canonical,
+            "faded_input_type": faded_input_type,
+            "faded_options": None,
             "diagram_spec": None,
         }
 
@@ -1160,7 +1207,6 @@ def _render_problem_parts(
     lines_mc: list[tuple[Decimal, int]] = params["lines_mc"]
     letters = params["letters"]
     t_letter = params["target_letter"]
-    tc: int = params["target_c"]
     xs = params["xs"]
     ys_full = params["ys_full"]
     table_md = _format_xy_markdown_table(xs, ys_full)
@@ -1185,29 +1231,33 @@ def _render_problem_parts(
     steps_sa = [
         f"Check the point where $x = 0$: from the table, the graph must pass through ${p0_latex}$ on the $y$-axis.",
         f"Check a second ordered pair from the table, ${p2_latex}$, to confirm the direction of the line.",
-        f"Only **Line ${t_letter}$** passes through every ordered pair in the table.",
+        f"Only Line ${t_letter}$ passes through every ordered pair in the table.",
     ]
-    y_check = int(ys_full[2])
-    y_step_expr = f"$y = {tc} + {y_check - tc}$" if y_check - tc >= 0 else f"$y = {tc} - {abs(y_check - tc)}$"
     modelled_steps = [
         WorkedExampleStep(
-            step_latex=f"At $x = 0$, the table gives ${p0_latex}$, so the line cuts the $y$-axis at $y = {tc}$.",
+            step_latex=f"Read the column where $x = 0$: the line must pass through ${p0_latex}$ on the $y$-axis.",
             explanation_short="Use the $x = 0$ column first to eliminate any line with a different $y$-intercept.",
-            active_highlight_ids=[f"line_{t_letter.lower()}"],
         ),
         WorkedExampleStep(
-            step_latex=y_step_expr,
-            explanation_short=f"Now check the $y$-value at $x = {xs[2]}$ to confirm which line passes through ${p2_latex}$ (Line ${t_letter}$).",
-            active_highlight_ids=[f"line_{t_letter.lower()}"],
+            step_latex=f"Test a second ordered pair from the table: the matching line must also pass through ${p2_latex}$.",
+            explanation_short="Identify which plotted line passes directly through both points.",
         ),
+    ]
+    faded_options = [
+        MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+        MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+        MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+        MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
     ]
     return {
         "prompt_sa": prompt_sa,
         "target_list": [t_letter],
         "steps_sa": steps_sa,
         "modelled_steps": modelled_steps,
-        "faded_prompt": r"$y = \square$",
-        "faded_canonical": str(y_check),
+        "faded_prompt": r"$\text{Matching line}:\ \square$",
+        "faded_canonical": t_letter,
+        "faded_input_type": "mcq",
+        "faded_options": faded_options,
         "diagram_spec": diagram_spec,
     }
 
@@ -1219,6 +1269,8 @@ def _build_worked_example(kp_level: int, we_rendered: dict[str, Any]) -> Interac
         modelled_steps=we_rendered["modelled_steps"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_canonical"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["diagram_spec"],
     )
 
@@ -1240,14 +1292,20 @@ def _build_distractors_and_misconceptions(
     if task_id == "pfa_identify_quadrant_or_axis":
         loc: str = params["target_location"]
         if sv == "identify_quadrant":
-            choices = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV"]
-            mc_options = [
-                MultipleChoiceOption(option_id=opt, label_sa_latex=opt)
-                for opt in choices
+            choices = [
+                ("A", "Quadrant I", "Quadrant I"),
+                ("B", "Quadrant II", "Quadrant II"),
+                ("C", "Quadrant III", "Quadrant III"),
+                ("D", "Quadrant IV", "Quadrant IV"),
             ]
-            for opt in choices:
-                if opt != loc:
-                    misconceptions[opt] = (
+            mc_options = [
+                MultipleChoiceOption(option_id=oid, label_sa_latex=lbl)
+                for oid, _key, lbl in choices
+            ]
+            correct_letter = next(oid for oid, key, _lbl in choices if key == loc)
+            for oid, _key, _lbl in choices:
+                if oid != correct_letter:
+                    misconceptions[oid] = (
                         "Check the signs of $x$ (positive right, negative left) and $y$ (positive up, negative down). "
                         "Quadrants are numbered I, II, III, IV anticlockwise from the top-right."
                     )
@@ -1260,20 +1318,20 @@ def _build_distractors_and_misconceptions(
                 "moving anticlockwise from Quadrant I in the top-right."
             )
         else:
-            choices = ["x-axis", "y-axis", "origin", "Quadrant I"]
-            label_map = {
-                "x-axis": "$x$-axis",
-                "y-axis": "$y$-axis",
-                "origin": "Origin $(0\\ ;\\ 0)$",
-                "Quadrant I": "Quadrant I",
-            }
-            mc_options = [
-                MultipleChoiceOption(option_id=opt, label_sa_latex=label_map[opt])
-                for opt in choices
+            choices = [
+                ("A", "x-axis", "$x$-axis"),
+                ("B", "y-axis", "$y$-axis"),
+                ("C", "origin", "Origin $(0\\ ;\\ 0)$"),
+                ("D", "Quadrant I", "Quadrant I"),
             ]
-            for opt in choices:
-                if opt != loc:
-                    misconceptions[opt] = (
+            mc_options = [
+                MultipleChoiceOption(option_id=oid, label_sa_latex=lbl)
+                for oid, _key, lbl in choices
+            ]
+            correct_letter = next(oid for oid, key, _lbl in choices if key == loc)
+            for oid, _key, _lbl in choices:
+                if oid != correct_letter:
+                    misconceptions[oid] = (
                         "Remember: points on the $x$-axis have $y = 0$, points on the $y$-axis have $x = 0$, "
                         "and $(0\\ ;\\ 0)$ is the origin."
                     )
@@ -1288,17 +1346,17 @@ def _build_distractors_and_misconceptions(
             SocraticStepServerOnly(
                 step_index=0,
                 hint_sa_latex=hint1,
-                expected_sub_answer_exprs=[loc],
+                expected_sub_answer_exprs=[correct_letter],
                 expected_arity=1,
             ),
             SocraticStepServerOnly(
                 step_index=1,
                 hint_sa_latex=hint2,
-                expected_sub_answer_exprs=[loc],
+                expected_sub_answer_exprs=[correct_letter],
                 expected_arity=1,
             ),
         ]
-        return mc_options, loc, misconceptions, socratic_steps
+        return mc_options, correct_letter, misconceptions, socratic_steps
 
     # 2. Single-select MCQ: KP 2c (Point A/B/C/D)
     if task_id == "pfa_identify_plotted_point":
@@ -1350,9 +1408,9 @@ def _build_distractors_and_misconceptions(
             MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
             MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
             MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
-            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
         ]
-        for opt_id in ("A", "B", "C", "None"):
+        for opt_id in ("A", "B", "C", "D"):
             if opt_id != t_letter:
                 misconceptions[opt_id] = (
                     "Test at least two ordered pairs $(x\\ ;\\ y)$ from the table on the graph, starting with the column where $x = 0$."
@@ -1485,10 +1543,10 @@ def _build_distractors_and_misconceptions(
 
     if sv == "table_rearranged_eq_int":
         hint1 = (
-            "Rewrite the equation into standard form $y = mx + c$ first by moving the $x$-term to the right-hand side (flipping its sign)."
+            "Isolate $y$ on the left-hand side first by moving the $x$-term to the right-hand side (flipping its sign)."
         )
         hint2 = (
-            "Now substitute the given domain value $x$ in brackets into $y = mx + c$ and simplify with one equals sign per line."
+            "Now substitute the given domain value $x$ in brackets into the isolated equation for $y$ and simplify with one equals sign per line."
         )
     elif sv == "table_frac_missing_y":
         hint1 = (

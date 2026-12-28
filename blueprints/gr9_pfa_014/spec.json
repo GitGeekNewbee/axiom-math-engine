@@ -87,7 +87,7 @@
           "prompt_template": "Use the Table Method for the linear equation $[[eq_display]]$ to calculate the missing range value $y$ or completed ordered pair $(x\\ ;\\ y)$.",
           "target_answer": "[[ans_display]]",
           "solution_steps_template": [
-            "Ensure the equation is written in standard form $y = mx + c$, then substitute the given domain value $x$.",
+            "Ensure $y$ is isolated on the left-hand side, then substitute the given domain value $x$.",
             "Evaluate the range output $y$ carefully with one equals sign per line, watching negative signs.",
             "Write the required value or ordered pair clearly: $[[ans_display]]$."
           ]
@@ -152,7 +152,7 @@
         "pfa_table_method_fraction"
       ],
       "trigger_condition": "submitted_value is not None and submitted_c is None and ans_float is not None and abs(ans_float) > 1e-6 and abs(submitted_value + ans_float) < 1e-6",
-      "feedback": "Check your sign carefully: watch negative products during substitution and remember to flip signs when rewriting an equation into $y = mx + c$."
+      "feedback": "Check your sign carefully: watch negative products during substitution and remember to flip signs when isolating $y$ on the left-hand side."
     }
   ],
   "prerequisite_ids": ["gr9_fnc_001", "gr9_fnc_002"],

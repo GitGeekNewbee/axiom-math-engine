@@ -12,7 +12,7 @@ Cartesian Plane Renderer (``kind: "cartesian"`` v1.0):
   - KP 4: Points of intersection on the Cartesian plane (MOTS / HOTS) — mixing
           y = x / y = -x with slanted lines, horizontal y = c with vertical x = k,
           and two slanted lines, giving exact (x ; y) coordinates (with swapped
-          (y ; x) 1-slip detection) or the x-value where f(x) = g(x)
+          (y ; x) 1-slip detection) or the x-coordinate where two lines intersect
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ _RULE_SUMMARY_BY_KP: dict[int, str] = {
         "**Points of Intersection on the Cartesian Plane:**\n"
         "1. Locate where the two straight lines cross and read the horizontal $x$-value first and vertical $y$-value second in $(x\\ ;\\ y)$ form.\n"
         "2. A horizontal line $y = c$ and vertical line $x = k$ always intersect at $(k\\ ;\\ c)$.\n"
-        "3. Verify algebraically by setting the two $y$-expressions equal ($f(x) = g(x)$) with strictly one equals sign per line."
+        "3. Verify algebraically by setting the two $y$-expressions equal with strictly one equals sign per line."
     ),
 }
 
@@ -558,9 +558,12 @@ def _render_problem_parts(
                 "Write the exact equation of this line (for example, $y = x$, $y = -x$, or $y = 2x$)."
             )
         steps_sa = [
-            "The line passes through the origin $(0\\ ;\\ 0)$, so $c = 0$ and the equation has the form $y = mx$.",
-            f"From $(0\\ ;\\ 0)$ to the marked point $(1\\ ;\\ {m})$, the gradient is $m = \\dfrac{{{m} - 0}}{{1 - 0}} = {m}$.",
-            f"Therefore, the equation of the line is **${eq_str}$**.",
+            "The line passes through the origin $(0\\ ;\\ 0)$, so the $y$-intercept is $c = 0$.",
+            "Its equation has the form $y = mx$.",
+            f"Use $(0\\ ;\\ 0)$ and the marked point $(1\\ ;\\ {m})$ to calculate the gradient:",
+            f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
+            f"$m = {m}$",
+            f"Therefore, the equation of the line is ${eq_str}$.",
         ]
         return {
             "prompt_sa": prompt_sa,
@@ -574,12 +577,13 @@ def _render_problem_parts(
                 ),
                 WorkedExampleStep(
                     step_latex=f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
-                    explanation_short="Calculate the gradient $m$ from $(0\\ ;\\ 0)$ to the marked grid point $(1\\ ;\\ m)$.",
+                    explanation_short="Calculate the gradient $m$ from $(0\\ ;\\ 0)$ to $(1\\ ;\\ m)$, then write the full equation $y = mx$.",
                 ),
             ],
-            "faded_prompt": r"$m = \square$",
-            "faded_answer": str(m),
-            "faded_expl": f"With $m = {m}$ and $c = 0$, the equation is ${eq_str}$.",
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_answer": eq_str,
+            "faded_input_type": "equation",
+            "faded_options": None,
         }
 
     if sv == "origin_45_state_gradient":
@@ -616,7 +620,8 @@ def _render_problem_parts(
             ],
             "faded_prompt": r"$m = \square$",
             "faded_answer": str(m),
-            "faded_expl": f"The gradient of the line through $(0\\ ;\\ 0)$ and $(1\\ ;\\ {m})$ is $m = {m}$.",
+            "faded_input_type": "numeric",
+            "faded_options": None,
         }
 
     if sv == "origin_45_point_on_line":
@@ -629,7 +634,7 @@ def _render_problem_parts(
             "Calculate the exact value of $k$."
         )
         steps_sa = [
-            f"Substitute $x = {x_val}$ into ${eq_display}$:",
+            f"Substitute $x = {x_val}$ into the given equation:",
             f"$k = {m}({x_val})$",
             f"$k = {y_val}$",
         ]
@@ -640,7 +645,7 @@ def _render_problem_parts(
             "diagram_spec": None,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"Substitute $x = {x_val}$ into ${eq_display}$.",
+                    step_latex=f"Substitute $x = {x_val}$ into the given equation.",
                     explanation_short="Every point $(x\\ ;\\ y)$ on the line satisfies its equation.",
                 ),
                 WorkedExampleStep(
@@ -650,7 +655,8 @@ def _render_problem_parts(
             ],
             "faded_prompt": r"$k = \square$",
             "faded_answer": str(y_val),
-            "faded_expl": f"Multiplying ${m} \\times ({x_val})$ gives $k = {y_val}$.",
+            "faded_input_type": "numeric",
+            "faded_options": None,
         }
 
     if sv in {"horiz_write_eq_graph", "vert_write_eq_graph"}:
@@ -669,21 +675,18 @@ def _render_problem_parts(
             steps_sa = [
                 "The line is horizontal (parallel to the $x$-axis), so every point on it has the same $y$-coordinate.",
                 f"It cuts the $y$-axis at $(0\\ ;\\ {val})$, so the constant $y$-value is ${val}$.",
-                f"Therefore, the equation is **${ans_eq}$**.",
+                f"Therefore, the equation is ${ans_eq}$.",
             ]
-            val_op = f"+ {val}" if val >= 0 else f"- {abs(val)}"
             modelled = [
                 WorkedExampleStep(
                     step_latex="Recognise that a horizontal line (parallel to the $x$-axis) has the form $y = c$.",
                     explanation_short="Every point on a horizontal line shares the same $y$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$c = 0 {val_op}$",
-                    explanation_short="Read where the horizontal line cuts the vertical $y$-axis.",
+                    step_latex=f"Read where the horizontal line crosses the vertical $y$-axis: $(0\\ ;\\ {val})$.",
+                    explanation_short="Write the full horizontal line equation in the form $y = c$.",
                 ),
             ]
-            faded_prompt = r"$c = \square$"
-            faded_expl = f"Since $c = {val}$, the equation of the horizontal line is ${ans_eq}$."
         else:
             if is_worked_example:
                 prompt_sa = "Inspect the vertical straight line on the Cartesian plane below and write its equation."
@@ -695,21 +698,18 @@ def _render_problem_parts(
             steps_sa = [
                 "The line is vertical (parallel to the $y$-axis), so every point on it has the same $x$-coordinate.",
                 f"It cuts the $x$-axis at $({val}\\ ;\\ 0)$, so the constant $x$-value is ${val}$.",
-                f"Therefore, the equation is **${ans_eq}$**.",
+                f"Therefore, the equation is ${ans_eq}$.",
             ]
-            val_op = f"+ {val}" if val >= 0 else f"- {abs(val)}"
             modelled = [
                 WorkedExampleStep(
                     step_latex="Recognise that a vertical line (parallel to the $y$-axis) has the form $x = k$.",
                     explanation_short="Every point on a vertical line shares the same $x$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$k = 0 {val_op}$",
-                    explanation_short="Read where the vertical line cuts the horizontal $x$-axis.",
+                    step_latex=f"Read where the vertical line crosses the horizontal $x$-axis: $({val}\\ ;\\ 0)$.",
+                    explanation_short="Write the full vertical line equation in the form $x = k$.",
                 ),
             ]
-            faded_prompt = r"$k = \square$"
-            faded_expl = f"Since $k = {val}$, the equation of the vertical line is ${ans_eq}$."
 
         return {
             "prompt_sa": prompt_sa,
@@ -717,59 +717,54 @@ def _render_problem_parts(
             "steps_sa": steps_sa,
             "diagram_spec": diagram,
             "modelled_steps": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_answer": str(val),
-            "faded_expl": faded_expl,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_answer": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
         }
 
     if sv == "parallel_axis_write_eq":
         orientation = params["orientation"]
         px: int = params["px"]
         py: int = params["py"]
-        val = params["val"]
         ans_eq = params["ans_display"]
         axis_name = "$x$-axis" if orientation == "horizontal" else "$y$-axis"
         prompt_sa = (
             f"Write the exact equation of the straight line that is parallel to the {axis_name} "
             f"and passes through the point $({px}\\ ;\\ {py})$."
         )
-        val_op = f"+ {val}" if val >= 0 else f"- {abs(val)}"
         if orientation == "horizontal":
             steps_sa = [
                 "A line parallel to the $x$-axis is horizontal, so its equation has the form $y = c$.",
                 f"Since it passes through $({px}\\ ;\\ {py})$, every point on the line has $y = {py}$.",
-                f"Therefore, the equation is **${ans_eq}$**.",
+                f"Therefore, the equation is ${ans_eq}$.",
             ]
             modelled = [
                 WorkedExampleStep(
                     step_latex="Parallel to the $x$-axis means horizontal ($y = c$).",
-                    explanation_short="Read the $y$-coordinate from the given point $(x\\ ;\\ y)$.",
+                    explanation_short="Every point on a horizontal line shares the same $y$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$c = 0 {val_op}$",
-                    explanation_short=f"The $y$-coordinate of $({px}\\ ;\\ {py})$ is $c$.",
+                    step_latex=f"Read the $y$-coordinate from the given point $({px}\\ ;\\ {py})$.",
+                    explanation_short="Write the complete equation in the form $y = c$.",
                 ),
             ]
-            faded_prompt = r"$c = \square$"
-            faded_expl = f"Therefore, the horizontal line equation is ${ans_eq}$."
         else:
             steps_sa = [
                 "A line parallel to the $y$-axis is vertical, so its equation has the form $x = k$.",
                 f"Since it passes through $({px}\\ ;\\ {py})$, every point on the line has $x = {px}$.",
-                f"Therefore, the equation is **${ans_eq}$**.",
+                f"Therefore, the equation is ${ans_eq}$.",
             ]
             modelled = [
                 WorkedExampleStep(
                     step_latex="Parallel to the $y$-axis means vertical ($x = k$).",
-                    explanation_short="Read the $x$-coordinate from the given point $(x\\ ;\\ y)$.",
+                    explanation_short="Every point on a vertical line shares the same $x$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$k = 0 {val_op}$",
-                    explanation_short=f"The $x$-coordinate of $({px}\\ ;\\ {py})$ is $k$.",
+                    step_latex=f"Read the $x$-coordinate from the given point $({px}\\ ;\\ {py})$.",
+                    explanation_short="Write the complete equation in the form $x = k$.",
                 ),
             ]
-            faded_prompt = r"$k = \square$"
-            faded_expl = f"Therefore, the vertical line equation is ${ans_eq}$."
 
         return {
             "prompt_sa": prompt_sa,
@@ -777,9 +772,10 @@ def _render_problem_parts(
             "steps_sa": steps_sa,
             "diagram_spec": None,
             "modelled_steps": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_answer": str(val),
-            "faded_expl": faded_expl,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_answer": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
         }
 
     if sv == "special_line_gradient":
@@ -790,50 +786,54 @@ def _render_problem_parts(
         if is_worked_example:
             prompt_sa = (
                 "Inspect the special straight line on the Cartesian plane below and state its gradient "
-                "(write $0$ or `undefined`)."
+                "(0 or undefined)."
             )
         else:
             prompt_sa = (
                 "Analyse the special straight line on the Cartesian plane below. "
                 "State its exact gradient (write $0$ or `undefined`)."
             )
+        faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="$0$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Undefined"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="$1$"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="$-1$"),
+        ]
         if orientation == "horizontal":
             steps_sa = [
-                f"The line is horizontal ($y = {val}$), so the vertical change $\\Delta y = 0$ between any two points.",
+                f"The line is horizontal ($y = {val}$).",
+                "Every point has the same $y$-value, so the vertical change is $\\Delta y = 0$.",
                 "$m = \\dfrac{0}{\\Delta x}$",
                 "$m = 0$",
             ]
             modelled = [
                 WorkedExampleStep(
-                    step_latex=f"The line $y = {val}$ is completely flat (horizontal), so $\\Delta y = 0$.",
-                    explanation_short="Any horizontal line has zero rise.",
+                    step_latex=f"The line $y = {val}$ is completely flat (horizontal).",
+                    explanation_short="Every point on a horizontal line shares the same $y$-value.",
                 ),
                 WorkedExampleStep(
-                    step_latex="$m = \\dfrac{0}{2}$",
-                    explanation_short="Zero divided by any non-zero run equals $0$.",
+                    step_latex="The vertical change between any two points is $\\Delta y = 0$.",
+                    explanation_short="Dividing zero rise by any non-zero run gives the gradient of a horizontal line.",
                 ),
             ]
-            faded_prompt = r"$m = \square$"
-            faded_answer = "0"
-            faded_expl = "Every horizontal line $y = c$ has gradient $m = 0$."
+            faded_answer = "A"
         else:
             steps_sa = [
-                f"The line is vertical ($x = {val}$), so the horizontal change $\\Delta x = 0$ between any two points.",
-                "Because division by $0$ is undefined, the gradient is **undefined**.",
+                f"The line is vertical ($x = {val}$).",
+                "Every point has the same $x$-value, so the horizontal change is $\\Delta x = 0$.",
+                "Because division by $0$ is not possible, the gradient is undefined.",
             ]
             modelled = [
                 WorkedExampleStep(
-                    step_latex=f"The line $x = {val}$ is upright (vertical), so every point has $x = {val}$.",
-                    explanation_short="Calculate the horizontal run $\\Delta x$ between two points on the line.",
+                    step_latex=f"The line $x = {val}$ is completely upright (vertical).",
+                    explanation_short="Every point on a vertical line shares the same $x$-value.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$\\Delta x = {val} - ({val})$" if val < 0 else f"$\\Delta x = {val} - {val}$",
-                    explanation_short="When $\\Delta x = 0$, the gradient formula divides by zero and is undefined.",
+                    step_latex="The horizontal run between any two points is $\\Delta x = 0$.",
+                    explanation_short="Because the gradient formula divides by $\\Delta x = 0$, determine the gradient.",
                 ),
             ]
-            faded_prompt = r"$\Delta x = \square$"
-            faded_answer = "0"
-            faded_expl = "Since $\\Delta x = 0$, the gradient of any vertical line $x = k$ is **undefined**."
+            faded_answer = "B"
 
         return {
             "prompt_sa": prompt_sa,
@@ -841,9 +841,10 @@ def _render_problem_parts(
             "steps_sa": steps_sa,
             "diagram_spec": diagram,
             "modelled_steps": modelled,
-            "faded_prompt": faded_prompt,
+            "faded_prompt": r"$\text{Gradient}:\ \square$",
             "faded_answer": faded_answer,
-            "faded_expl": faded_expl,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
         }
 
     if sv == "mixed_special_write_eq":
@@ -854,18 +855,18 @@ def _render_problem_parts(
         diagram = copy.deepcopy(_cached_mixed_special_lines_diagram(params["lines_key"]))
         if is_worked_example:
             prompt_sa = (
-                f"Inspect the three labelled special lines ($A$, $B$, and $C$) below and determine the exact equation of **Line ${t_letter}$**."
+                f"Inspect the three labelled special lines ($A$, $B$, and $C$) below and determine the exact equation of Line ${t_letter}$."
             )
         else:
             prompt_sa = (
                 f"Analyse the three labelled special lines ($A$, $B$, and $C$) on the Cartesian plane below. "
-                f"Write the exact equation of **Line ${t_letter}$**."
+                f"Write the exact equation of Line ${t_letter}$."
             )
-        val_op = f"+ {t_val}" if t_val >= 0 else f"- {abs(t_val)}"
         if t_kind == "origin":
             steps_sa = [
                 f"Line ${t_letter}$ passes through the origin $(0\\ ;\\ 0)$ and the grid point $(1\\ ;\\ {t_val})$.",
-                f"Its gradient is $m = {t_val}$, so its equation is **${t_eq}$**.",
+                f"Its gradient is $m = {t_val}$.",
+                f"Therefore, its equation is ${t_eq}$.",
             ]
             modelled = [
                 WorkedExampleStep(
@@ -875,47 +876,44 @@ def _render_problem_parts(
                 ),
                 WorkedExampleStep(
                     step_latex=f"$m = \\dfrac{{{t_val} - 0}}{{1 - 0}}$",
-                    explanation_short="Calculate the gradient $m$ to write $y = mx$.",
+                    explanation_short="Calculate $m$ and write the complete equation $y = mx$.",
                     active_highlight_ids=[f"line_{t_letter.lower()}"],
                 ),
             ]
-            faded_prompt = r"$m = \square$"
         elif t_kind == "horizontal":
             steps_sa = [
                 f"Line ${t_letter}$ is horizontal (parallel to the $x$-axis) and cuts the $y$-axis at $(0\\ ;\\ {t_val})$.",
-                f"Therefore, its equation is **${t_eq}$**.",
+                f"Therefore, its equation is ${t_eq}$.",
             ]
             modelled = [
                 WorkedExampleStep(
                     step_latex=f"Line ${t_letter}$ is horizontal, so its equation has the form $y = c$.",
-                    explanation_short="Read the constant $y$-value where it cuts the $y$-axis.",
+                    explanation_short="Every point on a horizontal line shares the same $y$-value.",
                     active_highlight_ids=[f"line_{t_letter.lower()}"],
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$c = 0 {val_op}$",
-                    explanation_short="State the constant $y$-value $c$.",
+                    step_latex=f"Line ${t_letter}$ cuts the vertical $y$-axis at $(0\\ ;\\ {t_val})$.",
+                    explanation_short="Write the complete equation in the form $y = c$.",
                     active_highlight_ids=[f"line_{t_letter.lower()}"],
                 ),
             ]
-            faded_prompt = r"$c = \square$"
         else:
             steps_sa = [
                 f"Line ${t_letter}$ is vertical (parallel to the $y$-axis) and cuts the $x$-axis at $({t_val}\\ ;\\ 0)$.",
-                f"Therefore, its equation is **${t_eq}$**.",
+                f"Therefore, its equation is ${t_eq}$.",
             ]
             modelled = [
                 WorkedExampleStep(
                     step_latex=f"Line ${t_letter}$ is vertical, so its equation has the form $x = k$.",
-                    explanation_short="Read the constant $x$-value where it cuts the $x$-axis.",
+                    explanation_short="Every point on a vertical line shares the same $x$-value.",
                     active_highlight_ids=[f"line_{t_letter.lower()}"],
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$k = 0 {val_op}$",
-                    explanation_short="State the constant $x$-value $k$.",
+                    step_latex=f"Line ${t_letter}$ cuts the horizontal $x$-axis at $({t_val}\\ ;\\ 0)$.",
+                    explanation_short="Write the complete equation in the form $x = k$.",
                     active_highlight_ids=[f"line_{t_letter.lower()}"],
                 ),
             ]
-            faded_prompt = r"$k = \square$"
 
         return {
             "prompt_sa": prompt_sa,
@@ -923,9 +921,10 @@ def _render_problem_parts(
             "steps_sa": steps_sa,
             "diagram_spec": diagram,
             "modelled_steps": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_answer": str(t_val),
-            "faded_expl": f"Therefore, the equation of Line ${t_letter}$ is ${t_eq}$.",
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_answer": t_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
         }
 
     if sv == "mixed_special_match_mcq":
@@ -936,30 +935,32 @@ def _render_problem_parts(
         diagram = copy.deepcopy(_cached_mixed_special_lines_diagram(params["lines_key"]))
         if is_worked_example:
             prompt_sa = (
-                f"Inspect the three labelled special lines ($A$, $B$, and $C$) below and identify which line represents **${t_eq}$**."
+                f"Inspect the three labelled special lines ($A$, $B$, and $C$) below and identify which line represents ${t_eq}$."
             )
         else:
             prompt_sa = (
                 f"Analyse the three labelled special lines ($A$, $B$, and $C$) on the Cartesian plane below. "
-                f"Which labelled line matches the equation **${t_eq}$**?"
+                f"Which labelled line matches the equation ${t_eq}$?"
             )
-        val_op = f"+ {t_val}" if t_val >= 0 else f"- {abs(t_val)}"
         if t_kind == "origin":
-            desc = f"passes through $(0\\ ;\\ 0)$ with gradient $m = {t_val}$"
-            step2 = f"$m = \\dfrac{{{t_val} - 0}}{{1 - 0}}$"
-            fp = r"$m = \square$"
+            desc = f"passes through $(0\\ ;\\ 0)$ and $(1\\ ;\\ {t_val})$"
+            step2 = f"Its gradient is $m = {t_val}$, rising if positive and falling if negative."
         elif t_kind == "horizontal":
             desc = f"is horizontal and crosses the $y$-axis at $(0\\ ;\\ {t_val})$"
-            step2 = f"$c = 0 {val_op}$"
-            fp = r"$c = \square$"
+            step2 = f"Look for the flat horizontal line cutting the $y$-axis at $(0\\ ;\\ {t_val})$."
         else:
             desc = f"is vertical and crosses the $x$-axis at $({t_val}\\ ;\\ 0)$"
-            step2 = f"$k = 0 {val_op}$"
-            fp = r"$k = \square$"
+            step2 = f"Look for the upright vertical line cutting the $x$-axis at $({t_val}\\ ;\\ 0)$."
 
         steps_sa = [
             f"The equation ${t_eq}$ represents a special line that {desc}.",
-            f"Matching this property to the Cartesian plane gives **Line ${t_letter}$**.",
+            f"Matching this property to the Cartesian plane gives Line ${t_letter}$.",
+        ]
+        faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
         ]
         return {
             "prompt_sa": prompt_sa,
@@ -968,25 +969,25 @@ def _render_problem_parts(
             "diagram_spec": diagram,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"Identify the family of ${t_eq}$: it {desc}.",
-                    explanation_short="Match the line family and axis crossing on the grid.",
-                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                    step_latex=f"The equation ${t_eq}$ {desc}.",
+                    explanation_short="Identify the special-line family first (origin diagonal, horizontal, or vertical).",
                 ),
                 WorkedExampleStep(
                     step_latex=step2,
-                    explanation_short=f"Confirm the parameter value to match Line ${t_letter}$.",
-                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                    explanation_short="Match this position and direction to one of the labelled lines on the grid.",
                 ),
             ],
-            "faded_prompt": fp,
-            "faded_answer": str(t_val),
-            "faded_expl": f"The matching special line for ${t_eq}$ is Line ${t_letter}$.",
+            "faded_prompt": r"$\text{Matching line}:\ \square$",
+            "faded_answer": t_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
         }
 
     # KP 4: Points of Intersection
     ix: int = params["target_x"]
     iy: int = params["target_y"]
     coord_latex = _sa_coord_latex(ix, iy)
+    coord_plain = f"({ix} ; {iy})"
 
     if sv == "intersect_horiz_and_vert":
         k: int = params["k"]
@@ -999,14 +1000,13 @@ def _render_problem_parts(
         else:
             prompt_sa = (
                 f"Analyse the vertical line $x = {k}$ and the horizontal line $y = {c}$ on the Cartesian plane below. "
-                "Write their exact **point of intersection** in South African $(x\\ ;\\ y)$ form."
+                "Write their exact point of intersection in South African $(x\\ ;\\ y)$ form."
             )
         steps_sa = [
             f"Every point on the vertical line has $x = {k}$.",
             f"Every point on the horizontal line has $y = {c}$.",
-            f"Therefore, the point of intersection is **${coord_latex}$**.",
+            f"Therefore, the point of intersection is ${coord_latex}$.",
         ]
-        c_op = f"+ {c}" if c >= 0 else f"- {abs(c)}"
         return {
             "prompt_sa": prompt_sa,
             "target_list": [str(ix), str(iy)],
@@ -1014,19 +1014,20 @@ def _render_problem_parts(
             "diagram_spec": diagram,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"From the vertical line $x = {k}$, the $x$-coordinate of the intersection is $x = {k}$.",
-                    explanation_short="Always write the $x$-coordinate first.",
+                    step_latex=f"Every point on the vertical line has $x = {k}$.",
+                    explanation_short="Write the horizontal $x$-coordinate first.",
                     active_highlight_ids=["pt_inter"],
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$y = 0 {c_op}$",
-                    explanation_short="Read the constant $y$-coordinate from the horizontal line.",
+                    step_latex=f"Every point on the horizontal line has $y = {c}$.",
+                    explanation_short="Combine the $x$- and $y$-coordinates into South African $(x\\ ;\\ y)$ form.",
                     active_highlight_ids=["pt_inter"],
                 ),
             ],
-            "faded_prompt": r"$y = \square$",
-            "faded_answer": str(iy),
-            "faded_expl": f"Combining $x = {ix}$ and $y = {iy}$ gives the point of intersection ${coord_latex}$.",
+            "faded_prompt": r"$\text{Point of intersection}:\ \square$",
+            "faded_answer": coord_plain,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
         }
 
     # Slanted / Diagonal intersection (intersect_diag_and_slanted, intersect_two_slanted, intersect_x_equal)
@@ -1042,27 +1043,27 @@ def _render_problem_parts(
     if sv == "intersect_x_equal":
         if is_worked_example:
             prompt_sa = (
-                f"Inspect the graphs of $f(x) = {rhs1}$ and $g(x) = {rhs2}$ below and find the $x$-value where $f(x) = g(x)$."
+                f"Inspect the intersecting straight lines Line $f$ (${eq1}$) and Line $g$ (${eq2}$) below "
+                "and find the $x$-coordinate of their point of intersection."
             )
         else:
             prompt_sa = (
-                f"Analyse the two intersecting straight lines $f(x) = {rhs1}$ and $g(x) = {rhs2}$ on the Cartesian plane below. "
-                "Determine the exact **$x$-value** where $f(x) = g(x)$."
+                f"Analyse the two intersecting straight lines, Line $f$ (${eq1}$) and Line $g$ (${eq2}$), "
+                "on the Cartesian plane below. Determine the exact $x$-coordinate where the two lines intersect."
             )
         steps_sa = [
-            f"Locate where the two straight lines cross on the Cartesian plane: ${coord_latex}$.",
-            "Verify algebraically by setting $f(x) = g(x)$:",
+            f"Locate where Line $f$ and Line $g$ cross on the Cartesian plane: ${coord_latex}$.",
+            "Verify algebraically by setting the two $y$-expressions equal:",
             f"${rhs1} = {rhs2}$",
             f"${dm}x = {dc}$",
             f"$x = {ix}$",
         ]
         if dm == 1:
-            ix_op = f"+ {ix}" if ix >= 0 else f"- {abs(ix)}"
-            prev_eq = f"x = 0 {ix_op}"
-        elif dm == -1:
-            prev_eq = f"-x = {dc}"
+            step1_latex = "At the point of intersection, both lines share the exact same $y$-value."
+            step2_latex = f"${rhs1} = {rhs2}$"
         else:
-            prev_eq = f"{dm}x = {dc}"
+            step1_latex = f"${rhs1} = {rhs2}$"
+            step2_latex = f"$-x = {dc}$" if dm == -1 else f"${dm}x = {dc}$"
         return {
             "prompt_sa": prompt_sa,
             "target_list": [str(ix)],
@@ -1070,19 +1071,20 @@ def _render_problem_parts(
             "diagram_spec": diagram,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"${rhs1} = {rhs2}$",
-                    explanation_short="At the point of intersection, both graphs have equal $y$-values.",
+                    step_latex=step1_latex,
+                    explanation_short="Set the two $y$-expressions equal because both lines meet at the same point.",
                     active_highlight_ids=["pt_inter"],
                 ),
                 WorkedExampleStep(
-                    step_latex=f"${prev_eq}$",
+                    step_latex=step2_latex,
                     explanation_short="Collect $x$-terms on one side and constants on the other, then solve for $x$.",
                     active_highlight_ids=["pt_inter"],
                 ),
             ],
             "faded_prompt": r"$x = \square$",
             "faded_answer": str(ix),
-            "faded_expl": f"The two graphs intersect at $x = {ix}$ (point ${coord_latex}$).",
+            "faded_input_type": "numeric",
+            "faded_options": None,
         }
 
     # intersect_diag_and_slanted or intersect_two_slanted
@@ -1093,17 +1095,19 @@ def _render_problem_parts(
     else:
         prompt_sa = (
             f"Analyse the two intersecting straight lines ${eq1}$ and ${eq2}$ on the Cartesian plane below. "
-            "Determine their exact **point of intersection** in South African $(x\\ ;\\ y)$ form."
+            "Determine their exact point of intersection in South African $(x\\ ;\\ y)$ form."
         )
     c1_op = f" + {c1}" if c1 > 0 else (f" - {abs(c1)}" if c1 < 0 else "")
     steps_sa = [
-        f"Locate where ${eq1}$ and ${eq2}$ cross on the Cartesian plane: ${coord_latex}$.",
-        f"Verify algebraically: ${rhs1} = {rhs2}$",
+        f"Locate where the two straight lines cross on the Cartesian plane: ${coord_latex}$.",
+        "Verify algebraically by setting the two $y$-expressions equal:",
+        f"${rhs1} = {rhs2}$",
         f"${dm}x = {dc}$",
         f"$x = {ix}$",
-        f"Substitute $x = {ix}$ into ${eq1}$: $y = {m1}({ix}){c1_op}$",
+        f"Substitute $x = {ix}$ into the first equation:",
+        f"$y = {m1}({ix}){c1_op}$",
         f"$y = {iy}$",
-        f"Therefore, the point of intersection is **${coord_latex}$**.",
+        f"Therefore, the point of intersection is ${coord_latex}$.",
     ]
     return {
         "prompt_sa": prompt_sa,
@@ -1112,19 +1116,20 @@ def _render_problem_parts(
         "diagram_spec": diagram,
         "modelled_steps": [
             WorkedExampleStep(
-                step_latex=f"Set the two equations equal: ${rhs1} = {rhs2}$, giving $x = {ix}$.",
-                explanation_short="Locate the horizontal $x$-coordinate where the two lines meet.",
+                step_latex=f"${rhs1} = {rhs2}$",
+                explanation_short="Set the two $y$-expressions equal to find the $x$-coordinate of the intersection.",
                 active_highlight_ids=["pt_inter"],
             ),
             WorkedExampleStep(
-                step_latex=f"$y = {m1}({ix}){c1_op}$",
-                explanation_short=f"Substitute $x = {ix}$ into ${eq1}$ to confirm the $y$-coordinate.",
+                step_latex=f"$x = {ix}$",
+                explanation_short="Substitute this $x$-value into either equation to find $y$, then write the point $(x\\ ;\\ y)$.",
                 active_highlight_ids=["pt_inter"],
             ),
         ],
-        "faded_prompt": r"$y = \square$",
-        "faded_answer": str(iy),
-        "faded_expl": f"Therefore, the point of intersection is ${coord_latex}$.",
+        "faded_prompt": r"$\text{Point of intersection}:\ \square$",
+        "faded_answer": coord_plain,
+        "faded_input_type": "coordinate",
+        "faded_options": None,
     }
 
 
@@ -1138,7 +1143,8 @@ def _build_worked_example(
         modelled_steps=we_rendered["modelled_steps"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_answer"],
-        faded_step_explanation=we_rendered["faded_expl"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["diagram_spec"],
     )
 
@@ -1157,9 +1163,9 @@ def _build_distractors_and_misconceptions(
             MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
             MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
             MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
-            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
         ]
-        for opt_id in ("A", "B", "C", "None"):
+        for opt_id in ("A", "B", "C", "D"):
             if opt_id != t_letter:
                 misconceptions[opt_id] = (
                     "Check the family of the equation: $y = mx$ passes through $(0\\ ;\\ 0)$, $y = c$ is horizontal, and $x = k$ is vertical."
@@ -1368,7 +1374,7 @@ def _build_distractors_and_misconceptions(
         hint2 = "Multiply carefully, keeping track of negative signs."
     else:  # intersect_x_equal
         hint1 = "Locate where the two straight lines cross on the Cartesian plane and read the horizontal $x$-value."
-        hint2 = "You can also verify algebraically by setting $f(x) = g(x)$ and solving for $x$."
+        hint2 = "You can also verify algebraically by setting the two $y$-expressions equal and solving for $x$."
     socratic_steps = [
         SocraticStepServerOnly(
             step_index=0,

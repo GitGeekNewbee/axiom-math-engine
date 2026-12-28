@@ -528,6 +528,38 @@ def _build_gradient_triangle_diagram_cached(
 
 
 @lru_cache(maxsize=256)
+def _build_start_y_intercept_diagram_cached(c_val: int) -> dict[str, Any]:
+    """Build a spoiler-free Cartesian diagram showing ONLY the starting y-intercept (0 ; c)."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    axes = _make_axes_config(x_tick_step=1, y_tick_step=1)
+    points = [
+        make_cartesian_point(
+            "pt_yint",
+            0,
+            c_val,
+            prefix="",
+            show_coords=True,
+            color_role="primary",
+            highlight_id="pt_yint",
+        )
+    ]
+    alt_text = (
+        f"Cartesian plane showing only the starting y-intercept {format_sa_coord(0, c_val)} on the y-axis."
+    )
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=axes,
+        lines=[],
+        points=points,
+        alt_text=alt_text,
+    )
+    errors = validate_cartesian_spec(spec)
+    if errors:
+        raise ValueError(f"Invalid y-intercept diagram in {NODE_ID}: {errors}")
+    return spec
+
+
+@lru_cache(maxsize=256)
 def _build_three_lines_diagram_cached(
     lines_tuple: tuple[tuple[str, int, int, int, str, str], ...],
     alt_text: str,
@@ -745,8 +777,8 @@ def _render_problem_parts(
                 "Write down the exact gradient $m$ of this line."
             )
             steps_sa = [
-                f"Compare ${eq_latex}$ directly with standard form $y = mx + c$.",
-                f"The coefficient multiplying $x$ is the gradient $m$: $m = {m_latex}$.",
+                f"The equation ${eq_latex}$ is already in standard form.",
+                f"The coefficient multiplying $x$ is the gradient: $m = {m_latex}$.",
             ]
             y_at_den = c + m_frac.numerator
             c_sub = f"({c})" if c < 0 else str(c)
@@ -767,6 +799,8 @@ def _render_problem_parts(
                 "modelled_steps": modelled_steps,
                 "faded_prompt": r"$m = \square$",
                 "faded_canonical": m_plain,
+                "faded_input_type": "numeric",
+                "faded_options": None,
                 "diagram_spec": None,
             }
 
@@ -776,19 +810,20 @@ def _render_problem_parts(
             "Write down the coordinates of its $y$-intercept in South African $(x\\ ;\\ y)$ form."
         )
         steps_sa = [
-            f"Compare ${eq_latex}$ with standard form $y = mx + c$ to identify the constant term $c = {c}$.",
+            f"The equation ${eq_latex}$ is already in standard form.",
+            f"Read the constant term: $c = {c}$.",
             "Every $y$-intercept lies on the vertical $y$-axis where $x = 0$.",
             f"Write the $y$-intercept in South African coordinate form: $(0\\ ;\\ {c})$.",
         ]
         c_expr = f"+ {c}" if c >= 0 else f"- {abs(c)}"
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"Inspect ${eq_latex}$: substitute $x = 0$ to find the $y$-intercept.",
-                explanation_short="Every $y$-intercept lies on the vertical $y$-axis where $x = 0$.",
+                step_latex="Every $y$-intercept lies on the vertical $y$-axis, so set $x = 0$.",
+                explanation_short="Always put $x = 0$ as the first coordinate of a $y$-intercept.",
             ),
             WorkedExampleStep(
                 step_latex=f"$c = {m_latex}(0) {c_expr}$",
-                explanation_short="Evaluate to read the constant term $c$ giving the $y$-intercept $(0\\ ;\\ c)$.",
+                explanation_short="Evaluate $c$ and write the $y$-intercept in $(0\\ ;\\ c)$ form.",
             ),
         ]
         return {
@@ -796,8 +831,10 @@ def _render_problem_parts(
             "target_list": ["0", str(c)],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$c = \square$",
-            "faded_canonical": str(c),
+            "faded_prompt": r"$y\text{-intercept}:\ \square$",
+            "faded_canonical": format_sa_coord(0, c),
+            "faded_input_type": "coordinate",
+            "faded_options": None,
             "diagram_spec": None,
         }
 
@@ -806,6 +843,13 @@ def _render_problem_parts(
         grad_type: str = params["target_type"]
         m_frac = params["m_frac"]
         c_or_x: int = params["c_or_x"]
+        type_to_letter = {
+            "positive": "A",
+            "negative": "B",
+            "zero": "C",
+            "undefined": "D",
+        }
+        correct_letter = type_to_letter[grad_type]
         diagram_spec = copy.deepcopy(
             _build_single_line_classify_diagram_cached(
                 grad_type,
@@ -828,32 +872,24 @@ def _render_problem_parts(
         else:
             prompt_sa = (
                 "Analyse the straight-line graph on the Cartesian plane below. "
-                "Is the gradient $m$ of this line **positive**, **negative**, **zero**, or **undefined**?"
+                "Is the gradient $m$ of this line positive, negative, zero, or undefined?"
             )
         desc_map = {
             "positive": "As you trace the line from left to right, the $y$-values increase (the line rises upward).",
             "negative": "As you trace the line from left to right, the $y$-values decrease (the line falls downward).",
-            "zero": f"The line is completely horizontal ($y = {c_or_x}$), so the vertical change is $\\Delta y = 0$.",
-            "undefined": f"The line is completely vertical ($x = {c_or_x}$), so the horizontal change is zero and division by $0$ is undefined.",
+            "zero": "The line is completely horizontal, so the vertical change is $\\Delta y = 0$.",
+            "undefined": "The line is completely vertical, so the horizontal change is $\\Delta x = 0$.",
+        }
+        step2_map = {
+            "positive": "A rising line from left to right has $\\Delta y > 0$ when $\\Delta x > 0$.",
+            "negative": "A falling line from left to right has $\\Delta y < 0$ when $\\Delta x > 0$.",
+            "zero": "Dividing zero vertical rise by any non-zero run gives $m = 0$.",
+            "undefined": "Division by $\\Delta x = 0$ is not possible in mathematics.",
         }
         steps_sa = [
             desc_map[grad_type],
-            f"Therefore, the gradient of this straight line is **{grad_type}**.",
+            f"Therefore, the gradient of this straight line is {grad_type}.",
         ]
-        if grad_type == "undefined":
-            faded_prompt = r"$x = \square$"
-            faded_canonical = str(c_or_x)
-            step2_latex = f"$x = 0 + {c_or_x}$" if c_or_x >= 0 else f"$x = 0 - {abs(c_or_x)}$"
-            step2_exp = "Every point on this vertical line has the same constant $x$-value, so its gradient is **undefined**."
-        else:
-            assert m_frac is not None
-            faded_prompt = r"$m = \square$"
-            faded_canonical = _frac_to_plain(m_frac)
-            y_next = c_or_x + m_frac.numerator
-            c_sub = f"({c_or_x})" if c_or_x < 0 else str(c_or_x)
-            dx_step = m_frac.denominator if grad_type != "zero" else 2
-            step2_latex = f"$m = \\dfrac{{{y_next} - {c_sub}}}{{{dx_step} - 0}}$"
-            step2_exp = f"This line has a **{grad_type}** gradient."
         modelled_steps = [
             WorkedExampleStep(
                 step_latex=desc_map[grad_type],
@@ -861,18 +897,26 @@ def _render_problem_parts(
                 active_highlight_ids=["line_main"],
             ),
             WorkedExampleStep(
-                step_latex=step2_latex,
-                explanation_short=step2_exp,
+                step_latex=step2_map[grad_type],
+                explanation_short="Match this rise-over-run behaviour to the correct gradient category.",
                 active_highlight_ids=["line_main"],
             ),
         ]
+        faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Positive"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Negative"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Zero"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="Undefined"),
+        ]
         return {
             "prompt_sa": prompt_sa,
-            "target_list": [grad_type],
+            "target_list": [correct_letter],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Gradient type}:\ \square$",
+            "faded_canonical": correct_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
             "diagram_spec": diagram_spec,
         }
 
@@ -894,7 +938,7 @@ def _render_problem_parts(
         if sv == "gradient_from_graph_triangle":
             diagram_spec = copy.deepcopy(
                 _build_gradient_triangle_diagram_cached(
-                    x1, y1, x2, y2, show_delta_labels=is_worked_example, prefix_a="A", prefix_b="B"
+                    x1, y1, x2, y2, show_delta_labels=False, prefix_a="A", prefix_b="B"
                 )
             )
             prompt_sa = (
@@ -908,7 +952,8 @@ def _render_problem_parts(
             )
 
         steps_sa = [
-            f"Identify $(x_1\\ ;\\ y_1) = {a_coord}$ and $(x_2\\ ;\\ y_2) = {b_coord}$.",
+            f"Identify the first point: $(x_1\\ ;\\ y_1) = {a_coord}$.",
+            f"Identify the second point: $(x_2\\ ;\\ y_2) = {b_coord}$.",
             "$m = \\dfrac{y_2 - y_1}{x_2 - x_1}$",
             f"$m = \\dfrac{{{y2} - {y1_sub}}}{{{x2} - {x1_sub}}}$",
             f"$m = \\dfrac{{{dy}}}{{{dx}}}$",
@@ -933,6 +978,8 @@ def _render_problem_parts(
             "modelled_steps": modelled_steps,
             "faded_prompt": r"$m = \square$",
             "faded_canonical": m_plain,
+            "faded_input_type": "numeric",
+            "faded_options": None,
             "diagram_spec": diagram_spec,
         }
 
@@ -984,6 +1031,8 @@ def _render_problem_parts(
                 "modelled_steps": modelled_steps,
                 "faded_prompt": r"$m = \square$",
                 "faded_canonical": m_plain,
+                "faded_input_type": "numeric",
+                "faded_options": None,
                 "diagram_spec": None,
             }
 
@@ -1015,12 +1064,13 @@ def _render_problem_parts(
                 "modelled_steps": modelled_steps,
                 "faded_prompt": r"$c = \square$",
                 "faded_canonical": str(c_val),
+                "faded_input_type": "numeric",
+                "faded_options": None,
                 "diagram_spec": None,
             }
 
         # rewrite_full_std_eq
         std_plain: str = params["std_plain"]
-        rhs_plain = std_plain.split("=", 1)[1].strip()
         prompt_sa = (
             f"Rewrite the equation ${eq_raw}$ into standard form. "
             "Write your complete equation starting with $y =$."
@@ -1046,8 +1096,10 @@ def _render_problem_parts(
             "target_list": [std_plain],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": rhs_plain,
+            "faded_prompt": r"$\text{Standard form}:\ \square$",
+            "faded_canonical": std_plain,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "diagram_spec": None,
         }
 
@@ -1064,13 +1116,10 @@ def _render_problem_parts(
         rise_dir = "up" if rise > 0 else "down"
         rise_op = f"+ {rise}" if rise > 0 else f"- {abs(rise)}"
 
+        # Spoiler-free worked-example diagram: show ONLY the starting y-intercept (0 ; c)
         diagram_spec = None
         if is_worked_example:
-            diagram_spec = copy.deepcopy(
-                _build_gradient_triangle_diagram_cached(
-                    0, c_val, nx, ny, show_delta_labels=True, prefix_a="", prefix_b=""
-                )
-            )
+            diagram_spec = copy.deepcopy(_build_start_y_intercept_diagram_cached(c_val))
 
         if sv == "step_from_y_int_std":
             prompt_sa = (
@@ -1080,22 +1129,22 @@ def _render_problem_parts(
             )
             steps_sa = [
                 f"Start at the $y$-intercept $(0\\ ;\\ {c_val})$.",
-                f"Add the horizontal run $\\Delta x = {run}$: $x = 0 + {run}$",
+                f"Add the horizontal run of ${run}$: $x = 0 + {run}$",
                 f"$x = {nx}$",
-                f"Apply the vertical rise $\\Delta y = {rise}$ (${abs(rise)}$ units {rise_dir}): $y = {c_val} {rise_op}$",
+                f"Apply the vertical rise (${abs(rise)}$ units {rise_dir}): $y = {c_val} {rise_op}$",
                 f"$y = {ny}$",
                 f"Write the next plotted point in South African form: ${_sa_coord_latex(nx, ny)}$.",
             ]
             modelled_steps = [
                 WorkedExampleStep(
-                    step_latex=f"Start at $(0\\ ;\\ {c_val})$ and step right by $\\Delta x = {run}$ to reach $x = {nx}$.",
+                    step_latex=f"Start at $(0\\ ;\\ {c_val})$ and step right by ${run}$ units to reach $x = {nx}$.",
                     explanation_short="The denominator of $m = \\dfrac{\\Delta y}{\\Delta x}$ gives the horizontal run to the right.",
-                    active_highlight_ids=["pt_a", "tri_main"] if diagram_spec else None,
+                    active_highlight_ids=["pt_yint"] if diagram_spec else None,
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {c_val} {rise_op}$",
-                    explanation_short=f"Now apply the vertical rise ($\\Delta y = {rise}$, moving {rise_dir}) to find the new $y$-coordinate.",
-                    active_highlight_ids=["pt_b", "tri_main"] if diagram_spec else None,
+                    explanation_short=f"Apply the vertical rise ($\\Delta y = {rise}$, moving {rise_dir}), then write the full coordinate $(x\\ ;\\ y)$.",
+                    active_highlight_ids=["pt_yint"] if diagram_spec else None,
                 ),
             ]
         else:
@@ -1105,10 +1154,11 @@ def _render_problem_parts(
                 "Write down the coordinates of the next plotted point in South African $(x\\ ;\\ y)$ form."
             )
             steps_sa = [
-                f"Rewrite ${eq_display}$ into standard form: ${std_latex}$.",
+                f"Start with ${eq_display}$ and isolate $y$ to write it in standard form:",
+                f"${std_latex}$",
                 f"Identify the $y$-intercept $(0\\ ;\\ {c_val})$ and gradient $m = \\dfrac{{{rise}}}{{{run}}}$.",
-                f"Step right by $\\Delta x = {run}$: $x = {nx}$.",
-                f"Step vertically by $\\Delta y = {rise}$: $y = {c_val} {rise_op}$",
+                f"Step right by ${run}$ units to get $x = {nx}$.",
+                f"Step vertically by ${rise}$ units: $y = {c_val} {rise_op}$",
                 f"$y = {ny}$",
                 f"The next plotted point is ${_sa_coord_latex(nx, ny)}$.",
             ]
@@ -1116,12 +1166,12 @@ def _render_problem_parts(
                 WorkedExampleStep(
                     step_latex=f"${std_latex}$",
                     explanation_short="Rewrite into standard form $y = mx + c$ first to read $(0\\ ;\\ c)$ and $m = \\dfrac{\\Delta y}{\\Delta x}$.",
-                    active_highlight_ids=["line_main"] if diagram_spec else None,
+                    active_highlight_ids=["pt_yint"] if diagram_spec else None,
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {c_val} {rise_op}$",
-                    explanation_short=f"From $(0\\ ;\\ {c_val})$, step right by $\\Delta x = {run}$ ($x = {nx}$) and apply vertical rise $\\Delta y = {rise}$.",
-                    active_highlight_ids=["pt_b", "tri_main"] if diagram_spec else None,
+                    explanation_short=f"From $(0\\ ;\\ {c_val})$, step right by $\\Delta x = {run}$ ($x = {nx}$) and apply vertical rise $\\Delta y = {rise}$ to get $(x\\ ;\\ y)$.",
+                    active_highlight_ids=["pt_yint"] if diagram_spec else None,
                 ),
             ]
 
@@ -1130,8 +1180,10 @@ def _render_problem_parts(
             "target_list": [str(nx), str(ny)],
             "steps_sa": steps_sa,
             "modelled_steps": modelled_steps,
-            "faded_prompt": r"$y = \square$",
-            "faded_canonical": str(ny),
+            "faded_prompt": r"$\text{Next point}:\ \square$",
+            "faded_canonical": format_sa_coord(nx, ny),
+            "faded_input_type": "coordinate",
+            "faded_options": None,
             "diagram_spec": diagram_spec,
         }
 
@@ -1167,28 +1219,33 @@ def _render_problem_parts(
     steps_sa = [
         f"From ${eq_display}$, the $y$-intercept is $(0\\ ;\\ {tc})$.",
         f"The gradient is $m = {_frac_to_latex(tm)}$, so the line {dir_word}.",
-        f"Only **Line ${t_letter}$** cuts the $y$-axis at $(0\\ ;\\ {tc})$ with this gradient.",
+        f"Only Line ${t_letter}$ cuts the $y$-axis at $(0\\ ;\\ {tc})$ with this gradient.",
     ]
-    tc_op = f"+ {tc}" if tc >= 0 else f"- {abs(tc)}"
     modelled_steps = [
         WorkedExampleStep(
-            step_latex=f"Read the gradient from ${eq_display}$: $m = {_frac_to_latex(tm)}$ ({dir_word}).",
+            step_latex=f"From the coefficient of $x$, the gradient is $m = {_frac_to_latex(tm)}$ ({dir_word}).",
             explanation_short="The sign of $m$ immediately eliminates lines sloping in the opposite direction.",
-            active_highlight_ids=[f"line_{t_letter.lower()}"],
         ),
         WorkedExampleStep(
-            step_latex=f"$c = {_frac_to_latex(tm)}(0) {tc_op}$",
-            explanation_short=f"Evaluate at $x = 0$ to match the $y$-intercept to Line ${t_letter}$.",
-            active_highlight_ids=[f"line_{t_letter.lower()}"],
+            step_latex=f"Read the $y$-intercept: $(0\\ ;\\ {tc})$ on the vertical $y$-axis.",
+            explanation_short="Identify which plotted line cuts the $y$-axis at $(0\\ ;\\ c)$ with the matching slope.",
         ),
+    ]
+    faded_options = [
+        MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+        MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+        MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+        MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
     ]
     return {
         "prompt_sa": prompt_sa,
         "target_list": [t_letter],
         "steps_sa": steps_sa,
         "modelled_steps": modelled_steps,
-        "faded_prompt": r"$c = \square$",
-        "faded_canonical": str(tc),
+        "faded_prompt": r"$\text{Matching line}:\ \square$",
+        "faded_canonical": t_letter,
+        "faded_input_type": "mcq",
+        "faded_options": faded_options,
         "diagram_spec": diagram_spec,
     }
 
@@ -1200,6 +1257,8 @@ def _build_worked_example(kp_level: int, we_rendered: dict[str, Any]) -> Interac
         modelled_steps=we_rendered["modelled_steps"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_canonical"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["diagram_spec"],
     )
 
@@ -1220,20 +1279,20 @@ def _build_distractors_and_misconceptions(
     # 1. Single-select MCQ: Classify Gradient Type
     if task_id == "pfa_classify_gradient_type":
         target_type: str = params["target_type"]
-        choices = ["positive", "negative", "zero", "undefined"]
-        labels = {
-            "positive": "Positive",
-            "negative": "Negative",
-            "zero": "Zero",
-            "undefined": "Undefined",
-        }
-        mc_options = [
-            MultipleChoiceOption(option_id=opt, label_sa_latex=labels[opt])
-            for opt in choices
+        choices = [
+            ("A", "positive", "Positive"),
+            ("B", "negative", "Negative"),
+            ("C", "zero", "Zero"),
+            ("D", "undefined", "Undefined"),
         ]
-        for opt in choices:
-            if opt != target_type:
-                misconceptions[opt] = (
+        mc_options = [
+            MultipleChoiceOption(option_id=oid, label_sa_latex=lbl)
+            for oid, _key, lbl in choices
+        ]
+        correct_letter = next(oid for oid, key, _lbl in choices if key == target_type)
+        for oid, _key, _lbl in choices:
+            if oid != correct_letter:
+                misconceptions[oid] = (
                     "Trace the line from left to right: rising is positive, falling is negative, "
                     "horizontal is zero, and vertical is undefined."
                 )
@@ -1244,7 +1303,7 @@ def _build_distractors_and_misconceptions(
                     "Place your finger on the left side of the line and trace it toward the right. "
                     "Does it rise, fall, stay completely flat, or go straight up and down?"
                 ),
-                expected_sub_answer_exprs=[target_type],
+                expected_sub_answer_exprs=[correct_letter],
                 expected_arity=1,
             ),
             SocraticStepServerOnly(
@@ -1252,11 +1311,11 @@ def _build_distractors_and_misconceptions(
                 hint_sa_latex=(
                     "Remember: horizontal lines have gradient zero ($\\Delta y = 0$), while vertical lines have an undefined gradient ($\\Delta x = 0$)."
                 ),
-                expected_sub_answer_exprs=[target_type],
+                expected_sub_answer_exprs=[correct_letter],
                 expected_arity=1,
             ),
         ]
-        return mc_options, target_type, misconceptions, socratic_steps
+        return mc_options, correct_letter, misconceptions, socratic_steps
 
     # 2. Single-select MCQ: Match Equation to Plotted Line A/B/C
     if task_id == "pfa_match_eq_to_line":
@@ -1265,9 +1324,9 @@ def _build_distractors_and_misconceptions(
             MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
             MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
             MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
-            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
         ]
-        for opt_id in ("A", "B", "C", "None"):
+        for opt_id in ("A", "B", "C", "D"):
             if opt_id != t_letter:
                 misconceptions[opt_id] = (
                     "Check both the $y$-intercept $(0\\ ;\\ c)$ on the vertical axis and whether the gradient $m$ rises (positive) or falls (negative) from left to right."
