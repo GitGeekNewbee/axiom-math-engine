@@ -1,38 +1,40 @@
 # AXIOM_STATE.md — Ground-Truth Project Handover
 
-**Last Updated:** 27 December 2026  
-**Release Milestone:** `v0.5-prebeta-classroom-ux` (live production tag) + **Wave 6 Linear Graphs Realignment Complete** (PRs #10–#12 on `axiom-math-engine` `main` `3fbefb9`)  
+**Last Updated:** 28 December 2026  
+**Release Milestone:** `v0.6-wave6-linear-graphs` (live production tag across both repos — Wave 6 Linear Graphs `gr9_pfa_014`–`gr9_pfa_019` deployed & seeded to Neon PostgreSQL)  
 **Target Launch:** 13 January 2027 — Grade 9 Live Classroom Beta at Harvest Combined School  
-**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **59** compiled CAPS nodes).
+**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **59** compiled CAPS blueprints; **650** total CAPS nodes, **1 041** directed edges, `0` cycles).
 
 ---
 
 ## 1. Release Milestone & Live Deployment State
 
-* **Live Production Release Tag (`v0.5-prebeta-classroom-ux`):**
-  * **Backend (`axiom-math-engine`, tagged production release):** commit `23fd178` (current `main` at `3fbefb9` with Wave 6 PRs #10–#12 merged)
-  * **Frontend (`axiom-frontend`, `main`):** commit `bad81d0`
-* **Live Production Endpoints (Verified 26 December 2026):**
+* **Live Production Release Tag (`v0.6-wave6-linear-graphs`):**
+  * **Backend (`axiom-math-engine`, `main`):** commit `5322de6`
+  * **Frontend (`axiom-frontend`, `main`):** commit `93228b0`
+* **Live Production Endpoints (Verified 28 December 2026):**
   * **Frontend (Vercel):** `https://axiom-frontend-cyan.vercel.app` (HTTP 200)
-  * **Backend (Google Cloud Run):** `https://axiom-math-engine-364807343834.us-central1.run.app` (OpenAPI live with `/v1/practice/leaderboard`; curriculum endpoints auth-protected)
+  * **Backend (Google Cloud Run):** `https://axiom-math-engine-364807343834.us-central1.run.app` (deployed via GitHub `main` Cloud Build trigger; OpenAPI live; curriculum endpoints auth-protected)
 * **Database & Migrations:**
   * Latest migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon).
-  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux` or Wave 6.
+  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux` or `v0.6-wave6-linear-graphs`.
+  * Live **Neon PostgreSQL** is seeded with **650** CAPS nodes, **1 041** directed edges (`0` cycles), and all **59** compiled Grade 9 CAPS blueprints.
 * **Stack Summary:**
-  * **Frontend:** `C:\Users\Hagan\Desktop\axiom-frontend` — Next.js `16.4.5` (`--webpack`, never Turbopack), TypeScript, Tailwind CSS (`@tailwindcss/postcss`), KaTeX (`SaLatexMath`), deterministic SVG (`GeometryDiagram.tsx`).
+  * **Frontend:** `C:\Users\Hagan\Desktop\axiom-frontend` — Next.js `16.4.5` (`--webpack`, never Turbopack), TypeScript, Tailwind CSS (`@tailwindcss/postcss`), KaTeX (`SaLatexMath`), deterministic SVG (`GeometryDiagram.tsx`, Cartesian Plane Renderer v1.0).
   * **Backend:** `C:\Users\Hagan\Desktop\axiom-math-engine` — FastAPI, Python, SQLAlchemy (async), Neon PostgreSQL, SymPy deterministic verification, NetworkX DAG + FSRS/FIRe adaptive engine.
 
 ---
 
 ## 2. Verified Test & Build Gate Baseline
 
-* **Backend (`axiom-math-engine`, Wave 6 `main` `3fbefb9`):**
-  * `pytest -q -m "not redteam_llm"`: **594 passed, 0 failed**
-  * `scripts/lint_blueprint.py blueprints`: **59/59** compiled Grade 9 nodes checked, `0` issues
-  * `scripts/validate_curriculum_dag.py`: **PASS** — **59/59** compiled Grade 9 nodes, **116/116** weighted prerequisite edges, `0` cycles, `0` self-loops, `0` dangling edges, exact parity with `axiom_local.db` (650/650 full catalogue nodes, 1 041/1 041 edges)
+* **Backend (`axiom-math-engine`, `v0.6-wave6-linear-graphs` `main` `5322de6`):**
+  * `pytest -q -m "not redteam_llm"`: **613 passed, 0 failed**
+  * `scripts/lint_blueprint.py blueprints`: **59/59** compiled Grade 9 CAPS blueprints checked, `0` issues
+  * `scripts/validate_curriculum_dag.py`: **PASS** — **59/59** compiled Grade 9 blueprints, **116/116** weighted prerequisite edges among compiled nodes, **650** total CAPS nodes, **1 041** directed edges, `0` cycles, `0` self-loops, `0` dangling edges, seeded to live Neon PostgreSQL
   * `scripts/verify_node.py gr9_pfa_014 gr9_pfa_015 gr9_pfa_016 gr9_pfa_017 gr9_pfa_018 gr9_pfa_019` (4 800 seeds total, KP1–KP4): **6 passed, 0 flagged** (28/28 embedded `cartesian-diagram` specs pass `validate_cartesian_spec(spec) == []`)
   * `ruff`: **0 errors** across all modified/added files
-* **Frontend (`axiom-frontend`, `v0.5-prebeta-classroom-ux`):**
+  * **5-Agent QA Swarm (`scripts/qa_swarm.py`):** Wave 6 run for `gr9_pfa_014`–`gr9_pfa_019` hit an external Gemini API `503`/`429` spike during `-Mode Full` and can be run standalone (`.\.venv\Scripts\python.exe scripts\qa_swarm.py --nodes gr9_pfa_014 gr9_pfa_015 gr9_pfa_016 gr9_pfa_017 gr9_pfa_018 gr9_pfa_019 --concurrency 1`) once demand settles.
+* **Frontend (`axiom-frontend`, `v0.6-wave6-linear-graphs` `main` `93228b0`):**
   * `npx tsc --noEmit`: **0 errors**
   * `npm run lint`: **0 errors/warnings**
   * `npm run build` (Next.js `16.4.5` `--webpack`): **passed**, 7/7 static pages generated
@@ -50,14 +52,20 @@
 
 ## 3. Completed Curriculum Waves & Locked Contracts
 
-### Wave 6 Complete (Term 3 — Linear Graphs, PRs #10–#12)
-Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the `59/59` baseline:
+### Wave 6 Complete (`v0.6-wave6-linear-graphs` — Term 3 Linear Graphs, PRs #10–#12 & #14)
+Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the `59/59` baseline and seeded to live Neon PostgreSQL:
 1. `gr9_pfa_014` — The Cartesian Plane, Plotting Points, and the Table Method (with native v1.0 Quadrant I–IV callout diagram)
 2. `gr9_pfa_015` — Standard Form ($y = mx + c$), Gradient, and the Gradient-Intercept Method
 3. `gr9_pfa_016` — The Dual-Intercept Method
 4. `gr9_pfa_017` — Special Lines and Points of Intersection ($y = mx$, $y = x$, $y = -x$, $y = c$, $x = k$)
 5. `gr9_pfa_018` — Parallel Lines, Perpendicular Lines, and Testing Points ($\text{LHS} = \text{RHS}$)
 6. `gr9_pfa_019` — Determining the Equation of a Straight Line (Capstone + integrated multi-line graphs)
+
+**New Wave 6 & Print Studio Contracts Locked in `v0.6-wave6-linear-graphs`:**
+* **Option B Pen-and-Paper Sketching:** Worksheet items keep `diagram_spec = None` (spoiler-free); Print Studio exposes `memo_items[i].solution_visual_spec` for the Teacher Memo only.
+* **Print Studio Memo Final Answers:** MCQ `final_answer_sa` is formatted cleanly as `"Option X: <label>"` (never double-prefixed on the frontend); single coordinate-pair answers retain outer parentheses in SA `"(x ; y)"` format.
+* **Fixed-Stem MCQ Deduplication (`app/api/practice.py`):** `_bundle_dedup_key` / `_problem_dedup_key` combine `prompt_sa_latex` + sorted normalised `mc_options` for MCQ `ui_input_type`s so fixed-stem MCQs (e.g., `gr9_pfa_016` `fails_origin_mcq`) generate genuinely fresh twins and remain shuffle-invariant.
+* **Local-Dev Teacher Dashboard Bypass:** Local dev allows `/teacher` and `/v1/teacher/*` when `NEXT_PUBLIC_REQUIRE_AUTH=false` (frontend) and `effective_require_auth=False` with no `Authorization` header (backend), plus an `8 000 ms` `AbortController` timeout on `/v1/auth/me`; production (`APP_ENV=production` / `REQUIRE_AUTH=true`) stays strictly fail-closed.
 
 ### Classroom UX Capabilities (`v0.5-prebeta-classroom-ux`)
 1. **Deterministic DBE CAPS Grade 9 ATP Pacing & Strand Rename:**
@@ -88,7 +96,7 @@ Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the `59/59` base
 * **Paper-First Attempt 1 & 1-Slip Retry Fork:** Paper-first bare final answer on Attempt 1 (with explicit opt-outs for `gr9_equ_003` domain restrictions and formal geometry proofs) and capped 1-slip retry fork (`used_slip_retry`, disabled on MCQs).
 * **Anti-Spoiler, Privacy & Vocabulary Hygiene:** Zero Attempt-1 spoiler leaks, zero raw learner input echo, and `## Key Vocabulary` headings (never display `"EFAL"` in learner or teacher UI).
 * **Editorial & Staff Conventions:** South African / British English spelling (`analyse`, `normaliser`, `personalisation`, `factorisation`, `programme`, `standardise`), Title Case headings (no all-caps UI labels), and refer to school staff as **teachers** or **educators**.
-* **Protected Infrastructure & Auth:** `@harvestschools.org.za` Google Workspace OIDC with fail-closed production defaults (`REQUIRE_AUTH=true`, `ENABLE_INSPECTOR_ENDPOINTS=false`, `ENABLE_DEV_ROUTES=false`), SA Copyright Act 98 of 1978 footer (`CopyrightFooter.tsx`), and Next.js `--webpack` build pin.
+* **Protected Infrastructure & Auth:** `@harvestschools.org.za` Google Workspace OIDC with fail-closed production defaults (`APP_ENV=production` / `REQUIRE_AUTH=true`, `ENABLE_INSPECTOR_ENDPOINTS=false`, `ENABLE_DEV_ROUTES=false`), local-dev Teacher Dashboard bypass gated strictly on `NEXT_PUBLIC_REQUIRE_AUTH=false` / `effective_require_auth=False` (no `Authorization` header) with an `8 000 ms` `AbortController` timeout on `/v1/auth/me`, SA Copyright Act 98 of 1978 footer (`CopyrightFooter.tsx`), and Next.js `--webpack` build pin.
 
 ---
 
