@@ -51,6 +51,7 @@ VALID_UI_INPUT_TYPES = {
     "multi_line_steps",
     "multi_part_inputs",
     "statement_reason_picker",
+    "sketch_with_self_check",
 }
 VALID_GRADING_MODES = {
     "symbolic_exact",

@@ -489,8 +489,22 @@ Sketch $x - y = 4$ using the Dual-Intercept Method, paying close attention to th
 ```
 
 The exact same direct substitution works on any rearranged linear equation:
-- For $x + 3y = 9$: letting $x = 0$ gives $3y = 9$ so $y = 3$, giving $(0\ ;\ 3)$; letting $y = 0$ gives $x = 9$, giving $(9\ ;\ 0)$.
-- For $1 - y = x$: letting $x = 0$ gives $1 - y = 0$ so $y = 1$, giving $(0\ ;\ 1)$; letting $y = 0$ gives $1 = x$, giving $(1\ ;\ 0)$.
+- For $x + 3y = 9$:
+  - Letting $x = 0$:
+    $$3y = 9$$
+    $$y = 3$$
+    This gives $(0\ ;\ 3)$.
+  - Letting $y = 0$:
+    $$x = 9$$
+    This gives $(9\ ;\ 0)$.
+- For $1 - y = x$:
+  - Letting $x = 0$:
+    $$1 - y = 0$$
+    $$y = 1$$
+    This gives $(0\ ;\ 1)$.
+  - Letting $y = 0$:
+    $$1 = x$$
+    This gives $(1\ ;\ 0)$.
 
 ## Watch Out: When the Dual-Intercept Method Fails
 
@@ -507,7 +521,7 @@ Analyse what happens if you try the Dual-Intercept Method on $y = 2x$:
   This gives the **exact same point** $(0\ ;\ 0)$!
 
 One point is **not enough** to determine a straight line. Whenever a straight line passes through the origin ($y = mx$), you must find a **second point** using either:
-- The **Table Method** (choose a convenient non-zero value such as $x = 1$, giving $y = 2(1) = 2$ and the point $(1\ ;\ 2)$), or
+- The **Table Method** (choose a convenient non-zero value such as $x = 1$, giving $y = 2$ and the point $(1\ ;\ 2)$), or
 - The **Gradient-Intercept Method** (start at $(0\ ;\ 0)$ and step right by $1$ and up by $2$ to reach $(1\ ;\ 2)$).
 
 ```cartesian-diagram

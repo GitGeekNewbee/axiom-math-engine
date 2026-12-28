@@ -32,6 +32,10 @@ from app.generators.base import (
     InteractiveWorkedExample,
     MultipleChoiceOption,
     QuestionGenerator,
+    SketchAnchorSpec,
+    SketchBoundsSpec,
+    SketchSelfCheckItem,
+    SketchTaskSpec,
     SocraticStepServerOnly,
     WorkedExampleStep,
 )
@@ -100,7 +104,22 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
         ("pfa_dual_intercept_match_graph", "match_graph_dual_int"),
         ("pfa_dual_intercept_fails_origin", "fails_origin_mcq"),
         ("pfa_dual_intercept_second_intercept", "second_intercept_calc"),
+        ("pfa_sketch_dual_intercept", "sketch_dual_intercept"),
     ],
+}
+
+# 50/50 Pen-and-Paper Sketching mix for KP 4: even seeds -> sketching, odd seeds -> answer-only.
+_SKETCH_MIX_SLOTS: dict[int, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {
+    4: (
+        [
+            ("pfa_dual_intercept_match_graph", "match_graph_dual_int"),
+            ("pfa_dual_intercept_fails_origin", "fails_origin_mcq"),
+            ("pfa_dual_intercept_second_intercept", "second_intercept_calc"),
+        ],
+        [
+            ("pfa_sketch_dual_intercept", "sketch_dual_intercept"),
+        ],
+    ),
 }
 
 
@@ -178,6 +197,15 @@ def _select_cycled_slot(
     rng: random.Random,
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
+    if lvl in _SKETCH_MIX_SLOTS:
+        answer_slots, sketch_slots = _SKETCH_MIX_SLOTS[lvl]
+        if seed is None:
+            group = sketch_slots if rng.randrange(2) == 0 else answer_slots
+            return rng.choice(group)
+        s = int(seed)
+        if s % 2 == 0:
+            return sketch_slots[(s // 2 - 1) % len(sketch_slots)]
+        return answer_slots[((s - 1) // 2) % len(answer_slots)]
     slots = _TIER_SLOTS[lvl]
     if seed is not None:
         return slots[(int(seed) - 1) % len(slots)]
@@ -400,6 +428,107 @@ _KP3_REARRANGED_POOL: list[dict[str, Any]] = [
     },
 ]
 
+# Option B Dual-Intercept sketching pool (c != 0 so both intercepts are distinct and inside [-4, 4])
+# Each entry: (eq_latex, eq_plain, x_int, y_int, x_steps, y_steps)
+_KP4_SKETCH_DUAL_POOL: list[dict[str, Any]] = [
+    {
+        "eq_latex": "y = 2x - 4",
+        "eq_plain": "y = 2x - 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 = 2x - 4", "2x = 4", "x = 2"],
+        "y_steps": ["y = 2(0) - 4", "y = -4"],
+    },
+    {
+        "eq_latex": "y = -2x + 4",
+        "eq_plain": "y = -2x + 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["0 = -2x + 4", "2x = 4", "x = 2"],
+        "y_steps": ["y = -2(0) + 4", "y = 4"],
+    },
+    {
+        "eq_latex": "y = x - 3",
+        "eq_plain": "y = x - 3",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["0 = x - 3", "x = 3"],
+        "y_steps": ["y = 0 - 3", "y = -3"],
+    },
+    {
+        "eq_latex": "y = -x + 4",
+        "eq_plain": "y = -x + 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["0 = -x + 4", "x = 4"],
+        "y_steps": ["y = -0 + 4", "y = 4"],
+    },
+    {
+        "eq_latex": "y = 2x + 3",
+        "eq_plain": "y = 2x + 3",
+        "x_int": Fraction(-3, 2),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["0 = 2x + 3", "2x = -3", "x = -1{,}5"],
+        "y_steps": ["y = 2(0) + 3", "y = 3"],
+    },
+    {
+        "eq_latex": "y = -2x - 3",
+        "eq_plain": "y = -2x - 3",
+        "x_int": Fraction(-3, 2),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["0 = -2x - 3", "2x = -3", "x = -1{,}5"],
+        "y_steps": ["y = -2(0) - 3", "y = -3"],
+    },
+    {
+        "eq_latex": "2x + 3y = 6",
+        "eq_plain": "2x + 3y = 6",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["2x + 3(0) = 6", "2x = 6", "x = 3"],
+        "y_steps": ["2(0) + 3y = 6", "3y = 6", "y = 2"],
+    },
+    {
+        "eq_latex": "3x + 2y = 6",
+        "eq_plain": "3x + 2y = 6",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["3x + 2(0) = 6", "3x = 6", "x = 2"],
+        "y_steps": ["3(0) + 2y = 6", "2y = 6", "y = 3"],
+    },
+    {
+        "eq_latex": "x - 2y = 4",
+        "eq_plain": "x - 2y = 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["x - 2(0) = 4", "x = 4"],
+        "y_steps": ["0 - 2y = 4", "-2y = 4", "y = -2"],
+    },
+    {
+        "eq_latex": "2x - y = 4",
+        "eq_plain": "2x - y = 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["2x - 0 = 4", "2x = 4", "x = 2"],
+        "y_steps": ["2(0) - y = 4", "-y = 4", "y = -4"],
+    },
+    {
+        "eq_latex": "2y - x = 4",
+        "eq_plain": "2y - x = 4",
+        "x_int": Fraction(-4, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["2(0) - x = 4", "-x = 4", "x = -4"],
+        "y_steps": ["2y - 0 = 4", "2y = 4", "y = 2"],
+    },
+    {
+        "eq_latex": "x + y = -3",
+        "eq_plain": "x + y = -3",
+        "x_int": Fraction(-3, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["x + 0 = -3", "x = -3"],
+        "y_steps": ["0 + y = -3", "y = -3"],
+    },
+]
+
 # Pre-validated triples for KP 4a (Match Equation to Labelled Lines A, B, C)
 # Each entry: (eq_latex, x_int, y_int, d1_x, d1_y, d2_x, d2_y, is_rearranged)
 _KP4_MATCH_POOL: list[tuple[str, int, int, int, int, int, int, bool]] = [
@@ -479,6 +608,45 @@ def _cached_single_line_intercepts_diagram(a: int, b: int) -> dict[str, Any]:
         ),
     )
     assert validate_cartesian_spec(spec) == [], f"Invalid single-line diagram for ({a}, {b})"
+    return spec
+
+
+@lru_cache(maxsize=256)
+def _cached_sketch_dual_diagram(
+    x_num: int,
+    x_den: int,
+    y_num: int,
+    y_den: int,
+    eq_label: str,
+) -> dict[str, Any]:
+    """Single straight line with labelled x-intercept (a ; 0) and y-intercept (0 ; b)."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    x_dec = dec(x_num) / dec(x_den)
+    y_dec = dec(y_num) / dec(y_den)
+    slope_dec = -y_dec / x_dec
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=_make_axes_config(1, 1),
+        lines=[
+            make_cartesian_line(
+                "line_main",
+                slope=slope_dec,
+                y_intercept=y_dec,
+                domain=domain,
+                label=eq_label,
+                color_role="primary",
+            ),
+        ],
+        points=[
+            make_cartesian_point("pt_x", x_dec, 0, show_coords=True, color_role="accent"),
+            make_cartesian_point("pt_y", 0, y_dec, show_coords=True, color_role="secondary"),
+        ],
+        alt_text=(
+            f"Straight line {eq_label} crossing the x-axis at "
+            f"({format_sa_number(x_dec)} ; 0) and the y-axis at (0 ; {format_sa_number(y_dec)})."
+        ),
+    )
+    assert validate_cartesian_spec(spec) == [], f"Invalid sketch dual diagram for {eq_label}"
     return spec
 
 
@@ -616,6 +784,25 @@ def _sample_params(
             "target_letter": target_letter,
         }
 
+    if sub_variant == "sketch_dual_intercept":
+        item = rng.choice(_KP4_SKETCH_DUAL_POOL)
+        x_int: Fraction = item["x_int"]
+        y_int: Fraction = item["y_int"]
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "eq_display": item["eq_latex"],
+            "eq_plain": item["eq_plain"],
+            "x_int": x_int,
+            "y_int": y_int,
+            "x_steps": list(item["x_steps"]),
+            "y_steps": list(item["y_steps"]),
+            "anchor1_coord": _sa_coord_plain(x_int, Fraction(0, 1)),
+            "anchor2_coord": _sa_coord_plain(Fraction(0, 1), y_int),
+            "target_x": x_int,
+            "target_y": Fraction(0, 1),
+        }
+
     # KP 4c: second_intercept_calc
     use_rearranged = rng.choice([True, False])
     ask_for = rng.choice(["x_int", "y_int"])
@@ -677,6 +864,8 @@ def _std_x_steps(m: Fraction, c: int, x_int: Fraction) -> list[str]:
 
 
 def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, ...]:
+    if task_id == "pfa_sketch_dual_intercept":
+        return (_frac_to_sa_plain(params["x_int"]),)
     if task_id in {"pfa_dual_intercept_match_graph", "pfa_dual_intercept_fails_origin"}:
         return (str(params["target_letter"]),)
     return (_frac_to_sa_plain(params["target_x"]), _frac_to_sa_plain(params["target_y"]))
@@ -697,67 +886,66 @@ def _render_problem_parts(
         ty: Fraction = params["target_y"]
         diagram = copy.deepcopy(_cached_single_line_intercepts_diagram(a, b))
         coord_latex = _sa_coord_latex(tx, ty)
+        coord_plain = _sa_coord_plain(tx, ty)
 
         if sv == "read_x_int_graph":
             if is_worked_example:
                 prompt_sa = (
                     "Inspect the plotted straight line below and determine the coordinates of its "
-                    "**$x$-intercept** in South African $(x\\ ;\\ y)$ form."
+                    "$x$-intercept in South African $(x\\ ;\\ y)$ form."
                 )
             else:
                 prompt_sa = (
                     "Analyse the straight-line graph on the Cartesian plane below. "
-                    "Read the exact **$x$-intercept** of the line in South African $(x\\ ;\\ y)$ form."
+                    "Read the exact $x$-intercept of the line in South African $(x\\ ;\\ y)$ form."
                 )
             steps_sa = [
                 "Locate where the straight line crosses the horizontal $x$-axis.",
-                f"At the $x$-axis, the horizontal coordinate is $x = {a}$ and the vertical coordinate is always $y = 0$.",
+                f"At this crossing point, the horizontal coordinate is $x = {a}$.",
+                "Every point on the $x$-axis has vertical coordinate $y = 0$.",
                 f"Therefore, the $x$-intercept is ${coord_latex}$.",
             ]
-            a_op = f"+ {a}" if a >= 0 else f"- {abs(a)}"
             modelled = [
                 WorkedExampleStep(
-                    step_latex="Locate where the line crosses the horizontal $x$-axis (where $y = 0$).",
-                    explanation_short="Every $x$-intercept has vertical coordinate $y = 0$.",
+                    step_latex="Locate where the straight line crosses the horizontal $x$-axis.",
+                    explanation_short="Count along the horizontal $x$-axis from the origin to read the $x$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$x = 0 {a_op}$",
-                    explanation_short="Count the horizontal grid units from the origin along the $x$-axis.",
+                    step_latex="At the $x$-axis, the vertical coordinate is always $y = 0$.",
+                    explanation_short="Write the $x$-intercept in South African $(a\\ ;\\ 0)$ semicolon form.",
                 ),
             ]
-            faded_prompt = r"$x = \square$"
-            faded_answer = str(a)
-            faded_expl = f"The $x$-intercept is $({a}\\ ;\\ 0)$, so the $x$-coordinate is ${a}$."
+            faded_prompt = r"$x\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
         else:
             if is_worked_example:
                 prompt_sa = (
                     "Inspect the plotted straight line below and determine the coordinates of its "
-                    "**$y$-intercept** in South African $(x\\ ;\\ y)$ form."
+                    "$y$-intercept in South African $(x\\ ;\\ y)$ form."
                 )
             else:
                 prompt_sa = (
                     "Analyse the straight-line graph on the Cartesian plane below. "
-                    "Read the exact **$y$-intercept** of the line in South African $(x\\ ;\\ y)$ form."
+                    "Read the exact $y$-intercept of the line in South African $(x\\ ;\\ y)$ form."
                 )
             steps_sa = [
                 "Locate where the straight line crosses the vertical $y$-axis.",
-                f"At the $y$-axis, the horizontal coordinate is always $x = 0$ and the vertical coordinate is $y = {b}$.",
+                "Every point on the $y$-axis has horizontal coordinate $x = 0$.",
+                f"At this crossing point, the vertical coordinate is $y = {b}$.",
                 f"Therefore, the $y$-intercept is ${coord_latex}$.",
             ]
-            b_op = f"+ {b}" if b >= 0 else f"- {abs(b)}"
             modelled = [
                 WorkedExampleStep(
-                    step_latex="Locate where the line crosses the vertical $y$-axis (where $x = 0$).",
-                    explanation_short="Every $y$-intercept has horizontal coordinate $x = 0$.",
+                    step_latex="Locate where the straight line crosses the vertical $y$-axis.",
+                    explanation_short="Count along the vertical $y$-axis from the origin to read the $y$-coordinate.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$y = 0 {b_op}$",
-                    explanation_short="Count the vertical grid units from the origin along the $y$-axis.",
+                    step_latex="At the $y$-axis, the horizontal coordinate is always $x = 0$.",
+                    explanation_short="Write the $y$-intercept in South African $(0\\ ;\\ b)$ semicolon form.",
                 ),
             ]
-            faded_prompt = r"$y = \square$"
-            faded_answer = str(b)
-            faded_expl = f"The $y$-intercept is $(0\\ ;\\ {b})$, so the $y$-coordinate is ${b}$."
+            faded_prompt = r"$y\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
 
         return {
             "prompt_sa": prompt_sa,
@@ -767,7 +955,8 @@ def _render_problem_parts(
             "modelled_steps": modelled,
             "faded_prompt": faded_prompt,
             "faded_answer": faded_answer,
-            "faded_expl": faded_expl,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
         }
 
     if sv in {"std_y_int", "std_x_int_int", "std_x_int_dec"}:
@@ -777,32 +966,32 @@ def _render_problem_parts(
         tx = params["target_x"]
         ty = params["target_y"]
         coord_latex = _sa_coord_latex(tx, ty)
+        coord_plain = _sa_coord_plain(tx, ty)
 
         if sv == "std_y_int":
             prompt_sa = (
                 f"Use the Dual-Intercept Method on the standard-form equation ${eq_display}$. "
-                "Let $x = 0$ to calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form."
+                "Let $x = 0$ to calculate the exact $y$-intercept in South African $(x\\ ;\\ y)$ form."
             )
             c_op = f"+ {c}" if c >= 0 else f"- {abs(c)}"
             steps_sa = [
-                f"Let $x = 0$ in ${eq_display}$:",
+                "Substitute $x = 0$ into the equation:",
                 f"$y = {_frac_to_latex_exact(m)}(0) {c_op}$",
                 f"$y = {c}$",
                 f"Therefore, the $y$-intercept is ${coord_latex}$.",
             ]
             modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Substitute $x = 0$ into ${eq_display}$.",
+                    step_latex="Substitute $x = 0$ into the equation.",
                     explanation_short="Every point on the $y$-axis has $x = 0$.",
                 ),
                 WorkedExampleStep(
                     step_latex=f"$y = {_frac_to_latex_exact(m)}(0) {c_op}$",
-                    explanation_short="Evaluate to find the $y$-intercept value $c$.",
+                    explanation_short="Evaluate $y$ and write the $y$-intercept as an ordered pair $(0\\ ;\\ b)$.",
                 ),
             ]
-            faded_prompt = r"$y = \square$"
-            faded_answer = str(c)
-            faded_expl = f"Write the $y$-intercept in $(x\\ ;\\ y)$ form as $(0\\ ;\\ {c})$."
+            faded_prompt = r"$y\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
         else:
             x_steps = _std_x_steps(m, c, tx)
             dec_note = (
@@ -812,9 +1001,9 @@ def _render_problem_parts(
             )
             prompt_sa = (
                 f"Use the Dual-Intercept Method on the standard-form equation ${eq_display}$. "
-                f"Let $y = 0$ to calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form.{dec_note}"
+                f"Let $y = 0$ to calculate the exact $x$-intercept in South African $(x\\ ;\\ y)$ form.{dec_note}"
             )
-            steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in x_steps] + [
+            steps_sa = ["Substitute $y = 0$ into the equation:"] + [f"${s}$" for s in x_steps] + [
                 f"Therefore, the $x$-intercept is ${coord_latex}$."
             ]
             prev_eq = x_steps[1] if len(x_steps) > 2 else x_steps[0]
@@ -825,12 +1014,11 @@ def _render_problem_parts(
                 ),
                 WorkedExampleStep(
                     step_latex=f"${prev_eq}$",
-                    explanation_short="Isolate the $x$-term with one equals sign per line, then solve for $x$.",
+                    explanation_short="Solve for $x$ and write the $x$-intercept in $(a\\ ;\\ 0)$ form.",
                 ),
             ]
-            faded_prompt = r"$x = \square$"
-            faded_answer = _frac_to_sa_plain(tx)
-            faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+            faded_prompt = r"$x\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
 
         return {
             "prompt_sa": prompt_sa,
@@ -840,7 +1028,8 @@ def _render_problem_parts(
             "modelled_steps": modelled,
             "faded_prompt": faded_prompt,
             "faded_answer": faded_answer,
-            "faded_expl": faded_expl,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
         }
 
     if sv in {"non_std_x_int", "non_std_y_int"}:
@@ -848,59 +1037,52 @@ def _render_problem_parts(
         tx = params["target_x"]
         ty = params["target_y"]
         coord_latex = _sa_coord_latex(tx, ty)
+        coord_plain = _sa_coord_plain(tx, ty)
 
         if sv == "non_std_x_int":
             alg_steps = params["x_steps"]
             prompt_sa = (
                 f"Consider the rearranged linear equation ${eq_display}$ (not yet in standard form). "
-                "Substitute $y = 0$ directly to calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form."
+                "Substitute $y = 0$ directly to calculate the exact $x$-intercept in South African $(x\\ ;\\ y)$ form."
             )
-            steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+            steps_sa = ["Substitute $y = 0$ directly into the equation:"] + [f"${s}$" for s in alg_steps] + [
                 f"Therefore, the $x$-intercept is ${coord_latex}$."
             ]
-            prev_eq = alg_steps[-2]
-            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(tx):
-                tx_op = f"+ {_frac_to_sa_latex(tx)}" if tx >= 0 else f"- {_frac_to_sa_latex(-tx)}"
-                prev_eq = f"x = 0 {tx_op}"
+            prev_eq = alg_steps[-2] if len(alg_steps) >= 2 else alg_steps[0]
             modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Substitute $y = 0$ directly into ${eq_display}$.",
+                    step_latex="Substitute $y = 0$ directly into the equation.",
                     explanation_short="You do not need to rewrite into standard form first.",
                 ),
                 WorkedExampleStep(
                     step_latex=f"${prev_eq}$",
-                    explanation_short="Watch negative signs carefully before dividing to find $x$.",
+                    explanation_short="Watch negative signs carefully, solve for $x$, and write $(a\\ ;\\ 0)$.",
                 ),
             ]
-            faded_prompt = r"$x = \square$"
-            faded_answer = _frac_to_sa_plain(tx)
-            faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+            faded_prompt = r"$x\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
         else:
             alg_steps = params["y_steps"]
             prompt_sa = (
                 f"Consider the rearranged linear equation ${eq_display}$ (not yet in standard form). "
-                "Substitute $x = 0$ directly to calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form."
+                "Substitute $x = 0$ directly to calculate the exact $y$-intercept in South African $(x\\ ;\\ y)$ form."
             )
-            steps_sa = [f"Let $x = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+            steps_sa = ["Substitute $x = 0$ directly into the equation:"] + [f"${s}$" for s in alg_steps] + [
                 f"Therefore, the $y$-intercept is ${coord_latex}$."
             ]
-            prev_eq = alg_steps[-2]
-            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(ty):
-                ty_op = f"+ {_frac_to_sa_latex(ty)}" if ty >= 0 else f"- {_frac_to_sa_latex(-ty)}"
-                prev_eq = f"y = 0 {ty_op}"
+            prev_eq = alg_steps[-2] if len(alg_steps) >= 2 else alg_steps[0]
             modelled = [
                 WorkedExampleStep(
-                    step_latex=f"Substitute $x = 0$ directly into ${eq_display}$.",
+                    step_latex="Substitute $x = 0$ directly into the equation.",
                     explanation_short="Every point on the $y$-axis has $x = 0$.",
                 ),
                 WorkedExampleStep(
                     step_latex=f"${prev_eq}$",
-                    explanation_short="Keep track of any minus sign in front of the $y$-term.",
+                    explanation_short="Keep track of any minus sign in front of $y$, solve for $y$, and write $(0\\ ;\\ b)$.",
                 ),
             ]
-            faded_prompt = r"$y = \square$"
-            faded_answer = _frac_to_sa_plain(ty)
-            faded_expl = f"Write the $y$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+            faded_prompt = r"$y\text{-intercept}:\ \square$"
+            faded_answer = coord_plain
 
         return {
             "prompt_sa": prompt_sa,
@@ -910,7 +1092,8 @@ def _render_problem_parts(
             "modelled_steps": modelled,
             "faded_prompt": faded_prompt,
             "faded_answer": faded_answer,
-            "faded_expl": faded_expl,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
         }
 
     if sv == "match_graph_dual_int":
@@ -931,11 +1114,16 @@ def _render_problem_parts(
                 "Which labelled straight line ($A$, $B$, or $C$) on the Cartesian plane below matches this equation?"
             )
         steps_sa = [
-            f"Find the $y$-intercept by letting $x = 0$ in ${eq_display}$: $(0\\ ;\\ {by})$.",
-            f"Find the $x$-intercept by letting $y = 0$ in ${eq_display}$: $({ax}\\ ;\\ 0)$.",
-            f"Match both intercepts $({ax}\\ ;\\ 0)$ and $(0\\ ;\\ {by})$ to the plotted lines: **Line ${t_letter}$**.",
+            f"Substitute $x = 0$ to find the $y$-intercept: $(0\\ ;\\ {by})$.",
+            f"Substitute $y = 0$ to find the $x$-intercept: $({ax}\\ ;\\ 0)$.",
+            f"Match both intercepts $({ax}\\ ;\\ 0)$ and $(0\\ ;\\ {by})$ to the plotted lines: Line ${t_letter}$.",
         ]
-        by_op = f"+ {by}" if by >= 0 else f"- {abs(by)}"
+        faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
+        ]
         return {
             "prompt_sa": prompt_sa,
             "target_list": [t_letter],
@@ -943,19 +1131,18 @@ def _render_problem_parts(
             "diagram_spec": diagram,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"Let $y = 0$ in ${eq_display}$ to find the $x$-intercept $({ax}\\ ;\\ 0)$.",
-                    explanation_short="The $x$-intercept tells you where the line cuts the horizontal axis.",
-                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                    step_latex=f"Substitute $x = 0$ to find the $y$-intercept: $(0\\ ;\\ {by})$.",
+                    explanation_short="The $y$-intercept tells you where the line cuts the vertical axis.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$y = 0 {by_op}$",
-                    explanation_short=f"Evaluate the $y$-intercept at $x = 0$ to confirm the matching line is Line ${t_letter}$.",
-                    active_highlight_ids=[f"line_{t_letter.lower()}"],
+                    step_latex=f"Substitute $y = 0$ to find the $x$-intercept: $({ax}\\ ;\\ 0)$.",
+                    explanation_short="Find the plotted line that passes through both axis intercepts.",
                 ),
             ],
-            "faded_prompt": r"$y = \square$",
-            "faded_answer": str(by),
-            "faded_expl": f"With $x$-intercept $({ax}\\ ;\\ 0)$ and $y$-intercept $(0\\ ;\\ {by})$, the matching line is Line ${t_letter}$.",
+            "faded_prompt": r"$\text{Matching line}:\ \square$",
+            "faded_answer": t_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
         }
 
     if sv == "fails_origin_mcq":
@@ -964,26 +1151,29 @@ def _render_problem_parts(
         origin_eq = params["origin_eq"]
         if is_worked_example:
             prompt_sa = (
-                "Inspect the four equations below and identify which straight line passes through the origin $(0\\ ;\\ 0)$ "
+                "Inspect the four straight-line equations below and identify which straight line passes through the origin $(0\\ ;\\ 0)$ "
                 "and therefore cannot be sketched with the Dual-Intercept Method alone:\n\n"
-                f"- **$A$:** ${opts['A']}$\n"
-                f"- **$B$:** ${opts['B']}$\n"
-                f"- **$C$:** ${opts['C']}$\n"
-                f"- **$D$:** ${opts['D']}$"
+                f"- ${opts['A']}$\n"
+                f"- ${opts['B']}$\n"
+                f"- ${opts['C']}$\n"
+                f"- ${opts['D']}$"
             )
         else:
             prompt_sa = (
                 "Analyse the four straight-line equations below. "
-                "Which equation **cannot** be sketched using the Dual-Intercept Method alone because both intercepts give the single point $(0\\ ;\\ 0)$?\n\n"
-                f"- **$A$:** ${opts['A']}$\n"
-                f"- **$B$:** ${opts['B']}$\n"
-                f"- **$C$:** ${opts['C']}$\n"
-                f"- **$D$:** ${opts['D']}$"
+                "Which equation cannot be sketched using the Dual-Intercept Method alone "
+                "because both intercepts give the single point $(0\\ ;\\ 0)$?"
             )
         steps_sa = [
             "For the Dual-Intercept Method to produce two distinct points, the line must not pass through the origin $(0\\ ;\\ 0)$.",
-            f"Test ${origin_eq}$: letting $x = 0$ gives $y = 0$, and letting $y = 0$ gives $x = 0$, so both intercepts are the single point $(0\\ ;\\ 0)$.",
-            f"Therefore, Option **${t_letter}$** (${origin_eq}$) cannot be sketched with the Dual-Intercept Method alone.",
+            f"Test ${origin_eq}$ by substituting zero for each variable.",
+            "Setting $x = 0$ gives the $y$-intercept $(0\\ ;\\ 0)$.",
+            "Setting $y = 0$ gives the exact same $x$-intercept $(0\\ ;\\ 0)$.",
+            f"Therefore, Option ${t_letter}$ (${origin_eq}$) cannot be sketched with the Dual-Intercept Method alone.",
+        ]
+        faded_options = [
+            MultipleChoiceOption(option_id=lt, label_sa_latex=f"${opts[lt]}$")
+            for lt in ("A", "B", "C", "D")
         ]
         return {
             "prompt_sa": prompt_sa,
@@ -992,17 +1182,138 @@ def _render_problem_parts(
             "diagram_spec": None,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex="The Dual-Intercept Method requires two distinct axis intercepts.",
-                    explanation_short=f"Test Option ${t_letter}$ (${origin_eq}$) by substituting $x = 0$.",
+                    step_latex="The Dual-Intercept Method fails whenever a line passes through the origin $(0\\ ;\\ 0)$.",
+                    explanation_short="Lines through the origin have no non-zero constant term.",
                 ),
                 WorkedExampleStep(
-                    step_latex="$y = 2(0)$",
-                    explanation_short=f"Evaluate $y$ when $x = 0$ to confirm Option ${t_letter}$ passes through $(0\\ ;\\ 0)$.",
+                    step_latex="Substitute $x = 0$ into each equation to check which one produces $(0\\ ;\\ 0)$.",
+                    explanation_short="Select the equation whose $x$- and $y$-intercepts collapse to the single point $(0\\ ;\\ 0)$.",
                 ),
             ],
-            "faded_prompt": r"$y = \square$",
-            "faded_answer": "0",
-            "faded_expl": f"Since $y = 0$ when $x = 0$, both intercepts of ${origin_eq}$ are $(0\\ ;\\ 0)$, so Option ${t_letter}$ cannot use Dual-Intercept alone.",
+            "faded_prompt": r"$\text{Equation that fails}:\ \square$",
+            "faded_answer": t_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
+        }
+
+    if sv == "sketch_dual_intercept":
+        eq_display = params["eq_display"]
+        eq_plain = params["eq_plain"]
+        x_int: Fraction = params["x_int"]
+        y_int: Fraction = params["y_int"]
+        x_steps: list[str] = params["x_steps"]
+        y_steps: list[str] = params["y_steps"]
+        x_coord_latex = _sa_coord_latex(x_int, Fraction(0, 1))
+        y_coord_latex = _sa_coord_latex(Fraction(0, 1), y_int)
+        x_coord_plain = _sa_coord_plain(x_int, Fraction(0, 1))
+        y_coord_plain = _sa_coord_plain(Fraction(0, 1), y_int)
+        solution_diagram = copy.deepcopy(
+            _cached_sketch_dual_diagram(
+                x_int.numerator, x_int.denominator, y_int.numerator, y_int.denominator, eq_plain
+            )
+        )
+        if is_worked_example:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ using the Dual-Intercept Method by "
+                "calculating both axis intercepts in South African $(x\\ ;\\ y)$ form."
+            )
+        else:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ on paper using the Dual-Intercept Method "
+                "(axes from $-5$ to $5$). First calculate and enter both the $x$-intercept and the "
+                "$y$-intercept in South African $(x\\ ;\\ y)$ form."
+            )
+        steps_sa = (
+            ["Find the $x$-intercept by letting $y = 0$:"]
+            + [f"${s}$" for s in x_steps]
+            + [f"$x$-intercept: ${x_coord_latex}$."]
+            + ["Find the $y$-intercept by letting $x = 0$:"]
+            + [f"${s}$" for s in y_steps]
+            + [
+                f"$y$-intercept: ${y_coord_latex}$.",
+                f"Plot ${x_coord_latex}$ on the $x$-axis and ${y_coord_latex}$ on the $y$-axis, then draw one straight ruler line with arrowheads labelled ${eq_display}$.",
+            ]
+        )
+        prev_x_step = x_steps[-2] if len(x_steps) >= 2 else x_steps[0]
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"Let $x = 0$ to find the $y$-intercept: ${y_coord_latex}$.",
+                explanation_short="Every $y$-intercept lies on the vertical $y$-axis where $x = 0$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"Let $y = 0$ to find the $x$-intercept: ${prev_x_step}$.",
+                explanation_short="Solve for $x$ and write the $x$-intercept in $(a\\ ;\\ 0)$ form.",
+            ),
+        ]
+        sketch_task = SketchTaskSpec(
+            anchor_mode="pair",
+            grid_hint=SketchBoundsSpec(x_min=-5, x_max=5, y_min=-5, y_max=5, step=1),
+            anchors=[
+                SketchAnchorSpec(
+                    anchor_id="x_intercept",
+                    label_sa_latex="$x$-intercept on the $x$-axis ($y = 0$)",
+                    rule="exact_coordinate",
+                    canonical_x=_frac_to_sa_plain(x_int),
+                    canonical_y="0",
+                    y_fixed="0",
+                    error_hint_sa_latex=(
+                        "Substitute $y = 0$ into the equation and solve for $x$. "
+                        "Remember that the $x$-intercept lies on the $x$-axis as $(a\\ ;\\ 0)$."
+                    ),
+                ),
+                SketchAnchorSpec(
+                    anchor_id="y_intercept",
+                    label_sa_latex="$y$-intercept on the $y$-axis ($x = 0$)",
+                    rule="exact_coordinate",
+                    canonical_x="0",
+                    canonical_y=_frac_to_sa_plain(y_int),
+                    x_fixed="0",
+                    error_hint_sa_latex=(
+                        "Substitute $x = 0$ into the equation and solve for $y$. "
+                        "Remember that the $y$-intercept lies on the $y$-axis as $(0\\ ;\\ b)$."
+                    ),
+                ),
+            ],
+            self_check_items=[
+                SketchSelfCheckItem(
+                    check_id="intercept_dots_semicolon",
+                    label_sa_latex=(
+                        "Both intercepts are marked with dots and labelled using South African "
+                        "semicolon coordinates $(x\\ ;\\ y)$."
+                    ),
+                    category="points",
+                ),
+                SketchSelfCheckItem(
+                    check_id="axes_not_swapped",
+                    label_sa_latex=(
+                        "The $x$-intercept sits on the horizontal $x$-axis and the $y$-intercept "
+                        "sits on the vertical $y$-axis (not swapped)."
+                    ),
+                    category="axes",
+                ),
+                SketchSelfCheckItem(
+                    check_id="ruler_line_eq",
+                    label_sa_latex=(
+                        "One straight ruler line passes through both intercepts with arrowheads, "
+                        "labelled axes, and the equation written next to the line."
+                    ),
+                    category="line",
+                ),
+            ],
+            server_line_equations=[eq_plain],
+            solution_visual_spec=solution_diagram,
+        )
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [x_coord_plain, y_coord_plain],
+            "steps_sa": steps_sa,
+            "diagram_spec": solution_diagram if is_worked_example else None,
+            "modelled_steps": modelled,
+            "faded_prompt": r"$x\text{-intercept}:\ \square$",
+            "faded_answer": x_coord_plain,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
+            "sketch_task": None if is_worked_example else sketch_task,
         }
 
     # KP 4c: second_intercept_calc
@@ -1012,63 +1323,55 @@ def _render_problem_parts(
     tx = params["target_x"]
     ty = params["target_y"]
     coord_latex = _sa_coord_latex(tx, ty)
+    coord_plain = _sa_coord_plain(tx, ty)
     if ask_for == "x_int":
         alg_steps = params["x_steps"]
         prompt_sa = (
             f"To sketch ${eq_display}$ using the Dual-Intercept Method, you already know the {given_label}. "
-            "Calculate the exact **$x$-intercept** in South African $(x\\ ;\\ y)$ form to complete the sketch."
+            "Calculate the exact $x$-intercept in South African $(x\\ ;\\ y)$ form to complete the sketch."
         )
-        steps_sa = [f"Let $y = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+        steps_sa = ["Substitute $y = 0$ into the equation:"] + [f"${s}$" for s in alg_steps] + [
             f"Therefore, the second intercept ($x$-intercept) is ${coord_latex}$."
         ]
         prev_eq = alg_steps[-2] if len(alg_steps) >= 2 else alg_steps[0]
-        if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(tx):
-            tx_op = f"+ {_frac_to_sa_latex(tx)}" if tx >= 0 else f"- {_frac_to_sa_latex(-tx)}"
-            prev_eq = f"x = 0 {tx_op}"
         modelled = [
             WorkedExampleStep(
-                step_latex=f"Substitute $y = 0$ into ${eq_display}$.",
+                step_latex="Substitute $y = 0$ into the equation.",
                 explanation_short="Every $x$-intercept lies on the $x$-axis where $y = 0$.",
             ),
             WorkedExampleStep(
                 step_latex=f"${prev_eq}$",
-                explanation_short="Isolate $x$ carefully with one equals sign per line.",
+                explanation_short="Isolate $x$ carefully and write the $x$-intercept in $(a\\ ;\\ 0)$ form.",
             ),
         ]
-        faded_prompt = r"$x = \square$"
-        faded_answer = _frac_to_sa_plain(tx)
-        faded_expl = f"Write the $x$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+        faded_prompt = r"$x\text{-intercept}:\ \square$"
+        faded_answer = coord_plain
     else:
         alg_steps = params["y_steps"]
         prompt_sa = (
             f"To sketch ${eq_display}$ using the Dual-Intercept Method, you already know the {given_label}. "
-            "Calculate the exact **$y$-intercept** in South African $(x\\ ;\\ y)$ form to complete the sketch."
+            "Calculate the exact $y$-intercept in South African $(x\\ ;\\ y)$ form to complete the sketch."
         )
-        steps_sa = [f"Let $x = 0$ in ${eq_display}$:"] + [f"${s}$" for s in alg_steps] + [
+        steps_sa = ["Substitute $x = 0$ into the equation:"] + [f"${s}$" for s in alg_steps] + [
             f"Therefore, the second intercept ($y$-intercept) is ${coord_latex}$."
         ]
         if len(alg_steps) >= 2:
             prev_eq = alg_steps[-2]
-            if prev_eq.split("=")[-1].strip() == _frac_to_sa_latex(ty):
-                ty_op = f"+ {_frac_to_sa_latex(ty)}" if ty >= 0 else f"- {_frac_to_sa_latex(-ty)}"
-                prev_eq = f"y = 0 {ty_op}"
+            step2_latex = f"${prev_eq}$"
         else:
-            y_val = int(ty)
-            y_op = f"+ {y_val}" if y_val >= 0 else f"- {abs(y_val)}"
-            prev_eq = f"y = 0 {y_op}"
+            step2_latex = "Every point on the $y$-axis has $x = 0$, so the $x$-term vanishes."
         modelled = [
             WorkedExampleStep(
-                step_latex=f"Substitute $x = 0$ into ${eq_display}$.",
+                step_latex="Substitute $x = 0$ into the equation.",
                 explanation_short="Every $y$-intercept lies on the $y$-axis where $x = 0$.",
             ),
             WorkedExampleStep(
-                step_latex=f"${prev_eq}$",
-                explanation_short="Watch any negative coefficient on $y$ before simplifying.",
+                step_latex=step2_latex,
+                explanation_short="Evaluate $y$ and write the $y$-intercept in $(0\\ ;\\ b)$ form.",
             ),
         ]
-        faded_prompt = r"$y = \square$"
-        faded_answer = _frac_to_sa_plain(ty)
-        faded_expl = f"Write the $y$-intercept in South African $(x\\ ;\\ y)$ form as ${coord_latex}$."
+        faded_prompt = r"$y\text{-intercept}:\ \square$"
+        faded_answer = coord_plain
 
     return {
         "prompt_sa": prompt_sa,
@@ -1078,7 +1381,8 @@ def _render_problem_parts(
         "modelled_steps": modelled,
         "faded_prompt": faded_prompt,
         "faded_answer": faded_answer,
-        "faded_expl": faded_expl,
+        "faded_input_type": "coordinate",
+        "faded_options": None,
     }
 
 
@@ -1092,7 +1396,8 @@ def _build_worked_example(
         modelled_steps=we_rendered["modelled_steps"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_answer"],
-        faded_step_explanation=we_rendered["faded_expl"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["diagram_spec"],
     )
 
@@ -1105,15 +1410,62 @@ def _build_distractors_and_misconceptions(
     sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
 
+    if sv == "sketch_dual_intercept":
+        x_int: Fraction = params["x_int"]
+        y_int: Fraction = params["y_int"]
+        x_plain = _sa_coord_plain(x_int, Fraction(0, 1))
+        y_plain = _sa_coord_plain(Fraction(0, 1), y_int)
+        correct_lbl = (
+            f"{_sa_coord_latex(x_int, Fraction(0, 1))}\\text{{ and }}"
+            f"{_sa_coord_latex(Fraction(0, 1), y_int)}"
+        )
+        distractors = [
+            f"{_sa_coord_latex(Fraction(0, 1), x_int)}\\text{{ and }}{_sa_coord_latex(y_int, Fraction(0, 1))}",
+            f"{_sa_coord_latex(-x_int, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), y_int)}",
+            f"{_sa_coord_latex(x_int, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), -y_int)}",
+            f"{_sa_coord_latex(x_int + 1, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), y_int)}",
+        ]
+        mc_options, correct_opt = build_mc_options(correct_lbl, distractors, rng, wrap_math=True)
+        misconceptions[
+            f"{_sa_coord_plain(Fraction(0, 1), x_int)} | {_sa_coord_plain(y_int, Fraction(0, 1))}"
+        ] = (
+            "Check your intercept axes: the $x$-intercept is $(a\\ ;\\ 0)$ on the $x$-axis and "
+            "the $y$-intercept is $(0\\ ;\\ b)$ on the $y$-axis."
+        )
+        misconceptions[
+            f"{_sa_coord_plain(-x_int, Fraction(0, 1))} | {_sa_coord_plain(Fraction(0, 1), -y_int)}"
+        ] = (
+            "Check your signs carefully when solving for $x$ and $y$."
+        )
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Let $y = 0$ in the equation to find the $x$-intercept $(a\\ ;\\ 0)$ on the horizontal $x$-axis."
+                ),
+                expected_sub_answer_exprs=[x_plain, y_plain],
+                expected_arity=2,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    "Let $x = 0$ in the equation to find the $y$-intercept $(0\\ ;\\ b)$ on the vertical $y$-axis."
+                ),
+                expected_sub_answer_exprs=[x_plain, y_plain],
+                expected_arity=2,
+            ),
+        ]
+        return mc_options, correct_opt, misconceptions, socratic_steps
+
     if sv == "match_graph_dual_int":
         t_letter: str = params["target_letter"]
         mc_options = [
             MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
             MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
             MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
-            MultipleChoiceOption(option_id="None", label_sa_latex="None of the lines"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
         ]
-        for opt_id in ("A", "B", "C", "None"):
+        for opt_id in ("A", "B", "C", "D"):
             if opt_id != t_letter:
                 misconceptions[opt_id] = (
                     "Check both axis intercepts carefully: substitute $x = 0$ for the $y$-intercept $(0\\ ;\\ b)$ and $y = 0$ for the $x$-intercept $(a\\ ;\\ 0)$."
@@ -1337,6 +1689,7 @@ class DualInterceptMethodGenerator(QuestionGenerator):
             else:
                 seed_params_safe[k] = v
 
+        sketch_task_obj = rendered.get("sketch_task")
         return build_spec_bundle(
             node_id=NODE_ID,
             cognitive_level=kp_level,
@@ -1355,4 +1708,6 @@ class DualInterceptMethodGenerator(QuestionGenerator):
             required_ast_form=RequiredASTForm.ANY_EQUIVALENT,
             expect_integer=False,
             diagram_spec=rendered["diagram_spec"],
+            response_type="sketch_with_self_check" if sketch_task_obj is not None else None,
+            sketch_task=sketch_task_obj,
         )

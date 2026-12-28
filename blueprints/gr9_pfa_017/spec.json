@@ -125,6 +125,22 @@
             "Verify algebraically by setting the two expressions equal with strictly one equals sign per line.",
             "$x = [[target_x]]$"
           ]
+        },
+        {
+          "task_id": "pfa_sketch_special_lines",
+          "ui_input_type": "sketch_with_self_check",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "constraints": []
+          },
+          "prompt_template": "Sketch the required special straight line or intersecting pair on paper, then enter the required anchor coordinate(s) in $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[anchor1_coord]]"],
+          "solution_steps_template": [
+            "Determine the required key point(s) or point of intersection algebraically with strictly one equals sign per line.",
+            "Plot the line(s) on labelled $x$- and $y$-axes with an even scale.",
+            "Extend each straight ruler line with arrowheads and label each line clearly with its equation."
+          ]
         }
       ]
     }

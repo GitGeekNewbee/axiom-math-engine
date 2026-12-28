@@ -134,6 +134,23 @@
             "Solve step by step with strictly one equals sign per line.",
             "The second intercept needed to complete the sketch is $([[target_x]]\\ ;\\ [[target_y]])$."
           ]
+        },
+        {
+          "task_id": "pfa_sketch_dual_intercept",
+          "ui_input_type": "sketch_with_self_check",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "constraints": ["c != 0"]
+          },
+          "prompt_template": "Sketch the straight line $[[eq_display]]$ on paper using the Dual-Intercept Method, then enter both axis intercepts in $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[anchor1_coord]]", "[[anchor2_coord]]"],
+          "solution_steps_template": [
+            "Substitute $y = 0$ into $[[eq_display]]$ to find the $x$-intercept $(a\\ ;\\ 0)$.",
+            "Substitute $x = 0$ into $[[eq_display]]$ to find the $y$-intercept $(0\\ ;\\ b)$.",
+            "Plot both intercepts on labelled axes and draw one straight ruler line with arrowheads and its equation."
+          ]
         }
       ]
     }

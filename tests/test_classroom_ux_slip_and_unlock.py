@@ -741,8 +741,10 @@ async def test_mcq_and_chips_attempt1_wrong_always_disable_slip_retry(
 @pytest.mark.asyncio
 async def test_class_unlock_endpoints_enforce_teacher_role_and_404(
     async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Class unlock endpoints require teacher/admin role (401/403) and validate node existence (404)."""
+    """Class unlock endpoints require teacher/admin role (401/403) when auth is enabled and validate node existence (404)."""
+    _configure_settings(monkeypatch, REQUIRE_AUTH="true")
     student_headers = {
         "Authorization": f"Bearer {_make_token(uuid.uuid4(), 'student', 'Learner')}"
     }

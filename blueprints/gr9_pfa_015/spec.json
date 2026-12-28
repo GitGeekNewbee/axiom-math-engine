@@ -134,6 +134,23 @@
             "Check which plotted line cuts the $y$-axis at $(0\\ ;\\ c)$ and matches the direction and steepness of $m$.",
             "The matching straight line is Line $[[target_letter]]$."
           ]
+        },
+        {
+          "task_id": "pfa_sketch_gradient_intercept",
+          "ui_input_type": "sketch_with_self_check",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "constraints": []
+          },
+          "prompt_template": "Sketch the straight line $[[eq_display]]$ on paper using the Gradient-Intercept Method, then enter the $y$-intercept and a second point to the right.",
+          "target_answer": ["[[anchor1_coord]]", "[[anchor2_coord]]"],
+          "solution_steps_template": [
+            "Read the $y$-intercept $(0\\ ;\\ c)$ and gradient $m$ from $[[eq_display]]$.",
+            "From $(0\\ ;\\ c)$, step right by the run and vertically by the rise to locate a second point.",
+            "Join both points with a straight ruler line, arrowheads, labelled axes, and the equation $[[eq_display]]$."
+          ]
         }
       ]
     }

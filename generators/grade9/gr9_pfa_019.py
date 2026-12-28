@@ -39,7 +39,6 @@ from app.notation.ast_forms import RequiredASTForm
 from generators.grade9._cartesian import (
     build_cartesian_spec,
     format_sa_coord,
-    format_sa_number,
     make_cartesian_line,
     make_cartesian_point,
 )
@@ -122,8 +121,6 @@ def _is_terminating_sa(frac: Fraction) -> bool:
 def _frac_to_sa_str(frac: Fraction) -> str:
     if frac.denominator == 1:
         return str(frac.numerator)
-    if _is_terminating_sa(frac):
-        return format_sa_number(_frac_to_dec(frac), max_decimals=2)
     return f"{frac.numerator}/{frac.denominator}"
 
 
@@ -138,8 +135,6 @@ def _frac_to_dfrac_latex(frac: Fraction) -> str:
 def _frac_to_sa_latex(frac: Fraction) -> str:
     if frac.denominator == 1:
         return str(frac.numerator)
-    if _is_terminating_sa(frac):
-        return _frac_to_sa_str(frac).replace(",", "{,}")
     return _frac_to_dfrac_latex(frac)
 
 
@@ -150,8 +145,8 @@ def _format_eq_canonical(m: Fraction, c: Fraction) -> str:
         mx_part = "x"
     elif m == -1:
         mx_part = "-x"
-    elif _is_terminating_sa(m):
-        mx_part = f"{_frac_to_sa_str(m)}x"
+    elif m.denominator == 1:
+        mx_part = f"{m.numerator}x"
     elif m < 0:
         mx_part = f"-({abs(m.numerator)}/{m.denominator})x"
     else:
@@ -836,23 +831,26 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             ),
             WorkedExampleStep(
                 step_latex=f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
-                explanation_short="Substitute the two marked points into the gradient formula $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$.",
+                explanation_short="Calculate $m$, then substitute $m$ and $c$ into standard form $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$m = \square$"
-        faded_canonical = _frac_to_sa_str(m)
         sol = [
             f"Read the $y$-intercept from ${_sa_coord_latex(x1, y1)}$: $c = {c_l}$.",
-            f"Calculate the gradient: $m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$, so $m = {m_l}$.",
-            f"Substitute $m = {m_l}$ and $c = {c_l}$ into $y = mx + c$: ${ans_eq_l}$.",
+            "Calculate the gradient using the two marked points:",
+            f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
+            f"$m = {m_l}$",
+            "Substitute $m$ and $c$ into standard form:",
+            f"${ans_eq_l}$",
         ]
         return {
             "prompt_sa": prompt,
             "target_list": [ans_eq],
             "ans_display": ans_eq,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_canonical": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": diag,
             "we_diagram_spec": copy.deepcopy(diag),
@@ -878,39 +876,42 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         )
         modelled = [
             WorkedExampleStep(
-                step_latex=f"${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$",
+                step_latex=f"${y1} = {m_l}({x1}) + c$",
                 explanation_short=f"Substitute $m = {m_l}$ and the point ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$.",
             ),
             WorkedExampleStep(
                 step_latex=f"$c = {y1} - {_bracket_neg(mx1)}$",
-                explanation_short="Simplify the product and isolate $c$ with strictly one equals sign per line.",
+                explanation_short="Solve for $c$, then write the complete equation in standard form $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = _frac_to_sa_str(c)
         sol = [
-            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$: ${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$.",
-            f"Simplify: ${y1} = {mx1} + c$, so $c = {c_l}$.",
-            f"Write the final equation in standard form: ${ans_eq_l}$.",
+            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into standard form:",
+            f"${y1} = {m_l}({x1}) + c$",
+            f"${y1} = {mx1} + c$",
+            f"$c = {c_l}$",
+            "Write the final equation in standard form:",
+            f"${ans_eq_l}$",
         ]
+        # Spoiler-free worked-example diagram: unlabeled line with ONLY the given point (x1 ; y1)
         we_diag = _safe_build_single_line_diagram(
             m=m,
             c=c,
             vertical_x=None,
-            line_label=_format_eq_diagram_label(m, c),
+            line_label=None,
             points_data=[
                 ("p1", x1, y1, format_sa_coord(x1, y1), "accent"),
-                ("p0", 0, int(c), format_sa_coord(0, int(c)), "secondary"),
             ],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} through {format_sa_coord(x1, y1)}.",
+            alt_text=f"Cartesian plane showing the straight line passing through {format_sa_coord(x1, y1)}.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [ans_eq],
             "ans_display": ans_eq,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_canonical": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": we_diag,
@@ -946,42 +947,49 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         modelled = [
             WorkedExampleStep(
                 step_latex=f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
-                explanation_short=f"Calculate the gradient $m$ between ${_sa_coord_latex(x1, y1)}$ and ${_sa_coord_latex(x2, y2)}$ to get $m = {m_l}$.",
+                explanation_short=f"Calculate the gradient between ${_sa_coord_latex(x1, y1)}$ and ${_sa_coord_latex(x2, y2)}$ to get $m = {m_l}$.",
             ),
             WorkedExampleStep(
-                step_latex=f"${y1} = {_frac_to_dfrac_latex(m)}({x1}) + c$",
+                step_latex=f"${y1} = {m_l}({x1}) + c$",
                 explanation_short=f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$.",
             ),
             WorkedExampleStep(
                 step_latex=f"$c = {y1} - {_bracket_neg(mx1)}$",
-                explanation_short="Isolate $c$ with strictly one equals sign per line.",
+                explanation_short="Isolate $c$, then write the complete equation in standard form $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = _frac_to_sa_str(c)
         sol = [
-            f"Calculate the gradient: $m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$, so $m = {m_l}$.",
-            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into $y = mx + c$: ${y1} = {mx1} + c$, so $c = {c_l}$.",
-            f"Write the final equation in standard form: ${ans_eq_l}$.",
+            "Calculate the gradient using two points on the line:",
+            f"$m = \\dfrac{{{y2} - {_bracket_neg(y1)}}}{{{x2} - {_bracket_neg(x1)}}}$",
+            f"$m = {m_l}$",
+            f"Substitute $m = {m_l}$ and ${_sa_coord_latex(x1, y1)}$ into standard form:",
+            f"${y1} = {m_l}({x1}) + c$",
+            f"${y1} = {mx1} + c$",
+            f"$c = {c_l}$",
+            "Write the final equation in standard form:",
+            f"${ans_eq_l}$",
         ]
+        # Spoiler-free worked-example diagram: unlabeled line with ONLY the two given points
         we_diag = _safe_build_single_line_diagram(
             m=m,
             c=c,
             vertical_x=None,
-            line_label=_format_eq_diagram_label(m, c),
+            line_label=None,
             points_data=[
                 ("p1", x1, y1, format_sa_coord(x1, y1), "primary"),
                 ("p2", x2, y2, format_sa_coord(x2, y2), "accent"),
             ],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} through {format_sa_coord(x1, y1)} and {format_sa_coord(x2, y2)}.",
+            alt_text=f"Cartesian plane showing the straight line through {format_sa_coord(x1, y1)} and {format_sa_coord(x2, y2)}.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [ans_eq],
             "ans_display": ans_eq,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_canonical": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": we_diag,
@@ -1001,23 +1009,18 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             ref_eq = f"y = {ref_val}" if ref_kind == "horiz" else f"x = {ref_val}"
             ans_eq = f"y = {py}" if ans_kind == "horiz" else f"x = {px}"
             prompt = (
-                f"Determine the exact equation of the straight line **{rel}** to ${ref_eq}$ "
+                f"Determine the exact equation of the straight line {rel} to ${ref_eq}$ "
                 f"that passes through the point $P{pt_l}$."
             )
-            if ans_kind == "horiz":
-                val_setup = f"$y = 0 + {py}$" if py > 0 else f"$y = 0 - {abs(py)}$"
-                faded_prompt = r"$y = \square$"
-                faded_canonical = str(py)
-                l2_spec = ("l2", Fraction(0), Fraction(py), None, ans_eq)
-            else:
-                val_setup = f"$x = 0 + {px}$" if px > 0 else f"$x = 0 - {abs(px)}$"
-                faded_prompt = r"$x = \square$"
-                faded_canonical = str(px)
-                l2_spec = ("l2", None, None, px, ans_eq)
+            l2_spec = (
+                ("l2", Fraction(0), Fraction(py), None, "Target line")
+                if ans_kind == "horiz"
+                else ("l2", None, None, px, "Target line")
+            )
             l1_spec = (
-                ("l1", Fraction(0), Fraction(ref_val), None, ref_eq)
+                ("l1", Fraction(0), Fraction(ref_val), None, "Reference line")
                 if ref_kind == "horiz"
-                else ("l1", None, None, ref_val, ref_eq)
+                else ("l1", None, None, ref_val, "Reference line")
             )
             modelled = [
                 WorkedExampleStep(
@@ -1029,8 +1032,11 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                     ),
                 ),
                 WorkedExampleStep(
-                    step_latex=val_setup,
-                    explanation_short=f"Use the constant coordinate of $P{pt_l}$ for the required {ans_kind} line.",
+                    step_latex=(
+                        f"A line {rel} to it through $P{pt_l}$ is "
+                        f"{'horizontal' if ans_kind == 'horiz' else 'vertical'}."
+                    ),
+                    explanation_short=f"Use the constant coordinate of $P{pt_l}$ to write the complete equation.",
                 ),
             ]
             sol = [
@@ -1041,15 +1047,17 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                 line1_spec=l1_spec,
                 line2_spec=l2_spec,
                 highlight_points=[("p1", px, py, f"P{format_sa_coord(px, py)}", "accent")],
-                alt_text=f"Cartesian plane showing {ref_eq} and {ans_eq} passing through P{format_sa_coord(px, py)}.",
+                alt_text=f"Cartesian plane showing the reference line and target line passing through P{format_sa_coord(px, py)}.",
             )
             return {
                 "prompt_sa": prompt,
                 "target_list": [ans_eq],
                 "ans_display": ans_eq,
                 "modelled": modelled,
-                "faded_prompt": faded_prompt,
-                "faded_canonical": faded_canonical,
+                "faded_prompt": r"$\text{Equation}:\ \square$",
+                "faded_canonical": ans_eq,
+                "faded_input_type": "equation",
+                "faded_options": None,
                 "solution_steps": sol,
                 "diagram_spec": None,
                 "we_diagram_spec": we_diag,
@@ -1073,7 +1081,7 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         c2_l = _frac_to_sa_latex(c2)
         m2x = int(m2 * px)
         prompt = (
-            f"Determine the equation in standard form $y = mx + c$ of the straight line **{rel}** to "
+            f"Determine the equation in standard form $y = mx + c$ of the straight line {rel} to "
             f"${eq_given}$ that passes through the point $P{pt_l}$."
         )
         modelled = [
@@ -1086,34 +1094,41 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                 ),
             ),
             WorkedExampleStep(
-                step_latex=f"${py} = {_frac_to_dfrac_latex(m2)}({px}) + c$",
+                step_latex=f"${py} = {m2_l}({px}) + c$",
                 explanation_short=f"Substitute $m_2 = {m2_l}$ and $P{pt_l}$ into $y = mx + c$.",
             ),
             WorkedExampleStep(
                 step_latex=f"$c = {py} - {_bracket_neg(m2x)}$",
-                explanation_short="Isolate $c$ with strictly one equals sign per line.",
+                explanation_short="Isolate $c$, then write the complete equation in standard form $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = _frac_to_sa_str(c2)
         sol = [
-            f"In standard form, the reference line is ${eq_std}$ ($m_1 = {m1_l}$), so $m_2 = {m2_l}$.",
-            f"Substitute $m_2 = {m2_l}$ and $P{pt_l}$ into $y = mx + c$: ${py} = {m2x} + c$, so $c = {c2_l}$.",
-            f"The required equation is ${ans_eq_l}$.",
+            f"In standard form, the reference line is ${eq_std}$.",
+            f"Its gradient is $m_1 = {m1_l}$.",
+            f"Therefore, the required {rel} gradient is $m_2 = {m2_l}$.",
+            f"Substitute $m_2 = {m2_l}$ and $P{pt_l}$ into standard form:",
+            f"${py} = {m2_l}({px}) + c$",
+            f"${py} = {m2x} + c$",
+            f"$c = {c2_l}$",
+            "Write the final equation in standard form:",
+            f"${ans_eq_l}$",
         ]
+        # Spoiler-free diagram: label lines neutrally without printing the solved target equation
         we_diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", m2, c2, None, _format_eq_diagram_label(m2, c2)),
+            line1_spec=("l1", m1, c1, None, "Reference line"),
+            line2_spec=("l2", m2, c2, None, "Target line"),
             highlight_points=[("p1", px, py, f"P{format_sa_coord(px, py)}", "accent")],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m1, c1)} and {rel} line {_format_eq_diagram_label(m2, c2)} through P{format_sa_coord(px, py)}.",
+            alt_text=f"Cartesian plane showing the reference line and {rel} target line through P{format_sa_coord(px, py)}.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [ans_eq],
             "ans_display": ans_eq,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_canonical": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": we_diag,
@@ -1137,25 +1152,23 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
     if sv == "capstone_multiline_eq_g":
         prompt = (
             f"In the integrated Cartesian plane below, line $f$ has equation ${eq_f_l}$, "
-            f"line $g$ is **parallel** to line $f$ and crosses the $y$-axis at ${_sa_coord_latex(0, c_g_int)}$, "
+            f"line $g$ is parallel to line $f$ and crosses the $y$-axis at ${_sa_coord_latex(0, c_g_int)}$, "
             f"and line $h$ is the special line ${h_eq}$.\n\n"
             f"Determine the equation of line $g$ in standard form $y = mx + c$."
         )
-        c_setup = f"$c = 0 + {c_g_int}$" if c_g_int > 0 else f"$c = 0 - {abs(c_g_int)}$"
         modelled = [
             WorkedExampleStep(
                 step_latex=f"$m_g = {m_l}$",
                 explanation_short="Because $g \\parallel f$, line $g$ has the exact same gradient as line $f$.",
             ),
             WorkedExampleStep(
-                step_latex=c_setup,
-                explanation_short=f"Read the $y$-intercept $c$ of line $g$ directly from ${_sa_coord_latex(0, c_g_int)}$.",
+                step_latex=f"Read the $y$-intercept of line $g$ from the graph: ${_sa_coord_latex(0, c_g_int)}$.",
+                explanation_short="Combine $m_g$ and $c$ into standard form $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = str(c_g_int)
         sol = [
-            f"Since $g \\parallel f$ and $f$ is ${eq_f_l}$, the gradient of $g$ is $m_g = {m_l}$.",
+            f"Line $f$ has equation ${eq_f_l}$.",
+            f"Since $g \\parallel f$, the gradient of line $g$ is $m_g = {m_l}$.",
             f"Read the $y$-intercept of $g$ from the graph: $c = {c_g_int}$.",
             f"Therefore, the equation of line $g$ is ${eq_g_l}$.",
         ]
@@ -1164,8 +1177,10 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             "target_list": [eq_g_can],
             "ans_display": eq_g_can,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation of } g:\ \square$",
+            "faded_canonical": eq_g_can,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": spec_copy,
             "we_diagram_spec": copy.deepcopy(params["diagram_spec"]),
@@ -1175,18 +1190,10 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
     # capstone_multiline_intercept_a
     prompt = (
         f"In the integrated Cartesian plane below, line $f$ has equation ${eq_f_l}$, "
-        f"line $g$ is **parallel** to line $f$ with $y$-intercept ${_sa_coord_latex(0, c_g_int)}$, "
+        f"line $g$ is parallel to line $f$ with $y$-intercept ${_sa_coord_latex(0, c_g_int)}$, "
         f"and line $h$ is the special line ${h_eq}$.\n\n"
         f"Determine the exact coordinates of point $A$ (the $x$-intercept of line $g$) in South African $(x\\ ;\\ y)$ form."
     )
-    m_int = int(m)
-    neg_cg = -c_g_int
-    if abs(m_int) > 1:
-        x_setup = f"$x = \\dfrac{{{neg_cg}}}{{{m_int}}}$"
-    elif m_int == 1:
-        x_setup = f"$x = 0 - {c_g_int}$" if c_g_int > 0 else f"$x = 0 + {abs(c_g_int)}$"
-    else:
-        x_setup = f"$x = 0 + {c_g_int}$" if c_g_int > 0 else f"$x = 0 - {abs(c_g_int)}$"
     modelled = [
         WorkedExampleStep(
             step_latex=f"${eq_g_l}$",
@@ -1194,18 +1201,14 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         ),
         WorkedExampleStep(
             step_latex=f"$0 = {eq_g_l.split('=', 1)[1].strip()}$",
-            explanation_short="At the $x$-intercept $A$, substitute $y = 0$.",
-        ),
-        WorkedExampleStep(
-            step_latex=x_setup,
-            explanation_short="Solve for the $x$-coordinate of point $A$.",
+            explanation_short="At the $x$-intercept $A$, substitute $y = 0$, solve for $x$, and write $A$ in $(x\\ ;\\ 0)$ form.",
         ),
     ]
-    faded_prompt = r"$x = \square$"
-    faded_canonical = str(ax)
     sol = [
         f"Since $g \\parallel f$ with $y$-intercept ${_sa_coord_latex(0, c_g_int)}$, line $g$ has equation ${eq_g_l}$.",
-        f"Set $y = 0$ to find the $x$-intercept $A$: $0 = {eq_g_l.split('=', 1)[1].strip()}$, so $x = {ax}$.",
+        "At the $x$-intercept $A$, substitute $y = 0$:",
+        f"$0 = {eq_g_l.split('=', 1)[1].strip()}$",
+        f"$x = {ax}$",
         f"Therefore, point $A$ has coordinates ${_sa_coord_latex(ax, ay)}$.",
     ]
     return {
@@ -1213,8 +1216,10 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         "target_list": [str(ax), str(ay)],
         "ans_display": format_sa_coord(ax, ay),
         "modelled": modelled,
-        "faded_prompt": faded_prompt,
-        "faded_canonical": faded_canonical,
+        "faded_prompt": r"$\text{Coordinates of } A:\ \square$",
+        "faded_canonical": format_sa_coord(ax, ay),
+        "faded_input_type": "coordinate",
+        "faded_options": None,
         "solution_steps": sol,
         "diagram_spec": spec_copy,
         "we_diagram_spec": copy.deepcopy(params["diagram_spec"]),
@@ -1229,6 +1234,8 @@ def _build_worked_example(kp_level: int, we_rendered: dict[str, Any]) -> Interac
         modelled_steps=we_rendered["modelled"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_canonical"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["we_diagram_spec"],
     )
 

@@ -29,6 +29,7 @@ from app.curriculum.loader import NodeRecord
 from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
+    MultipleChoiceOption,
     QuestionGenerator,
     SocraticStepServerOnly,
     WorkedExampleStep,
@@ -880,6 +881,13 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
     # ------------------------------------------------------------------
     # KP 1
     # ------------------------------------------------------------------
+    rel_to_letter = {"parallel": "A", "perpendicular": "B", "neither": "C"}
+    classify_faded_options = [
+        MultipleChoiceOption(option_id="A", label_sa_latex="Parallel"),
+        MultipleChoiceOption(option_id="B", label_sa_latex="Perpendicular"),
+        MultipleChoiceOption(option_id="C", label_sa_latex="Neither"),
+    ]
+
     if sv == "classify_standard_pair":
         m1, c1, m2, c2 = params["m1"], params["c1"], params["m2"], params["c2"]
         rel = params["rel"]
@@ -905,25 +913,26 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                 explanation_short="Read the gradient of Line 2 directly from standard form $y = mx + c$.",
             ),
             WorkedExampleStep(
-                step_latex=f"$p = {m1_l} \\times {_bracket_neg(m2)}$",
-                explanation_short="Multiply $m_1$ and $m_2$ to find their product $p$ (check if $p = -1$ for perpendicular, or $m_1 = m_2$ for parallel).",
+                step_latex=f"$m_1 \\times m_2 = {prod_l}$",
+                explanation_short="Compare $m_1$ and $m_2$: equal gradients are parallel, product $-1$ is perpendicular, otherwise neither.",
             ),
         ]
-        faded_prompt = r"$p = \square$"
-        faded_canonical = _frac_to_sa_str(prod)
+        faded_prompt = r"$\text{Classification}:\ \square$"
+        faded_canonical = rel_to_letter[rel]
         sol = [
-            f"Read both gradients from standard form $y = mx + c$: $m_1 = {m1_l}$ and $m_2 = {m2_l}$.",
-            f"Check equal gradients ($m_1 = m_2$) and the gradient product: $m_1 \\times m_2 = {prod_l}$.",
-            f"Therefore, the two lines are **{rel}**.",
+            f"From Line 1, the gradient is $m_1 = {m1_l}$.",
+            f"From Line 2, the gradient is $m_2 = {m2_l}$.",
+            f"Calculate the gradient product: $m_1 \\times m_2 = {prod_l}$.",
+            f"Therefore, the two lines are {rel}.",
         ]
         diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", m2, c2, None, _format_eq_diagram_label(m2, c2)),
+            line1_spec=("l1", m1, c1, None, "Line 1"),
+            line2_spec=("l2", m2, c2, None, "Line 2"),
             highlight_points=[
                 ("p1", 0, int(c1), format_sa_coord(0, int(c1)), "primary"),
                 ("p2", 0, int(c2), format_sa_coord(0, int(c2)), "secondary"),
             ],
-            alt_text=f"Cartesian plane comparing {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(m2, c2)}.",
+            alt_text="Cartesian plane comparing Line 1 and Line 2.",
         )
         return {
             "prompt_sa": prompt,
@@ -932,6 +941,8 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             "modelled": modelled,
             "faded_prompt": faded_prompt,
             "faded_canonical": faded_canonical,
+            "faded_input_type": "mcq",
+            "faded_options": classify_faded_options,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -945,72 +956,50 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         m_s, c_s = params["m_s"], params["c_s"]
         if ck == "horiz_vert":
             eq1, eq2 = f"y = {k1}", f"x = {k2}"
-            l1 = ("l1", Fraction(0), Fraction(k1), None, eq1)
-            l2 = ("l2", None, None, k2, eq2)
-            pts = [("p1", k2, k1, format_sa_coord(k2, k1), "accent")]
+            l1 = ("l1", Fraction(0), Fraction(k1), None, "Line 1")
+            l2 = ("l2", None, None, k2, "Line 2")
+            pts = [
+                ("p1", 0, k1, format_sa_coord(0, k1), "primary"),
+                ("p2", k2, 0, format_sa_coord(k2, 0), "secondary"),
+            ]
             step1 = f"Line 1 (${eq1}$) is horizontal (gradient $0$)."
             step2 = f"Line 2 (${eq2}$) is vertical (undefined gradient)."
-            k1_expr = f"0 - {abs(k1)}" if k1 < 0 else f"0 + {k1}"
-            last_latex = f"$y = {k1_expr}$"
-            last_expl = "A horizontal line and a vertical line are perpendicular; complete the $y$-coordinate of their intersection."
-            faded_prompt = r"$y = \square$"
-            faded_canonical = str(k1)
         elif ck == "two_vert":
             eq1, eq2 = f"x = {k1}", f"x = {k2}"
-            l1 = ("l1", None, None, k1, eq1)
-            l2 = ("l2", None, None, k2, eq2)
+            l1 = ("l1", None, None, k1, "Line 1")
+            l2 = ("l2", None, None, k2, "Line 2")
             pts = [
                 ("p1", k1, 0, format_sa_coord(k1, 0), "primary"),
                 ("p2", k2, 0, format_sa_coord(k2, 0), "secondary"),
             ]
             step1 = f"Line 1 (${eq1}$) is vertical (parallel to the $y$-axis)."
             step2 = f"Line 2 (${eq2}$) is also vertical (parallel to the $y$-axis) with ${k1} \\neq {k2}$."
-            hi, lo = max(k1, k2), min(k1, k2)
-            last_latex = f"$d = {hi} - {_bracket_neg(lo)}$"
-            last_expl = "Both vertical lines are parallel and stay a constant horizontal distance $d$ apart."
-            faded_prompt = r"$d = \square$"
-            faded_canonical = str(hi - lo)
         elif ck == "two_horiz":
             eq1, eq2 = f"y = {k1}", f"y = {k2}"
-            l1 = ("l1", Fraction(0), Fraction(k1), None, eq1)
-            l2 = ("l2", Fraction(0), Fraction(k2), None, eq2)
+            l1 = ("l1", Fraction(0), Fraction(k1), None, "Line 1")
+            l2 = ("l2", Fraction(0), Fraction(k2), None, "Line 2")
             pts = [
                 ("p1", 0, k1, format_sa_coord(0, k1), "primary"),
                 ("p2", 0, k2, format_sa_coord(0, k2), "secondary"),
             ]
-            step1 = f"Line 1 (${eq1}$) is horizontal ($m_1 = 0$)."
-            step2 = f"Line 2 (${eq2}$) is horizontal ($m_2 = 0$) with ${k1} \\neq {k2}$."
-            hi, lo = max(k1, k2), min(k1, k2)
-            last_latex = f"$d = {hi} - {_bracket_neg(lo)}$"
-            last_expl = "Both horizontal lines are parallel and stay a constant vertical distance $d$ apart."
-            faded_prompt = r"$d = \square$"
-            faded_canonical = str(hi - lo)
+            step1 = f"Line 1 (${eq1}$) is horizontal (gradient $0$)."
+            step2 = f"Line 2 (${eq2}$) is also horizontal (gradient $0$) with ${k1} \\neq {k2}$."
         elif ck == "horiz_slanted":
             eq1 = f"y = {k1}"
             eq2 = _format_eq_latex(m_s, c_s)
-            l1 = ("l1", Fraction(0), Fraction(k1), None, eq1)
-            l2 = ("l2", m_s, c_s, None, _format_eq_diagram_label(m_s, c_s))
+            l1 = ("l1", Fraction(0), Fraction(k1), None, "Line 1")
+            l2 = ("l2", m_s, c_s, None, "Line 2")
             pts = [("p1", 0, k1, format_sa_coord(0, k1), "primary")]
-            step1 = f"Line 1 (${eq1}$) is horizontal ($m_1 = 0$)."
-            step2 = f"Line 2 (${eq2}$) is slanted with non-zero gradient $m_2 = {_frac_to_sa_latex(m_s)}$."
-            m_expr = f"0 - {abs(int(m_s))}" if m_s < 0 else f"0 + {int(m_s)}"
-            last_latex = f"$m_2 = {m_expr}$"
-            last_expl = "The slanted line has a non-zero gradient, so this pair is neither parallel nor perpendicular."
-            faded_prompt = r"$m_2 = \square$"
-            faded_canonical = _frac_to_sa_str(m_s)
+            step1 = f"Line 1 (${eq1}$) is horizontal (gradient $0$)."
+            step2 = f"Line 2 (${eq2}$) is a slanted line with non-zero gradient."
         else:
             eq1 = f"x = {k1}"
             eq2 = _format_eq_latex(m_s, c_s)
-            l1 = ("l1", None, None, k1, eq1)
-            l2 = ("l2", m_s, c_s, None, _format_eq_diagram_label(m_s, c_s))
+            l1 = ("l1", None, None, k1, "Line 1")
+            l2 = ("l2", m_s, c_s, None, "Line 2")
             pts = [("p1", k1, 0, format_sa_coord(k1, 0), "primary")]
             step1 = f"Line 1 (${eq1}$) is vertical (undefined gradient)."
-            step2 = f"Line 2 (${eq2}$) is slanted with non-zero gradient $m_2 = {_frac_to_sa_latex(m_s)}$."
-            m_expr = f"0 - {abs(int(m_s))}" if m_s < 0 else f"0 + {int(m_s)}"
-            last_latex = f"$m_2 = {m_expr}$"
-            last_expl = "The slanted line has a finite gradient, so this pair is neither parallel nor perpendicular."
-            faded_prompt = r"$m_2 = \square$"
-            faded_canonical = _frac_to_sa_str(m_s)
+            step2 = f"Line 2 (${eq2}$) is a slanted line with a finite, non-zero gradient."
 
         prompt = (
             f"Consider the two straight lines:\n\n"
@@ -1019,24 +1008,28 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             f"Classify the two lines as `parallel`, `perpendicular`, or `neither`."
         )
         modelled = [
-            WorkedExampleStep(step_latex=f"${eq1}$", explanation_short=step1),
-            WorkedExampleStep(step_latex=f"${eq2}$", explanation_short=step2),
-            WorkedExampleStep(step_latex=last_latex, explanation_short=last_expl),
+            WorkedExampleStep(step_latex=step1, explanation_short="Identify the orientation and gradient of Line 1."),
+            WorkedExampleStep(
+                step_latex=step2,
+                explanation_short="Compare the orientations of Line 1 and Line 2 to classify them as parallel, perpendicular, or neither.",
+            ),
         ]
-        sol = [step1, step2, f"Therefore, the two lines are **{rel}**."]
+        sol = [step1, step2, f"Therefore, the two lines are {rel}."]
         diag = _safe_build_pair_diagram(
             line1_spec=l1,
             line2_spec=l2,
             highlight_points=pts,
-            alt_text=f"Cartesian plane showing {eq1} and {eq2}.",
+            alt_text="Cartesian plane showing Line 1 and Line 2.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [rel],
             "ans_display": rel,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Classification}:\ \square$",
+            "faded_canonical": rel_to_letter[rel],
+            "faded_input_type": "mcq",
+            "faded_options": classify_faded_options,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1052,36 +1045,33 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         eq_ref = _format_eq_latex(m_ref, c_ref)
         prompt = (
             f"Analyse the three labelled straight lines ($A$, $B$, and $C$) on the Cartesian plane below.\n\n"
-            f"Which labelled line is **{ask_rel}** to the reference line ${eq_ref}$?"
+            f"Which labelled line is {ask_rel} to the reference line ${eq_ref}$?"
         )
-        if ask_rel == "parallel":
-            m2_setup = (
-                f"$m_2 = 0 + {_frac_to_sa_latex(m_ref)}$"
-                if m_ref > 0
-                else f"$m_2 = 0 - {_frac_to_sa_latex(abs(m_ref))}$"
-            )
-        else:
-            m2_setup = f"$m_2 = -\\dfrac{{1}}{{{_bracket_neg(m_ref)}}}$"
         modelled = [
             WorkedExampleStep(
                 step_latex=f"$m_1 = {_frac_to_sa_latex(m_ref)}$",
                 explanation_short="Read the gradient $m_1$ of the reference line from standard form $y = mx + c$.",
             ),
             WorkedExampleStep(
-                step_latex=m2_setup,
+                step_latex=f"$m_2 = {_frac_to_sa_latex(target_m)}$",
                 explanation_short=(
-                    "For a parallel line keep $m_2 = m_1$, then match this gradient on the plane."
+                    "For a parallel line keep $m_2 = m_1$, then find the labelled line with this gradient."
                     if ask_rel == "parallel"
-                    else "For a perpendicular line switch the sign and flip the fraction ($m_1 \\times m_2 = -1$)."
+                    else "For a perpendicular line switch the sign and flip the fraction ($m_1 \\times m_2 = -1$), then match this gradient on the plane."
                 ),
             ),
         ]
-        faded_prompt = r"$m_2 = \square$"
-        faded_canonical = _frac_to_sa_str(target_m)
+        faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Line $A$"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="Line $B$"),
+            MultipleChoiceOption(option_id="C", label_sa_latex="Line $C$"),
+            MultipleChoiceOption(option_id="D", label_sa_latex="None of the lines"),
+        ]
         sol = [
-            f"The reference line ${eq_ref}$ has gradient $m_1 = {_frac_to_sa_latex(m_ref)}$.",
+            f"The reference line is ${eq_ref}$.",
+            f"Its gradient is $m_1 = {_frac_to_sa_latex(m_ref)}$.",
             f"The required {ask_rel} gradient is $m_2 = {_frac_to_sa_latex(target_m)}$.",
-            f"Checking the slopes on the Cartesian plane shows that **Line {target_letter}** has gradient ${_frac_to_sa_latex(target_m)}$.",
+            f"Checking the slopes on the Cartesian plane shows that Line ${target_letter}$ has gradient ${_frac_to_sa_latex(target_m)}$.",
         ]
         spec_copy = copy.deepcopy(params["diagram_spec"])
         return {
@@ -1089,8 +1079,10 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             "target_list": [target_letter],
             "ans_display": target_letter,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Matching line}:\ \square$",
+            "faded_canonical": target_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
             "solution_steps": sol,
             "diagram_spec": spec_copy,
             "we_diagram_spec": copy.deepcopy(params["diagram_spec"]),
@@ -1124,44 +1116,48 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         modelled = [
             WorkedExampleStep(
                 step_latex=f"${eq1_std}$",
-                explanation_short=f"Rewrite Line 1 (${eq1_raw}$) into standard form $y = mx + c$ to read $m_1 = {m1_l}$.",
+                explanation_short=f"Rewrite Line 1 into standard form $y = mx + c$ to read $m_1 = {m1_l}$.",
             ),
             WorkedExampleStep(
                 step_latex=f"${eq2_std}$",
                 explanation_short=(
-                    f"Rewrite Line 2 (${eq2_raw}$) into standard form $y = mx + c$ to read $m_2 = {m2_l}$."
+                    f"Rewrite Line 2 into standard form $y = mx + c$ to read $m_2 = {m2_l}$."
                     if sv == "classify_both_rearranged"
                     else f"Read the gradient of Line 2 directly from standard form: $m_2 = {m2_l}$."
                 ),
             ),
             WorkedExampleStep(
-                step_latex=f"$p = {m1_l} \\times {_bracket_neg(m2)}$",
-                explanation_short="Multiply $m_1$ and $m_2$ to find their product $p$ (verify whether $p = -1$ or $m_1 = m_2$).",
+                step_latex=f"$m_1 \\times m_2 = {prod_l}$",
+                explanation_short="Compare $m_1$ and $m_2$ (equal for parallel, product $-1$ for perpendicular, otherwise neither).",
             ),
         ]
-        faded_prompt = r"$p = \square$"
-        faded_canonical = _frac_to_sa_str(prod)
         sol = [
-            f"Rewrite Line 1 into standard form: ${eq1_std}$, so $m_1 = {m1_l}$.",
-            f"Line 2 in standard form is ${eq2_std}$, so $m_2 = {m2_l}$.",
-            f"Since $m_1 \\times m_2 = {prod_l}$, the two lines are **{rel}**.",
+            f"Rewrite Line 1 into standard form: ${eq1_std}$.",
+            f"The gradient of Line 1 is $m_1 = {m1_l}$.",
+            f"In standard form, Line 2 is ${eq2_std}$.",
+            f"The gradient of Line 2 is $m_2 = {m2_l}$.",
+            f"The product of the gradients is $m_1 \\times m_2 = {prod_l}$.",
+            f"Therefore, the two lines are {rel}.",
         ]
+        # Spoiler-free diagram: label lines neutrally as Line 1 and Line 2 (no solved standard-form equations)
         diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", m2, c2, None, _format_eq_diagram_label(m2, c2)),
+            line1_spec=("l1", m1, c1, None, "Line 1"),
+            line2_spec=("l2", m2, c2, None, "Line 2"),
             highlight_points=[
                 ("p1", 0, int(c1), format_sa_coord(0, int(c1)), "primary"),
                 ("p2", 0, int(c2), format_sa_coord(0, int(c2)), "secondary"),
             ],
-            alt_text=f"Cartesian plane comparing {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(m2, c2)}.",
+            alt_text="Cartesian plane comparing Line 1 and Line 2.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [rel],
             "ans_display": rel,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Classification}:\ \square$",
+            "faded_canonical": rel_to_letter[rel],
+            "faded_input_type": "mcq",
+            "faded_options": classify_faded_options,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1186,54 +1182,68 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         ans_l = _frac_to_sa_latex(ans_m)
         m1_l = _frac_to_sa_latex(m1)
         prompt = (
-            f"Determine the gradient of any straight line **{ask_rel}** to the line ${eq_given}$."
+            f"Determine the gradient of any straight line {ask_rel} to the line ${eq_given}$."
         )
         if ask_rel == "parallel":
-            m2_setup = (
-                f"$m_2 = 0 + {_frac_to_sa_latex(m1)}$"
-                if m1 > 0
-                else f"$m_2 = 0 - {_frac_to_sa_latex(abs(m1))}$"
-            )
+            y_at_den = int(c1) + m1.numerator
+            c1_sub = f"({int(c1)})" if c1 < 0 else str(int(c1))
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"${eq_std}$",
+                    explanation_short=(
+                        "Rewrite the equation into standard form $y = mx + c$ first."
+                        if params["use_rearranged"]
+                        else "The equation is already in standard form $y = mx + c$."
+                    ),
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$m_2 = \\dfrac{{{y_at_den} - {c1_sub}}}{{{m1.denominator} - 0}}$",
+                    explanation_short="Parallel lines share equal gradients ($m_2 = m_1$), matching the coefficient of $x$.",
+                ),
+            ]
         else:
-            m2_setup = f"$m_2 = {_perp_setup_latex(m1)}$"
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"${eq_std}$",
-                explanation_short=(
-                    "Rewrite the equation into standard form $y = mx + c$ first."
-                    if params["use_rearranged"]
-                    else "The equation is already in standard form $y = mx + c$."
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"${eq_std}$",
+                    explanation_short=(
+                        "Rewrite the equation into standard form $y = mx + c$ first."
+                        if params["use_rearranged"]
+                        else "The equation is already in standard form $y = mx + c$."
+                    ),
                 ),
-            ),
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_l}$",
-                explanation_short="Read the gradient $m_1$ of the given line.",
-            ),
-            WorkedExampleStep(
-                step_latex=m2_setup,
-                explanation_short=(
-                    "Parallel lines share equal gradients ($m_2 = m_1$)."
-                    if ask_rel == "parallel"
-                    else "Switch the sign and flip the fraction ($m_1 \\times m_2 = -1$)."
+                WorkedExampleStep(
+                    step_latex=f"$m_1 = {m1_l}$",
+                    explanation_short="Read the gradient $m_1$ of the given line.",
                 ),
-            ),
-        ]
+                WorkedExampleStep(
+                    step_latex=f"$m_2 = {_perp_setup_latex(m1)}$",
+                    explanation_short="Switch the sign and flip the fraction ($m_1 \\times m_2 = -1$).",
+                ),
+            ]
         faded_prompt = r"$m_2 = \square$"
         faded_canonical = ans_str
         sol = [
-            f"In standard form $y = mx + c$, the given line is ${eq_std}$, so $m_1 = {m1_l}$.",
             (
-                f"Parallel lines have equal gradients: $m_2 = {ans_l}$."
+                f"Rewrite the given line in standard form: ${eq_std}$."
+                if params["use_rearranged"]
+                else f"The given line is already in standard form: ${eq_std}$."
+            ),
+            f"Read the gradient of the given line: $m_1 = {m1_l}$.",
+            *(
+                [f"Parallel lines have equal gradients, so $m_2 = {ans_l}$."]
                 if ask_rel == "parallel"
-                else f"Perpendicular lines satisfy $m_1 \\times m_2 = -1$, so switch the sign and flip the fraction: $m_2 = {ans_l}$."
+                else [
+                    "Perpendicular lines satisfy $m_1 \\times m_2 = -1$, so switch the sign and flip the fraction:",
+                    f"$m_2 = {ans_l}$",
+                ]
             ),
         ]
         c2 = Fraction(int(c1) + 2 if int(c1) <= 2 else int(c1) - 2)
         diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", ans_m, c2, None, _format_eq_diagram_label(ans_m, c2)),
+            line1_spec=("l1", m1, c1, None, "Given line"),
+            line2_spec=("l2", ans_m, c2, None, "Target line"),
             highlight_points=[("p1", 0, int(c1), format_sa_coord(0, int(c1)), "primary")],
-            alt_text=f"Cartesian plane showing a line {ask_rel} to {_format_eq_diagram_label(m1, c1)}.",
+            alt_text=f"Cartesian plane showing the given line and a {ask_rel} target line.",
         )
         return {
             "prompt_sa": prompt,
@@ -1242,6 +1252,8 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             "modelled": modelled,
             "faded_prompt": faded_prompt,
             "faded_canonical": faded_canonical,
+            "faded_input_type": "numeric",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1261,51 +1273,54 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         ans_l = _frac_to_sa_latex(ans_m)
         m1_l = _frac_to_sa_latex(m1)
         prompt = (
-            f"The straight line ${eq1}$ is **{ask_rel}** to the straight line ${eq2}$.\n\n"
+            f"The straight line ${eq1}$ is {ask_rel} to the straight line ${eq2}$.\n\n"
             f"Determine the exact value of $k$."
         )
         rule_eq = f"k = {m1_l}" if ask_rel == "parallel" else f"{_bracket_neg(m1)} \\times k = -1"
         if ask_rel == "parallel":
-            k_setup = (
-                f"$k = 0 + {_frac_to_sa_latex(m1)}$"
-                if m1 > 0
-                else f"$k = 0 - {_frac_to_sa_latex(abs(m1))}$"
-            )
-        else:
-            k_setup = f"$k = {_perp_setup_latex(m1)}$"
-        modelled = [
-            WorkedExampleStep(
-                step_latex=f"$m_1 = {m1_l}$",
-                explanation_short="Read the gradient $m_1$ from the first equation in standard form.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"${rule_eq}$",
-                explanation_short=(
-                    "Set the two gradients equal for parallel lines."
-                    if ask_rel == "parallel"
-                    else "Apply the perpendicular rule $m_1 \\times m_2 = -1$."
+            y_at_den = int(c1) + m1.numerator
+            c1_sub = f"({int(c1)})" if c1 < 0 else str(int(c1))
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"Inspect the first line ${eq1}$ in standard form.",
+                    explanation_short="Read the gradient $m_1$ from the coefficient of $x$.",
                 ),
-            ),
-            WorkedExampleStep(
-                step_latex=k_setup,
-                explanation_short="Isolate $k$ to determine its exact value.",
-            ),
-        ]
+                WorkedExampleStep(
+                    step_latex=f"$k = \\dfrac{{{y_at_den} - {c1_sub}}}{{{m1.denominator} - 0}}$",
+                    explanation_short="Parallel lines have equal gradients ($k = m_1$), matching the coefficient of $x$.",
+                ),
+            ]
+        else:
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"$m_1 = {m1_l}$",
+                    explanation_short="Read the gradient $m_1$ from the first equation in standard form.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"${rule_eq}$",
+                    explanation_short="Apply the perpendicular rule $m_1 \\times m_2 = -1$.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$k = {_perp_setup_latex(m1)}$",
+                    explanation_short="Isolate $k$ to determine its exact value.",
+                ),
+            ]
         faded_prompt = r"$k = \square$"
         faded_canonical = ans_str
         sol = [
-            f"Read both gradients: $m_1 = {m1_l}$ and $m_2 = k$.",
+            f"From the first equation, $m_1 = {m1_l}$.",
+            "From the second equation, $m_2 = k$.",
             f"Set up the {ask_rel} condition: ${rule_eq}$.",
             f"$k = {ans_l}$",
         ]
         diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", ans_m, c2, None, _format_eq_diagram_label(ans_m, c2)),
+            line1_spec=("l1", m1, c1, None, "Line 1"),
+            line2_spec=("l2", ans_m, c2, None, "Line 2"),
             highlight_points=[
                 ("p1", 0, int(c1), format_sa_coord(0, int(c1)), "primary"),
                 ("p2", 0, int(c2), format_sa_coord(0, int(c2)), "secondary"),
             ],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(ans_m, c2)}.",
+            alt_text="Cartesian plane showing Line 1 and Line 2.",
         )
         return {
             "prompt_sa": prompt,
@@ -1314,6 +1329,8 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             "modelled": modelled,
             "faded_prompt": faded_prompt,
             "faded_canonical": faded_canonical,
+            "faded_input_type": "numeric",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1336,10 +1353,9 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         c2_l = _frac_to_sa_latex(c2)
         yint_coord = _sa_coord_latex(0, c2)
         prompt = (
-            f"Write the equation in standard form $y = mx + c$ of the straight line **parallel** to ${eq_given}$ "
+            f"Write the equation in standard form $y = mx + c$ of the straight line parallel to ${eq_given}$ "
             f"that has $y$-intercept ${yint_coord}$."
         )
-        c_setup = f"$c = 0 + {int(c2)}$" if c2 > 0 else f"$c = 0 - {abs(int(c2))}$"
         modelled = [
             WorkedExampleStep(
                 step_latex=f"${eq_std}$",
@@ -1351,36 +1367,33 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
             ),
             WorkedExampleStep(
                 step_latex=f"$m = {m1_l}$",
-                explanation_short="Parallel lines have the exact same gradient.",
-            ),
-            WorkedExampleStep(
-                step_latex=c_setup,
-                explanation_short=f"Identify the new $y$-intercept $c$ from ${yint_coord}$ to complete $y = mx + c$.",
+                explanation_short=f"Parallel lines keep the same gradient $m$; combine it with the $y$-intercept ${yint_coord}$ to write $y = mx + c$.",
             ),
         ]
-        faded_prompt = r"$c = \square$"
-        faded_canonical = _frac_to_sa_str(c2)
         sol = [
-            f"From ${eq_std}$, the gradient is $m = {m1_l}$.",
-            f"Because the new line is parallel, its gradient is also $m = {m1_l}$, and its $y$-intercept is $c = {c2_l}$.",
+            f"In standard form, the given line is ${eq_std}$.",
+            f"Read its gradient: $m = {m1_l}$.",
+            f"A parallel line keeps the same gradient and has $y$-intercept $c = {c2_l}$.",
             f"The equation in standard form is ${ans_eq_l}$.",
         ]
         diag = _safe_build_pair_diagram(
-            line1_spec=("l1", m1, c1, None, _format_eq_diagram_label(m1, c1)),
-            line2_spec=("l2", m1, c2, None, _format_eq_diagram_label(m1, c2)),
+            line1_spec=("l1", m1, c1, None, "Given line"),
+            line2_spec=("l2", m1, c2, None, "Parallel line"),
             highlight_points=[
                 ("p1", 0, int(c1), format_sa_coord(0, int(c1)), "primary"),
                 ("p2", 0, int(c2), format_sa_coord(0, int(c2)), "accent"),
             ],
-            alt_text=f"Cartesian plane showing parallel lines {_format_eq_diagram_label(m1, c1)} and {_format_eq_diagram_label(m1, c2)}.",
+            alt_text="Cartesian plane showing the given line and the parallel line.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [ans_eq],
             "ans_display": ans_eq,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Equation}:\ \square$",
+            "faded_canonical": ans_eq,
+            "faded_input_type": "equation",
+            "faded_options": None,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1407,7 +1420,6 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         pt_l = _sa_coord_latex(px, py)
         m_int = int(m)
         c_int = int(c)
-        mx_val = m_int * px
         c_part = f"+ {c_int}" if c_int > 0 else f"- {abs(c_int)}"
 
         prompt = (
@@ -1424,51 +1436,30 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                 rhs_val = a * px + d
                 lhs_expr = f"{b}({py})"
                 rhs_expr = f"{a}({px}) {'+' if d >= 0 else '-'} {abs(d)}"
-                modelled = [
-                    WorkedExampleStep(
-                        step_latex=f"$\\text{{LHS}} = {lhs_expr}$",
-                        explanation_short=f"Substitute $y = {py}$ into the Left-Hand Side ($\\text{{LHS}}$) alone to get ${lhs_val}$.",
-                    ),
-                    WorkedExampleStep(
-                        step_latex=f"$\\text{{RHS}} = {rhs_expr}$",
-                        explanation_short=f"Substitute $x = {px}$ into the Right-Hand Side ($\\text{{RHS}}$) separately.",
-                    ),
-                    WorkedExampleStep(
-                        step_latex=f"$r = {a * px} {'+' if d >= 0 else '-'} {abs(d)}$",
-                        explanation_short="Simplify the Right-Hand Side $r$ and compare it with $\\text{LHS}$.",
-                    ),
-                ]
-                faded_prompt = r"$r = \square$"
-                faded_canonical = str(rhs_val)
             else:
                 lhs_val = b * py - a * px
                 rhs_val = d
                 lhs_expr = f"{b}({py}) {'-' if a > 0 else '+'} {abs(a)}({px})"
                 rhs_expr = f"{d}"
-                second_term = -a * px
-                modelled = [
-                    WorkedExampleStep(
-                        step_latex=f"$\\text{{RHS}} = {rhs_val}$",
-                        explanation_short="Read the Right-Hand Side ($\\text{RHS}$) directly from the equation.",
-                    ),
-                    WorkedExampleStep(
-                        step_latex=f"$\\text{{LHS}} = {lhs_expr}$",
-                        explanation_short=f"Substitute $x = {px}$ and $y = {py}$ into the Left-Hand Side ($\\text{{LHS}}$) separately.",
-                    ),
-                    WorkedExampleStep(
-                        step_latex=f"$l = {b * py} {'+' if second_term >= 0 else '-'} {abs(second_term)}$",
-                        explanation_short="Simplify the Left-Hand Side $l$ and compare it with $\\text{RHS}$.",
-                    ),
-                ]
-                faded_prompt = r"$l = \square$"
-                faded_canonical = str(lhs_val)
+            modelled = [
+                WorkedExampleStep(
+                    step_latex=f"$\\text{{LHS}} = {lhs_val}$",
+                    explanation_short=f"Evaluate $\\text{{LHS}} = {lhs_expr}$ separately.",
+                ),
+                WorkedExampleStep(
+                    step_latex=f"$\\text{{RHS}} = {rhs_val}$",
+                    explanation_short=f"Evaluate $\\text{{RHS}} = {rhs_expr}$ separately, then check whether $\\text{{LHS}} = \\text{{RHS}}$.",
+                ),
+            ]
             sol = [
-                f"Evaluate $\\text{{LHS}}$ separately: $\\text{{LHS}} = {lhs_expr}$, so $\\text{{LHS}} = {lhs_val}$.",
-                f"Evaluate $\\text{{RHS}}$ separately: $\\text{{RHS}} = {rhs_expr}$, so $\\text{{RHS}} = {rhs_val}$.",
+                f"Evaluate $\\text{{LHS}}$ separately: $\\text{{LHS}} = {lhs_expr}$.",
+                f"$\\text{{LHS}} = {lhs_val}$",
+                f"Evaluate $\\text{{RHS}}$ separately: $\\text{{RHS}} = {rhs_expr}$.",
+                f"$\\text{{RHS}} = {rhs_val}$",
                 (
-                    f"Since $\\text{{LHS}} = \\text{{RHS}}$ (${lhs_val} = {rhs_val}$), the point lies on the line: **yes**."
+                    "Since $\\text{LHS} = \\text{RHS}$, the point lies on the line: yes."
                     if is_on
-                    else f"Since $\\text{{LHS}} \\neq \\text{{RHS}}$ (${lhs_val} \\neq {rhs_val}$), the point does not lie on the line: **no**."
+                    else "Since $\\text{LHS} \\neq \\text{RHS}$, the point does not lie on the line: no."
                 ),
             ]
         else:
@@ -1478,48 +1469,50 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
                     explanation_short=f"Substitute $y = {py}$ into the Left-Hand Side ($\\text{{LHS}}$) alone.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$\\text{{RHS}} = {m_int}({px}) {c_part}$",
-                    explanation_short=f"Substitute $x = {px}$ into the Right-Hand Side ($\\text{{RHS}}$) separately.",
-                ),
-                WorkedExampleStep(
-                    step_latex=f"$r = {mx_val} {c_part}$",
-                    explanation_short="Finish evaluating the Right-Hand Side $r$ and compare it with $\\text{LHS}$.",
+                    step_latex=f"$\\text{{RHS}} = {true_y}$",
+                    explanation_short=f"Evaluate $\\text{{RHS}} = {m_int}({px}) {c_part}$ separately, then compare $\\text{{LHS}}$ and $\\text{{RHS}}$.",
                 ),
             ]
-            faded_prompt = r"$r = \square$"
-            faded_canonical = str(true_y)
             sol = [
                 f"Evaluate $\\text{{LHS}}$ separately: $\\text{{LHS}} = {py}$.",
-                f"Evaluate $\\text{{RHS}}$ separately: $\\text{{RHS}} = {m_int}({px}) {c_part}$, so $\\text{{RHS}} = {true_y}$.",
+                f"Evaluate $\\text{{RHS}}$ separately: $\\text{{RHS}} = {m_int}({px}) {c_part}$.",
+                f"$\\text{{RHS}} = {true_y}$",
                 (
-                    f"Since $\\text{{LHS}} = \\text{{RHS}}$ (${py} = {true_y}$), the point lies on the line: **yes**."
+                    "Since $\\text{LHS} = \\text{RHS}$, the point lies on the line: yes."
                     if is_on
-                    else f"Since $\\text{{LHS}} \\neq \\text{{RHS}}$ (${py} \\neq {true_y}$), the point does not lie on the line: **no**."
+                    else "Since $\\text{LHS} \\neq \\text{RHS}$, the point does not lie on the line: no."
                 ),
             ]
+        yn_faded_options = [
+            MultipleChoiceOption(option_id="A", label_sa_latex="Yes"),
+            MultipleChoiceOption(option_id="B", label_sa_latex="No"),
+        ]
+        # Spoiler-free diagram: show the given line with its y-intercept only (do not reveal whether P lands on the line)
         diag = _safe_build_point_test_diagram(
             m=m,
             c=c,
-            line_label=_format_eq_diagram_label(m, c),
+            line_label="Line",
             points_data=[
                 (
-                    "p_test",
-                    px,
-                    py,
-                    f"P{format_sa_coord(px, py)}",
-                    "filled" if is_on else "hollow",
-                    "accent" if is_on else "secondary",
+                    "p_yint",
+                    0,
+                    int(c),
+                    format_sa_coord(0, int(c)),
+                    "filled",
+                    "primary",
                 )
             ],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} and test point P{format_sa_coord(px, py)}.",
+            alt_text=f"Cartesian plane showing the straight line passing through {format_sa_coord(0, int(c))}.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [ans],
             "ans_display": ans,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Does } P \text{ lie on the line?}:\ \square$",
+            "faded_canonical": "A" if is_on else "B",
+            "faded_input_type": "mcq",
+            "faded_options": yn_faded_options,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1533,6 +1526,7 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         target_letter: str = params["target_letter"]
         correct_idx: int = params["correct_idx"]
         eq_l = _format_eq_latex(m, c)
+        rhs_expr_l = eq_l.split("=", 1)[1].strip()
         m_int, c_int = int(m), int(c)
         c_part = f"+ {c_int}" if c_int > 0 else f"- {abs(c_int)}"
         bullets = "\n".join(f"- ${lbl}{_sa_coord_latex(px, py)}$" for lbl, px, py in pts)
@@ -1544,48 +1538,51 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         _, tx, ty = pts[correct_idx]
         modelled = [
             WorkedExampleStep(
-                step_latex=f"$\\text{{LHS}} = {ty}$",
-                explanation_short=f"Test the coordinates ${_sa_coord_latex(tx, ty)}$ on the Left-Hand Side.",
+                step_latex="For each candidate point $(x\\ ;\\ y)$, read $\\text{LHS} = y$ directly.",
+                explanation_short="Always treat the first coordinate as $x$ and the second coordinate as $y$.",
             ),
             WorkedExampleStep(
-                step_latex=f"$\\text{{RHS}} = {m_int}({tx}) {c_part}$",
-                explanation_short="Evaluate the Right-Hand Side separately.",
-            ),
-            WorkedExampleStep(
-                step_latex=f"$r = {m_int * tx} {c_part}$",
-                explanation_short="Finish evaluating $r$ to confirm whether $\\text{LHS} = \\text{RHS}$.",
+                step_latex=f"Substitute each point's $x$-value into $\\text{{RHS}} = {rhs_expr_l}$.",
+                explanation_short="Select the single point where $\\text{LHS}$ equals $\\text{RHS}$.",
             ),
         ]
-        faded_prompt = r"$r = \square$"
-        faded_canonical = str(ty)
+        faded_options = [
+            MultipleChoiceOption(option_id=lbl, label_sa_latex=f"${lbl}{_sa_coord_latex(px, py)}$")
+            for lbl, px, py in pts
+        ]
         sol = [
             f"Test each point in ${eq_l}$ by calculating $\\text{{LHS}}$ and $\\text{{RHS}}$ separately.",
-            f"For Point ${target_letter}{_sa_coord_latex(tx, ty)}$: $\\text{{LHS}} = {ty}$ and $\\text{{RHS}} = {m_int}({tx}) {c_part}$, which equals ${ty}$.",
-            f"Only **Point {target_letter}** satisfies $\\text{{LHS}} = \\text{{RHS}}$.",
+            f"For Point ${target_letter}{_sa_coord_latex(tx, ty)}$: $\\text{{LHS}} = {ty}$.",
+            f"$\\text{{RHS}} = {m_int}({tx}) {c_part}$",
+            f"$\\text{{RHS}} = {ty}$",
+            f"Only Point ${target_letter}$ satisfies $\\text{{LHS}} = \\text{{RHS}}$.",
         ]
+        # Spoiler-free reference diagram: show the line and its y-intercept without singling out the answer point
         diag = _safe_build_point_test_diagram(
             m=m,
             c=c,
             line_label=_format_eq_diagram_label(m, c),
             points_data=[
                 (
-                    "p_correct",
-                    tx,
-                    ty,
-                    f"{target_letter}{format_sa_coord(tx, ty)}",
+                    "p_yint",
+                    0,
+                    int(c),
+                    format_sa_coord(0, int(c)),
                     "filled",
-                    "accent",
+                    "primary",
                 )
             ],
-            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} with point {target_letter}{format_sa_coord(tx, ty)} on the line.",
+            alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} crossing the y-axis at {format_sa_coord(0, int(c))}.",
         )
         return {
             "prompt_sa": prompt,
             "target_list": [target_letter],
             "ans_display": target_letter,
             "modelled": modelled,
-            "faded_prompt": faded_prompt,
-            "faded_canonical": faded_canonical,
+            "faded_prompt": r"$\text{Point on the line}:\ \square$",
+            "faded_canonical": target_letter,
+            "faded_input_type": "mcq",
+            "faded_options": faded_options,
             "solution_steps": sol,
             "diagram_spec": None,
             "we_diagram_spec": diag,
@@ -1632,16 +1629,18 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
     faded_prompt = r"$k = \square$"
     faded_canonical = ans_str
     sol = [
-        f"Substitute ${pt_str}$ into ${eq_l}$: ${sub_eq}$.",
-        f"Simplify: ${next_eq}$.",
+        f"Substitute ${pt_str}$ into the given equation:",
+        f"${sub_eq}$",
+        f"${next_eq}$",
         f"$k = {ans_str}$",
     ]
+    # Spoiler-free diagram: show the given line and its y-intercept (not the solved point (px ; py))
     diag = _safe_build_point_test_diagram(
         m=m,
         c=c,
         line_label=_format_eq_diagram_label(m, c),
-        points_data=[("p_k", px, py, format_sa_coord(px, py), "filled", "accent")],
-        alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} passing through {format_sa_coord(px, py)}.",
+        points_data=[("p_yint", 0, int(c), format_sa_coord(0, int(c)), "filled", "primary")],
+        alt_text=f"Cartesian plane showing {_format_eq_diagram_label(m, c)} crossing the y-axis at {format_sa_coord(0, int(c))}.",
     )
     return {
         "prompt_sa": prompt,
@@ -1650,6 +1649,8 @@ def _render_problem_parts(params: dict[str, Any]) -> dict[str, Any]:
         "modelled": modelled,
         "faded_prompt": faded_prompt,
         "faded_canonical": faded_canonical,
+        "faded_input_type": "numeric",
+        "faded_options": None,
         "solution_steps": sol,
         "diagram_spec": None,
         "we_diagram_spec": diag,
@@ -1664,6 +1665,8 @@ def _build_worked_example(kp_level: int, we_rendered: dict[str, Any]) -> Interac
         modelled_steps=we_rendered["modelled"],
         faded_step_prompt_latex=we_rendered["faded_prompt"],
         faded_step_canonical_answer=we_rendered["faded_canonical"],
+        faded_step_input_type=we_rendered.get("faded_input_type"),
+        faded_step_options=we_rendered.get("faded_options"),
         diagram_spec=we_rendered["we_diagram_spec"],
     )
 
