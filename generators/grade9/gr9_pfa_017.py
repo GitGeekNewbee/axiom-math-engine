@@ -107,6 +107,24 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     ],
 }
 
+# 50/50 Pen-and-Paper Sketching mix for KP 4: even seeds -> sketching (3 sub-variants),
+# odd seeds -> answer-only intersections (4 sub-variants).
+_SKETCH_MIX_SLOTS: dict[int, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {
+    4: (
+        [
+            ("pfa_intersection_point", "intersect_diag_and_slanted"),
+            ("pfa_intersection_point", "intersect_horiz_and_vert"),
+            ("pfa_intersection_point", "intersect_two_slanted"),
+            ("pfa_intersection_x_equal", "intersect_x_equal"),
+        ],
+        [
+            ("pfa_sketch_special_lines", "sketch_proportional_line"),
+            ("pfa_sketch_special_lines", "sketch_horiz_vert_line"),
+            ("pfa_sketch_special_lines", "sketch_two_lines_intersection"),
+        ],
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # Formatting & Spec Helpers
@@ -157,6 +175,15 @@ def _select_cycled_slot(
     rng: random.Random,
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
+    if lvl in _SKETCH_MIX_SLOTS:
+        answer_slots, sketch_slots = _SKETCH_MIX_SLOTS[lvl]
+        if seed is None:
+            group = sketch_slots if rng.randrange(2) == 0 else answer_slots
+            return rng.choice(group)
+        s = int(seed)
+        if s % 2 == 0:
+            return sketch_slots[(s // 2 - 1) % len(sketch_slots)]
+        return answer_slots[((s - 1) // 2) % len(answer_slots)]
     slots = _TIER_SLOTS[lvl]
     if seed is not None:
         return slots[(int(seed) - 1) % len(slots)]

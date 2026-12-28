@@ -204,9 +204,12 @@ def test_gr9_pfa_016_kp2_kp3_and_kp4_grading_decimal_comma_and_invalid_inputs() 
     """KP 2 (std form + SA decimal comma), KP 3 (rearranged), and KP 4 (match, fails-origin, 2nd intercept) grade cleanly."""
     node = _make_node()
     seen_dec_comma = False
-    for kp_level, seeds in ((2, (1, 2, 3)), (3, (1, 2)), (4, (1, 2, 3))):
+    seen_kp4_svs: set[str] = set()
+    for kp_level, seeds in ((2, (1, 2, 3)), (3, (1, 2)), (4, (1, 3, 5))):
         for seed in seeds:
             bundle = generate_problem_for_node(node, cognitive_level=kp_level, seed=seed)
+            if kp_level == 4:
+                seen_kp4_svs.add(str(bundle.seed_parameters.get("sub_variant")))
             if bundle.ui_input_type == "single_select_mcq":
                 raw_ok = bundle.correct_option_id or bundle.canonical_expr_strings[0]
             else:
@@ -250,3 +253,8 @@ def test_gr9_pfa_016_kp2_kp3_and_kp4_grading_decimal_comma_and_invalid_inputs() 
                 assert not probe_res.is_correct
 
     assert seen_dec_comma, "Expected KP 2 seed 3 to produce a clean SA decimal-comma intercept"
+    assert seen_kp4_svs == {
+        "match_graph_dual_int",
+        "fails_origin_mcq",
+        "second_intercept_calc",
+    }

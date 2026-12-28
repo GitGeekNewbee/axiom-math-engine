@@ -105,6 +105,20 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     ],
 }
 
+# 50/50 Pen-and-Paper Sketching mix for KP 3: even seeds -> sketching, odd seeds -> answer-only.
+_SKETCH_MIX_SLOTS: dict[int, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {
+    3: (
+        [
+            ("pfa_table_method_integer", "table_missing_y_int"),
+            ("pfa_table_method_integer", "table_to_ordered_pair_int"),
+            ("pfa_table_method_integer", "table_rearranged_eq_int"),
+        ],
+        [
+            ("pfa_sketch_table_method", "sketch_table_method"),
+        ],
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # Helpers: Formatting, Deterministic Pooling & Markdown Tables
@@ -218,6 +232,15 @@ def _select_cycled_slot(
     rng: random.Random,
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
+    if lvl in _SKETCH_MIX_SLOTS:
+        answer_slots, sketch_slots = _SKETCH_MIX_SLOTS[lvl]
+        if seed is None:
+            group = sketch_slots if rng.randrange(2) == 0 else answer_slots
+            return rng.choice(group)
+        s = int(seed)
+        if s % 2 == 0:
+            return sketch_slots[(s // 2 - 1) % len(sketch_slots)]
+        return answer_slots[((s - 1) // 2) % len(answer_slots)]
     slots = _TIER_SLOTS[lvl]
     if seed is None:
         return rng.choice(slots)

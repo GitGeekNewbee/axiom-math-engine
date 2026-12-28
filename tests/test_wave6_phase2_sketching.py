@@ -24,10 +24,12 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections import Counter
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
 
+from app.api.practice import _generate_deduped_bundle, _normalise_latex_key
 from app.curriculum.graph import ImmutableCAPSGraph
 from app.curriculum.loader import load_and_validate_seed_files, seed_curriculum_to_db
 from app.db.models import (
@@ -562,3 +564,140 @@ def test_verify_node_sketch_guards_clean_on_all_four_nodes(
                     assert check_sketch_self_check_guard(bundle, node_id=node_id, tier=kp, seed=seed) == []
 
     assert sketch_bundles_checked >= 20
+
+
+def test_sketch_50_percent_mix_and_even_sub_variant_balance(
+    caps_graph: ImmutableCAPSGraph,
+) -> None:
+    """Confirm deterministic 50% sketching / 50% answer-only balance across 100 seeds in all 4 target KPs."""
+    expected_specs: list[tuple[str, int, set[str], set[str]]] = [
+        (
+            "gr9_pfa_014",
+            3,
+            {"sketch_table_method"},
+            {"table_missing_y_int", "table_to_ordered_pair_int", "table_rearranged_eq_int"},
+        ),
+        (
+            "gr9_pfa_015",
+            4,
+            {"sketch_gradient_intercept"},
+            {"step_from_y_int_std", "step_from_y_int_rearranged", "match_eq_to_line"},
+        ),
+        (
+            "gr9_pfa_016",
+            4,
+            {"sketch_dual_intercept"},
+            {"match_graph_dual_int", "fails_origin_mcq", "second_intercept_calc"},
+        ),
+        (
+            "gr9_pfa_017",
+            4,
+            {"sketch_proportional_line", "sketch_horiz_vert_line", "sketch_two_lines_intersection"},
+            {
+                "intersect_diag_and_slanted",
+                "intersect_horiz_and_vert",
+                "intersect_two_slanted",
+                "intersect_x_equal",
+            },
+        ),
+    ]
+
+    for node_id, kp, sketch_svs, answer_svs in expected_specs:
+        node = caps_graph.get_node(node_id)
+        counts: Counter[str] = Counter()
+        sketch_total = 0
+        answer_total = 0
+
+        for seed in range(1, 101):
+            bundle = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            sv = str(bundle.seed_parameters.get("sub_variant"))
+            counts[sv] += 1
+            if bundle.response_type == "sketch_with_self_check":
+                sketch_total += 1
+                assert sv in sketch_svs
+            else:
+                answer_total += 1
+                assert sv in answer_svs
+
+        assert sketch_total == 50, f"{node_id} KP{kp} sketching count={sketch_total}"
+        assert answer_total == 50, f"{node_id} KP{kp} answer-only count={answer_total}"
+        assert set(counts.keys()) == sketch_svs | answer_svs
+
+        sketch_counts = [counts[sv] for sv in sketch_svs]
+        assert max(sketch_counts) - min(sketch_counts) <= 1, f"{node_id} KP{kp} sketch imbalance: {counts}"
+        answer_counts = [counts[sv] for sv in answer_svs]
+        assert max(answer_counts) - min(answer_counts) <= 1, f"{node_id} KP{kp} answer imbalance: {counts}"
+
+
+def test_phase0_sub_variant_twin_locking_all_four_kps(
+    caps_graph: ImmutableCAPSGraph,
+) -> None:
+    """Phase 0 sub_variant twin-locking finds fresh distinct seeds quickly for every sub-variant."""
+    kp_variants: list[tuple[str, int, tuple[str, ...]]] = [
+        (
+            "gr9_pfa_014",
+            3,
+            (
+                "sketch_table_method",
+                "table_missing_y_int",
+                "table_to_ordered_pair_int",
+                "table_rearranged_eq_int",
+            ),
+        ),
+        (
+            "gr9_pfa_015",
+            4,
+            (
+                "sketch_gradient_intercept",
+                "step_from_y_int_std",
+                "step_from_y_int_rearranged",
+                "match_eq_to_line",
+            ),
+        ),
+        (
+            "gr9_pfa_016",
+            4,
+            (
+                "sketch_dual_intercept",
+                "match_graph_dual_int",
+                "fails_origin_mcq",
+                "second_intercept_calc",
+            ),
+        ),
+        (
+            "gr9_pfa_017",
+            4,
+            (
+                "sketch_proportional_line",
+                "sketch_horiz_vert_line",
+                "sketch_two_lines_intersection",
+                "intersect_diag_and_slanted",
+                "intersect_horiz_and_vert",
+                "intersect_two_slanted",
+                "intersect_x_equal",
+            ),
+        ),
+    ]
+
+    for node_id, kp, variants in kp_variants:
+        node = caps_graph.get_node(node_id)
+        for sv in variants:
+            b1 = _generate_deduped_bundle(
+                node,
+                cognitive_level=kp,
+                seed=1,
+                seen_problem_latex=set(),
+                required_sub_variant=sv,
+            )
+            assert b1.seed_parameters.get("sub_variant") == sv
+
+            seen = {_normalise_latex_key(b1.prompt_sa_latex)}
+            b2 = _generate_deduped_bundle(
+                node,
+                cognitive_level=kp,
+                seed=1,
+                seen_problem_latex=seen,
+                required_sub_variant=sv,
+            )
+            assert b2.seed_parameters.get("sub_variant") == sv
+            assert _normalise_latex_key(b2.prompt_sa_latex) != _normalise_latex_key(b1.prompt_sa_latex)

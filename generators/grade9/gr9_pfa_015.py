@@ -110,6 +110,20 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     ],
 }
 
+# 50/50 Pen-and-Paper Sketching mix for KP 4: even seeds -> sketching, odd seeds -> answer-only.
+_SKETCH_MIX_SLOTS: dict[int, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {
+    4: (
+        [
+            ("pfa_grad_int_step_point", "step_from_y_int_std"),
+            ("pfa_grad_int_step_point", "step_from_y_int_rearranged"),
+            ("pfa_match_eq_to_line", "match_eq_to_line"),
+        ],
+        [
+            ("pfa_sketch_gradient_intercept", "sketch_gradient_intercept"),
+        ],
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # Helpers: Exact Fraction / SA Number Formatting & Equation Formatters
@@ -252,6 +266,15 @@ def _select_cycled_slot(
     rng: random.Random,
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
+    if lvl in _SKETCH_MIX_SLOTS:
+        answer_slots, sketch_slots = _SKETCH_MIX_SLOTS[lvl]
+        if seed is None:
+            group = sketch_slots if rng.randrange(2) == 0 else answer_slots
+            return rng.choice(group)
+        s = int(seed)
+        if s % 2 == 0:
+            return sketch_slots[(s // 2 - 1) % len(sketch_slots)]
+        return answer_slots[((s - 1) // 2) % len(answer_slots)]
     slots = _TIER_SLOTS[lvl]
     if seed is None:
         return rng.choice(slots)
@@ -435,8 +458,14 @@ for _kind in ("by_eq_ax_c", "by_minus_ax_c"):
                     _KP4_STEP_REARR_POOL.append((_kind, _a_y, _m_num, _c, Fraction(_p, _q), _q, _ny))
 
 # KP 4d Option B Sketching pool: (m_frac, c_val, step_x, step_y) with c_val != 0
+# Also exclude symmetric y = -x + c (c > 1) where swapped (step_y ; step_x) also satisfies on_line_positive_x.
 _KP4_SKETCH_GI_POOL: list[tuple[Fraction, int, int, int]] = [
-    item for item in _KP4_STEP_STD_POOL if item[1] != 0 and item[2] > 0 and item[2] != item[3]
+    item
+    for item in _KP4_STEP_STD_POOL
+    if item[1] != 0
+    and item[2] > 0
+    and item[2] != item[3]
+    and not (item[3] > 0 and item[0] * item[3] + item[1] == item[2])
 ]
 
 # KP 4c: Match equation to one of 3 plotted lines (A, B, C)

@@ -207,9 +207,12 @@ def test_gr9_pfa_015_kp1_standard_form_and_gradient_classification_grading() -> 
 def test_gr9_pfa_015_kp2_kp3_and_kp4_grading_and_invalid_inputs() -> None:
     """KP 2 (gradient calc), KP 3 (rewrite into y = mx + c), and KP 4 (Gradient-Intercept Method) grade cleanly."""
     node = _make_node()
-    for kp_level, seeds in ((2, (1, 2)), (3, (1, 2, 3)), (4, (1, 2, 3))):
+    seen_kp4_svs: set[str] = set()
+    for kp_level, seeds in ((2, (1, 2)), (3, (1, 2, 3)), (4, (1, 3, 5))):
         for seed in seeds:
             bundle = generate_problem_for_node(node, cognitive_level=kp_level, seed=seed)
+            if kp_level == 4:
+                seen_kp4_svs.add(str(bundle.seed_parameters.get("sub_variant")))
             if bundle.ui_input_type == "single_select_mcq":
                 raw_ok = bundle.correct_option_id or bundle.canonical_expr_strings[0]
             elif len(bundle.canonical_expr_strings) == 2:
@@ -252,3 +255,9 @@ def test_gr9_pfa_015_kp2_kp3_and_kp4_grading_and_invalid_inputs() -> None:
                 )
                 assert not probe_res.is_correct
                 assert "derivative" not in (probe_res.detail_message or "").lower()
+
+    assert seen_kp4_svs == {
+        "step_from_y_int_std",
+        "step_from_y_int_rearranged",
+        "match_eq_to_line",
+    }

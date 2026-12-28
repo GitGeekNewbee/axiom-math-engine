@@ -261,9 +261,11 @@ def test_gr9_pfa_014_kp2_quadrant_axis_and_plotted_point_mcq_grading() -> None:
 def test_gr9_pfa_014_kp3_and_kp4_table_method_and_line_matching_grading() -> None:
     """KP 3 (integer & rearranged tables) and KP 4 (fractional tables & line matching) grade cleanly."""
     node = _make_node()
-    # KP 3: seeds 1 (missing y), 2 (ordered pair), 3 (rearranged eq)
-    for seed in (1, 2, 3):
+    # KP 3: odd seeds 1 (missing y), 3 (ordered pair), 5 (rearranged eq) cover all 3 answer-only sub-variants
+    seen_kp3_svs: set[str] = set()
+    for seed in (1, 3, 5):
         bundle = generate_problem_for_node(node, cognitive_level=3, seed=seed)
+        seen_kp3_svs.add(str(bundle.seed_parameters.get("sub_variant")))
         if len(bundle.canonical_expr_strings) == 2:
             tx, ty = bundle.canonical_expr_strings
             raw_ok = f"({tx} ; {ty})"
@@ -278,6 +280,11 @@ def test_gr9_pfa_014_kp3_and_kp4_table_method_and_line_matching_grading() -> Non
             seed_parameters=bundle.seed_parameters,
         )
         assert ok.is_correct, f"KP3 seed={seed} canonical {raw_ok!r} failed: {ok}"
+    assert seen_kp3_svs == {
+        "table_missing_y_int",
+        "table_to_ordered_pair_int",
+        "table_rearranged_eq_int",
+    }
 
     # KP 4: seeds 1 (frac missing y), 2 (single-fraction ordered pair), 3 (match table to line A/B/C)
     for seed in (1, 2, 3):

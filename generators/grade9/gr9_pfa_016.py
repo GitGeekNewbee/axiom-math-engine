@@ -108,6 +108,20 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
     ],
 }
 
+# 50/50 Pen-and-Paper Sketching mix for KP 4: even seeds -> sketching, odd seeds -> answer-only.
+_SKETCH_MIX_SLOTS: dict[int, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {
+    4: (
+        [
+            ("pfa_dual_intercept_match_graph", "match_graph_dual_int"),
+            ("pfa_dual_intercept_fails_origin", "fails_origin_mcq"),
+            ("pfa_dual_intercept_second_intercept", "second_intercept_calc"),
+        ],
+        [
+            ("pfa_sketch_dual_intercept", "sketch_dual_intercept"),
+        ],
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # Formatting Helpers (Decimal + Fraction, Zero Raw Python round())
@@ -183,6 +197,15 @@ def _select_cycled_slot(
     rng: random.Random,
 ) -> tuple[str, str]:
     lvl = max(1, min(4, int(cognitive_level)))
+    if lvl in _SKETCH_MIX_SLOTS:
+        answer_slots, sketch_slots = _SKETCH_MIX_SLOTS[lvl]
+        if seed is None:
+            group = sketch_slots if rng.randrange(2) == 0 else answer_slots
+            return rng.choice(group)
+        s = int(seed)
+        if s % 2 == 0:
+            return sketch_slots[(s // 2 - 1) % len(sketch_slots)]
+        return answer_slots[((s - 1) // 2) % len(answer_slots)]
     slots = _TIER_SLOTS[lvl]
     if seed is not None:
         return slots[(int(seed) - 1) % len(slots)]

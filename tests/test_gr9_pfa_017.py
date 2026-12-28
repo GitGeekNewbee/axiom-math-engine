@@ -238,9 +238,11 @@ def test_gr9_pfa_017_kp3_mixed_special_lines_and_kp4_intersections_grading() -> 
         )
         assert ok3.is_correct, f"KP3 seed={seed} canonical {raw_ok!r} failed: {ok3}"
 
-    # KP 4: all 4 sub-variants (seeds 1..4)
-    for seed in (1, 2, 3, 4):
+    # KP 4: all 4 answer-only intersection sub-variants (odd seeds 1, 3, 5, 7)
+    seen_kp4_svs: set[str] = set()
+    for seed in (1, 3, 5, 7):
         b4 = generate_problem_for_node(node, cognitive_level=4, seed=seed)
+        seen_kp4_svs.add(str(b4.seed_parameters.get("sub_variant")))
         assert b4.diagram_spec is not None
         if len(b4.canonical_expr_strings) == 2:
             tx, ty = b4.canonical_expr_strings
@@ -300,3 +302,10 @@ def test_gr9_pfa_017_kp3_mixed_special_lines_and_kp4_intersections_grading() -> 
             seed_parameters=b4.seed_parameters,
         )
         assert not probe.is_correct
+
+    assert seen_kp4_svs == {
+        "intersect_diag_and_slanted",
+        "intersect_horiz_and_vert",
+        "intersect_two_slanted",
+        "intersect_x_equal",
+    }
