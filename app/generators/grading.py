@@ -393,6 +393,106 @@ def _normalize_text_choice(raw: str) -> str:
     return s.strip().lower()
 
 
+def _normalize_mcq_label_compare(raw: str) -> str:
+    """Normalize an MCQ display label (stripping inline $ and \\text{} wrappers) for fallback matching."""
+    s = (raw or "").strip()
+    s = s.replace("$", "")
+    s = re.sub(r"\\(?:text|textrm|mathrm)\{([^{}]*)\}", r"\1", s)
+    s = s.replace(r"\dfrac", r"\frac")
+    s = s.replace("{,}", ",")
+    s = s.replace(r"\;", " ").replace(r"\,", " ")
+    s = re.sub(r"\s+", " ", s)
+    s = re.sub(r"-\s+(\d)", r"-\1", s)
+    s = re.sub(r"\s*([<>=;])\s*", r" \1 ", s)
+    return s.strip().lower()
+
+
+def _extract_mc_option_pair(opt: Any) -> tuple[str, str]:
+    """Extract (option_id, label_sa_latex) from a MultipleChoiceOption or dict."""
+    if isinstance(opt, dict):
+        return str(opt.get("option_id", "")).strip(), str(opt.get("label_sa_latex", "")).strip()
+    return (
+        str(getattr(opt, "option_id", "")).strip(),
+        str(getattr(opt, "label_sa_latex", "")).strip(),
+    )
+
+
+def _grade_single_select_mcq(
+    raw_input: str | Sequence[str],
+    target_answers: Sequence[str],
+    *,
+    correct_option_id: str | None = None,
+    mc_options: Sequence[Any] | None = None,
+) -> GradingOutcome:
+    """Canonical grader for single_select_mcq: option_id first, then matched option label fallback."""
+    user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+    user_clean = user_str.strip()
+    if not user_clean:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Please select an option before submitting.",
+        )
+
+    correct_id_clean = correct_option_id.strip() if correct_option_id else None
+    option_pairs = [_extract_mc_option_pair(opt) for opt in (mc_options or ())]
+    correct_opt_label: str | None = None
+    distractor_ids_upper: set[str] = set()
+    if correct_id_clean and option_pairs:
+        for opt_id, opt_label in option_pairs:
+            if opt_id.upper() == correct_id_clean.upper():
+                correct_opt_label = opt_label
+            elif opt_id:
+                distractor_ids_upper.add(opt_id.upper())
+
+    # 1. Canonical option_id match (e.g. "A"-"F")
+    if correct_id_clean and user_clean.upper() == correct_id_clean.upper():
+        return GradingOutcome(True, "MATCH")
+
+    # 2. If user submitted an explicit distractor option_id, reject immediately
+    if user_clean.upper() in distractor_ids_upper:
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "That choice does not match the correct answer.",
+        )
+
+    # 3. Backwards-compatible display-label match against the declared correct option
+    if correct_opt_label is not None:
+        if _normalize_text_choice(user_clean) == _normalize_text_choice(correct_opt_label):
+            return GradingOutcome(True, "MATCH")
+        if _normalize_mcq_label_compare(user_clean) == _normalize_mcq_label_compare(
+            correct_opt_label
+        ):
+            return GradingOutcome(True, "MATCH")
+        for opt_id, opt_label in option_pairs:
+            if correct_id_clean and opt_id.upper() == correct_id_clean.upper():
+                continue
+            if _normalize_mcq_label_compare(user_clean) == _normalize_mcq_label_compare(opt_label):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    "That choice does not match the correct answer.",
+                )
+
+    # 4. Fallback to canonical target_answers[0] (legacy MCQs without mc_options)
+    if target_answers:
+        norm_target = _normalize_text_choice(target_answers[0])
+        norm_user = _normalize_text_choice(user_clean)
+        if norm_user == norm_target:
+            return GradingOutcome(True, "MATCH")
+        if _normalize_mcq_label_compare(user_clean) == _normalize_mcq_label_compare(
+            target_answers[0]
+        ):
+            return GradingOutcome(True, "MATCH")
+
+    return GradingOutcome(
+        False,
+        "VALUE_MISMATCH",
+        "That choice does not match the correct answer.",
+    )
+
+
 def _parse_sa_numeric_scalar(
     raw: str,
     *,
@@ -3549,6 +3649,7 @@ def grade_symbolic_exact(
     rounding: dict[str, Any] | None = None,
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
+    mc_options: Sequence[Any] | None = None,
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
@@ -3616,17 +3717,22 @@ def grade_symbolic_exact(
         )
 
     # Single-select MCQ or conceptual/inequality label check
-    if ui_input_type == "single_select_mcq" or (
-        len(target_answers) == 1 and _is_plain_text_or_inequality_target(target_answers[0])
-    ):
+    if ui_input_type == "single_select_mcq":
+        return _grade_single_select_mcq(
+            raw_input,
+            target_answers,
+            correct_option_id=correct_option_id,
+            mc_options=mc_options,
+        )
+
+    if len(target_answers) == 1 and _is_plain_text_or_inequality_target(target_answers[0]):
         user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
         user_clean = user_str.strip()
-        if ui_input_type != "single_select_mcq":
-            scope_msg = detect_off_grade_caps_probe(user_clean)
-            if scope_msg is not None:
-                return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
-            if re.search(r"\d+\.\d+", user_clean):
-                return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
+        scope_msg = detect_off_grade_caps_probe(user_clean)
+        if scope_msg is not None:
+            return GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+        if re.search(r"\d+\.\d+", user_clean):
+            return GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
         if correct_option_id and user_clean.upper() == correct_option_id.upper():
             return GradingOutcome(True, "MATCH")
         norm_target = _normalize_text_choice(target_answers[0])
@@ -4078,24 +4184,18 @@ def grade_set_classification(
     rounding: dict[str, Any] | None = None,
     ui_input_type: str = "multi_select_chips",
     correct_option_id: str | None = None,
+    mc_options: Sequence[Any] | None = None,
     part_grading_modes: Sequence[str] | None = None,
     **_extra: Any,
 ) -> GradingOutcome:
     """Grade multi-select number-system classification chips or single-select MCQ choices."""
     _ = required_form, rounding, part_grading_modes
     if ui_input_type == "single_select_mcq":
-        user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
-        user_clean = user_str.strip()
-        if correct_option_id and user_clean.upper() == correct_option_id.upper():
-            return GradingOutcome(True, "MATCH")
-        if target_answers and _normalize_text_choice(user_clean) == _normalize_text_choice(
-            target_answers[0]
-        ):
-            return GradingOutcome(True, "MATCH")
-        return GradingOutcome(
-            False,
-            "VALUE_MISMATCH",
-            "That choice does not match the correct answer.",
+        return _grade_single_select_mcq(
+            raw_input,
+            target_answers,
+            correct_option_id=correct_option_id,
+            mc_options=mc_options,
         )
     user_set = _normalize_set_selection(raw_input)
     target_set = _normalize_set_selection(target_answers)
@@ -6073,6 +6173,7 @@ def grade_per_task(
     rounding: dict[str, Any] | None = None,
     ui_input_type: str = "multi_part_inputs",
     correct_option_id: str | None = None,
+    mc_options: Sequence[Any] | None = None,
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
@@ -6087,6 +6188,13 @@ def grade_per_task(
     assessment_modality: str | None = None,
 ) -> GradingOutcome:
     """Delegate each part of a multi-part scenario input to its corresponding grader."""
+    if ui_input_type == "single_select_mcq":
+        return _grade_single_select_mcq(
+            raw_input,
+            target_answers,
+            correct_option_id=correct_option_id,
+            mc_options=mc_options,
+        )
     if ui_input_type == "statement_reason_picker":
         return grade_geometry_statement_reason(
             raw_input,
@@ -6200,6 +6308,7 @@ def grade_submission(
     rounding: dict[str, Any] | None = None,
     ui_input_type: str = "math_input",
     correct_option_id: str | None = None,
+    mc_options: Sequence[Any] | None = None,
     part_grading_modes: Sequence[str] | None = None,
     task_id: str | None = None,
     seed_parameters: dict[str, Any] | None = None,
@@ -6226,6 +6335,12 @@ def grade_submission(
         "seed_parameters": seed_parameters,
     }
     if mode in (
+        GradingMode.SYMBOLIC_EXACT,
+        GradingMode.SET_CLASSIFICATION,
+        GradingMode.PER_TASK,
+    ):
+        kwargs["mc_options"] = mc_options
+    if mode in (
         GradingMode.GEOMETRY_STATEMENT_REASON,
         GradingMode.PER_TASK,
         GradingMode.SYMBOLIC_EXACT,
@@ -6242,3 +6357,209 @@ def grade_submission(
         kwargs["node_id"] = node_id
         kwargs["assessment_modality"] = assessment_modality
     return grader(raw_input, target_answers, **kwargs)
+
+
+_SA_COORD_PAIR_RE = re.compile(
+    r"^\s*\(\s*([^;()]+?)\s*;\s*([^;()]+?)\s*\)\s*$"
+)
+
+
+def is_sa_coordinate_pair_str(raw: str) -> bool:
+    """Return True if ``raw`` represents a single SA coordinate pair ``(x ; y)``."""
+    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
+    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
+    cleaned = cleaned.replace(r"\;", " ").replace(r"\,", " ")
+    m = _SA_COORD_PAIR_RE.match(cleaned)
+    if not m:
+        return False
+    x_raw, y_raw = m.group(1).strip(), m.group(2).strip()
+    if not x_raw or not y_raw:
+        return False
+    if re.search(r"[A-Za-z]{2,}", re.sub(r"\\[a-zA-Z]+", "", x_raw + " " + y_raw)):
+        return False
+    return True
+
+
+def is_straight_line_equation_str(raw: str) -> bool:
+    """Return True if ``raw`` is a single straight-line equation (y=mx+c, y=mx, y=c, x=k)."""
+    cleaned = _strip_math_decorations(raw)
+    if not cleaned or "=" not in cleaned or cleaned.count("=") != 1:
+        return False
+    if re.search(r"\bor\b|\\text\{\s*or\s*\}", cleaned, flags=re.IGNORECASE):
+        return False
+    t_sides = _parse_equation_sides(cleaned, allow_decimal_point=True)
+    if t_sides is None:
+        return False
+    t_diff = sympy.simplify(t_sides[0] - t_sides[1])
+    x_sym, y_sym = sympy.Symbol("x"), sympy.Symbol("y")
+    if t_diff == 0 or not (t_diff.free_symbols <= {x_sym, y_sym}) or not t_diff.free_symbols:
+        return False
+    if not t_diff.is_polynomial(x_sym, y_sym):
+        return False
+    return sympy.Poly(t_diff, x_sym, y_sym).total_degree() == 1
+
+
+def _parse_sa_coordinate_pair(
+    raw: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> tuple[tuple[sympy.Expr, sympy.Expr] | None, GradingOutcome | None]:
+    """Parse an SA coordinate pair ``(x ; y)`` (tolerating whitespace around ``;``)."""
+    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
+    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
+    cleaned = cleaned.replace(r"\;", " ").replace(r"\,", " ").replace("{,}", ",")
+    if not cleaned:
+        return None, GradingOutcome(False, "VALUE_MISMATCH", "Enter a coordinate pair in (x ; y) form.")
+    if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):
+        return None, GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
+    inner = cleaned
+    if inner.startswith("(") and inner.endswith(")"):
+        inner = inner[1:-1].strip()
+    if ";" not in inner:
+        return None, GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            "Write coordinates in South African semicolon form (x ; y), using a semicolon (;) between x and y.",
+        )
+    parts = [p.strip() for p in inner.split(";")]
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        return None, GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Write exactly two coordinates separated by a semicolon: (x ; y).",
+        )
+    parsed_vals: list[sympy.Expr] = []
+    for part in parts:
+        try:
+            p_res = parse_sa_input(
+                part,
+                expected_arity=1,
+                allow_decimal_point=allow_decimal_point,
+            )
+        except ValueError as exc:
+            return None, GradingOutcome(False, "VALUE_MISMATCH", str(exc))
+        if p_res.is_format_intercept:
+            return None, GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                p_res.format_hint_message or _SA_DECIMAL_COMMA_HINT,
+            )
+        if not p_res.parsed_items:
+            return None, GradingOutcome(False, "VALUE_MISMATCH", "Enter valid numeric coordinates (x ; y).")
+        parsed_vals.append(p_res.parsed_items[0])
+    return (parsed_vals[0], parsed_vals[1]), None
+
+
+def grade_faded_step(
+    raw_input: str,
+    canonical_answer: str,
+    *,
+    faded_step_input_type: str | None = None,
+    faded_step_choices: Sequence[str] | None = None,
+    faded_step_options: Sequence[Any] | None = None,
+    grading_mode: str | None = None,
+    ui_input_type: str | None = None,
+) -> GradingOutcome:
+    """Grade a Worked Example faded step across coordinate, equation, MCQ, and numeric/algebraic inputs."""
+    user_clean = (raw_input or "").strip()
+    canon_clean = (canonical_answer or "").strip()
+    if not user_clean or not canon_clean:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Please enter your answer for the final step.")
+
+    inferred_type = (faded_step_input_type or "").strip().lower() or None
+    if inferred_type is None:
+        if faded_step_options or faded_step_choices:
+            inferred_type = "mcq"
+        elif is_sa_coordinate_pair_str(canon_clean):
+            inferred_type = "coordinate"
+        elif is_straight_line_equation_str(canon_clean):
+            inferred_type = "equation"
+        else:
+            inferred_type = "numeric"
+
+    if inferred_type == "mcq":
+        if faded_step_options:
+            option_pairs = [_extract_mc_option_pair(o) for o in faded_step_options]
+            correct_opt_id: str | None = None
+            for opt_id, opt_lbl in option_pairs:
+                if (
+                    opt_id.upper() == canon_clean.upper()
+                    or _normalize_mcq_label_compare(opt_lbl) == _normalize_mcq_label_compare(canon_clean)
+                ):
+                    correct_opt_id = opt_id
+                    break
+            return _grade_single_select_mcq(
+                user_clean,
+                [canon_clean],
+                correct_option_id=correct_opt_id,
+                mc_options=faded_step_options,
+            )
+        if faded_step_choices:
+            synth_opts = [
+                {"option_id": chr(65 + idx), "label_sa_latex": str(choice)}
+                for idx, choice in enumerate(faded_step_choices)
+                if idx < 6
+            ]
+            correct_opt_id = None
+            for opt in synth_opts:
+                if (
+                    opt["option_id"].upper() == canon_clean.upper()
+                    or _normalize_mcq_label_compare(opt["label_sa_latex"])
+                    == _normalize_mcq_label_compare(canon_clean)
+                ):
+                    correct_opt_id = opt["option_id"]
+                    break
+            return _grade_single_select_mcq(
+                user_clean,
+                [canon_clean],
+                correct_option_id=correct_opt_id,
+                mc_options=synth_opts,
+            )
+        return _grade_single_select_mcq(user_clean, [canon_clean])
+
+    if inferred_type == "coordinate":
+        target_pair, t_err = _parse_sa_coordinate_pair(canon_clean, allow_decimal_point=True)
+        if t_err is not None or target_pair is None:
+            return GradingOutcome(False, "VALUE_MISMATCH", "Invalid canonical coordinate pair.")
+        user_pair, u_err = _parse_sa_coordinate_pair(user_clean, allow_decimal_point=False)
+        if u_err is not None or user_pair is None:
+            return u_err or GradingOutcome(False, "VALUE_MISMATCH", "Enter coordinates in (x ; y) form.")
+        x_ok = sympy.simplify(user_pair[0] - target_pair[0]) == 0
+        y_ok = sympy.simplify(user_pair[1] - target_pair[1]) == 0
+        if x_ok and y_ok:
+            return GradingOutcome(True, "MATCH")
+        if (
+            sympy.simplify(user_pair[0] - target_pair[1]) == 0
+            and sympy.simplify(user_pair[1] - target_pair[0]) == 0
+        ):
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Check coordinate order: always write the horizontal x-value first and the vertical y-value second in (x ; y) form.",
+            )
+        return GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Your coordinate pair does not match the worked example.",
+        )
+
+    if inferred_type == "equation":
+        return grade_symbolic_exact(
+            user_clean,
+            [canon_clean],
+            ui_input_type="math_input",
+        )
+
+    eff_mode = (grading_mode or "").strip().lower()
+    eff_ui = (ui_input_type or "").strip().lower()
+    if eff_mode == "set_classification" or eff_ui == "multi_select_chips":
+        return grade_set_classification(user_clean, [canon_clean], ui_input_type="multi_select_chips")
+    if eff_mode == "integer_bounds" or eff_ui == "two_box_bounds":
+        return grade_integer_bounds(user_clean, [canon_clean])
+    if eff_mode in (
+        GradingMode.CURRENCY_ROUNDED.value,
+        GradingMode.NUMERIC_ROUNDED.value,
+        GradingMode.RATIO_EXACT.value,
+    ):
+        return grade_submission(user_clean, [canon_clean], grading_mode=eff_mode)
+    return grade_symbolic_exact(user_clean, [canon_clean], ui_input_type="math_input")

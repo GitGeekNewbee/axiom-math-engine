@@ -168,6 +168,8 @@ class InteractiveWorkedExample(BaseModel):
     faded_step_prompt_latex: str
     faded_step_canonical_answer: str
     faded_step_choices: list[str] | None = None
+    faded_step_input_type: Literal["numeric", "coordinate", "equation", "mcq"] | None = None
+    faded_step_options: list[MultipleChoiceOption] | None = None
     # Additive, optional notebook metadata (older clients/nodes simply omit it).
     notebook_title: str | None = None
     notebook_steps: list["NotebookStep"] | None = None

@@ -26,9 +26,12 @@ from app.api.practice import _notebook_extras, match_student_misconception
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
+    grade_faded_step,
     grade_geometry_statement_reason,
     grade_submission,
     is_geometry_angle_math_task,
+    is_sa_coordinate_pair_str,
+    is_straight_line_equation_str,
     parse_statement_reason_rows,
     validate_raw_symbolic_guards,
 )
@@ -293,6 +296,35 @@ def _has_valid_faded_step_choices(
     return canonical in choices
 
 
+_MCQ_LETTER_ID_RE = re.compile(r"^[A-F]$")
+
+
+def _has_valid_faded_step_options(
+    we: InteractiveWorkedExample,
+    canonical: str,
+) -> bool:
+    """Return True when ``faded_step_options`` has >= 2 distinct A-F options matching ``canonical``."""
+    options = getattr(we, "faded_step_options", None)
+    if not isinstance(options, list) or len(options) < 2 or len(options) > 6:
+        return False
+    expected_ids = [chr(65 + i) for i in range(len(options))]
+    seen_labels: set[str] = set()
+    canon_norm = re.sub(r"\s+", " ", canonical.strip().replace("$", "")).lower()
+    matched = False
+    for idx, opt in enumerate(options):
+        oid = str(getattr(opt, "option_id", None) or (opt.get("option_id") if isinstance(opt, Mapping) else "")).strip()
+        lbl = str(getattr(opt, "label_sa_latex", None) or (opt.get("label_sa_latex") if isinstance(opt, Mapping) else "")).strip()
+        if not oid or not lbl or oid != expected_ids[idx]:
+            return False
+        if lbl in seen_labels:
+            return False
+        seen_labels.add(lbl)
+        lbl_norm = re.sub(r"\s+", " ", lbl.replace("$", "")).lower()
+        if oid.upper() == canonical.strip().upper() or lbl_norm == canon_norm:
+            matched = True
+    return matched
+
+
 def check_faded_step_input_guard(
     we: InteractiveWorkedExample | None,
     *,
@@ -301,7 +333,7 @@ def check_faded_step_input_guard(
     seed: int | None = None,
     label: str = "worked_example",
 ) -> list[AuditFinding]:
-    """Guard 2: Flag prose/set-list faded answers paired with '= \\square' or missing valid faded_step_choices."""
+    """Guard 2: Validate faded-step input contracts across numeric, coordinate, equation, and MCQ steps."""
     if we is None:
         return []
     faded_prompt = (we.faded_step_prompt_latex or "").strip()
@@ -311,12 +343,53 @@ def check_faded_step_input_guard(
 
     findings: list[AuditFinding] = []
     tier_label = f"KP{tier}" if tier else "KP?"
+    is_coord = is_sa_coordinate_pair_str(canonical)
+    is_line_eq = is_straight_line_equation_str(canonical)
     semi_parts = [p.strip() for p in canonical.split(";") if p.strip()]
-    is_semi_list = ";" in canonical and len(semi_parts) >= 2
+    is_semi_list = (";" in canonical and len(semi_parts) >= 2) and not is_coord
     is_set_answer = _is_set_classification_answer(canonical)
-    is_prose = _contains_non_numeric_prose(canonical)
+    is_prose = _contains_non_numeric_prose(canonical) and not is_coord and not is_line_eq
+    options = getattr(we, "faded_step_options", None)
+    choices = getattr(we, "faded_step_choices", None)
+    explicit_input_type = (getattr(we, "faded_step_input_type", None) or "").strip().lower() or None
+
+    # Validate explicit faded_step_options if present
+    if options is not None and not _has_valid_faded_step_options(we, canonical):
+        findings.append(
+            AuditFinding(
+                node_id=node_id,
+                tier=tier_label,
+                guard="faded_step_input_guard",
+                seed=seed,
+                detail=(
+                    f"{label}: invalid faded_step_options (requires 2..6 distinct A..F options "
+                    f"matching canonical {canonical!r})"
+                ),
+                metric=f"{faded_prompt} -> {canonical!r}",
+            )
+        )
+        return findings
 
     if _EQ_SQUARE_RE.search(faded_prompt):
+        # Allow genuine SA coordinate pairs like $(x ; y) = \square$ or $A = \square$
+        if is_coord:
+            return findings
+        # Reject full straight-line equations paired with '= \square' (would render 'y = y = 2x + 1')
+        if is_line_eq:
+            findings.append(
+                AuditFinding(
+                    node_id=node_id,
+                    tier=tier_label,
+                    guard="faded_step_input_guard",
+                    seed=seed,
+                    detail=(
+                        f"{label}: full equation answer {canonical!r} must use a colon prompt "
+                        f"(e.g. '$\\text{{Equation}}:\\ \\square$'), not equation box {faded_prompt!r}"
+                    ),
+                    metric=f"{faded_prompt} -> {canonical!r}",
+                )
+            )
+            return findings
         if is_semi_list:
             findings.append(
                 AuditFinding(
@@ -331,7 +404,7 @@ def check_faded_step_input_guard(
                     metric=f"{faded_prompt} -> {canonical!r}",
                 )
             )
-        elif is_prose:
+        elif is_prose or options is not None:
             findings.append(
                 AuditFinding(
                     node_id=node_id,
@@ -339,7 +412,7 @@ def check_faded_step_input_guard(
                     guard="faded_step_input_guard",
                     seed=seed,
                     detail=(
-                        f"{label}: non-numeric prose answer {canonical!r} "
+                        f"{label}: non-numeric prose/MCQ answer {canonical!r} "
                         f"paired with equation box {faded_prompt!r}"
                     ),
                     metric=f"{faded_prompt} -> {canonical!r}",
@@ -347,15 +420,22 @@ def check_faded_step_input_guard(
             )
         return findings
 
-    # Non-equation / colon prompts (e.g. ':\\ \\square$'):
-    # Allow quadratic two-root syntax ('x = a or x = b') used in gr9_equ_004.
-    if _parse_faded_quadratic_or_roots(canonical) is not None:
+    # Non-equation / colon prompts (e.g. ':\ \square$'):
+    # Allow genuine coordinate pair (x ; y), straight-line equation (y = mx + c / y = c / x = k),
+    # and quadratic two-root syntax ('x = a or x = b').
+    if is_coord or is_line_eq or _parse_faded_quadratic_or_roots(canonical) is not None:
         return findings
 
-    needs_choices = is_semi_list or is_set_answer or is_prose
-    choices = getattr(we, "faded_step_choices", None)
-    if needs_choices and not _has_valid_faded_step_choices(we, canonical):
-        kind = "set-list/multi-token" if (is_semi_list or is_set_answer) else "non-numeric prose"
+    has_valid_mcq = _has_valid_faded_step_options(we, canonical) or _has_valid_faded_step_choices(
+        we, canonical
+    )
+    needs_choices = is_semi_list or is_set_answer or is_prose or explicit_input_type == "mcq"
+    if needs_choices and not has_valid_mcq:
+        kind = (
+            "MCQ"
+            if explicit_input_type == "mcq"
+            else ("set-list/multi-token" if (is_semi_list or is_set_answer) else "non-numeric prose")
+        )
         findings.append(
             AuditFinding(
                 node_id=node_id,
@@ -364,8 +444,8 @@ def check_faded_step_input_guard(
                 seed=seed,
                 detail=(
                     f"{label}: {kind} answer {canonical!r} on {faded_prompt!r} requires "
-                    f"faded_step_choices (>= 2 distinct options containing the exact canonical answer); "
-                    f"got {choices!r}"
+                    f"faded_step_options (A..F) or faded_step_choices (>= 2 distinct options "
+                    f"containing the exact canonical answer); got choices={choices!r}"
                 ),
                 metric=f"{faded_prompt} -> {canonical!r} (choices={choices!r})",
             )
@@ -876,6 +956,33 @@ def validate_worked_example_faded_step(
         errors.append(
             f"{label}: SA comma form {sa_norm_canonical!r} failed faded-step self-grading against {canonical!r}"
         )
+
+    # 2b. Genuine coordinate pair, straight-line equation, or structured MCQ faded steps
+    faded_input_type = getattr(we, "faded_step_input_type", None)
+    faded_options = getattr(we, "faded_step_options", None)
+    is_coord_faded = faded_input_type == "coordinate" or is_sa_coordinate_pair_str(canonical)
+    is_eq_faded = faded_input_type == "equation" or is_straight_line_equation_str(canonical)
+    is_mcq_faded = faded_input_type == "mcq" or bool(faded_options)
+
+    if is_coord_faded or is_eq_faded or is_mcq_faded:
+        faded_outcome = grade_faded_step(
+            sa_norm_canonical,
+            canonical,
+            faded_step_input_type=faded_input_type,
+            faded_step_choices=getattr(we, "faded_step_choices", None),
+            faded_step_options=faded_options,
+        )
+        if not faded_outcome.is_correct:
+            errors.append(
+                f"{label}: faded_step_canonical_answer {canonical!r} failed backend grade_faded_step: "
+                f"{faded_outcome.detail_message}"
+            )
+        last_step_raw = we.modelled_steps[-1].step_latex.strip()
+        if _normalize_faded_math(last_step_raw) == _normalize_faded_math(canonical):
+            errors.append(
+                f"{label}: Last modelled_step {last_step_raw!r} spoils faded_step_canonical_answer {canonical!r}"
+            )
+        return errors
 
     # 3. No stale 'Classification' label on non-classification examples (and vice versa)
     prompt_low = ex_prompt.lower()
@@ -3034,6 +3141,566 @@ def check_geometry_mandatory_reason_contract(
     return findings
 
 
+# ---------------------------------------------------------------------------
+# Wave 6 Phase 0 Permanent Regression Guards (5 Zero-LLM Deterministic Guards)
+# ---------------------------------------------------------------------------
+
+_RAW_MARKDOWN_BOLD_RE = re.compile(r"\*\*[^*\n]+\*\*")
+_GRADE9_CAPS_FN_NOTATION_RE = re.compile(
+    r"(?<![A-Za-z\\])\b[fgh]\s*\(\s*(?:[a-zA-Z]|-?\d+(?:[.,]\d+)?)\s*\)"
+)
+_GEOM_REASON_PAREN_STRIP_RE = re.compile(
+    r"\([^()]*(?:\\angle|∠|\\text\{[^}]*(?:alt|corr|co-int|vert|opp|int|ext|str|isos|rect|sq|rhomb|kite|trap|para|sum|line|pt|point|rev|triangle|quad|gon|mid)[^}]*\})[^()]*\)"
+)
+_SINGLE_EQ_OR_AND_RE = re.compile(r"\\text\{\s*(?:or|and)\s*\}|\b(?:or|and)\b", re.IGNORECASE)
+_SINGLE_EQ_CHAIN_RE = re.compile(
+    r"(?:,\s*(?:so|therefore|thus|hence|giving|which\s+gives)\b|\bgives\b|\\Rightarrow|\\therefore|⇒|∴)",
+    re.IGNORECASE,
+)
+
+
+def _strip_non_math_equals(text: str) -> str:
+    """Remove HTML/XML markup attributes and non-equality relational operators before counting '='."""
+    s = re.sub(r'[A-Za-z_][A-Za-z0-9_-]*\s*=\s*"[^"]*"', "", text)
+    s = re.sub(r"[A-Za-z_][A-Za-z0-9_-]*\s*=\s*'[^']*'", "", s)
+    s = re.sub(r"\\(?:neq|leq|geq|le|ge|equiv|approx|sim)\b", "", s)
+    s = re.sub(r"(?:!=|<=|>=|==|=>|:=)", "", s)
+    return s
+
+
+def _iter_diagram_spec_labels(diagram_spec: Any) -> list[tuple[str, str]]:
+    """Extract all user-visible text labels from a Cartesian or Euclidean diagram_spec."""
+    if not isinstance(diagram_spec, Mapping):
+        return []
+    out: list[tuple[str, str]] = []
+    if isinstance(diagram_spec.get("altText"), str):
+        out.append(("diagram_spec.altText", str(diagram_spec["altText"])))
+    for coll_name in ("lines", "points", "annotations", "captions", "angles", "segments"):
+        items = diagram_spec.get(coll_name)
+        if not isinstance(items, list):
+            continue
+        for idx, item in enumerate(items):
+            if not isinstance(item, Mapping):
+                continue
+            for key in ("label", "prefix", "text", "name"):
+                val = item.get(key)
+                if isinstance(val, str) and val.strip():
+                    out.append((f"diagram_spec.{coll_name}[{idx}].{key}", val))
+    return out
+
+
+def check_mcq_letter_id_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Guard 1: Enforce contiguous single-letter A..F option IDs on all single_select_mcq items."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    if _is_mcq_bundle(bundle) and bundle.mc_options:
+        ids = [str(o.option_id).strip() for o in bundle.mc_options]
+        expected = [chr(65 + i) for i in range(len(ids))]
+        if len(ids) > 6 or ids != expected or not all(_MCQ_LETTER_ID_RE.fullmatch(oid) for oid in ids):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="mcq_letter_id_guard",
+                    seed=seed,
+                    detail=(
+                        f"single_select_mcq option_ids must be contiguous uppercase letters "
+                        f"{expected} (matching ^[A-F]$); got {ids!r}"
+                    ),
+                    metric=f"option_ids={ids!r}",
+                )
+            )
+
+    for ex_label, ex in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex is None:
+            continue
+        f_opts = getattr(ex, "faded_step_options", None)
+        if f_opts:
+            ids = [str(getattr(o, "option_id", "")).strip() for o in f_opts]
+            expected = [chr(65 + i) for i in range(len(ids))]
+            if len(ids) > 6 or ids != expected or not all(_MCQ_LETTER_ID_RE.fullmatch(oid) for oid in ids):
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="mcq_letter_id_guard",
+                        seed=seed,
+                        detail=(
+                            f"{ex_label}.faded_step_options option_ids must be contiguous uppercase "
+                            f"letters {expected} (matching ^[A-F]$); got {ids!r}"
+                        ),
+                        metric=f"{ex_label}:option_ids={ids!r}",
+                    )
+                )
+
+    return findings
+
+
+def check_mcq_end_to_end_grading_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Guard 2: Verify every MCQ option via the actual backend grade_submission path."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    if _is_mcq_bundle(bundle) and bundle.mc_options:
+        grading_mode = GradingMode(bundle.grading_mode or GradingMode.SYMBOLIC_EXACT.value)
+        correct_id = (bundle.correct_option_id or "").strip()
+        mc_opts_dicts = [o.model_dump(mode="json") for o in bundle.mc_options]
+
+        matched_correct = [
+            o for o in bundle.mc_options if o.option_id.strip().upper() == correct_id.upper()
+        ]
+        if not matched_correct:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="mcq_end_to_end_grading_guard",
+                    seed=seed,
+                    detail=(
+                        f"Declared correct_option_id {correct_id!r} not present in mc_options "
+                        f"{[o.option_id for o in bundle.mc_options]!r}"
+                    ),
+                    metric=f"missing_correct_id={correct_id!r}",
+                )
+            )
+        else:
+            for opt in bundle.mc_options:
+                is_declared_correct = opt.option_id.strip().upper() == correct_id.upper()
+                # Test both option_id (canonical frontend payload) and label_sa_latex
+                for probe_kind, probe_val in (
+                    ("option_id", opt.option_id),
+                    ("label", opt.label_sa_latex),
+                ):
+                    outcome = grade_submission(
+                        raw_input=probe_val,
+                        target_answers=bundle.canonical_expr_strings,
+                        grading_mode=grading_mode,
+                        required_form=bundle.required_ast_form,
+                        rounding=bundle.rounding,
+                        ui_input_type="single_select_mcq",
+                        correct_option_id=bundle.correct_option_id,
+                        mc_options=mc_opts_dicts,
+                        part_grading_modes=bundle.part_grading_modes,
+                        task_id=bundle.task_id,
+                        seed_parameters=bundle.seed_parameters,
+                        node_id=resolved_node,
+                    )
+                    if is_declared_correct and not outcome.is_correct:
+                        findings.append(
+                            AuditFinding(
+                                node_id=resolved_node,
+                                tier=resolved_tier,
+                                guard="mcq_end_to_end_grading_guard",
+                                seed=seed,
+                                detail=(
+                                    f"Correct MCQ option ({probe_kind}={probe_val!r}) graded False: "
+                                    f"{outcome.detail_message}"
+                                ),
+                                metric=f"correct_rejected:{probe_kind}={probe_val!r}",
+                            )
+                        )
+                    elif not is_declared_correct and outcome.is_correct:
+                        findings.append(
+                            AuditFinding(
+                                node_id=resolved_node,
+                                tier=resolved_tier,
+                                guard="mcq_end_to_end_grading_guard",
+                                seed=seed,
+                                detail=(
+                                    f"Distractor MCQ option ({probe_kind}={probe_val!r}) falsely graded True "
+                                    f"(correct_option_id={correct_id!r})"
+                                ),
+                                metric=f"distractor_accepted:{probe_kind}={probe_val!r}",
+                            )
+                        )
+
+    for ex_label, ex in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex is None:
+            continue
+        f_opts = getattr(ex, "faded_step_options", None)
+        if not f_opts:
+            continue
+        canon = (ex.faded_step_canonical_answer or "").strip()
+        for opt in f_opts:
+            oid = str(opt.option_id).strip()
+            lbl = str(opt.label_sa_latex).strip()
+            is_correct_opt = (
+                oid.upper() == canon.upper()
+                or lbl.replace("$", "").strip().lower() == canon.replace("$", "").strip().lower()
+            )
+            outcome = grade_faded_step(
+                oid,
+                canon,
+                faded_step_input_type="mcq",
+                faded_step_options=f_opts,
+            )
+            if is_correct_opt and not outcome.is_correct:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="mcq_end_to_end_grading_guard",
+                        seed=seed,
+                        detail=f"{ex_label}: Correct faded_step option {oid!r} graded False",
+                        metric=f"{ex_label}:correct_rejected={oid!r}",
+                    )
+                )
+            elif not is_correct_opt and outcome.is_correct:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="mcq_end_to_end_grading_guard",
+                        seed=seed,
+                        detail=f"{ex_label}: Distractor faded_step option {oid!r} falsely graded True",
+                        metric=f"{ex_label}:distractor_accepted={oid!r}",
+                    )
+                )
+
+    return findings
+
+
+def _check_line_single_equals(
+    line: str,
+    *,
+    is_lesson_display_math: bool = False,
+) -> str | None:
+    """Return a violation reason if a worked/equation line contains more than one mathematical '='."""
+    s = (line or "").strip()
+    if not s:
+        return None
+    s_clean = _GEOM_REASON_PAREN_STRIP_RE.sub("", s)
+    s_clean = _strip_non_math_equals(s_clean)
+    if s_clean.count("=") <= 1:
+        return None
+
+    if is_lesson_display_math:
+        inner = s_clean.strip("$").strip()
+        if all(part.count("=") <= 1 for part in _SINGLE_EQ_OR_AND_RE.split(inner)):
+            return None
+        if not re.search(r"\d", inner) and inner.count("=") == 2 and (
+            r"\frac" in inner or r"\dfrac" in inner
+        ):
+            return None
+        return f"multiple '=' on display-math equation line: {s[:110]!r}"
+
+    # 0. Exempt pure symbolic similar-triangle triple-ratio statements (e.g. AB/ED = BC/DF = AC/EF)
+    #    that contain zero digits and exactly two '=' signs joining symbolic fractions.
+    if (
+        not re.search(r"\d", s_clean)
+        and s_clean.count("=") == 2
+        and (r"\frac" in s_clean or r"\dfrac" in s_clean)
+    ):
+        return None
+
+    # 1. Single math span ($...$ or $$...$$) with >= 2 '=' signs (excluding 'A = 0 or B = 0' / 'A = x and B = y')
+    for m in re.finditer(r"\$\$([\s\S]+?)\$\$|\$([^$]+)\$", s_clean):
+        inner = m.group(1) if m.group(1) is not None else m.group(2)
+        if not inner:
+            continue
+        for sub_clause in _SINGLE_EQ_OR_AND_RE.split(inner):
+            if sub_clause.count("=") >= 2:
+                return f"chained '=' inside single math expression: {m.group(0)[:100]!r}"
+
+    # 2. Chained equation solving on a single line (e.g. 'm = (1 - 7)/(2 - (-2)), so m = -1,5.' or '7 = 3 + c, so c = 4.')
+    if _SINGLE_EQ_CHAIN_RE.search(s_clean):
+        parts = _SINGLE_EQ_CHAIN_RE.split(s_clean)
+        eq_parts = [p for p in parts if "=" in p]
+        if len(eq_parts) >= 2 and not re.search(r"\bLHS\b.*\bRHS\b", eq_parts[0], re.IGNORECASE):
+            return f"chained equation solving on one line: {s[:110]!r}"
+
+    # 3. Standalone equation line (no prose outside math spans) with >= 2 '=' signs
+    non_math = re.sub(r"\$\$[\s\S]+?\$\$|\$[^$]+\$", "", s_clean).strip(" .;:,")
+    if not non_math and not _SINGLE_EQ_OR_AND_RE.search(s_clean):
+        return f"multiple '=' on standalone equation line: {s[:110]!r}"
+
+    return None
+
+
+def check_single_equals_per_line_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Guard 3 (bundle): Enforce strictly one mathematical '=' per line in worked solutions/examples."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    sources: list[tuple[str, str]] = []
+    for idx, step in enumerate(bundle.solution_steps_sa_latex or []):
+        sources.append((f"solution_steps_sa_latex[{idx}]", step))
+    for ex_label, ex in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex is None:
+            continue
+        for idx, st in enumerate(ex.modelled_steps):
+            sources.append((f"{ex_label}.modelled_steps[{idx}]", st.step_latex))
+        for idx, nb in enumerate(ex.notebook_steps or []):
+            sources.append((f"{ex_label}.notebook_steps[{idx}]", nb.step_latex))
+
+    for field_name, raw_text in sources:
+        for line in (raw_text or "").splitlines():
+            reason = _check_line_single_equals(line, is_lesson_display_math=False)
+            if reason:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="single_equals_per_line_guard",
+                        seed=seed,
+                        detail=f"{field_name}: {reason}",
+                        metric=f"{field_name}: {line.strip()[:100]!r}",
+                    )
+                )
+    return findings
+
+
+def check_lesson_md_single_equals_guard(node_id: str) -> list[AuditFinding]:
+    """Wave 6 Guard 3 (lesson.md): Scan lesson.md display-math and worked-example lines for multi-'='."""
+    lesson_path = _REPO_ROOT / "blueprints" / node_id / "lesson.md"
+    if not lesson_path.exists():
+        return []
+    findings: list[AuditFinding] = []
+    in_fence = False
+    in_display = False
+    in_watchout = False
+    in_worked_section = False
+
+    for lineno, raw_line in enumerate(lesson_path.read_text(encoding="utf-8").splitlines(), start=1):
+        t = raw_line.strip()
+        if t.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if t.startswith("## "):
+            low_h = t.lower()
+            in_watchout = (
+                "watch out" in low_h or "common error" in low_h or "common mistake" in low_h
+            )
+            in_worked_section = "worked example" in low_h
+            continue
+        if in_watchout or t.startswith("|") or t.startswith("#"):
+            continue
+        if re.match(r"^\s*[-*]\s+\*\*Incorrect\b", t, re.IGNORECASE):
+            continue
+        if t == "$$":
+            in_display = not in_display
+            continue
+
+        is_disp_line = in_display or (t.startswith("$$") and t.endswith("$$") and len(t) > 4)
+        if is_disp_line:
+            reason = _check_line_single_equals(t, is_lesson_display_math=True)
+            if reason:
+                findings.append(
+                    AuditFinding(
+                        node_id=node_id,
+                        tier="Node",
+                        guard="single_equals_per_line_guard",
+                        detail=f"lesson.md:{lineno}: {reason}",
+                        metric=f"lesson.md:{lineno}: {t[:100]!r}",
+                    )
+                )
+        elif in_worked_section:
+            # Inside Worked Example sections, flag chained equation steps on numbered/bulleted lines
+            if re.match(r"^(?:\d+\.|[-*])\s+", t) and not re.match(r"^\s*[-*]\s+\*\*[^*]+:\*\*", t):
+                reason = _check_line_single_equals(t, is_lesson_display_math=False)
+                if reason:
+                    findings.append(
+                        AuditFinding(
+                            node_id=node_id,
+                            tier="Node",
+                            guard="single_equals_per_line_guard",
+                            detail=f"lesson.md:{lineno}: {reason}",
+                            metric=f"lesson.md:{lineno}: {t[:100]!r}",
+                        )
+                    )
+    return findings
+
+
+def check_raw_markdown_leak_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Guard 4: Flag literal '**' bold Markdown in UI fields rendered as plain/KaTeX/SVG text."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    # Exact UI audit: EalPrompt (prompt_sa_latex), WorkedSolutionStepsCard (solution_steps_sa_latex),
+    # MCQ option labels (SaLatexMath), Hint 1..4 drawer (socratic_steps), modelled step_latex,
+    # faded_step_prompt_latex, faded choices/options, and SVG diagram_spec labels do NOT parse '**'.
+    plain_or_katex_fields: list[tuple[str, str]] = [
+        ("prompt_sa_latex", bundle.prompt_sa_latex or ""),
+        *[
+            (f"solution_steps_sa_latex[{i}]", s)
+            for i, s in enumerate(bundle.solution_steps_sa_latex or [])
+        ],
+        *[
+            (f"mc_options[{i}].label_sa_latex", o.label_sa_latex)
+            for i, o in enumerate(bundle.mc_options or [])
+        ],
+        *[
+            (f"socratic_steps[{i}].hint_sa_latex", s.hint_sa_latex)
+            for i, s in enumerate(bundle.socratic_steps)
+        ],
+        *_iter_diagram_spec_labels(bundle.diagram_spec),
+    ]
+    for ex_label, ex in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex is None:
+            continue
+        plain_or_katex_fields.append((f"{ex_label}.faded_step_prompt_latex", ex.faded_step_prompt_latex or ""))
+        for i, st in enumerate(ex.modelled_steps):
+            plain_or_katex_fields.append((f"{ex_label}.modelled_steps[{i}].step_latex", st.step_latex or ""))
+        for i, ch in enumerate(getattr(ex, "faded_step_choices", None) or []):
+            plain_or_katex_fields.append((f"{ex_label}.faded_step_choices[{i}]", str(ch)))
+        for i, opt in enumerate(getattr(ex, "faded_step_options", None) or []):
+            plain_or_katex_fields.append((f"{ex_label}.faded_step_options[{i}].label_sa_latex", opt.label_sa_latex))
+        for d_field, d_val in _iter_diagram_spec_labels(ex.diagram_spec):
+            plain_or_katex_fields.append((f"{ex_label}.{d_field}", d_val))
+
+    for field_name, text in plain_or_katex_fields:
+        m = _RAW_MARKDOWN_BOLD_RE.search(text or "")
+        if m:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="raw_markdown_leak_guard",
+                    seed=seed,
+                    detail=(
+                        f"{field_name} contains unrendered Markdown bold {m.group(0)!r} "
+                        f"which leaks literal '**' in the UI"
+                    ),
+                    metric=f"{field_name}: {m.group(0)!r}",
+                )
+            )
+    return findings
+
+
+def check_grade9_caps_function_notation_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    twin_example: InteractiveWorkedExample | None = None,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Guard 5 (bundle): Block Grade 10 function notation f(x)/g(x)/h(x)/f(2) in gr9_* nodes."""
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    if not resolved_node.startswith("gr9_"):
+        return []
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    fields: list[tuple[str, str]] = [
+        ("prompt_sa_latex", bundle.prompt_sa_latex or ""),
+        *[
+            (f"solution_steps_sa_latex[{i}]", s)
+            for i, s in enumerate(bundle.solution_steps_sa_latex or [])
+        ],
+        *[
+            (f"mc_options[{i}].label_sa_latex", o.label_sa_latex)
+            for i, o in enumerate(bundle.mc_options or [])
+        ],
+        *[
+            (f"socratic_steps[{i}].hint_sa_latex", s.hint_sa_latex)
+            for i, s in enumerate(bundle.socratic_steps)
+        ],
+        *[
+            (f"misconception_diagnostics[{k!r}]", v)
+            for k, v in (bundle.misconception_diagnostics or {}).items()
+        ],
+        *_iter_diagram_spec_labels(bundle.diagram_spec),
+    ]
+    for ex_label, ex in (("worked_example", bundle.worked_example), ("twin_example", twin_example)):
+        if ex is None:
+            continue
+        fields.append((f"{ex_label}.rule_summary_sa_latex", ex.rule_summary_sa_latex or ""))
+        fields.append((f"{ex_label}.example_prompt_sa_latex", ex.example_prompt_sa_latex or ""))
+        fields.append((f"{ex_label}.faded_step_prompt_latex", ex.faded_step_prompt_latex or ""))
+        for i, st in enumerate(ex.modelled_steps):
+            fields.append((f"{ex_label}.modelled_steps[{i}].step_latex", st.step_latex or ""))
+            fields.append((f"{ex_label}.modelled_steps[{i}].explanation_short", st.explanation_short or ""))
+        for d_field, d_val in _iter_diagram_spec_labels(ex.diagram_spec):
+            fields.append((f"{ex_label}.{d_field}", d_val))
+
+    for field_name, text in fields:
+        m = _GRADE9_CAPS_FN_NOTATION_RE.search(text or "")
+        if m:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="grade9_caps_function_notation_guard",
+                    seed=seed,
+                    detail=(
+                        f"{field_name} uses Grade 10 function notation {m.group(0)!r} "
+                        f"(use 'y = ...' or 'line f' instead in Grade 9 CAPS)"
+                    ),
+                    metric=f"{field_name}: {m.group(0)!r}",
+                )
+            )
+    return findings
+
+
+def check_lesson_md_grade9_function_notation_guard(node_id: str) -> list[AuditFinding]:
+    """Wave 6 Guard 5 (lesson.md): Scan gr9_* lesson.md for Grade 10 function notation f(x)/g(x)/h(x)."""
+    if not node_id.startswith("gr9_"):
+        return []
+    lesson_path = _REPO_ROOT / "blueprints" / node_id / "lesson.md"
+    if not lesson_path.exists():
+        return []
+    findings: list[AuditFinding] = []
+    in_fence = False
+    for lineno, raw_line in enumerate(lesson_path.read_text(encoding="utf-8").splitlines(), start=1):
+        t = raw_line.strip()
+        if t.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = _GRADE9_CAPS_FN_NOTATION_RE.search(t)
+        if m:
+            findings.append(
+                AuditFinding(
+                    node_id=node_id,
+                    tier="Node",
+                    guard="grade9_caps_function_notation_guard",
+                    detail=(
+                        f"lesson.md:{lineno} uses Grade 10 function notation {m.group(0)!r} "
+                        f"(use 'y = ...' or 'line f' instead in Grade 9 CAPS)"
+                    ),
+                    metric=f"lesson.md:{lineno}: {m.group(0)!r}",
+                )
+            )
+    return findings
+
+
 def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
     """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
@@ -3076,6 +3743,8 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             _add("Node", "locked_mastery_policy", str(exc))
         result.findings.extend(check_round_half_up_guard(node_id))
         result.findings.extend(check_caps_reason_bank_parallelogram_notation(node_id))
+    result.findings.extend(check_lesson_md_single_equals_guard(node_id))
+    result.findings.extend(check_lesson_md_grade9_function_notation_guard(node_id))
 
     for kp in (1, 2, 3, 4):
         tier_label = f"KP{kp}"
@@ -3214,6 +3883,53 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
             result.findings.extend(
                 check_geometry_mandatory_reason_contract(
                     bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+
+            # Wave 6 Phase 0 Permanent Regression Guards (1-5)
+            result.findings.extend(
+                check_mcq_letter_id_guard(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_mcq_end_to_end_grading_guard(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_single_equals_per_line_guard(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_raw_markdown_leak_guard(
+                    bundle,
+                    twin_example=twin_we,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_grade9_caps_function_notation_guard(
+                    bundle,
+                    twin_example=twin_we,
                     node_id=node_id,
                     tier=kp,
                     seed=seed,
@@ -3406,6 +4122,9 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                         rounding=bundle.rounding,
                         ui_input_type=ui_input_type,
                         correct_option_id=bundle.correct_option_id,
+                        mc_options=[o.model_dump(mode="json") for o in bundle.mc_options]
+                        if bundle.mc_options
+                        else None,
                         part_grading_modes=bundle.part_grading_modes,
                         task_id=bundle.task_id,
                         seed_parameters=bundle.seed_parameters,

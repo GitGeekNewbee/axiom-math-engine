@@ -300,17 +300,36 @@ def _generate_deduped_bundle(
     seed: int,
     seen_problem_latex: set[str],
     extra_avoid: str | None = None,
+    required_sub_variant: str | None = None,
+    required_task_id: str | None = None,
 ) -> GeneratedProblemBundle:
-    """Generate a bundle whose prompt never repeats a seen prompt or its own worked example."""
+    """Generate a bundle whose prompt never repeats a seen prompt or its own worked example.
+
+    When ``required_sub_variant`` (or ``required_task_id``) is specified — e.g. for
+    "Try a Similar Problem" twin locking — probes fresh seeds to preserve the failed
+    sub-variant while producing a distinct instance, with graceful fallback for legacy
+    nodes that do not define ``sub_variant``.
+    """
     avoid = set(seen_problem_latex)
     if extra_avoid:
         avoid.add(_normalise_latex_key(extra_avoid))
+    req_sv = required_sub_variant.strip() if required_sub_variant else None
+    req_tid = required_task_id.strip() if required_task_id else None
+
     first: GeneratedProblemBundle | None = None
-    for attempt in range(40):
+    first_unseen_any: GeneratedProblemBundle | None = None
+    first_matching_sv: GeneratedProblemBundle | None = None
+    first_matching_task: GeneratedProblemBundle | None = None
+
+    max_attempts = 80 if (req_sv or req_tid) else 40
+    for attempt in range(max_attempts):
+        # When locking sub_variant/task_id, step sequentially (+attempt) so every
+        # modulo slot `(seed - 1) % len(slots)` is hit immediately across distinct seeds.
+        cand_seed = seed + attempt if (req_sv or req_tid) else seed + attempt * 7919
         bundle = generate_problem_for_node(
             node,
             cognitive_level=cognitive_level,
-            seed=seed + attempt * 7919,
+            seed=cand_seed,
             is_placement_mc=False,
         )
         if first is None:
@@ -321,10 +340,33 @@ def _generate_deduped_bundle(
             if bundle.worked_example is not None
             else None
         )
-        if prompt_key not in avoid and prompt_key != we_key:
+        is_distinct = prompt_key not in avoid and prompt_key != we_key
+        if is_distinct and first_unseen_any is None:
+            first_unseen_any = bundle
+
+        if req_sv is not None:
+            cand_sv = _extract_sub_variant(bundle)
+            if cand_sv == req_sv:
+                if first_matching_sv is None:
+                    first_matching_sv = bundle
+                if is_distinct:
+                    return bundle
+            continue
+
+        if req_tid is not None:
+            if bundle.task_id == req_tid:
+                if first_matching_task is None:
+                    first_matching_task = bundle
+                if is_distinct:
+                    return bundle
+            continue
+
+        if is_distinct:
             return bundle
-    assert first is not None
-    return first
+
+    result = first_matching_sv or first_matching_task or first_unseen_any or first
+    assert result is not None
+    return result
 
 
 async def _load_kp_mastery(
@@ -544,6 +586,7 @@ class PracticeNextResponse(BaseModel):
     mastery_streak_required: int | None = None
     streak_reset_policy: str | None = None
     task_id: str | None = None
+    sub_variant: str | None = None
     part_grading_modes: list[str] | None = None
     variable_ledger: list[str] | None = None
     allow_direct_final_answer: bool = False
@@ -1128,6 +1171,7 @@ def _create_active_session_from_bundle(
             "rounding": bundle.rounding,
             "part_grading_modes": bundle.part_grading_modes,
             "task_id": bundle.task_id,
+            "sub_variant": _extract_sub_variant(bundle),
             "working_mode": bundle.working_mode,
             "mastery_streak_required": bundle.mastery_streak_required,
             "streak_reset_policy": bundle.streak_reset_policy,
@@ -1255,6 +1299,7 @@ def _build_practice_next_response(
             or (bp.streak_reset_policy if bp else None)
         ),
         task_id=bundle.task_id,
+        sub_variant=_extract_sub_variant(bundle),
         part_grading_modes=bundle.part_grading_modes,
         variable_ledger=bundle.variable_ledger,
         allow_direct_final_answer=allow_direct,
@@ -1743,6 +1788,7 @@ async def get_next_practice_problem(
     node_id: str | None = Query(None),
     cognitive_level: int | None = Query(None),
     seed: int = Query(1),
+    sub_variant: str | None = Query(None),
     current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db_session),
 ) -> PracticeNextResponse:
@@ -1850,7 +1896,13 @@ async def get_next_practice_problem(
         seen_latex = await _load_seen_problem_latex(
             db, learner_id, target_node.id, c_level
         )
-        bundle = _generate_deduped_bundle(target_node, c_level, seed, seen_latex)
+        bundle = _generate_deduped_bundle(
+            target_node,
+            c_level,
+            seed,
+            seen_latex,
+            required_sub_variant=sub_variant,
+        )
         session_row = _create_active_session_from_bundle(
             learner_id=learner_id,
             bundle=bundle,
@@ -2170,6 +2222,7 @@ async def submit_practice_attempt(
             rounding=rounding_cfg,
             ui_input_type=ui_input_type_str,
             correct_option_id=correct_option_id,
+            mc_options=sol_data.get("mc_options"),
             part_grading_modes=part_grading_modes,
             task_id=sol_data.get("task_id"),
             seed_parameters=session_row.seed_parameters,
@@ -2202,11 +2255,15 @@ async def submit_practice_attempt(
         else:
             eval_status = EvaluationStatusEnum.INCORRECT
             trap_raw_input = payload.raw_input
+            selected_opt_id_key: str | None = None
             if ui_input_type_str == "single_select_mcq":
                 raw_opt_key = payload.raw_input.strip().upper()
                 for opt in sol_data.get("mc_options") or []:
-                    if str(opt.get("option_id", "")).upper() == raw_opt_key:
-                        trap_raw_input = str(opt.get("label_sa_latex", payload.raw_input))
+                    opt_id_s = str(opt.get("option_id", "")).strip()
+                    opt_lbl_s = str(opt.get("label_sa_latex", "")).strip()
+                    if opt_id_s.upper() == raw_opt_key or opt_lbl_s.lower() == payload.raw_input.strip().lower():
+                        trap_raw_input = opt_lbl_s or payload.raw_input
+                        selected_opt_id_key = opt_id_s
                         break
             spec_trap_msg = evaluate_trap_diagnostics(
                 sol_data.get("trap_diagnostics_spec"),
@@ -2223,9 +2280,17 @@ async def submit_practice_attempt(
                 feedback_msg = spec_trap_msg
             else:
                 raw_key = payload.raw_input.strip()
-                if raw_key in misconception_map:
+                matched_misc_key = next(
+                    (
+                        cand
+                        for cand in (raw_key, selected_opt_id_key, trap_raw_input.strip())
+                        if cand and cand in misconception_map
+                    ),
+                    None,
+                )
+                if matched_misc_key is not None:
                     has_specific_misconception = True
-                    feedback_msg = misconception_map[raw_key]
+                    feedback_msg = misconception_map[matched_misc_key]
                 else:
                     feedback_msg = _simplify_efal_feedback(
                         spec_outcome.detail_message
@@ -2799,6 +2864,22 @@ async def submit_practice_attempt(
         graph, node_record.id, states, compiled_only=True
     )
 
+    prior_sub_variant_raw = (
+        (session_row.seed_parameters or {}).get("sub_variant")
+        or (session_row.seed_parameters or {}).get("variant")
+        or sol_data.get("sub_variant")
+    )
+    prior_sub_variant = (
+        str(prior_sub_variant_raw).strip()
+        if prior_sub_variant_raw is not None and str(prior_sub_variant_raw).strip()
+        else None
+    )
+    prior_task_id = (
+        str(sol_data.get("task_id")).strip()
+        if sol_data.get("task_id") is not None and str(sol_data.get("task_id")).strip()
+        else None
+    )
+
     if fsm_result.spawn_sibling_transfer:
         sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
         seen_latex = await _load_seen_problem_latex(
@@ -2810,6 +2891,8 @@ async def submit_practice_attempt(
             sib_seed,
             seen_latex,
             extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+            required_sub_variant=prior_sub_variant,
+            required_task_id=prior_task_id,
         )
         sibling_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
@@ -2832,7 +2915,7 @@ async def submit_practice_attempt(
             incomplete_prerequisite_ids=node_incomplete_prereqs,
         )
     elif fsm_result.spawn_remediation_rep:
-        # Two failed attempts: automatic fresh remediation rep at the SAME KP.
+        # Two failed attempts (or failed MCQ): automatic fresh twin rep at the SAME KP & sub_variant.
         l1_seed = int(session_row.seed_parameters.get("seed", 0)) + 202
         seen_latex = await _load_seen_problem_latex(
             db, payload.learner_id, node_record.id, int(session_row.cognitive_level)
@@ -2843,6 +2926,8 @@ async def submit_practice_attempt(
             l1_seed,
             seen_latex,
             extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+            required_sub_variant=prior_sub_variant,
+            required_task_id=prior_task_id,
         )
         l1_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
@@ -3121,7 +3206,9 @@ async def get_inspector_canonical_answer(
             if str(opt.get("option_id", "")).upper() == correct_opt_id.upper():
                 correct_opt_label = str(opt.get("label_sa_latex", ""))
                 break
-    if ui_input_type == "single_select_mcq" and correct_opt_label:
+    if ui_input_type == "single_select_mcq" and correct_opt_id:
+        raw_input = correct_opt_id
+    elif ui_input_type == "single_select_mcq" and correct_opt_label:
         raw_input = correct_opt_label
     elif ui_input_type == "multi_line_steps":
         lines = [ans.strip() for ans in canonical_answers if ans.strip()]
