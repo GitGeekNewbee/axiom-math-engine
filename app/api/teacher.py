@@ -180,17 +180,38 @@ class TeacherGodModeResetSelfResponse(BaseModel):
     total_xp: int
 
 
+LOCAL_DEV_TEACHER_SUB = "00000000-0000-4000-9000-000000000001"
+
+
 def require_teacher_role(
     authorization: str | None = Header(default=None),
-) -> dict:
-    """Verify that the caller supplies a valid Bearer JWT with role in {'teacher', 'admin'}."""
-    if not authorization or not authorization.startswith("Bearer "):
+) -> dict[str, Any]:
+    """Verify Bearer JWT with role in {'teacher', 'admin'}, with local-dev fallback when auth is disabled."""
+    settings = get_settings()
+    if authorization is None or not authorization.strip():
+        if not settings.effective_require_auth:
+            return {
+                "sub": LOCAL_DEV_TEACHER_SUB,
+                "role": "teacher",
+                "email": "local-dev-teacher@harvestschools.org.za",
+                "display_name": "Local Dev Teacher",
+            }
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Bearer authorization token",
+        )
+
+    if not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing Bearer authorization token",
         )
     token = authorization.removeprefix("Bearer ").strip()
-    settings = get_settings()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Bearer authorization token",
+        )
     try:
         claims = jwt.decode(
             token,

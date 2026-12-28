@@ -87,8 +87,12 @@ def _add_event(
 @pytest.mark.asyncio
 async def test_all_new_teacher_routes_enforce_401_and_403(
     async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Unauthenticated callers receive 401 and student tokens receive 403 on every new /v1/teacher/* route."""
+    """When effective_require_auth is True, unauthenticated callers receive 401 and student tokens receive 403."""
+    monkeypatch.setenv("REQUIRE_AUTH", "true")
+    get_settings.cache_clear()
+
     student_id = uuid.uuid4()
     student_headers = {"Authorization": f"Bearer {_make_token(student_id, 'student', 'Thabo')}"}
     dummy_learner = uuid.uuid4()
@@ -111,6 +115,65 @@ async def test_all_new_teacher_routes_enforce_401_and_403(
 
         student_resp = await async_client.request(method, url, headers=student_headers)
         assert student_resp.status_code == 403, f"{method} {url} should return 403 for student"
+
+
+@pytest.mark.asyncio
+async def test_teacher_routes_local_dev_bypass_and_strict_production_fail_closed(
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Local dev (effective_require_auth=False) allows headerless /v1/teacher/* while validating supplied tokens and failing closed in production."""
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("REQUIRE_AUTH", "false")
+    get_settings.cache_clear()
+    assert get_settings().effective_require_auth is False
+
+    # 1. No Authorization header in local dev -> Teacher Dashboard, Class Unlocks, and Print Studio succeed
+    overview_resp = await async_client.get("/v1/teacher/overview")
+    assert overview_resp.status_code == 200
+
+    pack_resp = await async_client.get("/v1/teacher/curriculum/nodes/gr9_exp_001/pack")
+    assert pack_resp.status_code == 200
+    assert pack_resp.json()["node_id"] == "gr9_exp_001"
+
+    unlock_resp = await async_client.put(
+        "/v1/teacher/class-unlocks/gr9_pat_002",
+        json={"unlocked": True, "grade": 9},
+    )
+    assert unlock_resp.status_code == 200
+    assert unlock_resp.json()["teacher_unlocked"] is True
+
+    # 2. Supplied invalid/forged Bearer token in local dev is still rejected (401)
+    forged_resp = await async_client.get(
+        "/v1/teacher/overview",
+        headers={"Authorization": "Bearer not-a-valid-jwt"},
+    )
+    assert forged_resp.status_code == 401
+
+    # 3. Supplied student Bearer token in local dev is still rejected (403)
+    student_headers = {
+        "Authorization": f"Bearer {_make_token(uuid.uuid4(), 'student', 'Thabo')}"
+    }
+    student_dev_resp = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        headers=student_headers,
+    )
+    assert student_dev_resp.status_code == 403
+
+    # 4. Production fail-closed (APP_ENV=production, REQUIRE_AUTH unset -> effective_require_auth=True)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("REQUIRE_AUTH", raising=False)
+    get_settings.cache_clear()
+    assert get_settings().effective_require_auth is True
+
+    prod_unauth = await async_client.get("/v1/teacher/curriculum/nodes/gr9_exp_001/pack")
+    assert prod_unauth.status_code == 401
+
+    prod_student = await async_client.get(
+        "/v1/teacher/curriculum/nodes/gr9_exp_001/pack",
+        headers=student_headers,
+    )
+    assert prod_student.status_code == 403
 
 
 # ---------------------------------------------------------------------------
