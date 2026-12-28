@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.curriculum.loader import NodeRecord
 from app.generators.cartesian_spec import CartesianDiagramSpec
@@ -190,6 +190,123 @@ class InteractiveWorkedExample(BaseModel):
         return v
 
 
+class SketchAnchorSpec(BaseModel):
+    """Server-side specification for a single pen-and-paper sketching anchor point."""
+
+    anchor_id: str
+    label_sa_latex: str
+    rule: Literal[
+        "exact_coordinate",
+        "on_line_not_origin",
+        "on_line_positive_x",
+        "on_line_distinct",
+    ]
+    canonical_x: str
+    canonical_y: str
+    x_fixed: str | None = None
+    y_fixed: str | None = None
+    must_differ_from_anchor_id: str | None = None
+    error_hint_sa_latex: str
+
+
+class SketchAnchorPrompt(BaseModel):
+    """Client-safe, spoiler-free projection of a sketch anchor sent on GET /v1/practice/next."""
+
+    anchor_id: str
+    label_sa_latex: str
+    x_fixed: str | None = None
+    y_fixed: str | None = None
+
+
+class SketchAnchorAnswerInput(BaseModel):
+    """Structured learner submission for a single sketch anchor point."""
+
+    anchor_id: str
+    x: str = ""
+    y: str = ""
+
+
+class SketchAnchorResult(BaseModel):
+    """Per-anchor grading status returned on POST /v1/practice/submit."""
+
+    anchor_id: str
+    is_correct: bool
+    misconception_code: str | None = None
+    hint_sa_latex: str | None = None
+
+
+class SketchSelfCheckItem(BaseModel):
+    """Single item in the 3-point post-reveal sketching self-check checklist."""
+
+    check_id: str
+    label_sa_latex: str
+    category: Literal["axes", "points", "line", "orientation", "intersection"]
+
+
+class SketchBoundsSpec(BaseModel):
+    """Grid range hint helping learners draw appropriately sized axes on paper."""
+
+    x_min: int
+    x_max: int
+    y_min: int
+    y_max: int
+    step: int = 1
+
+
+class SketchPromptSpec(BaseModel):
+    """Client-safe, spoiler-free sketching prompt sent on GET /v1/practice/next."""
+
+    anchor_mode: Literal["single", "pair"]
+    grid_hint: SketchBoundsSpec
+    anchors: list[SketchAnchorPrompt] = Field(min_length=1, max_length=2)
+
+
+class SketchTaskSpec(BaseModel):
+    """Server-only Option B pen-and-paper sketching task contract."""
+
+    anchor_mode: Literal["single", "pair"]
+    grid_hint: SketchBoundsSpec
+    anchors: list[SketchAnchorSpec] = Field(min_length=1, max_length=2)
+    self_check_items: list[SketchSelfCheckItem] = Field(min_length=3, max_length=3)
+    server_line_equations: list[str] = Field(min_length=1)
+    solution_visual_spec: dict[str, Any]
+
+    @field_validator("solution_visual_spec", mode="before")
+    @classmethod
+    def _validate_solution_visual_spec(
+        cls, v: dict[str, Any] | CartesianDiagramSpec
+    ) -> dict[str, Any]:
+        validated = _validate_optional_diagram_spec(v)
+        if not isinstance(validated, dict) or not validated:
+            raise ValueError("solution_visual_spec must be a non-empty validated diagram spec.")
+        return validated
+
+    @model_validator(mode="after")
+    def _validate_anchor_mode_count(self) -> "SketchTaskSpec":
+        expected = 1 if self.anchor_mode == "single" else 2
+        if len(self.anchors) != expected:
+            raise ValueError(
+                f"anchor_mode={self.anchor_mode!r} requires {expected} anchor(s), got {len(self.anchors)}."
+            )
+        return self
+
+    def to_client_prompt(self) -> SketchPromptSpec:
+        """Project strictly spoiler-free fields for GET /v1/practice/next."""
+        return SketchPromptSpec(
+            anchor_mode=self.anchor_mode,
+            grid_hint=self.grid_hint,
+            anchors=[
+                SketchAnchorPrompt(
+                    anchor_id=a.anchor_id,
+                    label_sa_latex=a.label_sa_latex,
+                    x_fixed=a.x_fixed,
+                    y_fixed=a.y_fixed,
+                )
+                for a in self.anchors
+            ],
+        )
+
+
 class GeneratedProblemBundle(BaseModel):
     """Complete generated problem bundle containing client-safe prompt and server-only solution."""
 
@@ -199,6 +316,7 @@ class GeneratedProblemBundle(BaseModel):
     required_ast_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT
     expected_arity: int = 1
     expect_integer: bool = False
+    response_type: str | None = None
     visual_payload: VisualPayload | None = None
     diagram_spec: dict[str, Any] | None = None
 
@@ -223,6 +341,7 @@ class GeneratedProblemBundle(BaseModel):
     retry_working_spec: dict[str, Any] | None = None
     accepted_setups: list[dict[str, Any]] | None = None
     accepted_reasons: list[str] | None = None
+    sketch_task: SketchTaskSpec | None = None
 
     # Wave 1+ spec.json metadata (additive, optional with legacy-safe defaults)
     grading_mode: str = "symbolic_exact"

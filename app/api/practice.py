@@ -60,6 +60,11 @@ from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
     MultipleChoiceOption,
+    SketchAnchorAnswerInput,
+    SketchAnchorResult,
+    SketchPromptSpec,
+    SketchSelfCheckItem,
+    SketchTaskSpec,
     StatementReasonSpec,
     VerifiedEuclideanProofLine,
     VisualPayload,
@@ -75,6 +80,7 @@ from app.generators.grading import (
     build_client_safe_retry_working_prompt,
     build_multiline_retry_working_prompt,
     detect_off_grade_caps_probe,
+    grade_sketch_anchors,
     grade_submission,
     is_direct_final_answer_opted_out,
     is_geometry_angle_math_task,
@@ -125,6 +131,7 @@ TYPED_STRUCTURED_UI_INPUT_TYPES: frozenset[str] = frozenset(
         "multi_part_inputs",
         "statement_reason_picker",
         "two_box_bounds",
+        "sketch_with_self_check",
     }
 )
 _ATTEMPT1_FRESH_FSM_STATES: frozenset[FSMStateEnum] = frozenset(
@@ -579,6 +586,7 @@ class PracticeNextResponse(BaseModel):
     eal_tokens: list[EalToken] | None = None
     lesson_markdown: str | None = None
     # Additive Wave 1+ spec.json metadata (safe defaults for legacy clients/nodes).
+    response_type: str | None = None
     ui_input_type: str = "math_input"
     grading_mode: str | None = None
     working_mode: str | None = None
@@ -593,6 +601,9 @@ class PracticeNextResponse(BaseModel):
     teacher_unlocked: bool = False
     has_incomplete_prerequisites: bool = False
     incomplete_prerequisite_ids: list[str] = Field(default_factory=list)
+    # Wave 6 Phase 2A: Option B pen-and-paper sketching (strictly spoiler-free on /next).
+    sketch_prompt: SketchPromptSpec | None = None
+    solution_visual_spec: dict[str, Any] | None = None
     task_type: str = "LESSON"
     is_spaced_repetition_review: bool = False
     strand_ceiling_status: dict[MacroStrandEnum, StrandCeilingStatusEnum]
@@ -849,7 +860,8 @@ def compute_streak(
 class PracticeSubmitRequest(BaseModel):
     learner_id: uuid.UUID
     problem_instance_id: uuid.UUID
-    raw_input: str
+    raw_input: str = ""
+    anchor_answers: list[SketchAnchorAnswerInput] | None = None
     reason_code: str | None = None
     hint_assisted: bool = False
     is_slip_retry: bool = False
@@ -878,6 +890,7 @@ class LineDiagnosticResponse(BaseModel):
 class PracticeSubmitResponse(BaseModel):
     event_id: uuid.UUID
     evaluation_status: EvaluationStatusEnum
+    is_correct: bool = False
     fsm_state: FSMStateEnum
     feedback_sa_latex: str
     socratic_prompt: str | None = None
@@ -897,6 +910,33 @@ class PracticeSubmitResponse(BaseModel):
     slip_retry_available: bool = False
     used_slip_retry: bool = False
     slip_retry_banner: str | None = None
+    # Wave 6 Phase 2A: Option B Pen-and-Paper Sketching post-submit fields
+    awaiting_self_check: bool = False
+    reveal_sketch: bool = False
+    anchor_results: list[SketchAnchorResult] | None = None
+    solution_visual_spec: dict[str, Any] | None = None
+    self_check_items: list[SketchSelfCheckItem] = Field(default_factory=list)
+    sub_variant: str | None = None
+
+
+class SketchSelfCheckRequest(BaseModel):
+    session_id: uuid.UUID
+    attempt_id: uuid.UUID
+    outcome: Literal["matched", "mismatch"]
+    checked_ids: list[str] = Field(default_factory=list)
+    failed_check_ids: list[str] = Field(default_factory=list)
+    learner_id: uuid.UUID | None = None
+
+
+class SketchSelfCheckResponse(BaseModel):
+    session_id: uuid.UUID
+    attempt_id: uuid.UUID
+    outcome: Literal["matched", "mismatch"]
+    checked_ids: list[str]
+    failed_check_ids: list[str]
+    next_action: Literal["advance", "spawn_twin_sub_variant"]
+    recommended_sub_variant: str | None = None
+    next_problem: PracticeNextResponse | None = None
 
 
 class PracticeRetryChoiceRequest(BaseModel):
@@ -1167,6 +1207,7 @@ def _create_active_session_from_bundle(
                 else None
             ),
             "grading_mode": bundle.grading_mode,
+            "response_type": bundle.response_type,
             "ui_input_type": bundle.ui_input_type,
             "rounding": bundle.rounding,
             "part_grading_modes": bundle.part_grading_modes,
@@ -1181,6 +1222,11 @@ def _create_active_session_from_bundle(
             "retry_working_spec": bundle.retry_working_spec,
             "accepted_setups": bundle.accepted_setups,
             "accepted_reasons": bundle.accepted_reasons,
+            "sketch_task": (
+                bundle.sketch_task.model_dump(mode="json")
+                if bundle.sketch_task is not None
+                else None
+            ),
             "is_due_review_session": bool(is_due_review_session),
         },
         required_ast_form=bundle.required_ast_form.value,
@@ -1263,6 +1309,13 @@ def _build_practice_next_response(
         bp.node.topic if bp is not None else None,
     )
     atp = get_atp_metadata(target_node.id)
+    sketch_prompt_out = (
+        bundle.sketch_task.to_client_prompt()
+        if bundle.sketch_task is not None
+        else None
+    )
+    # Strict pre-submit spoiler gate: never send plotted graph or solution_visual_spec on /next.
+    client_diagram_spec = None if bundle.sketch_task is not None else bundle.diagram_spec
     return PracticeNextResponse(
         problem_instance_id=problem_instance_id,
         node_id=target_node.id,
@@ -1277,7 +1330,7 @@ def _build_practice_next_response(
         required_ast_form=bundle.required_ast_form,
         expected_arity=bundle.expected_arity,
         visual_payload=bundle.visual_payload,
-        diagram_spec=bundle.diagram_spec,
+        diagram_spec=client_diagram_spec,
         statement_reason_spec=_client_safe_statement_reason_spec(
             bundle.statement_reason_spec
         ),
@@ -1285,6 +1338,7 @@ def _build_practice_next_response(
         mc_options=bundle.mc_options,
         worked_example=bundle.worked_example,
         lesson_markdown=graph.get_lesson_markdown(target_node.id),
+        response_type=bundle.response_type,
         ui_input_type=eff_ui_input_type,
         grading_mode=bundle.grading_mode,
         working_mode=bundle.working_mode or (bp.working_mode if bp else None),
@@ -1306,6 +1360,8 @@ def _build_practice_next_response(
         teacher_unlocked=teacher_unlocked,
         has_incomplete_prerequisites=bool(incomplete_prerequisite_ids),
         incomplete_prerequisite_ids=list(incomplete_prerequisite_ids or ()),
+        sketch_prompt=sketch_prompt_out,
+        solution_visual_spec=None,
         task_type=resolved_task_type,
         is_spaced_repetition_review=is_spaced_repetition_review,
         strand_ceiling_status=strand_ceiling_status,
@@ -2044,6 +2100,10 @@ async def submit_practice_attempt(
                 evaluation_status=EvaluationStatusEnum(
                     existing_event.evaluation_status
                 ),
+                is_correct=(
+                    existing_event.evaluation_status
+                    == EvaluationStatusEnum.CORRECT.value
+                ),
                 fsm_state=FSMStateEnum(existing_event.fsm_state),
                 feedback_sa_latex="Duplicate submission event (idempotently acknowledged).",
                 xp_delta=existing_event.xp_awarded,
@@ -2137,6 +2197,24 @@ async def submit_practice_attempt(
     has_working_steps_required = False
     line_diagnostics_out: list[LineDiagnosticResponse] | None = None
     error_category_out: str | None = None
+    anchor_results_out: list[SketchAnchorResult] | None = None
+
+    raw_sketch_task = sol_data.get("sketch_task")
+    is_sketch_session = bool(
+        raw_sketch_task
+        and (
+            sol_data.get("response_type") == "sketch_with_self_check"
+            or ui_input_type_str == "sketch_with_self_check"
+        )
+    )
+    sketch_task_obj = (
+        SketchTaskSpec.model_validate(raw_sketch_task) if is_sketch_session else None
+    )
+    logged_raw_input = payload.raw_input
+    if is_sketch_session and not logged_raw_input.strip() and payload.anchor_answers:
+        logged_raw_input = " | ".join(
+            f"({a.x} ; {a.y})" for a in payload.anchor_answers
+        )
 
     is_mcq_question = _is_mcq_question(
         ui_input_type_str, node_record.assessment_modality.value
@@ -2213,6 +2291,21 @@ async def submit_practice_attempt(
         feedback_msg = (
             "No problem — let's break this down step by step using the guided hint below."
         )
+    elif is_sketch_session and sketch_task_obj is not None:
+        sketch_outcome = grade_sketch_anchors(
+            sketch_task_obj,
+            anchor_answers=payload.anchor_answers,
+            raw_input=payload.raw_input,
+        )
+        anchor_results_out = sketch_outcome.anchor_results
+        if sketch_outcome.is_correct:
+            eval_status = EvaluationStatusEnum.CORRECT
+            feedback_msg = sketch_outcome.feedback_sa_latex
+        else:
+            eval_status = EvaluationStatusEnum.INCORRECT
+            has_specific_misconception = True
+            feedback_msg = sketch_outcome.feedback_sa_latex
+            error_category_out = sketch_outcome.misconception_code
     elif use_spec_grader:
         spec_outcome = grade_submission(
             raw_input=payload.raw_input,
@@ -2802,7 +2895,7 @@ async def submit_practice_attempt(
         problem_instance_id=session_row.problem_instance_id,
         cognitive_level=session_row.cognitive_level,
         fsm_state=fsm_result.next_fsm_state.value,
-        raw_input=payload.raw_input,
+        raw_input=logged_raw_input,
         evaluation_status=eval_status.value,
         fsrs_rating=fsm_result.fsrs_rating,
         xp_awarded=effective_xp_awarded,
@@ -3013,11 +3106,51 @@ async def submit_practice_attempt(
                 {**sol_data, "node_id": session_row.node_id}
             )
 
+    awaiting_self_check_out = False
+    reveal_sketch_out = False
+    solution_visual_spec_out: dict[str, Any] | None = None
+    self_check_items_out: list[SketchSelfCheckItem] = []
+
+    if is_sketch_session and sketch_task_obj is not None:
+        if eval_status == EvaluationStatusEnum.CORRECT:
+            awaiting_self_check_out = True
+            reveal_sketch_out = True
+            solution_visual_spec_out = sketch_task_obj.solution_visual_spec
+            self_check_items_out = list(sketch_task_obj.self_check_items)
+            session_row.canonical_solution_server_only = {
+                **sol_data,
+                "sketch_state": {
+                    "anchor_gate_passed": True,
+                    "awaiting_self_check": True,
+                    "passed_attempt_id": str(payload.event_id),
+                    "self_check_outcome": None,
+                },
+            }
+        elif fsm_result.spawn_remediation_rep:
+            awaiting_self_check_out = False
+            reveal_sketch_out = True
+            solution_visual_spec_out = sketch_task_obj.solution_visual_spec
+            self_check_items_out = []
+            session_row.canonical_solution_server_only = {
+                **sol_data,
+                "sketch_state": {
+                    "anchor_gate_passed": False,
+                    "awaiting_self_check": False,
+                    "revealed_on_exhaustion": True,
+                },
+            }
+        else:
+            awaiting_self_check_out = False
+            reveal_sketch_out = False
+            solution_visual_spec_out = None
+            self_check_items_out = []
+
     await db.flush()
     return (
         PracticeSubmitResponse(
             event_id=payload.event_id,
             evaluation_status=eval_status,
+            is_correct=(eval_status == EvaluationStatusEnum.CORRECT),
             fsm_state=fsm_result.next_fsm_state,
             feedback_sa_latex=feedback_msg,
             socratic_prompt=socratic_prompt_str,
@@ -3037,6 +3170,12 @@ async def submit_practice_attempt(
             slip_retry_available=resp_slip_retry_available,
             used_slip_retry=resp_used_slip_retry,
             slip_retry_banner=resp_slip_retry_banner,
+            awaiting_self_check=awaiting_self_check_out,
+            reveal_sketch=reveal_sketch_out,
+            anchor_results=anchor_results_out,
+            solution_visual_spec=solution_visual_spec_out,
+            self_check_items=self_check_items_out,
+            sub_variant=prior_sub_variant,
         ),
         False,
     )
@@ -3154,6 +3293,180 @@ async def submit_practice(
     return resp
 
 
+@router.post("/sketch-self-check", response_model=SketchSelfCheckResponse)
+async def submit_sketch_self_check(
+    payload: SketchSelfCheckRequest,
+    request: Request,
+    current_user: AuthenticatedUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db_session),
+) -> SketchSelfCheckResponse:
+    """Record the Option B 3-point pen-and-paper sketch self-check outcome and route next action."""
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    session_row = await db.get(ActiveProblemSession, payload.session_id)
+    if session_row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Practice session {payload.session_id} not found",
+        )
+    if payload.learner_id is not None and session_row.learner_id != payload.learner_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Practice session {payload.session_id} not found",
+        )
+    enforce_learner_access(session_row.learner_id, current_user)
+
+    sol_data = dict(session_row.canonical_solution_server_only or {})
+    raw_sketch_task = sol_data.get("sketch_task")
+    if not raw_sketch_task:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This session is not an Option B sketching task.",
+        )
+
+    sketch_task_obj = SketchTaskSpec.model_validate(raw_sketch_task)
+    sketch_state = dict(sol_data.get("sketch_state") or {})
+    if not sketch_state.get("anchor_gate_passed"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Self-check cannot be submitted before the anchor-point gate is passed.",
+        )
+
+    valid_check_ids = {item.check_id for item in sketch_task_obj.self_check_items}
+    unknown_ids = (set(payload.checked_ids) | set(payload.failed_check_ids)) - valid_check_ids
+    if unknown_ids:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unknown self-check item ID(s): {sorted(unknown_ids)}",
+        )
+
+    prior_sub_variant_raw = (
+        (session_row.seed_parameters or {}).get("sub_variant")
+        or (session_row.seed_parameters or {}).get("variant")
+        or sol_data.get("sub_variant")
+    )
+    prior_sub_variant = (
+        str(prior_sub_variant_raw).strip()
+        if prior_sub_variant_raw is not None and str(prior_sub_variant_raw).strip()
+        else None
+    )
+    prior_task_id = (
+        str(sol_data.get("task_id")).strip()
+        if sol_data.get("task_id") is not None and str(sol_data.get("task_id")).strip()
+        else None
+    )
+
+    session_row.canonical_solution_server_only = {
+        **sol_data,
+        "sketch_state": {
+            **sketch_state,
+            "awaiting_self_check": False,
+            "self_check_outcome": payload.outcome,
+            "self_check_attempt_id": str(payload.attempt_id),
+            "checked_ids": list(payload.checked_ids),
+            "failed_check_ids": list(payload.failed_check_ids),
+            "recorded_at": utc_now().isoformat(),
+        },
+    }
+
+    if payload.outcome == "matched":
+        await db.flush()
+        return SketchSelfCheckResponse(
+            session_id=payload.session_id,
+            attempt_id=payload.attempt_id,
+            outcome="matched",
+            checked_ids=list(payload.checked_ids),
+            failed_check_ids=list(payload.failed_check_ids),
+            next_action="advance",
+            recommended_sub_variant=None,
+            next_problem=None,
+        )
+
+    # Outcome == "mismatch": spawn sub_variant-locked twin remediation rep on the same KP
+    server_now = utc_now()
+    profile = await db.get(Profile, session_row.learner_id)
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Learner profile {session_row.learner_id} not found",
+        )
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == session_row.learner_id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, session_row.learner_id, ceilings)
+    teacher_unlocked_ids = await _load_teacher_unlocked_node_ids(
+        db, profile.enrolled_grade, profile.cohort_key
+    )
+    decision = select_next_practice_node(
+        graph, states, ceilings, server_now, compiled_only=True
+    )
+    node_record = graph.get_node(session_row.node_id)
+    bp_override_strand = (
+        graph.get_blueprint_node(session_row.node_id).node.macro_strand
+        if graph.has_blueprint_node(session_row.node_id)
+        else None
+    )
+    node_eff_strand = (
+        bp_override_strand if bp_override_strand is not None else node_record.macro_strand
+    )
+    node_teacher_unlocked = (
+        node_record.id in teacher_unlocked_ids
+        and node_record.grade <= ceilings.get(node_eff_strand, 12)
+    )
+    node_incomplete_prereqs = _get_incomplete_prerequisite_ids(
+        graph, node_record.id, states, compiled_only=True
+    )
+
+    twin_seed = int((session_row.seed_parameters or {}).get("seed", 0)) + 202
+    seen_latex = await _load_seen_problem_latex(
+        db, session_row.learner_id, node_record.id, int(session_row.cognitive_level)
+    )
+    twin_bundle = _generate_deduped_bundle(
+        node_record,
+        int(session_row.cognitive_level),
+        twin_seed,
+        seen_latex,
+        extra_avoid=str(sol_data.get("prompt_sa_latex") or ""),
+        required_sub_variant=prior_sub_variant,
+        required_task_id=prior_task_id,
+    )
+    twin_session = _create_active_session_from_bundle(
+        learner_id=session_row.learner_id,
+        bundle=twin_bundle,
+        fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+        parent_problem_id=session_row.problem_instance_id,
+        is_due_review_session=bool(sol_data.get("is_due_review_session")),
+    )
+    db.add(twin_session)
+    twin_next_resp = _build_practice_next_response(
+        graph=graph,
+        target_node=node_record,
+        bundle=twin_bundle,
+        problem_instance_id=twin_session.problem_instance_id,
+        fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
+        strand_ceiling_status=decision.strand_statuses,
+        seed=twin_seed,
+        task_type="REMEDIATION",
+        teacher_unlocked=node_teacher_unlocked,
+        incomplete_prerequisite_ids=node_incomplete_prereqs,
+    )
+    await db.flush()
+
+    return SketchSelfCheckResponse(
+        session_id=payload.session_id,
+        attempt_id=payload.attempt_id,
+        outcome="mismatch",
+        checked_ids=list(payload.checked_ids),
+        failed_check_ids=list(payload.failed_check_ids),
+        next_action="spawn_twin_sub_variant",
+        recommended_sub_variant=prior_sub_variant,
+        next_problem=twin_next_resp,
+    )
+
+
 class InspectorAnswerResponse(BaseModel):
     problem_instance_id: uuid.UUID
     ui_input_type: str
@@ -3162,6 +3475,8 @@ class InspectorAnswerResponse(BaseModel):
     correct_option_id: str | None = None
     correct_option_label: str | None = None
     expected_reason_code: str | None = None
+    canonical_anchors: list[dict[str, Any]] | None = None
+    solution_visual_spec: dict[str, Any] | None = None
 
 
 class InspectorMasterRequest(BaseModel):
@@ -3191,8 +3506,31 @@ async def get_inspector_canonical_answer(
     sol_data = dict(session_row.canonical_solution_server_only or {})
     ui_input_type = str(sol_data.get("ui_input_type") or "math_input")
     raw_canonical_answers = [str(x) for x in sol_data.get("canonical_expr_strings", [])]
+    canonical_anchors_out: list[dict[str, Any]] | None = None
+    solution_visual_spec_out: dict[str, Any] | None = None
+    raw_sketch_task = sol_data.get("sketch_task")
+    if raw_sketch_task:
+        sketch_obj = SketchTaskSpec.model_validate(raw_sketch_task)
+        canonical_anchors_out = [
+            {
+                "anchor_id": a.anchor_id,
+                "label_sa_latex": a.label_sa_latex,
+                "rule": a.rule,
+                "canonical_x": a.canonical_x,
+                "canonical_y": a.canonical_y,
+                "x_fixed": a.x_fixed,
+                "y_fixed": a.y_fixed,
+            }
+            for a in sketch_obj.anchors
+        ]
+        solution_visual_spec_out = sketch_obj.solution_visual_spec
+
     if ui_input_type == "single_select_mcq":
         canonical_answers = raw_canonical_answers
+    elif canonical_anchors_out is not None:
+        canonical_answers = [
+            f"({a['canonical_x']} ; {a['canonical_y']})" for a in canonical_anchors_out
+        ]
     else:
         canonical_answers = [
             re.sub(r"(\d)\.(?=\d)", r"\1,", ans.replace("**", "^"))
@@ -3210,6 +3548,8 @@ async def get_inspector_canonical_answer(
         raw_input = correct_opt_id
     elif ui_input_type == "single_select_mcq" and correct_opt_label:
         raw_input = correct_opt_label
+    elif canonical_anchors_out is not None:
+        raw_input = " | ".join(canonical_answers)
     elif ui_input_type == "multi_line_steps":
         lines = [ans.strip() for ans in canonical_answers if ans.strip()]
         if lines and "=" not in lines[-1]:
@@ -3226,6 +3566,8 @@ async def get_inspector_canonical_answer(
         correct_option_id=correct_opt_id,
         correct_option_label=correct_opt_label,
         expected_reason_code=sol_data.get("expected_reason_code"),
+        canonical_anchors=canonical_anchors_out,
+        solution_visual_spec=solution_visual_spec_out,
     )
 
 

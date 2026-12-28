@@ -30,6 +30,10 @@ from app.generators.base import (
     InteractiveWorkedExample,
     MultipleChoiceOption,
     QuestionGenerator,
+    SketchAnchorSpec,
+    SketchBoundsSpec,
+    SketchSelfCheckItem,
+    SketchTaskSpec,
     SocraticStepServerOnly,
     WorkedExampleStep,
 )
@@ -102,7 +106,7 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
         ("pfa_grad_int_step_point", "step_from_y_int_std"),
         ("pfa_grad_int_step_point", "step_from_y_int_rearranged"),
         ("pfa_match_eq_to_line", "match_eq_to_line"),
-        ("pfa_grad_int_step_point", "step_from_y_int_std"),
+        ("pfa_sketch_gradient_intercept", "sketch_gradient_intercept"),
     ],
 }
 
@@ -430,6 +434,11 @@ for _kind in ("by_eq_ax_c", "by_minus_ax_c"):
                         continue
                     _KP4_STEP_REARR_POOL.append((_kind, _a_y, _m_num, _c, Fraction(_p, _q), _q, _ny))
 
+# KP 4d Option B Sketching pool: (m_frac, c_val, step_x, step_y) with c_val != 0
+_KP4_SKETCH_GI_POOL: list[tuple[Fraction, int, int, int]] = [
+    item for item in _KP4_STEP_STD_POOL if item[1] != 0 and item[2] > 0 and item[2] != item[3]
+]
+
 # KP 4c: Match equation to one of 3 plotted lines (A, B, C)
 _KP4_LINE_MATCH_POOL: list[tuple[Fraction, int, Fraction, int, Fraction, int, int]] = []
 for _m in (Fraction(2, 1), Fraction(-2, 1), Fraction(1, 1), Fraction(-1, 1), Fraction(1, 2), Fraction(-1, 2)):
@@ -556,6 +565,68 @@ def _build_start_y_intercept_diagram_cached(c_val: int) -> dict[str, Any]:
     errors = validate_cartesian_spec(spec)
     if errors:
         raise ValueError(f"Invalid y-intercept diagram in {NODE_ID}: {errors}")
+    return spec
+
+
+@lru_cache(maxsize=256)
+def _build_sketch_gi_diagram_cached(
+    m_num: int,
+    m_den: int,
+    c_val: int,
+    step_x: int,
+    step_y: int,
+    eq_label: str,
+) -> dict[str, Any]:
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    axes = _make_axes_config(x_tick_step=1, y_tick_step=1)
+    slope_dec = dec(m_num) / dec(m_den)
+    lines = [
+        make_cartesian_line(
+            "line_main",
+            domain=domain,
+            slope=slope_dec,
+            y_intercept=c_val,
+            label=eq_label,
+            style="solid",
+            color_role="primary",
+            arrows=True,
+            highlight_id="line_main",
+        )
+    ]
+    points = [
+        make_cartesian_point(
+            "pt_yint",
+            0,
+            c_val,
+            prefix="",
+            show_coords=True,
+            color_role="primary",
+            highlight_id="pt_yint",
+        ),
+        make_cartesian_point(
+            "pt_step",
+            step_x,
+            step_y,
+            prefix="",
+            show_coords=True,
+            color_role="secondary",
+            highlight_id="pt_step",
+        ),
+    ]
+    alt_text = (
+        f"Straight line {eq_label} plotted through y-intercept {format_sa_coord(0, c_val)} "
+        f"and second point {format_sa_coord(step_x, step_y)}."
+    )
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=axes,
+        lines=lines,
+        points=points,
+        alt_text=alt_text,
+    )
+    errors = validate_cartesian_spec(spec)
+    if errors:
+        raise ValueError(f"Invalid sketch GI diagram in {NODE_ID}: {errors}")
     return spec
 
 
@@ -689,6 +760,23 @@ def _sample_params(
             "ans_float": ans_fl,
         }
 
+    # KP 4d: Option B Gradient-Intercept pen-and-paper sketching
+    if task_id == "pfa_sketch_gradient_intercept":
+        m_frac, c_val, step_x, step_y = _pick_from_pool(_KP4_SKETCH_GI_POOL, seed, rng, salt=433)
+        eq_latex = _format_std_eq_latex(m_frac, c_val)
+        eq_plain = _format_std_eq_plain(m_frac, c_val)
+        return {
+            "sub_variant": sub_variant,
+            "m_frac": m_frac,
+            "c_val": c_val,
+            "eq_display": eq_latex,
+            "eq_plain": eq_plain,
+            "anchor1_coord": f"(0 ; {c_val})",
+            "anchor2_coord": f"({step_x} ; {step_y})",
+            "target_x": step_x,
+            "target_y": step_y,
+        }
+
     # KP 4a / 4b
     if task_id == "pfa_grad_int_step_point":
         if sub_variant == "step_from_y_int_std":
@@ -741,6 +829,8 @@ def _sample_params(
 
 def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, ...]:
     sv = params["sub_variant"]
+    if task_id == "pfa_sketch_gradient_intercept":
+        return (str(params["target_x"]), str(params["target_y"]))
     if sv in {"read_y_int_coord_from_std", "step_from_y_int_std", "step_from_y_int_rearranged"}:
         return (str(params["target_x"]), str(params["target_y"]))
     if task_id == "pfa_classify_gradient_type":
@@ -762,6 +852,124 @@ def _render_problem_parts(
     is_worked_example: bool = False,
 ) -> dict[str, Any]:
     sv = params["sub_variant"]
+
+    if task_id == "pfa_sketch_gradient_intercept":
+        m_frac: Fraction = params["m_frac"]
+        c_val: int = params["c_val"]
+        step_x: int = params["target_x"]
+        step_y: int = params["target_y"]
+        eq_latex: str = params["eq_display"]
+        eq_plain: str = params["eq_plain"]
+        m_latex = _frac_to_latex(m_frac)
+        rise = m_frac.numerator
+        run = m_frac.denominator
+        y_int_latex = _sa_coord_latex(0, c_val)
+        step_latex = _sa_coord_latex(step_x, step_y)
+        solution_diagram = copy.deepcopy(
+            _build_sketch_gi_diagram_cached(
+                m_frac.numerator, m_frac.denominator, c_val, step_x, step_y, eq_plain
+            )
+        )
+        vert_dir = "up" if rise > 0 else "down"
+        if is_worked_example:
+            prompt_sa = (
+                f"Use the Gradient-Intercept Method to sketch ${eq_latex}$ by finding the $y$-intercept "
+                "and stepping once to the right by run and rise."
+            )
+        else:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_latex}$ on paper using the Gradient-Intercept Method "
+                "(axes from $-5$ to $5$). First enter the $y$-intercept and a second point to the right "
+                "after one rise-over-run step ($x > 0$)."
+            )
+        rise_op = f"+ {rise}" if rise >= 0 else f"- {abs(rise)}"
+        steps_sa = [
+            f"From standard form ${eq_latex}$, read the $y$-intercept: ${y_int_latex}$.",
+            f"Read the gradient: $m = {m_latex}$.",
+            f"From ${y_int_latex}$, move right ${run}$ unit{'s' if run != 1 else ''} and {vert_dir} ${abs(rise)}$ unit{'s' if abs(rise) != 1 else ''}:",
+            f"$x = 0 + {run}$",
+            f"$y = {c_val} {rise_op}$",
+            f"The second plotted point is ${step_latex}$.",
+            f"Join ${y_int_latex}$ and ${step_latex}$ with a straight ruler line, arrowheads, labelled axes, and the equation ${eq_latex}$.",
+        ]
+        modelled_steps = [
+            WorkedExampleStep(
+                step_latex=f"Read the starting $y$-intercept from standard form: ${y_int_latex}$.",
+                explanation_short="The constant term $c$ gives the starting point $(0\\ ;\\ c)$ on the vertical $y$-axis.",
+                active_highlight_ids=["pt_yint"],
+            ),
+            WorkedExampleStep(
+                step_latex=f"Step right by $\\Delta x = {run}$ and {vert_dir} by $\\Delta y = {abs(rise)}$ from ${y_int_latex}$.",
+                explanation_short="Add the run to $x$ and the rise to $y$ to obtain the next point $(x\\ ;\\ y)$.",
+                active_highlight_ids=["pt_step"],
+            ),
+        ]
+        sketch_task = SketchTaskSpec(
+            anchor_mode="pair",
+            grid_hint=SketchBoundsSpec(x_min=-5, x_max=5, y_min=-5, y_max=5, step=1),
+            anchors=[
+                SketchAnchorSpec(
+                    anchor_id="y_intercept",
+                    label_sa_latex="Starting $y$-intercept on the $y$-axis ($x = 0$)",
+                    rule="exact_coordinate",
+                    canonical_x="0",
+                    canonical_y=str(c_val),
+                    x_fixed="0",
+                    error_hint_sa_latex=(
+                        "Read the constant term $c$ in $y = mx + c$. Every $y$-intercept has $x = 0$ "
+                        "and sits on the vertical $y$-axis as $(0\\ ;\\ c)$."
+                    ),
+                ),
+                SketchAnchorSpec(
+                    anchor_id="stepped_point",
+                    label_sa_latex="Next point to the right after one rise-over-run step ($x > 0$)",
+                    rule="on_line_positive_x",
+                    canonical_x=str(step_x),
+                    canonical_y=str(step_y),
+                    error_hint_sa_latex=(
+                        "Start at $(0\\ ;\\ c)$, step right by the run ($\\Delta x > 0$), and move "
+                        "up or down by the rise ($\\Delta y$) to land on the line."
+                    ),
+                ),
+            ],
+            self_check_items=[
+                SketchSelfCheckItem(
+                    check_id="y_int_marked",
+                    label_sa_latex="The starting point is marked on the vertical $y$-axis at $(0\\ ;\\ c)$.",
+                    category="points",
+                ),
+                SketchSelfCheckItem(
+                    check_id="slope_and_second_pt",
+                    label_sa_latex=(
+                        "The line slopes the right way from left to right and passes cleanly "
+                        "through your second point."
+                    ),
+                    category="orientation",
+                ),
+                SketchSelfCheckItem(
+                    check_id="ruler_axes_eq",
+                    label_sa_latex=(
+                        "One straight ruler line extends past both points with arrowheads, "
+                        "labelled $x$- and $y$-axes, and the equation written next to the line."
+                    ),
+                    category="line",
+                ),
+            ],
+            server_line_equations=[eq_plain],
+            solution_visual_spec=solution_diagram,
+        )
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [f"(0 ; {c_val})", f"({step_x} ; {step_y})"],
+            "steps_sa": steps_sa,
+            "modelled_steps": modelled_steps,
+            "faded_prompt": r"$\text{Second point}:\ \square$",
+            "faded_canonical": f"({step_x} ; {step_y})",
+            "faded_input_type": "coordinate",
+            "faded_options": None,
+            "diagram_spec": solution_diagram if is_worked_example else None,
+            "sketch_task": None if is_worked_example else sketch_task,
+        }
 
     # ---- KP 1a / 1b: Read m or (0 ; c) from y = mx + c ----
     if task_id == "pfa_read_m_c_standard_form":
@@ -1276,6 +1484,45 @@ def _build_distractors_and_misconceptions(
     sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
 
+    # 0. Option B Sketching: Gradient-Intercept Method
+    if task_id == "pfa_sketch_gradient_intercept":
+        c_val = int(params["c_val"])
+        step_x = int(params["target_x"])
+        step_y = int(params["target_y"])
+        correct_lbl = f"{_sa_coord_latex(0, c_val)}\\text{{ and }}{_sa_coord_latex(step_x, step_y)}"
+        distractors = [
+            f"{_sa_coord_latex(c_val, 0)}\\text{{ and }}{_sa_coord_latex(step_y, step_x)}",
+            f"{_sa_coord_latex(0, -c_val)}\\text{{ and }}{_sa_coord_latex(step_x, step_y)}",
+            f"{_sa_coord_latex(0, c_val)}\\text{{ and }}{_sa_coord_latex(step_x, step_y + 1)}",
+            f"{_sa_coord_latex(0, c_val)}\\text{{ and }}{_sa_coord_latex(step_x + 1, step_y)}",
+        ]
+        mc_options, correct_opt = build_mc_options(correct_lbl, distractors, rng, wrap_math=True)
+        misconceptions[f"({c_val} ; 0) | ({step_y} ; {step_x})"] = (
+            "Check coordinate order: write the horizontal $x$-value first and vertical $y$-value second in $(x\\ ;\\ y)$ form."
+        )
+        misconceptions[f"(0 ; {-c_val}) | ({step_x} ; {step_y})"] = (
+            "Check the sign of the $y$-intercept constant $c$ carefully."
+        )
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Start with the constant term $c$ in $y = mx + c$ to write the $y$-intercept $(0\\ ;\\ c)$."
+                ),
+                expected_sub_answer_exprs=[f"(0 ; {c_val})", f"({step_x} ; {step_y})"],
+                expected_arity=2,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    "From $(0\\ ;\\ c)$, step right by the run ($\\Delta x > 0$) and vertically by the rise ($\\Delta y$) to find your second point."
+                ),
+                expected_sub_answer_exprs=[f"(0 ; {c_val})", f"({step_x} ; {step_y})"],
+                expected_arity=2,
+            ),
+        ]
+        return mc_options, correct_opt, misconceptions, socratic_steps
+
     # 1. Single-select MCQ: Classify Gradient Type
     if task_id == "pfa_classify_gradient_type":
         target_type: str = params["target_type"]
@@ -1633,6 +1880,7 @@ class StandardFormGradientMethodGenerator(QuestionGenerator):
             else:
                 seed_params_safe[k] = v
 
+        sketch_task_obj = rendered.get("sketch_task")
         return build_spec_bundle(
             node_id=NODE_ID,
             cognitive_level=kp_level,
@@ -1651,4 +1899,6 @@ class StandardFormGradientMethodGenerator(QuestionGenerator):
             required_ast_form=RequiredASTForm.ANY_EQUIVALENT,
             expect_integer=False,
             diagram_spec=rendered["diagram_spec"],
+            response_type="sketch_with_self_check" if sketch_task_obj is not None else None,
+            sketch_task=sketch_task_obj,
         )

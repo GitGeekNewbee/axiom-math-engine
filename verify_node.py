@@ -26,8 +26,11 @@ from app.api.practice import _notebook_extras, match_student_misconception
 from app.generators.base import GeneratedProblemBundle, InteractiveWorkedExample
 from app.generators.grading import (
     GradingMode,
+    _parse_linear_equation_exact,
+    _parse_sketch_anchor_scalar,
     grade_faded_step,
     grade_geometry_statement_reason,
+    grade_sketch_anchors,
     grade_submission,
     is_geometry_angle_math_task,
     is_sa_coordinate_pair_str,
@@ -2474,7 +2477,7 @@ def check_geometry_degree_symbol_grading(
         return findings
 
     # Non-SR geometry math_input tasks (e.g. complementary_right_angle_calc, zigzag crook, kite calc).
-    if not bundle.canonical_expr_strings:
+    if not bundle.canonical_expr_strings or bundle.ui_input_type == "sketch_with_self_check":
         return []
     degreeless_val = "; ".join(_strip_degree_symbols(c) for c in bundle.canonical_expr_strings)
     if _is_geometry_angle_math_task(bundle):
@@ -3701,6 +3704,468 @@ def check_lesson_md_grade9_function_notation_guard(node_id: str) -> list[AuditFi
     return findings
 
 
+_SKETCH_ANGLO_DECIMAL_RE = re.compile(r"\d+\.\d+")
+_SKETCH_ANGLO_COORD_RE = re.compile(r"\(\s*-?\d+\s*,\s*-?\d+\s*\)")
+
+
+def _is_sketch_bundle(bundle: GeneratedProblemBundle) -> bool:
+    return bool(
+        bundle.response_type == "sketch_with_self_check"
+        or bundle.ui_input_type == "sketch_with_self_check"
+        or bundle.sketch_task is not None
+    )
+
+
+def _format_fraction_sa_plain(val: Any) -> str:
+    """Format an exact Fraction without binary float drift using SA decimal commas if terminating."""
+    from decimal import Decimal
+    from fractions import Fraction
+
+    frac = val if isinstance(val, Fraction) else Fraction(val)
+    if frac.denominator == 1:
+        return str(frac.numerator)
+    if frac.denominator in (2, 4, 5, 8, 10, 20, 25, 50, 100):
+        dec_val = (Decimal(frac.numerator) / Decimal(frac.denominator)).normalize()
+        return format(dec_val, "f").replace(".", ",")
+    return f"{frac.numerator}/{frac.denominator}"
+
+
+def check_sketch_no_pre_submit_spoiler_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Phase 2A Guard 1: Enforce strict pre-submit spoiler gate on Option B sketching bundles."""
+    if not _is_sketch_bundle(bundle):
+        return []
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+
+    if bundle.response_type != "sketch_with_self_check":
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_no_pre_submit_spoiler_guard",
+                seed=seed,
+                detail=f"Sketch bundle must set response_type='sketch_with_self_check', got {bundle.response_type!r}",
+            )
+        )
+    if bundle.sketch_task is None:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_no_pre_submit_spoiler_guard",
+                seed=seed,
+                detail="Sketch bundle is missing server-side sketch_task",
+            )
+        )
+        return findings
+
+    if bundle.diagram_spec is not None:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_no_pre_submit_spoiler_guard",
+                seed=seed,
+                detail="Pre-submit bundle.diagram_spec must be None on sketch_with_self_check tasks",
+            )
+        )
+
+    # Simulate client-safe /next projection and verify zero server-only fields leak
+    client_prompt_dict = bundle.sketch_task.to_client_prompt().model_dump(mode="json")
+    forbidden_top = {"solution_visual_spec", "server_line_equations", "self_check_items"}
+    leaked_top = forbidden_top.intersection(client_prompt_dict.keys())
+    if leaked_top:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_no_pre_submit_spoiler_guard",
+                seed=seed,
+                detail=f"Pre-submit sketch_prompt leaked server-only keys: {sorted(leaked_top)}",
+            )
+        )
+    forbidden_anchor = {"canonical_x", "canonical_y", "error_hint_sa_latex", "rule"}
+    for idx, anchor_dict in enumerate(client_prompt_dict.get("anchors") or []):
+        leaked_anchor = forbidden_anchor.intersection(anchor_dict.keys())
+        if leaked_anchor:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_no_pre_submit_spoiler_guard",
+                    seed=seed,
+                    detail=f"Pre-submit sketch_prompt.anchors[{idx}] leaked keys: {sorted(leaked_anchor)}",
+                )
+            )
+
+    # Confirm valid non-empty server-side solution_visual_spec
+    from generators.grade9._cartesian_layout import validate_cartesian_spec
+
+    sol_spec = bundle.sketch_task.solution_visual_spec
+    if not isinstance(sol_spec, dict) or sol_spec.get("kind") != "cartesian":
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_no_pre_submit_spoiler_guard",
+                seed=seed,
+                detail="Server-side solution_visual_spec must be a valid kind='cartesian' spec",
+            )
+        )
+    else:
+        spec_errs = validate_cartesian_spec(sol_spec)
+        if spec_errs:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_no_pre_submit_spoiler_guard",
+                    seed=seed,
+                    detail=f"Server-side solution_visual_spec failed validation: {spec_errs}",
+                )
+            )
+        if not sol_spec.get("lines"):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_no_pre_submit_spoiler_guard",
+                    seed=seed,
+                    detail="Server-side solution_visual_spec must plot at least one line",
+                )
+            )
+
+    # Confirm pre-submit text and error hints never leak the canonical (x ; y) coordinate
+    spoiler_surfaces: list[tuple[str, str]] = [
+        ("prompt_sa_latex", bundle.prompt_sa_latex or ""),
+        *[
+            (f"anchors[{i}].label_sa_latex", a.label_sa_latex)
+            for i, a in enumerate(bundle.sketch_task.anchors)
+        ],
+        *[
+            (f"anchors[{i}].error_hint_sa_latex", a.error_hint_sa_latex)
+            for i, a in enumerate(bundle.sketch_task.anchors)
+        ],
+    ]
+    if bundle.socratic_steps:
+        spoiler_surfaces.append(("socratic_steps[0].hint_sa_latex", bundle.socratic_steps[0].hint_sa_latex))
+
+    for anchor in bundle.sketch_task.anchors:
+        cx_s = anchor.canonical_x.strip()
+        cy_s = anchor.canonical_y.strip()
+        cx_tex = cx_s.replace(",", "{,}")
+        cy_tex = cy_s.replace(",", "{,}")
+        needle_variants = {
+            f"({cx_s} ; {cy_s})",
+            f"({cx_s}; {cy_s})",
+            f"({cx_s};{cy_s})",
+            f"({cx_tex}\\ ;\\ {cy_tex})",
+        }
+        for surface_name, surface_text in spoiler_surfaces:
+            for needle in needle_variants:
+                if needle in surface_text:
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="sketch_no_pre_submit_spoiler_guard",
+                            seed=seed,
+                            detail=f"{surface_name} leaks canonical anchor coordinate {needle!r}",
+                        )
+                    )
+                    break
+
+    return findings
+
+
+def check_sketch_anchor_grading_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Phase 2A Guard 2: Verify real anchor grader accepts canonical and rejects bad mutations."""
+    if not _is_sketch_bundle(bundle) or bundle.sketch_task is None:
+        return []
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+    task = bundle.sketch_task
+
+    canonical_answers = [
+        {"anchor_id": a.anchor_id, "x": a.canonical_x, "y": a.canonical_y}
+        for a in task.anchors
+    ]
+    pass_res = grade_sketch_anchors(task, anchor_answers=canonical_answers)
+    if not pass_res.is_correct:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_anchor_grading_guard",
+                seed=seed,
+                detail=f"Canonical anchors failed grading: {pass_res.feedback_sa_latex}",
+            )
+        )
+
+    parsed_lines = [
+        coeffs
+        for eq in task.server_line_equations
+        if (coeffs := _parse_linear_equation_exact(eq)) is not None
+    ]
+    primary_line = parsed_lines[0] if parsed_lines else None
+    is_vertical_primary = primary_line is not None and primary_line[1] == 0
+
+    for idx, anchor in enumerate(task.anchors):
+        cx = _parse_sketch_anchor_scalar(anchor.canonical_x)
+        cy = _parse_sketch_anchor_scalar(anchor.canonical_y)
+        if cx is None or cy is None:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_anchor_grading_guard",
+                    seed=seed,
+                    detail=f"Anchor {anchor.anchor_id!r} has unparseable canonical coords ({anchor.canonical_x!r}, {anchor.canonical_y!r})",
+                )
+            )
+            continue
+
+        # 1. Swapped (y ; x) mutation when cx != cy
+        if cx != cy:
+            swapped = [dict(a) for a in canonical_answers]
+            swapped[idx]["x"] = anchor.canonical_y
+            swapped[idx]["y"] = anchor.canonical_x
+            swap_res = grade_sketch_anchors(task, anchor_answers=swapped)
+            if swap_res.is_correct:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="sketch_anchor_grading_guard",
+                        seed=seed,
+                        detail=f"Swapped (y ; x) on anchor {anchor.anchor_id!r} was falsely accepted",
+                    )
+                )
+            elif anchor.rule == "exact_coordinate":
+                a_res = next((r for r in swap_res.anchor_results if r.anchor_id == anchor.anchor_id), None)
+                if a_res is None or a_res.misconception_code != "COORDINATE_SWAP":
+                    findings.append(
+                        AuditFinding(
+                            node_id=resolved_node,
+                            tier=resolved_tier,
+                            guard="sketch_anchor_grading_guard",
+                            seed=seed,
+                            detail=(
+                                f"Swapped (y ; x) on exact_coordinate anchor {anchor.anchor_id!r} "
+                                f"did not return COORDINATE_SWAP (got {getattr(a_res, 'misconception_code', None)!r})"
+                            ),
+                        )
+                    )
+
+        # 2. Off-by-one mutation (shift x for vertical lines, y for non-vertical lines)
+        off_by_one = [dict(a) for a in canonical_answers]
+        if is_vertical_primary:
+            off_by_one[idx]["x"] = _format_fraction_sa_plain(cx + 1)
+        else:
+            off_by_one[idx]["y"] = _format_fraction_sa_plain(cy + 1)
+        off_res = grade_sketch_anchors(task, anchor_answers=off_by_one)
+        if off_res.is_correct:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_anchor_grading_guard",
+                    seed=seed,
+                    detail=f"Off-by-one mutation on anchor {anchor.anchor_id!r} was falsely accepted",
+                )
+            )
+
+        # 3. Wrong-sign mutation
+        wrong_sign = [dict(a) for a in canonical_answers]
+        mutated_sign = False
+        if not is_vertical_primary and cy != 0:
+            wrong_sign[idx]["y"] = _format_fraction_sa_plain(-cy)
+            mutated_sign = True
+        elif cx != 0:
+            wrong_sign[idx]["x"] = _format_fraction_sa_plain(-cx)
+            mutated_sign = True
+        if mutated_sign:
+            sign_res = grade_sketch_anchors(task, anchor_answers=wrong_sign)
+            if sign_res.is_correct:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="sketch_anchor_grading_guard",
+                        seed=seed,
+                        detail=f"Wrong-sign mutation on anchor {anchor.anchor_id!r} was falsely accepted",
+                    )
+                )
+
+    # 4. Duplicate points mutation for on_line_distinct
+    if len(task.anchors) == 2 and any(a.rule == "on_line_distinct" for a in task.anchors):
+        dup_answers = [
+            {"anchor_id": task.anchors[0].anchor_id, "x": task.anchors[0].canonical_x, "y": task.anchors[0].canonical_y},
+            {"anchor_id": task.anchors[1].anchor_id, "x": task.anchors[0].canonical_x, "y": task.anchors[0].canonical_y},
+        ]
+        dup_res = grade_sketch_anchors(task, anchor_answers=dup_answers)
+        if dup_res.is_correct or dup_res.misconception_code != "DUPLICATE_POINT":
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_anchor_grading_guard",
+                    seed=seed,
+                    detail=(
+                        f"Duplicate points on on_line_distinct were not rejected with DUPLICATE_POINT "
+                        f"(is_correct={dup_res.is_correct}, code={dup_res.misconception_code!r})"
+                    ),
+                )
+            )
+
+    return findings
+
+
+def check_sketch_self_check_guard(
+    bundle: GeneratedProblemBundle,
+    *,
+    node_id: str | None = None,
+    tier: int | None = None,
+    seed: int | None = None,
+) -> list[AuditFinding]:
+    """Wave 6 Phase 2A Guard 3: Enforce 3 unique self-check items & strict SA CAPS formatting."""
+    if not _is_sketch_bundle(bundle) or bundle.sketch_task is None:
+        return []
+    resolved_node = node_id if node_id is not None else bundle.node_id
+    resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
+    findings: list[AuditFinding] = []
+    task = bundle.sketch_task
+
+    if len(task.self_check_items) != 3:
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_self_check_guard",
+                seed=seed,
+                detail=f"Expected exactly 3 self_check_items, got {len(task.self_check_items)}",
+            )
+        )
+    check_ids = [item.check_id.strip() for item in task.self_check_items]
+    check_labels = [item.label_sa_latex.strip() for item in task.self_check_items]
+    if len(set(check_ids)) != len(check_ids) or any(not cid for cid in check_ids):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_self_check_guard",
+                seed=seed,
+                detail=f"self_check_items must have 3 unique non-empty check_ids, got {check_ids!r}",
+            )
+        )
+    if len(set(check_labels)) != len(check_labels) or any(not lbl for lbl in check_labels):
+        findings.append(
+            AuditFinding(
+                node_id=resolved_node,
+                tier=resolved_tier,
+                guard="sketch_self_check_guard",
+                seed=seed,
+                detail="self_check_items must have 3 unique non-empty label_sa_latex strings",
+            )
+        )
+
+    text_fields: list[tuple[str, str]] = [
+        *[
+            (f"sketch_task.anchors[{i}].label_sa_latex", a.label_sa_latex)
+            for i, a in enumerate(task.anchors)
+        ],
+        *[
+            (f"sketch_task.anchors[{i}].error_hint_sa_latex", a.error_hint_sa_latex)
+            for i, a in enumerate(task.anchors)
+        ],
+        *[
+            (f"sketch_task.self_check_items[{i}].label_sa_latex", item.label_sa_latex)
+            for i, item in enumerate(task.self_check_items)
+        ],
+        *_iter_diagram_spec_labels(task.solution_visual_spec),
+    ]
+
+    for field_name, text in text_fields:
+        if _RAW_MARKDOWN_BOLD_RE.search(text or ""):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_self_check_guard",
+                    seed=seed,
+                    detail=f"{field_name} contains raw '**' Markdown bold: {text!r}",
+                )
+            )
+        if resolved_node.startswith("gr9_") and _GRADE9_CAPS_FN_NOTATION_RE.search(text or ""):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_self_check_guard",
+                    seed=seed,
+                    detail=f"{field_name} uses forbidden Grade 10 function notation f(x)/g(x): {text!r}",
+                )
+            )
+        if (text or "").count("$") % 2 != 0:
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_self_check_guard",
+                    seed=seed,
+                    detail=f"{field_name} has unbalanced '$' delimiters: {text!r}",
+                )
+            )
+        for line in (text or "").splitlines():
+            eq_reason = _check_line_single_equals(line, is_lesson_display_math=False)
+            if eq_reason:
+                findings.append(
+                    AuditFinding(
+                        node_id=resolved_node,
+                        tier=resolved_tier,
+                        guard="sketch_self_check_guard",
+                        seed=seed,
+                        detail=f"{field_name} violates single '=' per line: {eq_reason}",
+                    )
+                )
+        if _SKETCH_ANGLO_DECIMAL_RE.search(text or ""):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_self_check_guard",
+                    seed=seed,
+                    detail=f"{field_name} contains Anglo decimal point instead of SA comma: {text!r}",
+                )
+            )
+        if _SKETCH_ANGLO_COORD_RE.search(text or ""):
+            findings.append(
+                AuditFinding(
+                    node_id=resolved_node,
+                    tier=resolved_tier,
+                    guard="sketch_self_check_guard",
+                    seed=seed,
+                    detail=f"{field_name} contains Anglo comma coordinate instead of SA semicolon (x ; y): {text!r}",
+                )
+            )
+
+    return findings
+
+
 def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
     """Run all 9 Math Academy Quality Gates and 7 Layer 1 Guards without aborting early."""
     node = SimpleNamespace(id=node_id)
@@ -3936,6 +4401,32 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                 )
             )
 
+            # Wave 6 Phase 2A Permanent Sketching Regression Guards (1-3)
+            result.findings.extend(
+                check_sketch_no_pre_submit_spoiler_guard(
+                    bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_sketch_anchor_grading_guard(
+                    bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+            result.findings.extend(
+                check_sketch_self_check_guard(
+                    bundle,
+                    node_id=node_id,
+                    tier=kp,
+                    seed=seed,
+                )
+            )
+
             # Gate 2: Four Unique Multiple-Choice Options & Valid Correct Option ID
             labels: list[str] = []
             if not bundle.mc_options or len(bundle.mc_options) != 4:
@@ -4111,6 +4602,8 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                             if parsed_canon_rows is not None
                             else "; ".join(bundle.canonical_expr_strings)
                         )
+                elif ui_input_type == "sketch_with_self_check":
+                    canonical_joined = " | ".join(bundle.canonical_expr_strings)
                 else:
                     canonical_joined = "; ".join(bundle.canonical_expr_strings)
                 try:
@@ -4129,6 +4622,7 @@ def audit_node(node_id: str, seeds_per_kp: int = 50) -> NodeAuditResult:
                         task_id=bundle.task_id,
                         seed_parameters=bundle.seed_parameters,
                         statement_reason_spec=bundle.statement_reason_spec,
+                        sketch_task=bundle.sketch_task,
                     )
                     if not outcome.is_correct:
                         _add(

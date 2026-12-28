@@ -18,11 +18,20 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
+from fractions import Fraction
 from typing import Any
 
 import sympy
 
+from app.generators.base import (
+    SketchAnchorAnswerInput,
+    SketchAnchorResult,
+    SketchAnchorSpec,
+    SketchTaskSpec,
+)
 from app.generators.spec_engine import parse_scientific_notation_raw
 from app.generators.sympy_pool import GradingOutcome, verify_symbolic_equivalence
 from app.notation.ast_forms import (
@@ -6321,8 +6330,32 @@ def grade_submission(
     allow_direct_final_answer: bool = False,
     node_id: str | None = None,
     assessment_modality: str | None = None,
+    sketch_task: SketchTaskSpec | dict[str, Any] | None = None,
+    anchor_answers: Sequence[SketchAnchorAnswerInput | dict[str, Any]] | None = None,
 ) -> GradingOutcome:
     """Dispatch grading to the registered handler for ``grading_mode``."""
+    if ui_input_type == "sketch_with_self_check" or sketch_task is not None:
+        if sketch_task is None:
+            return GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Missing sketching task specification for anchor grading.",
+            )
+        sketch_outcome = grade_sketch_anchors(
+            sketch_task,
+            anchor_answers=anchor_answers,
+            raw_input=raw_input if isinstance(raw_input, str) else " | ".join(raw_input),
+        )
+        return GradingOutcome(
+            is_correct=sketch_outcome.is_correct,
+            reason="MATCH"
+            if sketch_outcome.is_correct
+            else (sketch_outcome.misconception_code or "VALUE_MISMATCH"),
+            detail_message=None
+            if sketch_outcome.is_correct
+            else sketch_outcome.feedback_sa_latex,
+        )
+
     mode = grading_mode if isinstance(grading_mode, GradingMode) else GradingMode(grading_mode)
     grader = GRADING_MODE_REGISTRY[mode]
     kwargs: dict[str, Any] = {
@@ -6563,3 +6596,483 @@ def grade_faded_step(
     ):
         return grade_submission(user_clean, [canon_clean], grading_mode=eff_mode)
     return grade_symbolic_exact(user_clean, [canon_clean], ui_input_type="math_input")
+
+
+# ---------------------------------------------------------------------------
+# Wave 6 Phase 2A: Option B Pen-and-Paper Sketching Anchor Grader
+# ---------------------------------------------------------------------------
+
+_SKETCH_PLAIN_NUMBER_RE = re.compile(r"^[+-]?(?:\d+(?:[.,]\d+)?|\d+[.,]\d+)$")
+_SKETCH_FRACTION_RE = re.compile(r"^\s*([+-]?\d+)\s*/\s*([+-]?\d+)\s*$")
+_SKETCH_LATEX_FRAC_RE = re.compile(
+    r"^\s*([+-]?)\s*\\d?frac\{\s*([+-]?\d+)\s*\}\{\s*([+-]?\d+)\s*\}\s*$"
+)
+_SKETCH_COORDINATE_SWAP_HINT = (
+    "Check the order of your coordinates: always write the horizontal $x$-value first "
+    "and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
+)
+_SKETCH_INVALID_NUMBER_HINT = (
+    "Enter valid numbers for both the horizontal $x$-value and vertical $y$-value "
+    "(for example, $-2$ or $1{,}5$)."
+)
+_SKETCH_DUPLICATE_POINT_HINT = (
+    "Choose two different points on the line so you can place your ruler accurately across both points."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SketchAnchorGradingOutcome:
+    """Structured result of grading all anchor points in an Option B sketching task."""
+
+    is_correct: bool
+    anchor_results: list[SketchAnchorResult]
+    misconception_code: str | None
+    feedback_sa_latex: str
+
+
+def _parse_sketch_anchor_scalar(raw: str | None) -> Fraction | None:
+    """Parse an Option B anchor coordinate scalar into an exact ``Fraction``.
+
+    Uses exact ``Decimal`` (``ROUND_HALF_UP``-compatible, zero ``round()``) and
+    ``Fraction`` arithmetic. Normalises SA decimal commas (``,``) and decimal
+    points (``.``) while rejecting malformed strings, NaN/Inf, and division by zero.
+    """
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    s = re.sub(r"^\$+|\$+$", "", s).strip()
+    s = s.replace("\u2212", "-").replace("\u2013", "-")
+    s = s.replace("{,}", ",")
+    s = s.replace(r"\,", "").replace(r"\ ", "")
+    s = re.sub(r"\s+", "", s)
+    if not s:
+        return None
+    # Strip balanced outer parentheses, e.g. (-2) or (1/2)
+    while s.startswith("(") and s.endswith(")") and len(s) > 2:
+        inner = s[1:-1]
+        if "(" not in inner and ")" not in inner:
+            s = inner
+        else:
+            break
+
+    # LaTeX fraction: \frac{a}{b} or -\dfrac{a}{b}
+    m_tex = _SKETCH_LATEX_FRAC_RE.match(s)
+    if m_tex:
+        lead_sign, num_s, den_s = m_tex.group(1), m_tex.group(2), m_tex.group(3)
+        den = int(den_s)
+        if den == 0:
+            return None
+        num = int(num_s)
+        if lead_sign == "-":
+            num = -num
+        return Fraction(num, den)
+
+    # Plain fraction: a/b
+    m_frac = _SKETCH_FRACTION_RE.match(s)
+    if m_frac:
+        num = int(m_frac.group(1))
+        den = int(m_frac.group(2))
+        if den == 0:
+            return None
+        return Fraction(num, den)
+
+    # Reject mixed separators (e.g. "1,2.3") or multiple commas/dots
+    if s.count(",") + s.count(".") > 1:
+        return None
+    if not _SKETCH_PLAIN_NUMBER_RE.match(s):
+        return None
+
+    normalised = s.replace(",", ".")
+    try:
+        dec_val = Decimal(normalised)
+    except InvalidOperation:
+        return None
+    if not dec_val.is_finite():
+        return None
+    # Preserve exact decimal representation (no binary float conversion)
+    quantised = dec_val.quantize(Decimal(10) ** dec_val.as_tuple().exponent, rounding=ROUND_HALF_UP)
+    return Fraction(quantised)
+
+
+def _sympy_coeff_to_fraction(val: sympy.Expr) -> Fraction:
+    """Convert a SymPy numeric coefficient into an exact ``Fraction`` without binary float drift."""
+    if isinstance(val, sympy.Integer):
+        return Fraction(int(val), 1)
+    if isinstance(val, sympy.Rational):
+        return Fraction(int(val.p), int(val.q))
+    dec_val = Decimal(str(val))
+    return Fraction(dec_val)
+
+
+def _parse_linear_equation_exact(
+    eq_str: str,
+) -> tuple[Fraction, Fraction, Fraction] | None:
+    """Parse a straight-line equation into exact ``(a, b, c)`` Fractions for ``a*x + b*y + c = 0``."""
+    cleaned = _strip_math_decorations(eq_str)
+    if not cleaned or "=" not in cleaned or cleaned.count("=") != 1:
+        return None
+    sides = _parse_equation_sides(cleaned, allow_decimal_point=True)
+    if sides is None:
+        return None
+    diff = sympy.simplify(sides[0] - sides[1])
+    x_sym, y_sym = sympy.Symbol("x"), sympy.Symbol("y")
+    if diff == 0 or not (diff.free_symbols <= {x_sym, y_sym}) or not diff.free_symbols:
+        return None
+    if not diff.is_polynomial(x_sym, y_sym):
+        return None
+    poly = sympy.Poly(diff, x_sym, y_sym)
+    if poly.total_degree() != 1:
+        return None
+    return (
+        _sympy_coeff_to_fraction(poly.coeff_monomial(x_sym)),
+        _sympy_coeff_to_fraction(poly.coeff_monomial(y_sym)),
+        _sympy_coeff_to_fraction(poly.coeff_monomial(1)),
+    )
+
+
+def _point_satisfies_line(
+    px: Fraction,
+    py: Fraction,
+    line_coeffs: tuple[Fraction, Fraction, Fraction],
+) -> bool:
+    a, b, c = line_coeffs
+    return (a * px + b * py + c) == 0
+
+
+def _extract_anchor_answer_map(
+    anchors: Sequence[SketchAnchorSpec],
+    *,
+    anchor_answers: Sequence[SketchAnchorAnswerInput | dict[str, Any]] | None = None,
+    raw_input: str | None = None,
+) -> dict[str, tuple[str, str]]:
+    """Normalise structured ``anchor_answers`` or fallback ``raw_input`` into ``{anchor_id: (x, y)}``."""
+    mapping: dict[str, tuple[str, str]] = {}
+
+    if anchor_answers:
+        for item in anchor_answers:
+            if isinstance(item, SketchAnchorAnswerInput):
+                aid = item.anchor_id.strip()
+                x_val, y_val = item.x, item.y
+            elif isinstance(item, dict):
+                aid = str(item.get("anchor_id", "")).strip()
+                x_val = str(item.get("x", "")) if item.get("x") is not None else ""
+                y_val = str(item.get("y", "")) if item.get("y") is not None else ""
+            else:
+                continue
+            if aid:
+                mapping[aid] = (x_val, y_val)
+        return mapping
+
+    raw = (raw_input or "").strip()
+    if not raw:
+        return mapping
+
+    # JSON array/object fallback in raw_input
+    if raw.startswith("[") or raw.startswith("{"):
+        try:
+            parsed_json = json.loads(raw)
+            if isinstance(parsed_json, dict):
+                parsed_json = [parsed_json]
+            if isinstance(parsed_json, list):
+                for item in parsed_json:
+                    if isinstance(item, dict) and item.get("anchor_id"):
+                        mapping[str(item["anchor_id"]).strip()] = (
+                            str(item.get("x", "")),
+                            str(item.get("y", "")),
+                        )
+                if mapping:
+                    return mapping
+        except json.JSONDecodeError:
+            pass
+
+    # Coordinate pair string(s) fallback: "(x1 ; y1) | (x2 ; y2)" or "(x1 ; y1); (x2 ; y2)"
+    if "|" in raw:
+        pair_chunks = [c.strip() for c in raw.split("|") if c.strip()]
+    else:
+        pair_matches = re.findall(r"\([^()]+\)", raw)
+        pair_chunks = pair_matches if pair_matches else [raw]
+
+    for anchor, chunk in zip(anchors, pair_chunks, strict=False):
+        inner = chunk.strip()
+        if inner.startswith("(") and inner.endswith(")"):
+            inner = inner[1:-1].strip()
+        if ";" in inner:
+            parts = inner.split(";")
+            if len(parts) == 2:
+                mapping[anchor.anchor_id] = (parts[0].strip(), parts[1].strip())
+    return mapping
+
+
+def grade_sketch_anchors(
+    sketch_task: SketchTaskSpec | dict[str, Any],
+    *,
+    anchor_answers: Sequence[SketchAnchorAnswerInput | dict[str, Any]] | None = None,
+    raw_input: str | None = None,
+) -> SketchAnchorGradingOutcome:
+    """Grade Option B pen-and-paper sketching anchor coordinates with exact Fraction math.
+
+    Never reveals canonical answer coordinates in failure hints.
+    """
+    task = (
+        sketch_task
+        if isinstance(sketch_task, SketchTaskSpec)
+        else SketchTaskSpec.model_validate(sketch_task)
+    )
+    answer_map = _extract_anchor_answer_map(
+        task.anchors,
+        anchor_answers=anchor_answers,
+        raw_input=raw_input,
+    )
+
+    parsed_lines: list[tuple[Fraction, Fraction, Fraction]] = []
+    for eq in task.server_line_equations:
+        coeffs = _parse_linear_equation_exact(eq)
+        if coeffs is not None:
+            parsed_lines.append(coeffs)
+    primary_line = parsed_lines[0] if parsed_lines else None
+
+    bounds = task.grid_hint
+    x_min_f = Fraction(bounds.x_min, 1)
+    x_max_f = Fraction(bounds.x_max, 1)
+    y_min_f = Fraction(bounds.y_min, 1)
+    y_max_f = Fraction(bounds.y_max, 1)
+
+    parsed_points: dict[str, tuple[Fraction, Fraction]] = {}
+    results_by_id: dict[str, SketchAnchorResult] = {}
+
+    for anchor in task.anchors:
+        raw_x, raw_y = answer_map.get(anchor.anchor_id, ("", ""))
+        # If a fixed coordinate is omitted (empty), default to the displayed fixed value.
+        if not raw_x.strip() and anchor.x_fixed is not None:
+            raw_x = anchor.x_fixed
+        if not raw_y.strip() and anchor.y_fixed is not None:
+            raw_y = anchor.y_fixed
+
+        scope_msg = detect_off_grade_caps_probe(f"{raw_x} {raw_y}")
+        if scope_msg is not None:
+            results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                anchor_id=anchor.anchor_id,
+                is_correct=False,
+                misconception_code="OUT_OF_SCOPE",
+                hint_sa_latex=scope_msg,
+            )
+            continue
+
+        px = _parse_sketch_anchor_scalar(raw_x)
+        py = _parse_sketch_anchor_scalar(raw_y)
+        if px is None or py is None:
+            results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                anchor_id=anchor.anchor_id,
+                is_correct=False,
+                misconception_code="INVALID_NUMBER",
+                hint_sa_latex=_SKETCH_INVALID_NUMBER_HINT,
+            )
+            continue
+
+        parsed_points[anchor.anchor_id] = (px, py)
+        cx = _parse_sketch_anchor_scalar(anchor.canonical_x)
+        cy = _parse_sketch_anchor_scalar(anchor.canonical_y)
+        fixed_x = _parse_sketch_anchor_scalar(anchor.x_fixed) if anchor.x_fixed is not None else None
+        fixed_y = _parse_sketch_anchor_scalar(anchor.y_fixed) if anchor.y_fixed is not None else None
+
+        if anchor.rule == "exact_coordinate":
+            if cx is not None and cy is not None and px == cx and py == cy:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=True,
+                )
+            elif cx is not None and cy is not None and cx != cy and px == cy and py == cx:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="VALUE_MISMATCH",
+                    hint_sa_latex=anchor.error_hint_sa_latex,
+                )
+            continue
+
+        # Line-based rules: on_line_not_origin | on_line_positive_x | on_line_distinct
+        is_exact_swap_of_canonical = (
+            cx is not None and cy is not None and cx != cy and px == cy and py == cx
+        )
+        # Check fixed coordinate mismatch with explicit swap detection first
+        if fixed_x is not None and px != fixed_x:
+            if is_exact_swap_of_canonical:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            elif anchor.rule == "on_line_not_origin" and px == 0:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="ORIGIN_NOT_ALLOWED",
+                    hint_sa_latex=(
+                        "Choose a point away from the origin $(0\\ ;\\ 0)$ with $x \\neq 0$ "
+                        "so you have a second point to guide your ruler."
+                    ),
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="FIXED_COORDINATE_MISMATCH",
+                    hint_sa_latex=anchor.error_hint_sa_latex,
+                )
+            continue
+
+        if fixed_y is not None and py != fixed_y:
+            if is_exact_swap_of_canonical:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="FIXED_COORDINATE_MISMATCH",
+                    hint_sa_latex=anchor.error_hint_sa_latex,
+                )
+            continue
+
+        in_bounds = (x_min_f <= px <= x_max_f) and (y_min_f <= py <= y_max_f)
+        if not in_bounds:
+            if is_exact_swap_of_canonical:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="OUT_OF_BOUNDS",
+                    hint_sa_latex=(
+                        f"Choose a point that fits inside the grid from ${bounds.x_min}$ to ${bounds.x_max}$ "
+                        f"on the $x$-axis and ${bounds.y_min}$ to ${bounds.y_max}$ on the $y$-axis."
+                    ),
+                )
+            continue
+
+        if anchor.rule == "on_line_not_origin" and px == 0:
+            results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                anchor_id=anchor.anchor_id,
+                is_correct=False,
+                misconception_code="ORIGIN_NOT_ALLOWED",
+                hint_sa_latex=(
+                    "Choose a point away from the origin $(0\\ ;\\ 0)$ with $x \\neq 0$ "
+                    "so you have a second point to guide your ruler."
+                ),
+            )
+            continue
+
+        if anchor.rule == "on_line_positive_x" and px <= 0:
+            if is_exact_swap_of_canonical:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="NON_POSITIVE_X",
+                    hint_sa_latex=(
+                        "Step to the right of the $y$-axis so your second point has a positive "
+                        "$x$-value ($x > 0$)."
+                    ),
+                )
+            continue
+
+        on_line = (
+            primary_line is not None and _point_satisfies_line(px, py, primary_line)
+        )
+        if not on_line:
+            swapped_on_line = (
+                px != py
+                and primary_line is not None
+                and _point_satisfies_line(py, px, primary_line)
+            )
+            if is_exact_swap_of_canonical or swapped_on_line:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="COORDINATE_SWAP",
+                    hint_sa_latex=_SKETCH_COORDINATE_SWAP_HINT,
+                )
+            else:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="NOT_ON_LINE",
+                    hint_sa_latex=anchor.error_hint_sa_latex,
+                )
+            continue
+
+        results_by_id[anchor.anchor_id] = SketchAnchorResult(
+            anchor_id=anchor.anchor_id,
+            is_correct=True,
+        )
+
+    # Distinctness check for on_line_distinct (and explicit must_differ_from_anchor_id)
+    for idx, anchor in enumerate(task.anchors):
+        res = results_by_id[anchor.anchor_id]
+        if not res.is_correct or anchor.anchor_id not in parsed_points:
+            continue
+        if anchor.rule != "on_line_distinct" and not anchor.must_differ_from_anchor_id:
+            continue
+
+        other_ids: list[str] = []
+        if anchor.must_differ_from_anchor_id:
+            other_ids.append(anchor.must_differ_from_anchor_id)
+        elif idx > 0:
+            # When both anchors are on_line_distinct without explicit reference, flag the later anchor
+            other_ids.extend(a.anchor_id for a in task.anchors[:idx])
+
+        pt = parsed_points[anchor.anchor_id]
+        for other_id in other_ids:
+            if other_id in parsed_points and parsed_points[other_id] == pt:
+                results_by_id[anchor.anchor_id] = SketchAnchorResult(
+                    anchor_id=anchor.anchor_id,
+                    is_correct=False,
+                    misconception_code="DUPLICATE_POINT",
+                    hint_sa_latex=_SKETCH_DUPLICATE_POINT_HINT,
+                )
+                break
+
+    ordered_results = [results_by_id[a.anchor_id] for a in task.anchors]
+    first_fail = next((r for r in ordered_results if not r.is_correct), None)
+    if first_fail is None:
+        return SketchAnchorGradingOutcome(
+            is_correct=True,
+            anchor_results=ordered_results,
+            misconception_code=None,
+            feedback_sa_latex=(
+                "Spot on — your anchor coordinates are right. Compare your paper sketch against "
+                "the plotted graph below and tick each item on the 3-point checklist."
+            ),
+        )
+
+    return SketchAnchorGradingOutcome(
+        is_correct=False,
+        anchor_results=ordered_results,
+        misconception_code=first_fail.misconception_code,
+        feedback_sa_latex=first_fail.hint_sa_latex or "Check your anchor coordinates carefully and try again.",
+    )

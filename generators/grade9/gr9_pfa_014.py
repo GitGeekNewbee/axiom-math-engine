@@ -26,6 +26,10 @@ from app.generators.base import (
     InteractiveWorkedExample,
     MultipleChoiceOption,
     QuestionGenerator,
+    SketchAnchorSpec,
+    SketchBoundsSpec,
+    SketchSelfCheckItem,
+    SketchTaskSpec,
     SocraticStepServerOnly,
     WorkedExampleStep,
 )
@@ -92,6 +96,7 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
         ("pfa_table_method_integer", "table_missing_y_int"),
         ("pfa_table_method_integer", "table_to_ordered_pair_int"),
         ("pfa_table_method_integer", "table_rearranged_eq_int"),
+        ("pfa_sketch_table_method", "sketch_table_method"),
     ],
     4: [
         ("pfa_table_method_fraction", "table_frac_missing_y"),
@@ -360,6 +365,20 @@ _KP3_REARRANGED_POOL: list[tuple[int, int, tuple[int, int, int, int], int]] = [
     and xs[miss_idx] != m * xs[miss_idx] + c
 ]
 
+# KP 3d Option B Sketching pool: (m, c, x1, x2) inside [-4, 4] with x_i != y_i
+_KP3_SKETCH_TABLE_POOL: list[tuple[int, int, int, int]] = [
+    (m, c, x1, x2)
+    for m in (-2, -1, 1, 2)
+    for c in (-3, -2, -1, 1, 2, 3)
+    if not (m == 2 and c == -1)
+    for x1, x2 in ((-2, 0), (-2, 2), (-1, 0), (-1, 2), (0, 2))
+    if -4 <= m * x1 + c <= 4
+    and -4 <= m * x2 + c <= 4
+    and x1 != m * x1 + c
+    and x2 != m * x2 + c
+    and _dist_sq((x1, m * x1 + c), (x2, m * x2 + c)) >= 4
+]
+
 # KP 4a pool: fractional gradients with multiples of denominator as x-values
 # (num, den, c, xs, miss_idx)
 _KP4_FRAC_POOL: list[tuple[int, int, int, tuple[int, int, int, int], int]] = []
@@ -601,6 +620,32 @@ def _sample_params(
             "target_y": ty,
         }
 
+    # KP 3d: Option B Table Method pen-and-paper sketching
+    if task_id == "pfa_sketch_table_method":
+        m, c, x1, x2 = _pick_from_pool(_KP3_SKETCH_TABLE_POOL, seed, rng, salt=331)
+        y1 = m * x1 + c
+        y2 = m * x2 + c
+        eq_display = format_sa_linear_equation(slope=m, y_intercept=c)
+        xs_tbl = sorted({x1, 0, x2})
+        if len(xs_tbl) < 3:
+            extra_x = 1 if (1 not in xs_tbl and -4 <= m + c <= 4) else -1
+            xs_tbl = sorted(set(xs_tbl) | {extra_x})
+        return {
+            "sub_variant": sub_variant,
+            "m": dec(m),
+            "c": c,
+            "x1": x1,
+            "y1": y1,
+            "x2": x2,
+            "y2": y2,
+            "xs": xs_tbl,
+            "eq_display": eq_display,
+            "anchor1_coord": f"({x1} ; {y1})",
+            "anchor2_coord": f"({x2} ; {y2})",
+            "target_x": dec(x2),
+            "target_y": dec(y2),
+        }
+
     # KP 3: Table method for integer linear equations
     if task_id == "pfa_table_method_integer":
         if sub_variant == "table_rearranged_eq_int":
@@ -697,6 +742,8 @@ def _sample_params(
 
 def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, ...]:
     sv = params["sub_variant"]
+    if task_id == "pfa_sketch_table_method":
+        return (str(params["x2"]), str(params["y2"]))
     if sv in {
         "quadrant_point",
         "axis_or_origin_point",
@@ -725,6 +772,132 @@ def _render_problem_parts(
     is_worked_example: bool = False,
 ) -> dict[str, Any]:
     sv = params["sub_variant"]
+
+    if task_id == "pfa_sketch_table_method":
+        m_int = int(params["m"])
+        c_int = int(params["c"])
+        x1 = int(params["x1"])
+        y1 = int(params["y1"])
+        x2 = int(params["x2"])
+        y2 = int(params["y2"])
+        eq_display: str = params["eq_display"]
+        c1_latex = _sa_coord_latex(x1, y1)
+        c2_latex = _sa_coord_latex(x2, y2)
+        solution_diagram = _build_points_diagram(
+            [
+                ("pt_1", x1, y1, "", True, "primary"),
+                ("pt_2", x2, y2, "", True, "secondary"),
+            ],
+            line_spec=(dec(m_int), c_int, eq_display, "solid"),
+            alt_text=(
+                f"Straight line {eq_display} plotted through ({x1} ; {y1}) and ({x2} ; {y2})."
+            ),
+        )
+        c_op = f"+ {c_int}" if c_int > 0 else f"- {abs(c_int)}"
+        if is_worked_example:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ using the Table Method by calculating "
+                f"the ordered pairs at $x = {x1}$ and $x = {x2}$ on the grid $-5 \\le x \\le 5$, $-5 \\le y \\le 5$."
+            )
+        else:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ on paper using the Table Method "
+                f"(axes from $-5$ to $5$). First calculate and enter the two table anchor points "
+                f"at $x = {x1}$ and $x = {x2}$ in South African $(x\\ ;\\ y)$ form."
+            )
+        steps_sa = [
+            f"Substitute $x = {x1}$ into ${eq_display}$:",
+            f"$y = {m_int}({x1}) {c_op}$",
+            f"$y = {y1}$",
+            f"First table point: ${c1_latex}$.",
+            f"Substitute $x = {x2}$ into ${eq_display}$:",
+            f"$y = {m_int}({x2}) {c_op}$",
+            f"$y = {y2}$",
+            f"Second table point: ${c2_latex}$.",
+            f"Plot both points on labelled $x$- and $y$-axes and draw one straight ruler line with arrowheads labelled ${eq_display}$.",
+        ]
+        modelled_steps = [
+            WorkedExampleStep(
+                step_latex=f"At $x = {x1}$, $y = {m_int}({x1}) {c_op}$, giving ${c1_latex}$.",
+                explanation_short="Substitute the first domain value in brackets to find the first plotted point.",
+                active_highlight_ids=["pt_1"],
+            ),
+            WorkedExampleStep(
+                step_latex=f"Substitute $x = {x2}$ into the equation: $y = {m_int}({x2}) {c_op}$.",
+                explanation_short="Calculate the second range value and write the ordered pair in $(x\\ ;\\ y)$ form.",
+                active_highlight_ids=["pt_2"],
+            ),
+        ]
+        sketch_task = SketchTaskSpec(
+            anchor_mode="pair",
+            grid_hint=SketchBoundsSpec(x_min=-5, x_max=5, y_min=-5, y_max=5, step=1),
+            anchors=[
+                SketchAnchorSpec(
+                    anchor_id="pt_1",
+                    label_sa_latex=f"Table point at $x = {x1}$",
+                    rule="exact_coordinate",
+                    canonical_x=str(x1),
+                    canonical_y=str(y1),
+                    x_fixed=str(x1),
+                    error_hint_sa_latex=(
+                        f"Substitute $x = {x1}$ in brackets into ${eq_display}$ to calculate $y$, "
+                        "watching negative signs carefully."
+                    ),
+                ),
+                SketchAnchorSpec(
+                    anchor_id="pt_2",
+                    label_sa_latex=f"Table point at $x = {x2}$",
+                    rule="exact_coordinate",
+                    canonical_x=str(x2),
+                    canonical_y=str(y2),
+                    x_fixed=str(x2),
+                    error_hint_sa_latex=(
+                        f"Substitute $x = {x2}$ in brackets into ${eq_display}$ to calculate $y$, "
+                        "then check both signs."
+                    ),
+                ),
+            ],
+            self_check_items=[
+                SketchSelfCheckItem(
+                    check_id="axes_scale",
+                    label_sa_latex=(
+                        "Axes are labelled $x$ and $y$ with arrowheads, origin $0$, "
+                        "and an even scale on both axes."
+                    ),
+                    category="axes",
+                ),
+                SketchSelfCheckItem(
+                    check_id="table_points",
+                    label_sa_latex=(
+                        "The required table points are plotted accurately in the right quadrants "
+                        "and labelled as $(x\\ ;\\ y)$."
+                    ),
+                    category="points",
+                ),
+                SketchSelfCheckItem(
+                    check_id="ruler_line",
+                    label_sa_latex=(
+                        "One straight ruler line passes through all plotted points with arrowheads "
+                        "at both ends and its equation written clearly."
+                    ),
+                    category="line",
+                ),
+            ],
+            server_line_equations=[eq_display],
+            solution_visual_spec=solution_diagram,
+        )
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [f"({x1} ; {y1})", f"({x2} ; {y2})"],
+            "steps_sa": steps_sa,
+            "modelled_steps": modelled_steps,
+            "faded_prompt": rf"$\text{{Point at }} x = {x2}:\ \square$",
+            "faded_canonical": f"({x2} ; {y2})",
+            "faded_input_type": "coordinate",
+            "faded_options": None,
+            "diagram_spec": solution_diagram if is_worked_example else None,
+            "sketch_task": None if is_worked_example else sketch_task,
+        }
 
     # ---- KP 1 ----
     if task_id == "pfa_read_coords_all_quadrants":
@@ -1288,6 +1461,45 @@ def _build_distractors_and_misconceptions(
     sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
 
+    # 0. Option B Sketching: Table Method
+    if task_id == "pfa_sketch_table_method":
+        x1, y1 = int(params["x1"]), int(params["y1"])
+        x2, y2 = int(params["x2"]), int(params["y2"])
+        correct_lbl = f"{_sa_coord_latex(x1, y1)}\\text{{ and }}{_sa_coord_latex(x2, y2)}"
+        distractors = [
+            f"{_sa_coord_latex(y1, x1)}\\text{{ and }}{_sa_coord_latex(y2, x2)}",
+            f"{_sa_coord_latex(x1, -y1)}\\text{{ and }}{_sa_coord_latex(x2, y2)}",
+            f"{_sa_coord_latex(x1, y1 + 1)}\\text{{ and }}{_sa_coord_latex(x2, y2 + 1)}",
+            f"{_sa_coord_latex(x1, y1 - 1)}\\text{{ and }}{_sa_coord_latex(x2, y2)}",
+        ]
+        mc_options, correct_opt = build_mc_options(correct_lbl, distractors, rng, wrap_math=True)
+        misconceptions[f"({y1} ; {x1}) | ({y2} ; {x2})"] = (
+            "Check the order of your coordinates: always write the horizontal $x$-value first "
+            "and the vertical $y$-value second in $(x\\ ;\\ y)$ form."
+        )
+        misconceptions[f"({x1} ; {-y1}) | ({x2} ; {-y2})"] = (
+            "Check your negative signs carefully when substituting each $x$-value into the equation."
+        )
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Substitute each given $x$-value in brackets into the linear equation and simplify with one equals sign per line."
+                ),
+                expected_sub_answer_exprs=[f"({x1} ; {y1})", f"({x2} ; {y2})"],
+                expected_arity=2,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    "Write each table point in South African $(x\\ ;\\ y)$ form with the horizontal input $x$ first and vertical output $y$ second."
+                ),
+                expected_sub_answer_exprs=[f"({x1} ; {y1})", f"({x2} ; {y2})"],
+                expected_arity=2,
+            ),
+        ]
+        return mc_options, correct_opt, misconceptions, socratic_steps
+
     # 1. Single-select MCQ: KP 2a/2b (Quadrant / Axis)
     if task_id == "pfa_identify_quadrant_or_axis":
         loc: str = params["target_location"]
@@ -1687,6 +1899,7 @@ class CartesianCoordinatesTablesGenerator(QuestionGenerator):
         if "target_y" in params and params["target_y"] is not None:
             seed_params_safe["target_y"] = float(params["target_y"])
 
+        sketch_task_obj = rendered.get("sketch_task")
         return build_spec_bundle(
             node_id=NODE_ID,
             cognitive_level=kp_level,
@@ -1705,4 +1918,6 @@ class CartesianCoordinatesTablesGenerator(QuestionGenerator):
             required_ast_form=RequiredASTForm.ANY_EQUIVALENT,
             expect_integer=False,
             diagram_spec=rendered["diagram_spec"],
+            response_type="sketch_with_self_check" if sketch_task_obj is not None else None,
+            sketch_task=sketch_task_obj,
         )

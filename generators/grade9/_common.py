@@ -11,6 +11,7 @@ from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
     MultipleChoiceOption,
+    SketchTaskSpec,
     SocraticStepServerOnly,
     StatementReasonSpec,
     WorkedExampleStep,
@@ -427,6 +428,8 @@ def build_spec_bundle(
     retry_working_spec: dict[str, Any] | None = None,
     accepted_setups: list[dict[str, Any]] | None = None,
     accepted_reasons: list[str] | None = None,
+    response_type: str | None = None,
+    sketch_task: SketchTaskSpec | None = None,
 ) -> GeneratedProblemBundle:
     """Assemble a complete GeneratedProblemBundle carrying all spec.json locked metadata."""
     spec = load_node_spec(node_id)
@@ -503,6 +506,7 @@ def build_spec_bundle(
         required_ast_form=required_ast_form,
         expected_arity=len(canonical_expr_strings),
         expect_integer=expect_integer,
+        response_type=response_type,
         diagram_spec=diagram_spec,
         statement_reason_spec=statement_reason_spec,
         mc_options=final_mc_options,
@@ -515,6 +519,7 @@ def build_spec_bundle(
         retry_working_spec=retry_working_spec,
         accepted_setups=accepted_setups,
         accepted_reasons=accepted_reasons,
+        sketch_task=sketch_task,
         grading_mode=str(task["grading_mode"]),
         ui_input_type=str(task["ui_input_type"]),
         rounding=task.get("rounding"),

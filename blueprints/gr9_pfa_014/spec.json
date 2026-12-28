@@ -91,6 +91,23 @@
             "Evaluate the range output $y$ carefully with one equals sign per line, watching negative signs.",
             "Write the required value or ordered pair clearly: $[[ans_display]]$."
           ]
+        },
+        {
+          "task_id": "pfa_sketch_table_method",
+          "ui_input_type": "sketch_with_self_check",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "eq_display": {"derived": "eq_display"},
+            "constraints": ["m != 0"]
+          },
+          "prompt_template": "Sketch the straight line $[[eq_display]]$ on paper using the Table Method, then enter the two required anchor points $(x\\ ;\\ y)$.",
+          "target_answer": ["[[anchor1_coord]]", "[[anchor2_coord]]"],
+          "solution_steps_template": [
+            "Substitute each required domain value $x$ into $[[eq_display]]$ to calculate the matching $y$-value.",
+            "Plot the table points accurately on labelled $x$- and $y$-axes with an even scale.",
+            "Draw one straight ruler line with arrowheads through all plotted points and label it $[[eq_display]]$."
+          ]
         }
       ]
     },

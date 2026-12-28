@@ -41,6 +41,9 @@ check_raw_markdown_leak_guard = _mod.check_raw_markdown_leak_guard
 check_round_half_up_guard = _mod.check_round_half_up_guard
 check_rule10_set_notation_spoiler = _mod.check_rule10_set_notation_spoiler
 check_single_equals_per_line_guard = _mod.check_single_equals_per_line_guard
+check_sketch_anchor_grading_guard = _mod.check_sketch_anchor_grading_guard
+check_sketch_no_pre_submit_spoiler_guard = _mod.check_sketch_no_pre_submit_spoiler_guard
+check_sketch_self_check_guard = _mod.check_sketch_self_check_guard
 check_worked_example_alignment_and_answer_collision = (
     _mod.check_worked_example_alignment_and_answer_collision
 )

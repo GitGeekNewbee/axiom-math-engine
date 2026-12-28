@@ -32,6 +32,10 @@ from app.generators.base import (
     InteractiveWorkedExample,
     MultipleChoiceOption,
     QuestionGenerator,
+    SketchAnchorSpec,
+    SketchBoundsSpec,
+    SketchSelfCheckItem,
+    SketchTaskSpec,
     SocraticStepServerOnly,
     WorkedExampleStep,
 )
@@ -100,6 +104,7 @@ _TIER_SLOTS: dict[int, list[tuple[str, str]]] = {
         ("pfa_dual_intercept_match_graph", "match_graph_dual_int"),
         ("pfa_dual_intercept_fails_origin", "fails_origin_mcq"),
         ("pfa_dual_intercept_second_intercept", "second_intercept_calc"),
+        ("pfa_sketch_dual_intercept", "sketch_dual_intercept"),
     ],
 }
 
@@ -400,6 +405,107 @@ _KP3_REARRANGED_POOL: list[dict[str, Any]] = [
     },
 ]
 
+# Option B Dual-Intercept sketching pool (c != 0 so both intercepts are distinct and inside [-4, 4])
+# Each entry: (eq_latex, eq_plain, x_int, y_int, x_steps, y_steps)
+_KP4_SKETCH_DUAL_POOL: list[dict[str, Any]] = [
+    {
+        "eq_latex": "y = 2x - 4",
+        "eq_plain": "y = 2x - 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 = 2x - 4", "2x = 4", "x = 2"],
+        "y_steps": ["y = 2(0) - 4", "y = -4"],
+    },
+    {
+        "eq_latex": "y = -2x + 4",
+        "eq_plain": "y = -2x + 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["0 = -2x + 4", "2x = 4", "x = 2"],
+        "y_steps": ["y = -2(0) + 4", "y = 4"],
+    },
+    {
+        "eq_latex": "y = x - 3",
+        "eq_plain": "y = x - 3",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["0 = x - 3", "x = 3"],
+        "y_steps": ["y = 0 - 3", "y = -3"],
+    },
+    {
+        "eq_latex": "y = -x + 4",
+        "eq_plain": "y = -x + 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["0 = -x + 4", "x = 4"],
+        "y_steps": ["y = -0 + 4", "y = 4"],
+    },
+    {
+        "eq_latex": "y = 2x + 3",
+        "eq_plain": "y = 2x + 3",
+        "x_int": Fraction(-3, 2),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["0 = 2x + 3", "2x = -3", "x = -1{,}5"],
+        "y_steps": ["y = 2(0) + 3", "y = 3"],
+    },
+    {
+        "eq_latex": "y = -2x - 3",
+        "eq_plain": "y = -2x - 3",
+        "x_int": Fraction(-3, 2),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["0 = -2x - 3", "2x = -3", "x = -1{,}5"],
+        "y_steps": ["y = -2(0) - 3", "y = -3"],
+    },
+    {
+        "eq_latex": "2x + 3y = 6",
+        "eq_plain": "2x + 3y = 6",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["2x + 3(0) = 6", "2x = 6", "x = 3"],
+        "y_steps": ["2(0) + 3y = 6", "3y = 6", "y = 2"],
+    },
+    {
+        "eq_latex": "3x + 2y = 6",
+        "eq_plain": "3x + 2y = 6",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["3x + 2(0) = 6", "3x = 6", "x = 2"],
+        "y_steps": ["3(0) + 2y = 6", "2y = 6", "y = 3"],
+    },
+    {
+        "eq_latex": "x - 2y = 4",
+        "eq_plain": "x - 2y = 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["x - 2(0) = 4", "x = 4"],
+        "y_steps": ["0 - 2y = 4", "-2y = 4", "y = -2"],
+    },
+    {
+        "eq_latex": "2x - y = 4",
+        "eq_plain": "2x - y = 4",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["2x - 0 = 4", "2x = 4", "x = 2"],
+        "y_steps": ["2(0) - y = 4", "-y = 4", "y = -4"],
+    },
+    {
+        "eq_latex": "2y - x = 4",
+        "eq_plain": "2y - x = 4",
+        "x_int": Fraction(-4, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["2(0) - x = 4", "-x = 4", "x = -4"],
+        "y_steps": ["2y - 0 = 4", "2y = 4", "y = 2"],
+    },
+    {
+        "eq_latex": "x + y = -3",
+        "eq_plain": "x + y = -3",
+        "x_int": Fraction(-3, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["x + 0 = -3", "x = -3"],
+        "y_steps": ["0 + y = -3", "y = -3"],
+    },
+]
+
 # Pre-validated triples for KP 4a (Match Equation to Labelled Lines A, B, C)
 # Each entry: (eq_latex, x_int, y_int, d1_x, d1_y, d2_x, d2_y, is_rearranged)
 _KP4_MATCH_POOL: list[tuple[str, int, int, int, int, int, int, bool]] = [
@@ -479,6 +585,45 @@ def _cached_single_line_intercepts_diagram(a: int, b: int) -> dict[str, Any]:
         ),
     )
     assert validate_cartesian_spec(spec) == [], f"Invalid single-line diagram for ({a}, {b})"
+    return spec
+
+
+@lru_cache(maxsize=256)
+def _cached_sketch_dual_diagram(
+    x_num: int,
+    x_den: int,
+    y_num: int,
+    y_den: int,
+    eq_label: str,
+) -> dict[str, Any]:
+    """Single straight line with labelled x-intercept (a ; 0) and y-intercept (0 ; b)."""
+    domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
+    x_dec = dec(x_num) / dec(x_den)
+    y_dec = dec(y_num) / dec(y_den)
+    slope_dec = -y_dec / x_dec
+    spec = build_cartesian_spec(
+        domain=domain,
+        axes=_make_axes_config(1, 1),
+        lines=[
+            make_cartesian_line(
+                "line_main",
+                slope=slope_dec,
+                y_intercept=y_dec,
+                domain=domain,
+                label=eq_label,
+                color_role="primary",
+            ),
+        ],
+        points=[
+            make_cartesian_point("pt_x", x_dec, 0, show_coords=True, color_role="accent"),
+            make_cartesian_point("pt_y", 0, y_dec, show_coords=True, color_role="secondary"),
+        ],
+        alt_text=(
+            f"Straight line {eq_label} crossing the x-axis at "
+            f"({format_sa_number(x_dec)} ; 0) and the y-axis at (0 ; {format_sa_number(y_dec)})."
+        ),
+    )
+    assert validate_cartesian_spec(spec) == [], f"Invalid sketch dual diagram for {eq_label}"
     return spec
 
 
@@ -616,6 +761,25 @@ def _sample_params(
             "target_letter": target_letter,
         }
 
+    if sub_variant == "sketch_dual_intercept":
+        item = rng.choice(_KP4_SKETCH_DUAL_POOL)
+        x_int: Fraction = item["x_int"]
+        y_int: Fraction = item["y_int"]
+        return {
+            "task_id": task_id,
+            "sub_variant": sub_variant,
+            "eq_display": item["eq_latex"],
+            "eq_plain": item["eq_plain"],
+            "x_int": x_int,
+            "y_int": y_int,
+            "x_steps": list(item["x_steps"]),
+            "y_steps": list(item["y_steps"]),
+            "anchor1_coord": _sa_coord_plain(x_int, Fraction(0, 1)),
+            "anchor2_coord": _sa_coord_plain(Fraction(0, 1), y_int),
+            "target_x": x_int,
+            "target_y": Fraction(0, 1),
+        }
+
     # KP 4c: second_intercept_calc
     use_rearranged = rng.choice([True, False])
     ask_for = rng.choice(["x_int", "y_int"])
@@ -677,6 +841,8 @@ def _std_x_steps(m: Fraction, c: int, x_int: Fraction) -> list[str]:
 
 
 def _target_key_from_params(task_id: str, params: dict[str, Any]) -> tuple[str, ...]:
+    if task_id == "pfa_sketch_dual_intercept":
+        return (_frac_to_sa_plain(params["x_int"]),)
     if task_id in {"pfa_dual_intercept_match_graph", "pfa_dual_intercept_fails_origin"}:
         return (str(params["target_letter"]),)
     return (_frac_to_sa_plain(params["target_x"]), _frac_to_sa_plain(params["target_y"]))
@@ -1010,6 +1176,126 @@ def _render_problem_parts(
             "faded_options": faded_options,
         }
 
+    if sv == "sketch_dual_intercept":
+        eq_display = params["eq_display"]
+        eq_plain = params["eq_plain"]
+        x_int: Fraction = params["x_int"]
+        y_int: Fraction = params["y_int"]
+        x_steps: list[str] = params["x_steps"]
+        y_steps: list[str] = params["y_steps"]
+        x_coord_latex = _sa_coord_latex(x_int, Fraction(0, 1))
+        y_coord_latex = _sa_coord_latex(Fraction(0, 1), y_int)
+        x_coord_plain = _sa_coord_plain(x_int, Fraction(0, 1))
+        y_coord_plain = _sa_coord_plain(Fraction(0, 1), y_int)
+        solution_diagram = copy.deepcopy(
+            _cached_sketch_dual_diagram(
+                x_int.numerator, x_int.denominator, y_int.numerator, y_int.denominator, eq_plain
+            )
+        )
+        if is_worked_example:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ using the Dual-Intercept Method by "
+                "calculating both axis intercepts in South African $(x\\ ;\\ y)$ form."
+            )
+        else:
+            prompt_sa = (
+                f"Sketch the straight line ${eq_display}$ on paper using the Dual-Intercept Method "
+                "(axes from $-5$ to $5$). First calculate and enter both the $x$-intercept and the "
+                "$y$-intercept in South African $(x\\ ;\\ y)$ form."
+            )
+        steps_sa = (
+            ["Find the $x$-intercept by letting $y = 0$:"]
+            + [f"${s}$" for s in x_steps]
+            + [f"$x$-intercept: ${x_coord_latex}$."]
+            + ["Find the $y$-intercept by letting $x = 0$:"]
+            + [f"${s}$" for s in y_steps]
+            + [
+                f"$y$-intercept: ${y_coord_latex}$.",
+                f"Plot ${x_coord_latex}$ on the $x$-axis and ${y_coord_latex}$ on the $y$-axis, then draw one straight ruler line with arrowheads labelled ${eq_display}$.",
+            ]
+        )
+        prev_x_step = x_steps[-2] if len(x_steps) >= 2 else x_steps[0]
+        modelled = [
+            WorkedExampleStep(
+                step_latex=f"Let $x = 0$ to find the $y$-intercept: ${y_coord_latex}$.",
+                explanation_short="Every $y$-intercept lies on the vertical $y$-axis where $x = 0$.",
+            ),
+            WorkedExampleStep(
+                step_latex=f"Let $y = 0$ to find the $x$-intercept: ${prev_x_step}$.",
+                explanation_short="Solve for $x$ and write the $x$-intercept in $(a\\ ;\\ 0)$ form.",
+            ),
+        ]
+        sketch_task = SketchTaskSpec(
+            anchor_mode="pair",
+            grid_hint=SketchBoundsSpec(x_min=-5, x_max=5, y_min=-5, y_max=5, step=1),
+            anchors=[
+                SketchAnchorSpec(
+                    anchor_id="x_intercept",
+                    label_sa_latex="$x$-intercept on the $x$-axis ($y = 0$)",
+                    rule="exact_coordinate",
+                    canonical_x=_frac_to_sa_plain(x_int),
+                    canonical_y="0",
+                    y_fixed="0",
+                    error_hint_sa_latex=(
+                        "Substitute $y = 0$ into the equation and solve for $x$. "
+                        "Remember that the $x$-intercept lies on the $x$-axis as $(a\\ ;\\ 0)$."
+                    ),
+                ),
+                SketchAnchorSpec(
+                    anchor_id="y_intercept",
+                    label_sa_latex="$y$-intercept on the $y$-axis ($x = 0$)",
+                    rule="exact_coordinate",
+                    canonical_x="0",
+                    canonical_y=_frac_to_sa_plain(y_int),
+                    x_fixed="0",
+                    error_hint_sa_latex=(
+                        "Substitute $x = 0$ into the equation and solve for $y$. "
+                        "Remember that the $y$-intercept lies on the $y$-axis as $(0\\ ;\\ b)$."
+                    ),
+                ),
+            ],
+            self_check_items=[
+                SketchSelfCheckItem(
+                    check_id="intercept_dots_semicolon",
+                    label_sa_latex=(
+                        "Both intercepts are marked with dots and labelled using South African "
+                        "semicolon coordinates $(x\\ ;\\ y)$."
+                    ),
+                    category="points",
+                ),
+                SketchSelfCheckItem(
+                    check_id="axes_not_swapped",
+                    label_sa_latex=(
+                        "The $x$-intercept sits on the horizontal $x$-axis and the $y$-intercept "
+                        "sits on the vertical $y$-axis (not swapped)."
+                    ),
+                    category="axes",
+                ),
+                SketchSelfCheckItem(
+                    check_id="ruler_line_eq",
+                    label_sa_latex=(
+                        "One straight ruler line passes through both intercepts with arrowheads, "
+                        "labelled axes, and the equation written next to the line."
+                    ),
+                    category="line",
+                ),
+            ],
+            server_line_equations=[eq_plain],
+            solution_visual_spec=solution_diagram,
+        )
+        return {
+            "prompt_sa": prompt_sa,
+            "target_list": [x_coord_plain, y_coord_plain],
+            "steps_sa": steps_sa,
+            "diagram_spec": solution_diagram if is_worked_example else None,
+            "modelled_steps": modelled,
+            "faded_prompt": r"$x\text{-intercept}:\ \square$",
+            "faded_answer": x_coord_plain,
+            "faded_input_type": "coordinate",
+            "faded_options": None,
+            "sketch_task": None if is_worked_example else sketch_task,
+        }
+
     # KP 4c: second_intercept_calc
     eq_display = params["eq_display"]
     ask_for: str = params["ask_for"]
@@ -1103,6 +1389,53 @@ def _build_distractors_and_misconceptions(
 ) -> tuple[list[MultipleChoiceOption], str, dict[str, str], list[SocraticStepServerOnly]]:
     sv = params["sub_variant"]
     misconceptions: dict[str, str] = {}
+
+    if sv == "sketch_dual_intercept":
+        x_int: Fraction = params["x_int"]
+        y_int: Fraction = params["y_int"]
+        x_plain = _sa_coord_plain(x_int, Fraction(0, 1))
+        y_plain = _sa_coord_plain(Fraction(0, 1), y_int)
+        correct_lbl = (
+            f"{_sa_coord_latex(x_int, Fraction(0, 1))}\\text{{ and }}"
+            f"{_sa_coord_latex(Fraction(0, 1), y_int)}"
+        )
+        distractors = [
+            f"{_sa_coord_latex(Fraction(0, 1), x_int)}\\text{{ and }}{_sa_coord_latex(y_int, Fraction(0, 1))}",
+            f"{_sa_coord_latex(-x_int, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), y_int)}",
+            f"{_sa_coord_latex(x_int, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), -y_int)}",
+            f"{_sa_coord_latex(x_int + 1, Fraction(0, 1))}\\text{{ and }}{_sa_coord_latex(Fraction(0, 1), y_int)}",
+        ]
+        mc_options, correct_opt = build_mc_options(correct_lbl, distractors, rng, wrap_math=True)
+        misconceptions[
+            f"{_sa_coord_plain(Fraction(0, 1), x_int)} | {_sa_coord_plain(y_int, Fraction(0, 1))}"
+        ] = (
+            "Check your intercept axes: the $x$-intercept is $(a\\ ;\\ 0)$ on the $x$-axis and "
+            "the $y$-intercept is $(0\\ ;\\ b)$ on the $y$-axis."
+        )
+        misconceptions[
+            f"{_sa_coord_plain(-x_int, Fraction(0, 1))} | {_sa_coord_plain(Fraction(0, 1), -y_int)}"
+        ] = (
+            "Check your signs carefully when solving for $x$ and $y$."
+        )
+        socratic_steps = [
+            SocraticStepServerOnly(
+                step_index=0,
+                hint_sa_latex=(
+                    "Let $y = 0$ in the equation to find the $x$-intercept $(a\\ ;\\ 0)$ on the horizontal $x$-axis."
+                ),
+                expected_sub_answer_exprs=[x_plain, y_plain],
+                expected_arity=2,
+            ),
+            SocraticStepServerOnly(
+                step_index=1,
+                hint_sa_latex=(
+                    "Let $x = 0$ in the equation to find the $y$-intercept $(0\\ ;\\ b)$ on the vertical $y$-axis."
+                ),
+                expected_sub_answer_exprs=[x_plain, y_plain],
+                expected_arity=2,
+            ),
+        ]
+        return mc_options, correct_opt, misconceptions, socratic_steps
 
     if sv == "match_graph_dual_int":
         t_letter: str = params["target_letter"]
@@ -1336,6 +1669,7 @@ class DualInterceptMethodGenerator(QuestionGenerator):
             else:
                 seed_params_safe[k] = v
 
+        sketch_task_obj = rendered.get("sketch_task")
         return build_spec_bundle(
             node_id=NODE_ID,
             cognitive_level=kp_level,
@@ -1354,4 +1688,6 @@ class DualInterceptMethodGenerator(QuestionGenerator):
             required_ast_form=RequiredASTForm.ANY_EQUIVALENT,
             expect_integer=False,
             diagram_spec=rendered["diagram_spec"],
+            response_type="sketch_with_self_check" if sketch_task_obj is not None else None,
+            sketch_task=sketch_task_obj,
         )
