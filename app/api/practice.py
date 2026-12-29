@@ -145,6 +145,461 @@ DEFAULT_COHORT_KEY = "default"
 _SIMPLE_EXP_EQ_RE = re.compile(
     r"\$\s*(\d+)\s*\^\s*\{?\s*([a-zA-Z])\s*\}?\s*=\s*(\d+)\s*\$"
 )
+_SA_DECIMAL_POINT_CHECK_RE = re.compile(r"\d+\.\d+")
+_BROKEN_OPERATOR_RE = re.compile(
+    r"\^\^|\+\+\s*=|--\s*=|\*\*\s*=|//\s*=|(?<![<>!=])\+\s*=|(?<![<>!=])-\s*=|(?<![<>!=])\*\s*=|(?<![<>!=])/\s*="
+)
+_EXTREME_EXPONENT_RE = re.compile(r"(?:\^|\*\*)\s*\{?\s*-?\d{3,}\s*\}?")
+_LITERAL_DIV_ZERO_RE = re.compile(r"/\s*0(?=$|[^\d,])")
+_LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+")
+_MALFORMED_KNOWN_GIBBERISH: frozenset[str] = frozenset(
+    {
+        "idk",
+        "dunno",
+        "asdf",
+        "qwerty",
+        "qwert",
+        "zxcv",
+        "hjkl",
+        "blah",
+        "nope",
+        "nah",
+        "lol",
+        "lmao",
+        "wtf",
+        "bruh",
+        "meh",
+        "help",
+        "skip",
+        "pass",
+        "null",
+        "nan",
+        "test",
+        "hello",
+        "hi",
+        "bye",
+        "abcd",
+        "abcde",
+        "xyzzy",
+        "foo",
+        "bar",
+        "spam",
+        "gibberish",
+    }
+)
+_SET_CHIP_VALID_TOKENS: frozenset[str] = frozenset(
+    {
+        "n",
+        "n0",
+        "n_0",
+        "z",
+        "q",
+        "q'",
+        "q’",
+        "r",
+        "non-real",
+        "nonreal",
+        "undefined",
+        "natural",
+        "whole",
+        "integer",
+        "integers",
+        "rational",
+        "irrational",
+        "real",
+    }
+)
+_ALLOWED_MATH_WORDS: frozenset[str] = frozenset(
+    {
+        "or",
+        "and",
+        "not",
+        "yes",
+        "no",
+        "true",
+        "false",
+        "sqrt",
+        "cbrt",
+        "pi",
+        "cm",
+        "mm",
+        "km",
+        "ml",
+        "rand",
+        "rands",
+        "usd",
+        "eur",
+        "gbp",
+        "min",
+        "mins",
+        "minutes",
+        "hr",
+        "hrs",
+        "hour",
+        "hours",
+        "sec",
+        "secs",
+        "day",
+        "days",
+        "yr",
+        "yrs",
+        "year",
+        "years",
+        "litre",
+        "litres",
+        "kpa",
+        "undefined",
+        "nonreal",
+        "real",
+        "rational",
+        "irrational",
+        "integer",
+        "integers",
+        "natural",
+        "whole",
+        "parallel",
+        "perpendicular",
+        "neither",
+        "linear",
+        "nonlinear",
+        "quadratic",
+        "geometric",
+        "arithmetic",
+        "constant",
+        "difference",
+        "ratio",
+        "direct",
+        "indirect",
+        "inverse",
+        "proportion",
+        "increasing",
+        "decreasing",
+        "horizontal",
+        "vertical",
+        "origin",
+        "quadrant",
+        "acute",
+        "obtuse",
+        "right",
+        "reflex",
+        "isosceles",
+        "equilateral",
+        "scalene",
+        "congruent",
+        "similar",
+        "parallelogram",
+        "rhombus",
+        "kite",
+        "trapezium",
+        "rectangle",
+        "square",
+        "positive",
+        "negative",
+        "zero",
+        "lhs",
+        "rhs",
+        "tn",
+    }
+)
+_TRIG_OFF_GRADE_WORDS: frozenset[str] = frozenset(
+    {"sin", "cos", "tan", "csc", "sec", "cot"}
+)
+_PROGRESSIVE_SOCRATIC_FALLBACKS: dict[str, tuple[str, str]] = {
+    "set_classification": (
+        "Simplify the value first, find the smallest number set it fits, then include every larger set up to $\\mathbb{R}$.",
+        "Check whether the simplified value is a counting number, integer, fraction, non-terminating surd, Non-Real, or Undefined.",
+    ),
+    "integer_bounds": (
+        "List the perfect squares close to the number inside the root, then take the square root of each bound.",
+        "Check that your lower and upper answers are consecutive whole numbers whose squares enclose the value inside the root.",
+    ),
+    "multi_line_steps": (
+        "Write your first mathematical step clearly on line 1, check every sign carefully, and simplify one step per line.",
+        "Check each line from top to bottom and verify that every inverse operation was applied to both sides.",
+    ),
+    "statement_reason_picker": (
+        "Write the geometric equation linking the given angles or sides first, then pair it with its matching CAPS reason.",
+        "Check which geometric property applies to the labelled diagram, then match that exact property to a CAPS reason.",
+    ),
+    "single_select_mcq": (
+        "Work out the first step on paper, eliminate any option that breaks the rule, and check the remaining choices.",
+        "Test each remaining option carefully against the rule in the question before selecting your final choice.",
+    ),
+    "default": (
+        "Break the calculation into one small step at a time, check each sign carefully, and verify your working.",
+        "Re-read the values given in the question and check each arithmetic operation one step at a time.",
+    ),
+}
+
+
+def _has_unbalanced_brackets(text: str) -> bool:
+    """Return True if parentheses or square brackets are unbalanced."""
+    stack: list[str] = []
+    pairs = {")": "(", "]": "["}
+    for ch in text:
+        if ch in "([":
+            stack.append(ch)
+        elif ch in ")]":
+            if not stack or stack[-1] != pairs[ch]:
+                return True
+            stack.pop()
+    return bool(stack)
+
+
+def _format_nudge_for_ui_type(ui_input_type: str, *, blank: bool = False) -> str:
+    """Return a brief (<25 words), calm, zero-spoiler input-format nudge in SA/British English."""
+    if ui_input_type == "multi_select_chips":
+        if blank:
+            return "Please select one or more number-set options before submitting."
+        return "Please select from the listed number-set options rather than typing unrelated text."
+    if ui_input_type == "single_select_mcq":
+        return "Please choose one of the listed options (A, B, C, or D) before submitting."
+    if ui_input_type == "two_box_bounds":
+        return "Please enter two whole numbers separated by a semicolon, for example 3; 4."
+    if ui_input_type == "statement_reason_picker":
+        return "Please enter a valid mathematical statement and choose a CAPS reason before submitting."
+    if blank:
+        return "Please enter a mathematical answer before submitting."
+    return "Please enter a valid mathematical expression using numbers and maths symbols."
+
+
+def _detect_malformed_input(
+    *,
+    raw_input: str,
+    ui_input_type: str,
+    grading_mode: str,
+    canonical_strs: list[str],
+    mc_options: list[dict[str, Any]] | None,
+    is_sketch_session: bool = False,
+    anchor_answers: list[SketchAnchorAnswerInput] | None = None,
+    node_grade: int = 9,
+    node_id: str | None = None,
+) -> str | None:
+    """Return a calm (<25 words) format nudge for blank/malformed gibberish, or None for earnest attempts."""
+    stripped = (raw_input or "").strip()
+    if stripped == "SKIPPED_DIAGNOSTIC":
+        return None
+    if detect_off_grade_caps_probe(stripped) is not None:
+        return None
+
+    if is_sketch_session and anchor_answers:
+        has_any_anchor_val = any(
+            (a.x or "").strip() or (a.y or "").strip() for a in anchor_answers
+        )
+        if not has_any_anchor_val:
+            return "Please enter coordinates for the required points before submitting."
+        return None
+
+    if not stripped:
+        return _format_nudge_for_ui_type(ui_input_type, blank=True)
+
+    # Preserve SA decimal-comma FORMAT_INTERCEPT wording when a decimal point is used.
+    if _SA_DECIMAL_POINT_CHECK_RE.search(stripped):
+        return None
+
+    # Pure punctuation / symbols with no alphanumeric content (e.g. "???", "!!!", "---").
+    if not re.search(r"[A-Za-z0-9]", stripped):
+        return _format_nudge_for_ui_type(ui_input_type, blank=False)
+
+    is_json_like = stripped.startswith("{") or stripped.startswith("[")
+    if (
+        (ui_input_type != "statement_reason_picker" or not is_json_like)
+        and not (ui_input_type == "multi_line_steps" and "\n" in stripped)
+    ):
+        if _has_unbalanced_brackets(stripped):
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+
+    if ui_input_type != "statement_reason_picker" and _BROKEN_OPERATOR_RE.search(stripped):
+        return _format_nudge_for_ui_type(ui_input_type, blank=False)
+
+    if _EXTREME_EXPONENT_RE.search(stripped):
+        return "That exponent is too large. Please check your mathematical expression and try again."
+
+    option_ids = {
+        str(opt.get("option_id", "")).strip().upper()
+        for opt in (mc_options or [])
+        if str(opt.get("option_id", "")).strip()
+    }
+    option_labels_low = {
+        re.sub(r"\s+", " ", str(opt.get("label_sa_latex", "")).strip()).lower()
+        for opt in (mc_options or [])
+        if str(opt.get("label_sa_latex", "")).strip()
+    }
+
+    if ui_input_type == "multi_select_chips" or grading_mode == GradingMode.SET_CLASSIFICATION.value:
+        norm_stripped = re.sub(r"\s+", " ", stripped).lower()
+        if stripped.upper() in option_ids or norm_stripped in option_labels_low:
+            return None
+        if _LITERAL_DIV_ZERO_RE.search(stripped):
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        cleaned_chips = stripped.replace("\\mathbb{", "").replace("}", "")
+        tokens = [tok.strip().lower() for tok in re.split(r"[;,\s]+", cleaned_chips) if tok.strip()]
+        has_valid_chip_or_num = any(
+            tok in _SET_CHIP_VALID_TOKENS
+            or re.fullmatch(r"-?\d+", tok) is not None
+            for tok in tokens
+        )
+        if not has_valid_chip_or_num:
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        return None
+
+    if _LITERAL_DIV_ZERO_RE.search(stripped):
+        return "Division by zero is undefined. Please check your mathematical expression and try again."
+
+    if ui_input_type == "single_select_mcq":
+        norm_stripped = re.sub(r"\s+", " ", stripped).lower()
+        if stripped.upper() in option_ids or norm_stripped in option_labels_low:
+            return None
+        if stripped.lower() in _MALFORMED_KNOWN_GIBBERISH:
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        stripped_no_latex = _LATEX_CMD_RE.sub(" ", stripped)
+        mcq_words = [w.lower() for w in re.findall(r"[A-Za-z]+", stripped_no_latex)]
+        allowed_mcq_words = set(_ALLOWED_MATH_WORDS)
+        for src in [*canonical_strs, *option_labels_low]:
+            for w in re.findall(r"[A-Za-z]+", _LATEX_CMD_RE.sub(" ", str(src))):
+                allowed_mcq_words.add(w.lower())
+        if mcq_words and any(
+            w in _MALFORMED_KNOWN_GIBBERISH
+            or (w in _TRIG_OFF_GRADE_WORDS and node_grade <= 9)
+            or (len(w) >= 3 and w not in allowed_mcq_words)
+            for w in mcq_words
+        ):
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        return None
+
+    # Statement-reason picker carries valid CAPS geometry abbreviations (e.g. "alt. ∠s; AB // CD").
+    if ui_input_type == "statement_reason_picker":
+        if is_json_like or any(sym in stripped for sym in ("|", "//", "∥", "∠", "△", "°", "=")):
+            return None
+        if stripped.lower() in _MALFORMED_KNOWN_GIBBERISH:
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        return None
+
+    stripped_no_latex = _LATEX_CMD_RE.sub(" ", stripped)
+    words = [w.lower() for w in re.findall(r"[A-Za-z]+", stripped_no_latex)]
+    if not words:
+        return None
+
+    allowed_words = set(_ALLOWED_MATH_WORDS)
+    allowed_var_letters: set[str] = set()
+    for src in [*canonical_strs, *option_labels_low]:
+        no_cmd = _LATEX_CMD_RE.sub(" ", str(src))
+        for w in re.findall(r"[A-Za-z]+", no_cmd):
+            w_l = w.lower()
+            allowed_words.add(w_l)
+            if len(w_l) <= 3:
+                allowed_var_letters.update(w_l)
+
+    has_digit_or_op = bool(re.search(r"[\d=+\-*/^<>]", stripped))
+    is_trig_node = bool(node_id and "_trg_" in node_id)
+
+    for w in words:
+        if w in _MALFORMED_KNOWN_GIBBERISH:
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        if w in _TRIG_OFF_GRADE_WORDS and node_grade <= 9 and not is_trig_node:
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+        if (
+            len(w) >= 3
+            and w not in allowed_words
+            and not (allowed_var_letters and set(w).issubset(allowed_var_letters))
+            and (not has_digit_or_op or ui_input_type == "two_box_bounds")
+        ):
+            return _format_nudge_for_ui_type(ui_input_type, blank=False)
+
+    return None
+
+
+def _is_spoiler_free_socratic_hint(
+    hint: str,
+    canonical_strs: list[str],
+) -> bool:
+    """Return True iff ``hint`` does not directly reveal the final canonical answer."""
+    text = (hint or "").strip()
+    if not text:
+        return False
+    if not canonical_strs:
+        return True
+    final_raw = str(canonical_strs[-1]).strip().strip("$")
+    if not final_raw:
+        return True
+    low = text.lower()
+    norm_text = re.sub(r"\s+", "", low)
+
+    # Multi-root quadratic check (e.g. "x = -2 or x = 3"): reject if both roots appear.
+    if " or " in final_raw.lower():
+        parts = [re.sub(r"\s+", "", p.strip()).lower() for p in re.split(r"\bor\b", final_raw, flags=re.IGNORECASE) if p.strip()]
+        if len(parts) >= 2 and all(p in norm_text for p in parts):
+            return False
+        return True
+
+    clean_final = final_raw.split("=")[-1].strip() if "=" in final_raw else final_raw
+    clean_final_low = clean_final.lower()
+    if len(clean_final_low) >= 2:
+        if f"answer is {clean_final_low}" in low or f"has: {clean_final_low}" in low:
+            return False
+        if re.search(
+            rf"=\s*{re.escape(clean_final)}(?:\$|\b|\s*[.,;!?)])",
+            text,
+        ):
+            return False
+    return True
+
+
+def _select_progressive_socratic_prompt(
+    *,
+    socratic_steps: list[dict[str, Any]],
+    emitted_prompts: list[str],
+    canonical_strs: list[str],
+    ui_input_type: str,
+    grading_mode: str,
+    preferred_index: int = 0,
+    lock_step_zero_anti_spoiler: bool = False,
+) -> str | None:
+    """Select a progressive, spoiler-free Socratic prompt that never repeats verbatim back-to-back."""
+    if not socratic_steps and not emitted_prompts:
+        return None
+
+    if lock_step_zero_anti_spoiler and socratic_steps:
+        step0 = str(socratic_steps[0].get("hint_sa_latex", "")).strip()
+        return step0 or None
+
+    prior_set = {p.strip() for p in emitted_prompts if p and p.strip()}
+    last_emitted = emitted_prompts[-1].strip() if emitted_prompts else None
+
+    # Turn 1: emit concise conceptual nudge (socratic_steps[0] or preferred_index) with zero spoiler.
+    if not prior_set and socratic_steps:
+        idx = max(0, min(int(preferred_index), len(socratic_steps) - 1))
+        first_hint = str(socratic_steps[idx].get("hint_sa_latex", "")).strip()
+        if first_hint:
+            return first_hint
+
+    # Turn 2+: advance to a distinct, spoiler-free concrete next-step scaffold from socratic_steps.
+    start_idx = min(len(prior_set), max(0, len(socratic_steps) - 1)) if socratic_steps else 0
+    candidate_indices = list(range(start_idx, len(socratic_steps))) + list(range(0, start_idx))
+    for idx in candidate_indices:
+        cand = str(socratic_steps[idx].get("hint_sa_latex", "")).strip()
+        if not cand or cand in prior_set or cand == last_emitted:
+            continue
+        if _is_spoiler_free_socratic_hint(cand, canonical_strs):
+            return cand
+
+    # Fallback: concise, concrete, neutral SA/British English method scaffold distinct from prior turns.
+    if ui_input_type == "multi_select_chips" or grading_mode == GradingMode.SET_CLASSIFICATION.value:
+        pool = _PROGRESSIVE_SOCRATIC_FALLBACKS["set_classification"]
+    elif ui_input_type == "two_box_bounds" or grading_mode == GradingMode.INTEGER_BOUNDS.value:
+        pool = _PROGRESSIVE_SOCRATIC_FALLBACKS["integer_bounds"]
+    elif ui_input_type in _PROGRESSIVE_SOCRATIC_FALLBACKS:
+        pool = _PROGRESSIVE_SOCRATIC_FALLBACKS[ui_input_type]
+    else:
+        pool = _PROGRESSIVE_SOCRATIC_FALLBACKS["default"]
+
+    for cand in pool:
+        if cand not in prior_set and cand != last_emitted:
+            return cand
+    for cand in pool:
+        if cand != last_emitted:
+            return cand
+    return pool[0]
 
 NODE_DISPLAY_TITLES: dict[str, str] = {
     "gr7_nor_012": "Grade 7 Exponential Notation & Powers",
@@ -361,6 +816,97 @@ async def _load_seen_problem_latex(
     }
 
 
+def _template_key_parts(
+    task_id: str | None,
+    sub_variant: str | None,
+) -> tuple[str | None, str | None]:
+    """Return canonical ``(task_id, template_key)`` identifiers for within-pool cooldown."""
+    tid = str(task_id).strip() if task_id is not None and str(task_id).strip() else None
+    sv = (
+        str(sub_variant).strip()
+        if sub_variant is not None and str(sub_variant).strip()
+        else None
+    )
+    if tid is None:
+        return None, None
+    return tid, (f"{tid}:{sv}" if sv else tid)
+
+
+def _bundle_template_parts(
+    bundle: GeneratedProblemBundle,
+) -> tuple[str | None, str | None]:
+    return _template_key_parts(bundle.task_id, _extract_sub_variant(bundle))
+
+
+def _session_template_parts(
+    sol_data: dict[str, Any] | None,
+) -> tuple[str | None, str | None]:
+    blob = sol_data or {}
+    return _template_key_parts(blob.get("task_id"), blob.get("sub_variant"))
+
+
+async def _load_last_served_in_pool(
+    db: AsyncSession,
+    learner_id: uuid.UUID,
+    node_id: str,
+    cognitive_level: int,
+) -> tuple[str | None, str | None, str | None, tuple[str, ...], int]:
+    """Return ``(last_task_id, last_template_key, last_stem_key, last_prompt_nums, next_pool_seq)`` for a learner's (node, KP) pool."""
+    rows = (
+        await db.execute(
+            select(
+                ActiveProblemSession.created_at,
+                ActiveProblemSession.fsm_state,
+                ActiveProblemSession.error_count_in_state,
+                ActiveProblemSession.canonical_solution_server_only,
+            )
+            .where(
+                ActiveProblemSession.learner_id == learner_id,
+                ActiveProblemSession.node_id == node_id,
+                ActiveProblemSession.cognitive_level == int(cognitive_level),
+            )
+            .order_by(ActiveProblemSession.created_at.desc())
+            .limit(25)
+        )
+    ).all()
+    if not rows:
+        return None, None, None, (), 1
+
+    best_key: tuple[datetime, int] | None = None
+    best_blob: dict[str, Any] | None = None
+    max_seq = 0
+    for created_at, fsm_state_val, err_cnt, raw_blob in rows:
+        blob = raw_blob or {}
+        seq_val = int(blob.get("pool_seq") or 0)
+        if seq_val > max_seq:
+            max_seq = seq_val
+        # Only apply cooldown from completed sessions or untouched fresh sessions in this KP pool
+        # (never let an abandoned mid-retry session hijack an explicit seeded test probe).
+        is_eligible_prev = (
+            fsm_state_val == FSMStateEnum.COMPLETED.value
+            or (fsm_state_val == FSMStateEnum.S0_ACTIVE.value and int(err_cnt or 0) == 0)
+        )
+        if not is_eligible_prev:
+            continue
+        ts = created_at
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=UTC)
+        rank = (ts, seq_val)
+        if best_key is None or rank > best_key:
+            best_key = rank
+            best_blob = blob
+
+    if best_blob is None:
+        return None, None, None, (), max_seq + 1
+
+    last_tid, last_tpl = _session_template_parts(best_blob)
+    last_stem = _session_dedup_key(best_blob) or None
+    last_nums = _prompt_number_signature(
+        str(best_blob.get("prompt_sa_latex") or "")
+    )
+    return last_tid, last_tpl, last_stem, last_nums, max_seq + 1
+
+
 def _generate_deduped_bundle(
     node,
     cognitive_level: int,
@@ -369,30 +915,57 @@ def _generate_deduped_bundle(
     extra_avoid: str | None = None,
     required_sub_variant: str | None = None,
     required_task_id: str | None = None,
+    avoid_task_id: str | None = None,
+    avoid_template_key: str | None = None,
+    avoid_prompt_numbers: tuple[str, ...] | None = None,
 ) -> GeneratedProblemBundle:
-    """Generate a bundle whose fingerprint never repeats a seen item or its own worked example.
+    """Generate a bundle with within-pool template cooldown and identical-stem protection.
 
-    When ``required_sub_variant`` (or ``required_task_id``) is specified — e.g. for
-    "Try a Similar Problem" twin locking — probes fresh seeds to preserve the failed
-    sub-variant while producing a distinct instance, with graceful fallback for legacy
-    nodes that do not define ``sub_variant``.
+    - When ``required_sub_variant`` / ``required_task_id`` is set (e.g. twin-locked
+      remediation or explicit sub-variant practice), preserves the required template
+      while avoiding identical rendered stems.
+    - Otherwise, when ``avoid_task_id`` / ``avoid_template_key`` is provided and at least
+      two distinct templates exist in the current KP pool, excludes the immediately
+      preceding template identifier without ever skipping Direct Instruction KP order.
+    - When a KP genuinely has only one template, stays on that KP and re-rolls within a
+      bounded retry window so identical rendered stems/numbers are never served back-to-back.
     """
     avoid = set(seen_problem_latex)
     if extra_avoid:
         avoid.add(_normalise_latex_key(extra_avoid))
     req_sv = required_sub_variant.strip() if required_sub_variant else None
     req_tid = required_task_id.strip() if required_task_id else None
+    avoid_tid = (
+        avoid_task_id.strip()
+        if (avoid_task_id and not req_sv and not req_tid)
+        else None
+    )
+    avoid_tpl = (
+        avoid_template_key.strip()
+        if (avoid_template_key and not req_sv and not req_tid)
+        else None
+    )
+    avoid_nums = tuple(avoid_prompt_numbers) if avoid_prompt_numbers else ()
 
     first: GeneratedProblemBundle | None = None
     first_unseen_any: GeneratedProblemBundle | None = None
+    first_unseen_diff_nums: GeneratedProblemBundle | None = None
+    first_diff_tpl_unseen: GeneratedProblemBundle | None = None
+    first_diff_task_unseen: GeneratedProblemBundle | None = None
     first_matching_sv: GeneratedProblemBundle | None = None
     first_matching_task: GeneratedProblemBundle | None = None
 
+    has_cooldown = bool(avoid_tid or avoid_tpl)
+    cooldown_probe_limit = 8
     max_attempts = 80 if (req_sv or req_tid) else 40
     for attempt in range(max_attempts):
-        # When locking sub_variant/task_id, step sequentially (+attempt) so every
-        # modulo slot `(seed - 1) % len(slots)` is hit immediately across distinct seeds.
-        cand_seed = seed + attempt if (req_sv or req_tid) else seed + attempt * 7919
+        # Step sequentially (+attempt) when twin-locking or searching adjacent slots for
+        # template cooldown so deterministic modulo slots `(seed - 1) % len(slots)` are
+        # explored immediately; fall back to prime stride for wider unseen-pool probing.
+        if req_sv or req_tid or (has_cooldown and attempt < 16):
+            cand_seed = seed + attempt
+        else:
+            cand_seed = seed + attempt * 7919
         bundle = generate_problem_for_node(
             node,
             cognitive_level=cognitive_level,
@@ -412,8 +985,13 @@ def _generate_deduped_bundle(
             else ""
         )
         is_distinct = bundle_key not in avoid and bundle_key != we_key
-        if is_distinct and first_unseen_any is None:
-            first_unseen_any = bundle
+        cand_nums = _prompt_number_signature(bundle.prompt_sa_latex or "")
+        has_diff_nums = not avoid_nums or not cand_nums or cand_nums != avoid_nums
+        if is_distinct:
+            if first_unseen_any is None:
+                first_unseen_any = bundle
+            if has_diff_nums and first_unseen_diff_nums is None:
+                first_unseen_diff_nums = bundle
 
         if req_sv is not None:
             cand_sv = _extract_sub_variant(bundle)
@@ -432,10 +1010,42 @@ def _generate_deduped_bundle(
                     return bundle
             continue
 
-        if is_distinct:
-            return bundle
+        if has_cooldown:
+            cand_tid, cand_tpl = _bundle_template_parts(bundle)
+            diff_task = avoid_tid is None or (cand_tid is not None and cand_tid != avoid_tid)
+            diff_tpl = avoid_tpl is None or (cand_tpl is not None and cand_tpl != avoid_tpl)
+            if is_distinct:
+                if diff_task and diff_tpl:
+                    if has_diff_nums:
+                        return bundle
+                    if first_diff_task_unseen is None:
+                        first_diff_task_unseen = bundle
+                elif diff_tpl and first_diff_tpl_unseen is None:
+                    first_diff_tpl_unseen = bundle
+            # Bounded probe: if this KP genuinely has only one template (e.g. gr9_num_002
+            # KP1/KP2), stop searching for a second template once we have a distinct stem.
+            if attempt + 1 >= cooldown_probe_limit and (
+                first_diff_task_unseen is not None
+                or first_diff_tpl_unseen is not None
+                or first_unseen_diff_nums is not None
+                or (attempt + 1 >= 5 and first_unseen_any is not None and not avoid_nums)
+            ):
+                break
+            continue
 
-    result = first_matching_sv or first_matching_task or first_unseen_any or first
+        if is_distinct:
+            if has_diff_nums or attempt >= 5:
+                return bundle
+
+    result = (
+        first_matching_sv
+        or first_matching_task
+        or first_diff_task_unseen
+        or first_diff_tpl_unseen
+        or first_unseen_diff_nums
+        or first_unseen_any
+        or first
+    )
     assert result is not None
     return result
 
@@ -1231,6 +1841,8 @@ def _create_active_session_from_bundle(
     parent_problem_id: uuid.UUID | None = None,
     *,
     is_due_review_session: bool = False,
+    pool_seq: int = 1,
+    inherited_socratic_prompts: list[str] | None = None,
 ) -> ActiveProblemSession:
     return ActiveProblemSession(
         problem_instance_id=uuid.uuid4(),
@@ -1292,6 +1904,9 @@ def _create_active_session_from_bundle(
                 else None
             ),
             "is_due_review_session": bool(is_due_review_session),
+            "pool_seq": int(pool_seq),
+            "emitted_socratic_prompts": list(inherited_socratic_prompts or ()),
+            "earnest_wrong_attempts": 0,
         },
         required_ast_form=bundle.required_ast_form.value,
         parent_problem_id=parent_problem_id,
@@ -2016,18 +2631,30 @@ async def get_next_practice_problem(
         seen_latex = await _load_seen_problem_latex(
             db, learner_id, target_node.id, c_level
         )
+        (
+            last_tid,
+            last_tpl,
+            last_stem,
+            last_nums,
+            next_pool_seq,
+        ) = await _load_last_served_in_pool(db, learner_id, target_node.id, c_level)
         bundle = _generate_deduped_bundle(
             target_node,
             c_level,
             seed,
             seen_latex,
+            extra_avoid=last_stem,
             required_sub_variant=sub_variant,
+            avoid_task_id=None if sub_variant else last_tid,
+            avoid_template_key=None if sub_variant else last_tpl,
+            avoid_prompt_numbers=last_nums,
         )
         session_row = _create_active_session_from_bundle(
             learner_id=learner_id,
             bundle=bundle,
             fsm_state=FSMStateEnum.S0_ACTIVE,
             is_due_review_session=is_due_review,
+            pool_seq=next_pool_seq,
         )
         db.add(session_row)
         await db.flush()
@@ -2075,12 +2702,29 @@ async def get_next_practice_problem(
     seen_latex = await _load_seen_problem_latex(
         db, learner_id, target_node.id, routed_level
     )
-    bundle = _generate_deduped_bundle(target_node, routed_level, seed, seen_latex)
+    (
+        last_tid,
+        last_tpl,
+        last_stem,
+        last_nums,
+        next_pool_seq,
+    ) = await _load_last_served_in_pool(db, learner_id, target_node.id, routed_level)
+    bundle = _generate_deduped_bundle(
+        target_node,
+        routed_level,
+        seed,
+        seen_latex,
+        extra_avoid=last_stem,
+        avoid_task_id=last_tid,
+        avoid_template_key=last_tpl,
+        avoid_prompt_numbers=last_nums,
+    )
     session_row = _create_active_session_from_bundle(
         learner_id=learner_id,
         bundle=bundle,
         fsm_state=FSMStateEnum.S0_ACTIVE,
         is_due_review_session=decision.is_spaced_repetition_review,
+        pool_seq=next_pool_seq,
     )
     db.add(session_row)
     await db.flush()
@@ -2350,11 +2994,26 @@ async def submit_practice_attempt(
         )
         target_exprs = target_parse.parsed_items or ()
 
+    malformed_nudge = _detect_malformed_input(
+        raw_input=payload.raw_input,
+        ui_input_type=ui_input_type_str,
+        grading_mode=grading_mode_str,
+        canonical_strs=canonical_strs,
+        mc_options=sol_data.get("mc_options"),
+        is_sketch_session=is_sketch_session,
+        anchor_answers=payload.anchor_answers,
+        node_grade=int(getattr(node_record, "grade", 9)),
+        node_id=session_row.node_id,
+    )
+
     if payload.raw_input.strip() == "SKIPPED_DIAGNOSTIC":
         eval_status = EvaluationStatusEnum.INCORRECT
         feedback_msg = (
             "No problem — let's break this down step by step using the guided hint below."
         )
+    elif malformed_nudge is not None:
+        eval_status = EvaluationStatusEnum.FORMAT_INTERCEPT
+        feedback_msg = malformed_nudge
     elif is_sketch_session and sketch_task_obj is not None:
         sketch_outcome = grade_sketch_anchors(
             sketch_task_obj,
@@ -2552,7 +3211,11 @@ async def submit_practice_attempt(
                 parse_res.format_hint_message or "Use South African CAPS notation."
             )
         elif parse_res is None:
-            eval_status = EvaluationStatusEnum.INCORRECT
+            eval_status = (
+                EvaluationStatusEnum.INCORRECT
+                if detect_off_grade_caps_probe(rhs_text) is not None
+                else EvaluationStatusEnum.FORMAT_INTERCEPT
+            )
         else:
             outcome = grade_proof_line(
                 raw_statement=payload.raw_input,
@@ -2603,7 +3266,11 @@ async def submit_practice_attempt(
             )
         except ValueError as exc:
             parse_res = None
-            eval_status = EvaluationStatusEnum.INCORRECT
+            eval_status = (
+                EvaluationStatusEnum.INCORRECT
+                if detect_off_grade_caps_probe(cleaned_input) is not None
+                else EvaluationStatusEnum.FORMAT_INTERCEPT
+            )
             feedback_msg = _friendly_parse_error(
                 cleaned_input, exc, session_row.node_id
             )
@@ -2847,12 +3514,26 @@ async def submit_practice_attempt(
         .get(int(session_row.cognitive_level))
     )
 
+    prior_earnest_wrong_attempts = int(sol_data.get("earnest_wrong_attempts") or 0)
+    is_earnest_wrong_math = bool(
+        eval_status == EvaluationStatusEnum.INCORRECT
+        and not has_working_steps_required
+    )
+    next_earnest_wrong_attempts = (
+        prior_earnest_wrong_attempts + 1
+        if is_earnest_wrong_math
+        else prior_earnest_wrong_attempts
+    )
+
     has_actionable_line_diagnostics = bool(
         line_diagnostics_out
         and any(d.status in {"incorrect", "incomplete"} for d in line_diagnostics_out)
     )
+    # Turn 3 earnest struggle cap: after 3 genuine mathematical misses on the same question,
+    # break the deadlock with a worked step-through and fresh twin (0 XP, 0 mastery).
     allow_guided_correction = bool(
-        has_actionable_line_diagnostics or has_working_steps_required
+        has_working_steps_required
+        or (has_actionable_line_diagnostics and next_earnest_wrong_attempts < 3)
     )
 
     effective_slip_retry_fsm = bool(
@@ -2990,11 +3671,23 @@ async def submit_practice_attempt(
     if node_mastered or was_already_mastered:
         unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
 
-    # Graduated scaffolding: on the very first error (1-slip fork or S1_SOCRATIC_RETRY),
-    # if a specific misconception diagnostic was already triggered, let the learner read
-    # the diagnostic first and hold the explicit step-by-step arithmetic hint until S2_SOCRATIC_GUIDED!
+    # Graduated scaffolding with progressive Socratic anti-looping:
+    # - Malformed / blank inputs (FORMAT_INTERCEPT) never escalate or emit Socratic turns.
+    # - On the very first error (1-slip fork or S1_SOCRATIC_RETRY), if a specific misconception
+    #   diagnostic was triggered, let the learner read the diagnostic first.
+    # - On Turn 2+, never repeat the previous Socratic prompt verbatim (while preserving AX-017
+    #   Hint-1 anti-spoiler when WORKING_STEPS_REQUIRED transitions S1 -> S2).
+    # - On Turn 3 struggle cap (spawn_remediation_rep), reveal the worked step-through and omit
+    #   any repeated Socratic prompt so the learner moves cleanly to the fresh twin problem.
+    emitted_socratic_prompts: list[str] = [
+        str(p) for p in (sol_data.get("emitted_socratic_prompts") or []) if str(p).strip()
+    ]
     socratic_prompt_str: str | None = None
-    if eval_status == EvaluationStatusEnum.INCORRECT and socratic_steps:
+    if (
+        eval_status == EvaluationStatusEnum.INCORRECT
+        and not fsm_result.spawn_remediation_rep
+        and (socratic_steps or emitted_socratic_prompts)
+    ):
         show_socratic_box = not (
             has_specific_misconception
             and (
@@ -3003,8 +3696,31 @@ async def submit_practice_attempt(
             )
         )
         if show_socratic_box:
-            idx = min(fsm_result.socratic_step_index, len(socratic_steps) - 1)
-            socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", ""))
+            lock_ax017_step0 = bool(
+                has_working_steps_required
+                and fsm_result.next_fsm_state == FSMStateEnum.S2_SOCRATIC_GUIDED
+            )
+            socratic_prompt_str = _select_progressive_socratic_prompt(
+                socratic_steps=socratic_steps,
+                emitted_prompts=emitted_socratic_prompts,
+                canonical_strs=canonical_strs,
+                ui_input_type=ui_input_type_str,
+                grading_mode=grading_mode_str,
+                preferred_index=fsm_result.socratic_step_index,
+                lock_step_zero_anti_spoiler=lock_ax017_step0,
+            )
+            if socratic_prompt_str:
+                emitted_socratic_prompts = [*emitted_socratic_prompts, socratic_prompt_str]
+
+    updated_sol_data = dict(sol_data)
+    if (
+        next_earnest_wrong_attempts != prior_earnest_wrong_attempts
+        or emitted_socratic_prompts != list(sol_data.get("emitted_socratic_prompts") or [])
+    ):
+        updated_sol_data["earnest_wrong_attempts"] = next_earnest_wrong_attempts
+        updated_sol_data["emitted_socratic_prompts"] = emitted_socratic_prompts
+        session_row.canonical_solution_server_only = updated_sol_data
+        sol_data = updated_sol_data
 
     next_problem_resp: PracticeNextResponse | None = None
     decision = select_next_practice_node(
@@ -3031,11 +3747,13 @@ async def submit_practice_attempt(
         if prior_sub_variant_raw is not None and str(prior_sub_variant_raw).strip()
         else None
     )
-    prior_task_id = (
-        str(sol_data.get("task_id")).strip()
-        if sol_data.get("task_id") is not None and str(sol_data.get("task_id")).strip()
-        else None
+    prior_task_id, prior_template_key = _template_key_parts(
+        sol_data.get("task_id"), prior_sub_variant
     )
+    prior_prompt_nums = _prompt_number_signature(
+        str(sol_data.get("prompt_sa_latex") or "")
+    )
+    next_spawn_pool_seq = int(sol_data.get("pool_seq") or 1) + 1
 
     if fsm_result.spawn_sibling_transfer:
         sib_seed = int(session_row.seed_parameters.get("seed", 0)) + 101
@@ -3050,6 +3768,7 @@ async def submit_practice_attempt(
             extra_avoid=_session_dedup_key(sol_data),
             required_sub_variant=prior_sub_variant,
             required_task_id=prior_task_id,
+            avoid_prompt_numbers=prior_prompt_nums,
         )
         sibling_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
@@ -3057,6 +3776,7 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S3_TRANSFER_PROBLEM,
             parent_problem_id=session_row.problem_instance_id,
             is_due_review_session=bool(was_due_review_now or is_due_recovery_chain),
+            pool_seq=next_spawn_pool_seq,
         )
         session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(sibling_session)
@@ -3072,7 +3792,8 @@ async def submit_practice_attempt(
             incomplete_prerequisite_ids=node_incomplete_prereqs,
         )
     elif fsm_result.spawn_remediation_rep:
-        # Two failed attempts (or failed MCQ): automatic fresh twin rep at the SAME KP & sub_variant.
+        # Earnest struggle cap (or failed MCQ): reveal worked step-through, award 0 XP/mastery,
+        # and spawn a fresh twin rep at the same KP inheriting recent Socratic prompt history.
         l1_seed = int(session_row.seed_parameters.get("seed", 0)) + 202
         seen_latex = await _load_seen_problem_latex(
             db, payload.learner_id, node_record.id, int(session_row.cognitive_level)
@@ -3085,6 +3806,7 @@ async def submit_practice_attempt(
             extra_avoid=_session_dedup_key(sol_data),
             required_sub_variant=prior_sub_variant,
             required_task_id=prior_task_id,
+            avoid_prompt_numbers=prior_prompt_nums,
         )
         l1_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
@@ -3092,6 +3814,8 @@ async def submit_practice_attempt(
             fsm_state=FSMStateEnum.S4_DOWNGRADE_L1,
             parent_problem_id=session_row.problem_instance_id,
             is_due_review_session=bool(was_due_review_now or is_due_recovery_chain),
+            pool_seq=next_spawn_pool_seq,
+            inherited_socratic_prompts=emitted_socratic_prompts[-4:],
         )
         session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(l1_session)
@@ -3118,12 +3842,16 @@ async def submit_practice_attempt(
             l2_seed,
             seen_latex,
             extra_avoid=_session_dedup_key(sol_data),
+            avoid_task_id=prior_task_id,
+            avoid_template_key=prior_template_key,
+            avoid_prompt_numbers=prior_prompt_nums,
         )
         l2_session = _create_active_session_from_bundle(
             learner_id=payload.learner_id,
             bundle=l2_bundle,
             fsm_state=FSMStateEnum.S0_ACTIVE,
             parent_problem_id=session_row.problem_instance_id,
+            pool_seq=next_spawn_pool_seq,
         )
         session_row.fsm_state = FSMStateEnum.COMPLETED.value
         db.add(l2_session)
@@ -3287,10 +4015,27 @@ async def select_practice_retry_choice(
 
     sol_data = dict(session_row.canonical_solution_server_only or {})
     socratic_steps: list[dict] = list(sol_data.get("socratic_steps") or [])
+    emitted_prompts: list[str] = [
+        str(p) for p in (sol_data.get("emitted_socratic_prompts") or []) if str(p).strip()
+    ]
+    ui_input_type_rc = str(sol_data.get("ui_input_type") or "math_input")
+    grading_mode_rc = str(sol_data.get("grading_mode") or GradingMode.SYMBOLIC_EXACT.value)
+    canonical_strs_rc = [str(c) for c in (sol_data.get("canonical_expr_strings") or [])]
     socratic_prompt_str: str | None = None
-    if socratic_steps:
-        idx = min(int(session_row.socratic_step_index or 0), len(socratic_steps) - 1)
-        socratic_prompt_str = str(socratic_steps[idx].get("hint_sa_latex", "")) or None
+    if socratic_steps or emitted_prompts:
+        socratic_prompt_str = _select_progressive_socratic_prompt(
+            socratic_steps=socratic_steps,
+            emitted_prompts=emitted_prompts,
+            canonical_strs=canonical_strs_rc,
+            ui_input_type=ui_input_type_rc,
+            grading_mode=grading_mode_rc,
+            preferred_index=int(session_row.socratic_step_index or 0),
+        )
+        if socratic_prompt_str:
+            session_row.canonical_solution_server_only = {
+                **sol_data,
+                "emitted_socratic_prompts": [*emitted_prompts, socratic_prompt_str],
+            }
 
     raw_retry_spec = sol_data.get("retry_working_spec") or (
         session_row.seed_parameters.get("retry_working_spec")
