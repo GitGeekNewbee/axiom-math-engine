@@ -1,0 +1,450 @@
+{
+  "node_id": "gr9_mea_009",
+  "title": "Pythagoras in Composite 2D Figures and Measurement",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 6,
+  "generator_module": "generators.grade9.gr9_mea_009",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_009_back_to_back_triangles",
+      "cognitive_level": 1,
+      "title": "Back-to-Back Right-Angled Triangles Sharing a Bridge Side",
+      "rule_summary_sa_latex": "When two right-angled triangles share a common bridge side, solve the triangle with two known sides first using Pythagoras ($c^2 = a^2 + b^2 \\ (\\text{Pythagoras})$), then carry that bridge side into the second triangle to find the target length.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In composite figure $PQRT$, $\\angle Q = 90^\\circ$ and $\\angle R = 90^\\circ$. Given $PQ = 4\\text{ cm}$, $QR = 3\\text{ cm}$, and $RT = 12\\text{ cm}$, use bridge side $PR$ to calculate $PT = x$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$PR^2 = 3^2 + 4^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find the shared bridge side $PR$ in $\\triangle PQR$ first"
+          },
+          {
+            "step_latex": "$PR = 5\\text{ cm}$",
+            "explanation_short": "Evaluate $\\sqrt{9 + 16} = 5\\text{ cm}$"
+          },
+          {
+            "step_latex": "$x^2 = 5^2 + 12^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Carry bridge side $PR = 5\\text{ cm}$ into $\\triangle PRT$"
+          },
+          {
+            "step_latex": "$x = \\sqrt{169}$",
+            "explanation_short": "Add $25 + 144 = 169$ and take the positive square root"
+          }
+        ],
+        "faded_step_prompt_latex": "$x = \\square$",
+        "faded_step_canonical_answer": "13"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Right-angled triangles $PQR$ and $TQR$ share vertical side $QR$, with $\\angle PQR = \\angle TQR = 90^\\circ$. Given $PQ = 6\\text{ cm}$, $PR = 10\\text{ cm}$, and $RT = 17\\text{ cm}$, calculate $QT = x$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$QR^2 = 10^2 - 6^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Subtract to find shared shorter side $QR$ in $\\triangle PQR$"
+          },
+          {
+            "step_latex": "$QR = 8\\text{ cm}$",
+            "explanation_short": "Evaluate $\\sqrt{100 - 36} = 8\\text{ cm}$"
+          },
+          {
+            "step_latex": "$x^2 = 17^2 - 8^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Subtract again in $\\triangle TQR$ to find shorter side $QT$"
+          },
+          {
+            "step_latex": "$x = \\sqrt{225}$",
+            "explanation_short": "Evaluate $289 - 64 = 225$ and take the positive square root"
+          }
+        ],
+        "faded_step_prompt_latex": "$x = \\square$",
+        "faded_step_canonical_answer": "15"
+      }
+    },
+    {
+      "kp_id": "kp_mea_009_composite_perimeter_and_isosceles",
+      "cognitive_level": 2,
+      "title": "Composite 2D Perimeter and Isosceles Triangle Altitude Area",
+      "rule_summary_sa_latex": "For composite perimeter, use Pythagoras to find any missing **outer** edge and **never** add dashed internal seams. For an isosceles triangle with full base $B$ and equal slant sides $s$, **halve the base** first ($m = \\dfrac{B}{2}$), find altitude $h = \\sqrt{s^2 - m^2}$, then compute $A = \\dfrac{1}{2}Bh$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Composite figure $PQRTU$ joins rectangle $PQRT$ ($PQ = 11\\text{ cm}$, $PT = 8\\text{ cm}$) to right-angled $\\triangle QRU$ ($QU = 6\\text{ cm}$) along dashed seam $QR$. Calculate the outer perimeter $P$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$RU^2 = 6^2 + 8^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find the missing slanted outer edge $RU$ first"
+          },
+          {
+            "step_latex": "$RU = 10\\text{ cm}$",
+            "explanation_short": "Evaluate $\\sqrt{36 + 64} = 10\\text{ cm}$"
+          },
+          {
+            "step_latex": "$P = 11 + 6 + 10 + 11 + 8$",
+            "explanation_short": "Add only the five outer edges (exclude dashed internal edge $QR$)"
+          }
+        ],
+        "faded_step_prompt_latex": "$P = \\square$",
+        "faded_step_canonical_answer": "46"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Isosceles $\\triangle PQR$ has equal slant sides $PQ = PR = 13\\text{ cm}$ and full base $QR = 10\\text{ cm}$. Find perpendicular altitude $h$, then calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$m = 10 \\div 2$",
+            "explanation_short": "Halve the full base because the altitude bisects an isosceles base"
+          },
+          {
+            "step_latex": "$h^2 = 13^2 - 5^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Subtract half-base squared from slant side squared"
+          },
+          {
+            "step_latex": "$h = 12\\text{ cm}$",
+            "explanation_short": "Take the positive square root of $144$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 10 \\times 12$",
+            "explanation_short": "Multiply half the full base by perpendicular height $h$"
+          }
+        ],
+        "faded_step_prompt_latex": "$A = \\square$",
+        "faded_step_canonical_answer": "60"
+      }
+    },
+    {
+      "kp_id": "kp_mea_009_shaded_cutout_and_surds",
+      "cognitive_level": 3,
+      "title": "Shaded Cut-Out Figures and Unrounded Surd Intermediates",
+      "rule_summary_sa_latex": "In shaded cut-out or surd composite problems, keep intermediate square roots **exact (unrounded)** until the final step: $A_{\\text{shaded}} = A_{\\text{outer}} - A_{\\text{cut-out}}$. Round only the final non-integer answer to $2$ decimal places (`ROUND_HALF_UP`) using a decimal comma ($,$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "A rectangular plate ($15\\text{ cm} \\times 10\\text{ cm}$) has a right-angled corner triangle cut out with hypotenuse $9\\text{ cm}$ and leg $6\\text{ cm}$. Calculate the shaded area (in $\\text{cm}^2$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$a = \\sqrt{9^2 - 6^2} \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Keep the unknown cut-out leg in exact surd form $\\sqrt{45}$"
+          },
+          {
+            "step_latex": "$A_{\\text{rect}} = 15 \\times 10$",
+            "explanation_short": "Calculate the full outer rectangle area ($150\\text{ cm}^2$)"
+          },
+          {
+            "step_latex": "$A_{\\text{shaded}} = 150 - \\dfrac{1}{2} \\times 6 \\times \\sqrt{45}$",
+            "explanation_short": "Subtract the unrounded triangle area before rounding once at the end"
+          }
+        ],
+        "faded_step_prompt_latex": "$A_{\\text{shaded}} = \\square$",
+        "faded_step_canonical_answer": "129,88"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Rectangle $PQRT$ ($10\\text{ cm} \\times 7\\text{ cm}$) is joined along dashed seam $QR$ to right-angled $\\triangle QRU$ with base $QU = 5\\text{ cm}$. Calculate the outer perimeter $P$ (in $\\text{cm}$) to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$RU = \\sqrt{5^2 + 7^2} \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Keep the slanted hypotenuse in exact surd form $\\sqrt{74}$"
+          },
+          {
+            "step_latex": "$P = 10 + 5 + 10 + 7 + \\sqrt{74}$",
+            "explanation_short": "Add the five outer edges without the dashed internal seam"
+          },
+          {
+            "step_latex": "$P = 32 + \\sqrt{74}$",
+            "explanation_short": "Evaluate and round once to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "$P = \\square$",
+        "faded_step_canonical_answer": "40,60"
+      }
+    },
+    {
+      "kp_id": "kp_mea_009_contextual_2d_measurement",
+      "cognitive_level": 4,
+      "title": "Contextual 2D Measurement: Ladders, Field Shortcuts, and Guy-Wires",
+      "rule_summary_sa_latex": "Translate real-world 2D problems (shifted ladders, rectangular field shortcuts, or radio masts with guy-wires) into right-angled triangles. Apply Pythagoras to each triangle separately, keep unrounded intermediates, and answer the exact contextual difference or total requested.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A $25\\text{ m}$ ladder leans against a vertical wall with its foot $7\\text{ m}$ from the wall. The top slips $4\\text{ m}$ down the wall. How many metres outward does the foot slide?",
+        "modelled_steps": [
+          {
+            "step_latex": "$h_1^2 = 25^2 - 7^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find initial wall height $h_1 = 24\\text{ m}$"
+          },
+          {
+            "step_latex": "$h_2 = 24 - 4$",
+            "explanation_short": "Subtract the $4\\text{ m}$ drop to get new height $h_2 = 20\\text{ m}$"
+          },
+          {
+            "step_latex": "$d_2^2 = 25^2 - 20^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find new foot distance $d_2 = 15\\text{ m}$ using the same $25\\text{ m}$ ladder"
+          },
+          {
+            "step_latex": "$\\text{Slide} = 15 - 7$",
+            "explanation_short": "Subtract initial foot distance from new foot distance"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Slide} = \\square$",
+        "faded_step_canonical_answer": "8"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A rectangular sports field is $40\\text{ m}$ long and $30\\text{ m}$ wide. How many metres shorter is walking diagonally across the field than walking along two adjacent edges?",
+        "modelled_steps": [
+          {
+            "step_latex": "$d^2 = 40^2 + 30^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Calculate the diagonal shortcut length $d = 50\\text{ m}$"
+          },
+          {
+            "step_latex": "$\\text{Edges} = 40 + 30$",
+            "explanation_short": "Add the two adjacent sides ($70\\text{ m}$)"
+          },
+          {
+            "step_latex": "$\\text{Saved} = 70 - 50$",
+            "explanation_short": "Subtract the diagonal distance from the two-edge distance"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Saved} = \\square$",
+        "faded_step_canonical_answer": "20"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "pyth_bridge_find_outer_hyp",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a1": { "choices": [6, 9, 12, 15, 18] },
+            "b1": { "choices": [8, 12, 16, 20, 24] },
+            "bridge": { "choices": [10, 15, 20, 25, 30] },
+            "b2": { "choices": [8, 15, 16, 20, 21, 24, 36, 40] },
+            "constraints": ["bridge > 0"]
+          },
+          "prompt_template": "Two joined right-angled triangles share bridge side $y$. Find bridge $y$ first, then calculate outer hypotenuse $x$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$y^2 = [[a1]]^2 + [[b1]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[bridge]]^2 + [[b2]]^2 \\quad (\\text{Pythagoras})$",
+            "$x = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "pyth_bridge_find_outer_leg",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a1": { "choices": [5, 7, 8, 9, 10, 12, 15] },
+            "c1": { "choices": [13, 15, 17, 20, 25, 26] },
+            "bridge": { "choices": [8, 12, 15, 16, 20, 24] },
+            "c2": { "choices": [10, 15, 17, 20, 25, 26, 29, 30, 34, 37, 39] },
+            "constraints": ["c1 > a1", "c2 > bridge"]
+          },
+          "prompt_template": "Two back-to-back right-angled triangles share vertical bridge side $y$. Find $y$ first, then calculate shorter side $x$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$y^2 = [[c1]]^2 - [[a1]]^2 \\quad (\\text{Pythagoras})$",
+            "$x^2 = [[c2]]^2 - [[bridge]]^2 \\quad (\\text{Pythagoras})$",
+            "$x = [[ans_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "pyth_composite_rect_tri_perimeter",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "rect_len": { "choices": [8, 9, 10, 12, 14, 15, 16, 18] },
+            "h": { "choices": [4, 6, 8, 12, 15] },
+            "b": { "choices": [3, 5, 6, 8, 9] },
+            "s": { "choices": [5, 10, 13, 15, 17] },
+            "constraints": ["s > h", "s > b"]
+          },
+          "prompt_template": "A rectangle is joined along a dashed internal edge to a right-angled triangle. Find the missing slanted side, then calculate the outer perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$s^2 = [[b]]^2 + [[h]]^2 \\quad (\\text{Pythagoras})$",
+            "$P = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "pyth_isosceles_triangle_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "full_base": { "choices": [14, 16, 18, 20, 22, 24, 28, 30, 32] },
+            "s": { "choices": [17, 25, 26, 34, 37, 39, 41, 50, 61] },
+            "constraints": ["s > full_base"]
+          },
+          "prompt_template": "An isosceles triangle has equal slant sides $s = [[s]]\\text{ cm}$ and full base $[[full_base]]\\text{ cm}$. Use Pythagoras to find altitude $h$, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$h^2 = [[s]]^2 - [[half_base]]^2 \\quad (\\text{Pythagoras})$",
+            "$A = [[ans_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "pyth_shaded_cutout_surd_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "rect_len": { "choices": [14, 16, 18, 20, 22] },
+            "rect_wid": { "choices": [10, 11, 12, 13, 14] },
+            "cut_b": { "choices": [5, 6, 7, 8] },
+            "cut_c": { "choices": [9, 10, 11, 12, 13] },
+            "constraints": ["cut_c > cut_b", "rect_len > cut_b"]
+          },
+          "prompt_template": "A shaded rectangle has a right-angled corner triangle cut out. Keep intermediate values unrounded and calculate the remaining shaded area to $2$ decimal places (decimal comma). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{shaded}} = [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "pyth_composite_surd_perimeter",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "rect_len": { "choices": [9, 11, 12, 13, 14, 15] },
+            "h": { "choices": [5, 6, 7, 8, 9] },
+            "b": { "choices": [4, 5, 6, 7, 8] },
+            "constraints": ["h > 0", "b > 0"]
+          },
+          "prompt_template": "A rectangle is joined along a dashed internal edge to a right-angled triangle. Calculate the outer perimeter to $2$ decimal places (decimal comma). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$P = [[ans_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "pyth_context_ladder_shift",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "ladder": { "choices": [10, 13, 15, 17, 20, 25, 26, 30, 50] },
+            "d1": { "choices": [5, 6, 7, 8, 9, 10, 12, 14, 15] },
+            "constraints": ["ladder > d1"]
+          },
+          "prompt_template": "A ladder leans against a vertical wall and slips down. Calculate how far the foot slides outward (in $\\text{m}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$\\text{Slide} = [[ans_val]]\\text{ m}$"
+          ]
+        },
+        {
+          "task_id": "pyth_context_field_shortcut_and_mast",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "h_or_len": { "choices": [12, 15, 20, 24, 30, 45, 50, 60, 80] },
+            "w_or_span": { "choices": [16, 20, 25, 35, 40, 60] },
+            "constraints": ["h_or_len > 0"]
+          },
+          "prompt_template": "Apply Pythagoras to the 2D measurement context and calculate the required distance (in $\\text{m}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$d = [[ans_val]]\\text{ m}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "added_instead_of_subtracted_shorter_side",
+      "applies_to_tasks": [
+        "pyth_bridge_find_outer_leg",
+        "pyth_isosceles_triangle_area",
+        "pyth_shaded_cutout_surd_area",
+        "pyth_context_ladder_shift",
+        "pyth_context_field_shortcut_and_mast"
+      ],
+      "trigger_condition": "(task_id in ('pyth_bridge_find_outer_leg', 'pyth_isosceles_triangle_area', 'pyth_shaded_cutout_surd_area', 'pyth_context_ladder_shift') and abs(submitted_value - wrong_add_val) < 0.05) or (task_id == 'pyth_context_field_shortcut_and_mast' and sub_variant == 'mast_guy_wires' and abs(submitted_value - wrong_add_val) < 0.05)",
+      "feedback": "When finding a shorter side (leg) of a right-angled triangle, subtract the known leg squared from the hypotenuse squared instead of adding."
+    },
+    {
+      "trap_id": "forgot_square_root",
+      "applies_to_tasks": [
+        "pyth_bridge_find_outer_hyp",
+        "pyth_bridge_find_outer_leg",
+        "pyth_composite_rect_tri_perimeter",
+        "pyth_composite_surd_perimeter"
+      ],
+      "trigger_condition": "abs(submitted_value - wrong_nosqrt_val) < 0.05",
+      "feedback": "Pythagoras gives the square of the unknown side: remember to take the square root before stating the final length or adding it to a perimeter."
+    },
+    {
+      "trap_id": "forgot_to_halve_isosceles_base",
+      "applies_to_tasks": [
+        "pyth_isosceles_triangle_area"
+      ],
+      "trigger_condition": "abs(submitted_value - wrong_no_halve_val) < 0.05",
+      "feedback": "The perpendicular altitude bisects the base of an isosceles triangle: halve the full base before applying Pythagoras."
+    },
+    {
+      "trap_id": "included_internal_edge_in_perimeter",
+      "applies_to_tasks": [
+        "pyth_composite_rect_tri_perimeter",
+        "pyth_composite_surd_perimeter"
+      ],
+      "trigger_condition": "abs(submitted_value - wrong_incl_internal_val) < 0.05",
+      "feedback": "Perimeter measures only the outer boundary of a composite figure: do not add the dashed internal seam."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_005",
+    "gr9_mea_004"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_005": 0.6,
+    "gr9_mea_004": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_005": 0.3,
+    "gr9_mea_004": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

@@ -1,0 +1,439 @@
+{
+  "node_id": "gr9_mea_001",
+  "title": "Area and Perimeter of a Parallelogram",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 1,
+  "generator_module": "generators.grade9.gr9_mea_001",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 60,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_001_direct_area",
+      "cognitive_level": 1,
+      "title": "Area of a Parallelogram Using Perpendicular Height",
+      "rule_summary_sa_latex": "The area of a parallelogram is $A = b \\times h$, where $h$ is the perpendicular height meeting base $b$ at $90^\\circ$ (inside or outside the figure). Never use the slanted side $s$ as the height.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Parallelogram $PQRT$ has base $b = 11\\text{ cm}$, perpendicular height $h = 4\\text{ cm}$, and slant side $s = 6\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = b \\times h$",
+            "explanation_short": "Write the area formula for a parallelogram using perpendicular height"
+          },
+          {
+            "step_latex": "$A = 11 \\times 4$",
+            "explanation_short": "Substitute base $11\\text{ cm}$ and perpendicular height $4\\text{ cm}$ (ignore slant side $6\\text{ cm}$)"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "44"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Parallelogram $DEFG$ has base $b = 9\\text{ m}$, external perpendicular height $h = 5\\text{ m}$, and slant side $s = 7\\text{ m}$. Calculate the area $A$ (in $\\text{m}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = b \\times h$",
+            "explanation_short": "Select the perpendicular height marked with the $90^\\circ$ square"
+          },
+          {
+            "step_latex": "$A = 9 \\times 5$",
+            "explanation_short": "Substitute $b = 9\\text{ m}$ and $h = 5\\text{ m}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{m}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "45"
+      }
+    },
+    {
+      "kp_id": "kp_mea_001_perimeter_and_unit_conversion",
+      "cognitive_level": 2,
+      "title": "Perimeter of a Parallelogram and Unit Conversion",
+      "rule_summary_sa_latex": "Opposite sides of a parallelogram are equal, so perimeter $P = 2(b + s)$ uses only outer sides (never the internal height $h$). Before calculating area or perimeter, convert all lengths to the same unit ($10\\text{ mm} = 1\\text{ cm}$; $100\\text{ cm} = 1\\text{ m}$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "Parallelogram $PQRT$ has base $b = 14\\text{ cm}$, slant side $s = 9\\text{ cm}$, and perpendicular height $h = 7\\text{ cm}$. Calculate the perimeter $P$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$P = 2(b + s)$",
+            "explanation_short": "Use outer sides $b$ and $s$ for perimeter (ignore internal height $h$)"
+          },
+          {
+            "step_latex": "$P = 2(14 + 9)$",
+            "explanation_short": "Substitute $b = 14\\text{ cm}$ and $s = 9\\text{ cm}$"
+          },
+          {
+            "step_latex": "$P = 2 \\times 23$",
+            "explanation_short": "Add inside the brackets first"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the perimeter (in $\\text{cm}$): $P = \\square$",
+        "faded_step_canonical_answer": "46"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Parallelogram $DEFG$ has base $b = 12\\text{ cm}$, perpendicular height $h = 50\\text{ mm}$, and slant side $s = 7\\text{ cm}$. Calculate the area $A$ in $\\text{cm}^2$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$50\\text{ mm} = 5\\text{ cm}$",
+            "explanation_short": "Convert millimetres to centimetres by dividing by $10$"
+          },
+          {
+            "step_latex": "$A = b \\times h$",
+            "explanation_short": "Write the parallelogram area formula"
+          },
+          {
+            "step_latex": "$A = 12 \\times 5$",
+            "explanation_short": "Multiply base and perpendicular height in matching units"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "60"
+      }
+    },
+    {
+      "kp_id": "kp_mea_001_reverse_and_two_altitudes",
+      "cognitive_level": 3,
+      "title": "Reverse-Solving Dimensions and Two-Altitude Equivalence",
+      "rule_summary_sa_latex": "To find a missing base or perpendicular height from the area, divide: $h = \\dfrac{A}{b}$ or $b = \\dfrac{A}{h}$. Because the same parallelogram has one unique area, its two base-height pairs satisfy $b_1 \\times h_1 = b_2 \\times h_2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Parallelogram $PQRT$ has area $A = 96\\text{ cm}^2$, base $b = 12\\text{ cm}$, and slant side $s = 10\\text{ cm}$. Calculate the perpendicular height $h$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = b \\times h$",
+            "explanation_short": "Start with the parallelogram area formula"
+          },
+          {
+            "step_latex": "$96 = 12 \\times h$",
+            "explanation_short": "Substitute the given area and base"
+          },
+          {
+            "step_latex": "$h = \\dfrac{96}{12}$",
+            "explanation_short": "Divide both sides by $12$ to isolate $h$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the perpendicular height (in $\\text{cm}$): $h = \\square$",
+        "faded_step_canonical_answer": "8"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Parallelogram $DEFG$ has base $15\\text{ cm}$ with height $6\\text{ cm}$, and slant base $10\\text{ cm}$ with unknown perpendicular height $x$. Calculate $x$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = 15 \\times 6$",
+            "explanation_short": "Find the area using the first base and its perpendicular height"
+          },
+          {
+            "step_latex": "$A = 90\\text{ cm}^2$",
+            "explanation_short": "Compute the parallelogram area"
+          },
+          {
+            "step_latex": "$x = \\dfrac{90}{10}$",
+            "explanation_short": "Divide the same area by the second base $10\\text{ cm}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the second height (in $\\text{cm}$): $x = \\square$",
+        "faded_step_canonical_answer": "9"
+      }
+    },
+    {
+      "kp_id": "kp_mea_001_pythagoras_and_tiling",
+      "cognitive_level": 4,
+      "title": "Parallelograms With Pythagoras and Tiling Cost Applications",
+      "rule_summary_sa_latex": "When the perpendicular height $h$ is unknown, use the right-angled triangle formed by the altitude and slant side: $h^2 + d^2 = s^2 \\ (\\text{Pythagoras})$, then compute $A = b \\times h$. For flooring or tiling cost, multiply area (in $\\text{m}^2$) by the cost per square metre.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Parallelogram $PQRT$ has base $14\\text{ cm}$, slant side $13\\text{ cm}$, and a $5\\text{ cm}$ horizontal base leg under the altitude. Use Pythagoras to find $h$, then calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$h^2 + 5^2 = 13^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply Pythagoras to the right-angled triangle with hypotenuse $13\\text{ cm}$"
+          },
+          {
+            "step_latex": "$h^2 = 169 - 25$",
+            "explanation_short": "Subtract $5^2$ from $13^2$ to isolate $h^2$"
+          },
+          {
+            "step_latex": "$h = 12\\text{ cm}$",
+            "explanation_short": "Take the positive square root of $144$"
+          },
+          {
+            "step_latex": "$A = 14 \\times 12$",
+            "explanation_short": "Multiply full base $14\\text{ cm}$ by perpendicular height $12\\text{ cm}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "168"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A parallelogram patio has base $8\\text{ m}$, perpendicular height $4\\text{ m}$, and slant edge $5\\text{ m}$. Paving costs $\\text{R}120$ per $\\text{m}^2$. Calculate the total cost (in Rand).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = 8 \\times 4$",
+            "explanation_short": "Calculate the patio area using base and perpendicular height"
+          },
+          {
+            "step_latex": "$A = 32\\text{ m}^2$",
+            "explanation_short": "Find the area in square metres"
+          },
+          {
+            "step_latex": "$\\text{Cost} = 32 \\times 120$",
+            "explanation_short": "Multiply area by $\\text{R}120$ per $\\text{m}^2$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total cost in Rand: $\\text{Cost} = \\square$",
+        "faded_step_canonical_answer": "3840"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "para_area_internal_alt",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b": { "choices": [8, 9, 10, 12, 14, 15, 16, 18] },
+            "h": { "choices": [4, 5, 6, 7, 8, 9] },
+            "s": { "choices": [6, 7, 8, 9, 10, 11, 12] },
+            "constraints": ["s > h", "b * h != 2 * (b + s)"]
+          },
+          "prompt_template": "Parallelogram $PQRT$ has base $b = [[b]]\\text{ cm}$, perpendicular height $h = [[h]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = b \\times h$",
+            "$A = [[b]] \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "para_area_external_alt",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b": { "choices": [7, 8, 10, 11, 12, 14, 15] },
+            "h": { "choices": [4, 5, 6, 7, 8] },
+            "s": { "choices": [6, 7, 8, 9, 10, 11] },
+            "constraints": ["s > h", "b * h != 2 * (b + s)"]
+          },
+          "prompt_template": "Parallelogram $DEFG$ has base $b = [[b]]\\text{ cm}$, external perpendicular height $h = [[h]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = b \\times h$",
+            "$A = [[b]] \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "para_perimeter_with_height_distractor",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b": { "choices": [9, 11, 12, 13, 15, 16, 18] },
+            "s": { "choices": [6, 7, 8, 9, 10, 11] },
+            "h": { "choices": [4, 5, 6, 7, 8] },
+            "constraints": ["s > h", "2 * (b + s) != b * h"]
+          },
+          "prompt_template": "Parallelogram $PQRT$ has base $b = [[b]]\\text{ cm}$, slant side $s = [[s]]\\text{ cm}$, and perpendicular height $h = [[h]]\\text{ cm}$. Calculate the perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[perim_val]]",
+          "solution_steps_template": [
+            "$P = 2(b + s)$",
+            "$P = 2([[b]] + [[s]])$",
+            "$P = [[perim_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "para_area_unit_conversion",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b_conv": { "choices": [8, 10, 12, 14, 15, 16] },
+            "h_conv": { "choices": [4, 5, 6, 7, 8] },
+            "s_conv": { "choices": [6, 7, 8, 9, 10, 11] },
+            "constraints": ["s_conv > h_conv"]
+          },
+          "prompt_template": "Parallelogram $DEFG$ has base $b = [[b_raw]]\\text{ cm}$ and perpendicular height $h = [[h_raw]]\\text{ mm}$. Convert to matching units and calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = b \\times h$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "para_reverse_missing_dim",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "area_val": { "choices": [48, 60, 72, 84, 96, 108, 120] },
+            "known_dim": { "choices": [6, 8, 9, 10, 12] },
+            "constraints": ["known_dim > 1"]
+          },
+          "prompt_template": "Parallelogram $PQRT$ has area $A = [[area_val]]\\text{ cm}^2$ and base $b = [[known_dim]]\\text{ cm}$. Calculate the perpendicular height $h$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A = b \\times h$",
+            "$h = \\dfrac{[[area_val]]}{[[known_dim]]}$",
+            "$h = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "para_two_altitudes",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b1": { "choices": [10, 12, 15, 16, 18, 20] },
+            "h1": { "choices": [4, 5, 6, 8, 9] },
+            "b2": { "choices": [8, 10, 12, 15] },
+            "constraints": ["b1 != b2"]
+          },
+          "prompt_template": "Parallelogram $DEFG$ has base $[[b1]]\\text{ cm}$ with height $[[h1]]\\text{ cm}$, and slant side $[[b2]]\\text{ cm}$ with perpendicular height $x$. Calculate $x$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[h2]]",
+          "solution_steps_template": [
+            "$A = [[b1]] \\times [[h1]]$",
+            "$x = \\dfrac{[[area_val]]}{[[b2]]}$",
+            "$x = [[h2]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "para_pythagoras_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "b": { "choices": [10, 12, 14, 16, 18, 20] },
+            "h": { "choices": [4, 6, 8, 12, 15] },
+            "s": { "choices": [5, 10, 13, 15, 17] },
+            "constraints": ["s > h"]
+          },
+          "prompt_template": "Parallelogram $PQRT$ has base $[[b]]\\text{ cm}$ and slant side $[[s]]\\text{ cm}$. Use Pythagoras to find perpendicular height $h$, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$h^2 = [[s]]^2 - [[leg]]^2 \\quad (\\text{Pythagoras})$",
+            "$A = [[b]] \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "para_flooring_cost",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "b": { "choices": [6, 7, 8, 9, 10, 12] },
+            "h": { "choices": [4, 5, 6, 7] },
+            "s": { "choices": [5, 6, 7, 8, 9] },
+            "rate": { "choices": [85, 95, 110, 125, 140, 150] },
+            "constraints": ["s > h"]
+          },
+          "prompt_template": "A parallelogram courtyard has base $[[b]]\\text{ m}$, perpendicular height $[[h]]\\text{ m}$, and slant side $[[s]]\\text{ m}$. Tiling costs $\\text{R}[[rate]]$ per $\\text{m}^2$. Calculate the total cost in Rand. Enter the numeric value only.",
+          "target_answer": "[[cost_val]]",
+          "solution_steps_template": [
+            "$A = [[b]] \\times [[h]]$",
+            "$\\text{Cost} = [[area_val]] \\times [[rate]]$",
+            "$\\text{Cost} = \\text{R}[[cost_val]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_slant_side_as_height",
+      "applies_to_tasks": [
+        "para_area_internal_alt",
+        "para_area_external_alt",
+        "para_area_unit_conversion",
+        "para_pythagoras_area",
+        "para_flooring_cost"
+      ],
+      "trigger_condition": "(task_id in ('para_area_internal_alt', 'para_area_external_alt', 'para_pythagoras_area') and abs(submitted_value - (b * s)) < 0.01) or (task_id == 'para_area_unit_conversion' and abs(submitted_value - (b_conv * s_conv)) < 0.01) or (task_id == 'para_flooring_cost' and abs(submitted_value - (b * s * rate)) < 0.02)",
+      "feedback": "Check which length is perpendicular to the base: area uses the perpendicular height marked with the 90 degree square, not the slanted side."
+    },
+    {
+      "trap_id": "confused_perimeter_and_area",
+      "applies_to_tasks": [
+        "para_area_internal_alt",
+        "para_area_external_alt",
+        "para_perimeter_with_height_distractor",
+        "para_pythagoras_area",
+        "para_flooring_cost"
+      ],
+      "trigger_condition": "(task_id in ('para_area_internal_alt', 'para_area_external_alt', 'para_pythagoras_area') and abs(submitted_value - (2 * (b + s))) < 0.01) or (task_id == 'para_perimeter_with_height_distractor' and abs(submitted_value - (b * h)) < 0.01) or (task_id == 'para_flooring_cost' and abs(submitted_value - (2 * (b + s) * rate)) < 0.02)",
+      "feedback": "Check whether the question asks for perimeter (distance around the outer edges) or area (space inside using base times perpendicular height)."
+    },
+    {
+      "trap_id": "forgot_unit_conversion",
+      "applies_to_tasks": [
+        "para_area_unit_conversion"
+      ],
+      "trigger_condition": "abs(submitted_value - (b_raw * h_raw)) < 0.01",
+      "feedback": "Convert both measurements to the same required unit before multiplying: 10 mm = 1 cm and 100 cm = 1 m."
+    },
+    {
+      "trap_id": "multiplied_instead_of_divided",
+      "applies_to_tasks": [
+        "para_reverse_missing_dim",
+        "para_two_altitudes"
+      ],
+      "trigger_condition": "(task_id == 'para_reverse_missing_dim' and abs(submitted_value - (area_val * known_dim)) < 0.01) or (task_id == 'para_two_altitudes' and abs(submitted_value - (b1 * h1 * b2)) < 0.01)",
+      "feedback": "Since A = b x h, divide the area by the known base or height instead of multiplying."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_002",
+    "gr9_equ_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_002": 0.6,
+    "gr9_equ_001": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_002": 0.25,
+    "gr9_equ_001": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

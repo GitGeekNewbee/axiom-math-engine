@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 59,
-  "edge_count": 116,
+  "node_count": 65,
+  "edge_count": 128,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -366,6 +366,66 @@
     {
       "prerequisite_id": "gr9_num_002",
       "target_id": "gr9_int_002",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_ssg_002",
+      "target_id": "gr9_mea_001",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_mea_001",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_mea_001",
+      "target_id": "gr9_mea_002",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_ssg_002",
+      "target_id": "gr9_mea_002",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_mea_002",
+      "target_id": "gr9_mea_003",
+      "weight": 0.7
+    },
+    {
+      "prerequisite_id": "gr9_mea_001",
+      "target_id": "gr9_mea_004",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_equ_001",
+      "target_id": "gr9_mea_004",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_mea_001",
+      "target_id": "gr9_mea_005",
+      "weight": 0.4
+    },
+    {
+      "prerequisite_id": "gr9_mea_004",
+      "target_id": "gr9_mea_005",
+      "weight": 0.35
+    },
+    {
+      "prerequisite_id": "gr9_exp_002",
+      "target_id": "gr9_mea_005",
+      "weight": 0.25
+    },
+    {
+      "prerequisite_id": "gr9_ssg_005",
+      "target_id": "gr9_mea_009",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_mea_004",
+      "target_id": "gr9_mea_009",
       "weight": 0.4
     },
     {
@@ -820,7 +880,8 @@
         "gr9_alg_002",
         "gr9_alg_003",
         "gr9_alg_005",
-        "gr9_alg_011"
+        "gr9_alg_011",
+        "gr9_mea_005"
       ]
     },
     "gr9_exp_003": {
@@ -2076,6 +2137,8 @@
         "gr9_equ_002",
         "gr9_equ_004",
         "gr9_equ_005",
+        "gr9_mea_001",
+        "gr9_mea_004",
         "gr9_pfa_016"
       ]
     },
@@ -2266,7 +2329,8 @@
       },
       "unlocks": [
         "gr9_ssg_002",
-        "gr9_ssg_015"
+        "gr9_ssg_015",
+        "gr9_mea_009"
       ]
     },
     "gr9_ssg_002": {
@@ -2305,7 +2369,9 @@
       },
       "unlocks": [
         "gr9_ssg_014",
-        "gr9_ssg_003"
+        "gr9_ssg_003",
+        "gr9_mea_001",
+        "gr9_mea_002"
       ]
     },
     "gr9_ssg_014": {
@@ -2653,6 +2719,231 @@
       "fire_credit_weights": {
         "gr9_equ_001": 0.45,
         "gr9_alg_001": 0.25
+      },
+      "unlocks": []
+    },
+    "gr9_mea_001": {
+      "node_id": "gr9_mea_001",
+      "title": "Area and Perimeter of a Parallelogram",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_001",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 1,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_002",
+        "gr9_equ_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_002",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_002": 0.25,
+        "gr9_equ_001": 0.2
+      },
+      "unlocks": [
+        "gr9_mea_002",
+        "gr9_mea_004",
+        "gr9_mea_005"
+      ]
+    },
+    "gr9_mea_002": {
+      "node_id": "gr9_mea_002",
+      "title": "Area and Perimeter of a Rhombus",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_002",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 2,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_mea_001",
+        "gr9_ssg_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_mea_001",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_ssg_002",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_mea_001": 0.3,
+        "gr9_ssg_002": 0.2
+      },
+      "unlocks": [
+        "gr9_mea_003"
+      ]
+    },
+    "gr9_mea_003": {
+      "node_id": "gr9_mea_003",
+      "title": "Area and Perimeter of a Kite",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_003",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 3,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_mea_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_mea_002",
+          "weight": 0.7
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_mea_002": 0.35
+      },
+      "unlocks": []
+    },
+    "gr9_mea_004": {
+      "node_id": "gr9_mea_004",
+      "title": "Area and Perimeter of a Trapezium",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_004",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 65,
+      "display_order": 4,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_mea_001",
+        "gr9_equ_001"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_mea_001",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_equ_001",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_mea_001": 0.3,
+        "gr9_equ_001": 0.2
+      },
+      "unlocks": [
+        "gr9_mea_005",
+        "gr9_mea_009"
+      ]
+    },
+    "gr9_mea_005": {
+      "node_id": "gr9_mea_005",
+      "title": "Effect of Scaling 2D Dimensions on Perimeter and Area",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_005",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": false,
+      "target_seconds_per_item": 65,
+      "display_order": 5,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_mea_001",
+        "gr9_mea_004",
+        "gr9_exp_002"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_mea_001",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_mea_004",
+          "weight": 0.35
+        },
+        {
+          "prerequisite_id": "gr9_exp_002",
+          "weight": 0.25
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_mea_001": 0.2,
+        "gr9_mea_004": 0.2,
+        "gr9_exp_002": 0.15
+      },
+      "unlocks": []
+    },
+    "gr9_mea_009": {
+      "node_id": "gr9_mea_009",
+      "title": "Pythagoras in Composite 2D Figures and Measurement",
+      "grade": 9,
+      "term": 3,
+      "topic": "Measurement",
+      "generator_module": "generators.grade9.gr9_mea_009",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 75,
+      "display_order": 6,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_005",
+        "gr9_mea_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_005",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_mea_004",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_005": 0.3,
+        "gr9_mea_004": 0.2
       },
       "unlocks": []
     },

@@ -1,0 +1,436 @@
+{
+  "node_id": "gr9_mea_002",
+  "title": "Area and Perimeter of a Rhombus",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 2,
+  "generator_module": "generators.grade9.gr9_mea_002",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_002_direct_area",
+      "cognitive_level": 1,
+      "title": "Area of a Rhombus Using Diagonals or Base and Height",
+      "rule_summary_sa_latex": "A rhombus has four equal sides and diagonals that bisect each other at $90^\\circ$. Calculate its area with $A = \\dfrac{1}{2} d_1 d_2$ (using the full diagonals) or $A = b \\times h$ (using side length $b$ and perpendicular height $h$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "Rhombus $KLMN$ has full diagonals $KM = 10\\text{ cm}$ and $LN = 14\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2} d_1 d_2$",
+            "explanation_short": "Write the diagonal area formula for a rhombus"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 10 \\times 14$",
+            "explanation_short": "Substitute both full diagonal lengths"
+          },
+          {
+            "step_latex": "$A = 5 \\times 14$",
+            "explanation_short": "Halve $10$ first before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "70"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Rhombus $PQRT$ has side length $b = 9\\text{ cm}$ and perpendicular height $h = 6\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = b \\times h$",
+            "explanation_short": "A rhombus is a special parallelogram, so $A = b \\times h$ applies"
+          },
+          {
+            "step_latex": "$A = 9 \\times 6$",
+            "explanation_short": "Substitute base $9\\text{ cm}$ and perpendicular height $6\\text{ cm}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "54"
+      }
+    },
+    {
+      "kp_id": "kp_mea_002_half_diagonals_and_perimeter",
+      "cognitive_level": 2,
+      "title": "Half-Diagonals and Perimeter of a Rhombus",
+      "rule_summary_sa_latex": "Because the diagonals of a rhombus bisect each other, double each half-diagonal first ($d_1 = 2 \\times \\text{half}_1$, $d_2 = 2 \\times \\text{half}_2$) before applying $A = \\dfrac{1}{2} d_1 d_2$. All four sides are equal, so perimeter $P = 4s$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In rhombus $KLMN$, diagonals bisect at $O$ with half-diagonals $KO = 4\\text{ cm}$ and $LO = 7\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$d_1 = 2 \\times 4$",
+            "explanation_short": "Double the first half-diagonal to get full diagonal $d_1 = 8\\text{ cm}$"
+          },
+          {
+            "step_latex": "$d_2 = 2 \\times 7$",
+            "explanation_short": "Double the second half-diagonal to get full diagonal $d_2 = 14\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 8 \\times 14$",
+            "explanation_short": "Substitute the full diagonals into $A = \\dfrac{1}{2} d_1 d_2$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "56"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Rhombus $PQRT$ has side length $s = 11\\text{ cm}$. Calculate the perimeter $P$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$P = 4s$",
+            "explanation_short": "All four sides of a rhombus are equal in length"
+          },
+          {
+            "step_latex": "$P = 4 \\times 11$",
+            "explanation_short": "Multiply the side length by $4$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the perimeter (in $\\text{cm}$): $P = \\square$",
+        "faded_step_canonical_answer": "44"
+      }
+    },
+    {
+      "kp_id": "kp_mea_002_reverse_and_equate_formulas",
+      "cognitive_level": 3,
+      "title": "Reverse-Solving a Diagonal and Equating Area Formulas",
+      "rule_summary_sa_latex": "Given area $A$ and one diagonal $d_1$, double the area first before dividing: $d_2 = \\dfrac{2A}{d_1}$. You can also find perpendicular height $h$ by equating $\\dfrac{1}{2} d_1 d_2 = s \\times h$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Rhombus $KLMN$ has area $A = 84\\text{ cm}^2$ and diagonal $d_1 = 12\\text{ cm}$. Calculate the length of the other diagonal $d_2$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$84 = \\dfrac{1}{2} \\times 12 \\times d_2$",
+            "explanation_short": "Substitute area and $d_1$ into $A = \\dfrac{1}{2} d_1 d_2$"
+          },
+          {
+            "step_latex": "$84 = 6 \\times d_2$",
+            "explanation_short": "Simplify $\\dfrac{1}{2} \\times 12 = 6$"
+          },
+          {
+            "step_latex": "$d_2 = \\dfrac{84}{6}$",
+            "explanation_short": "Divide both sides by $6$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the second diagonal (in $\\text{cm}$): $d_2 = \\square$",
+        "faded_step_canonical_answer": "14"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Rhombus $PQRT$ has diagonals $d_1 = 6\\text{ cm}$, $d_2 = 8\\text{ cm}$, and side $s = 5\\text{ cm}$. Calculate perpendicular height $h$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 6 \\times 8$",
+            "explanation_short": "Find the area using the two diagonals"
+          },
+          {
+            "step_latex": "$A = 24\\text{ cm}^2$",
+            "explanation_short": "Evaluate the area"
+          },
+          {
+            "step_latex": "$h = \\dfrac{24}{5}$",
+            "explanation_short": "Equate $s \\times h = 24$ and divide by side $s = 5\\text{ cm}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Write the height as a decimal (in $\\text{cm}$): $h = \\square$",
+        "faded_step_canonical_answer": "4,8"
+      }
+    },
+    {
+      "kp_id": "kp_mea_002_pythagoras_rhombus",
+      "cognitive_level": 4,
+      "title": "Rhombus Diagonals and Area Using Pythagoras",
+      "rule_summary_sa_latex": "The diagonals of a rhombus bisect each other at $90^\\circ$, forming four congruent right-angled triangles with hypotenuse $s$ and legs $\\dfrac{d_1}{2}$ and $\\dfrac{d_2}{2}$. Use Pythagoras to find the missing half-diagonal, **double it** to get the full diagonal, then compute $A = \\dfrac{1}{2} d_1 d_2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Rhombus $KLMN$ has side $s = 13\\text{ cm}$ and diagonal $KM = 10\\text{ cm}$. Use Pythagoras to find the other diagonal and calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$KO = 5\\text{ cm}$",
+            "explanation_short": "Halve diagonal $KM = 10\\text{ cm}$ (diagonals of a rhombus bisect)"
+          },
+          {
+            "step_latex": "$LO^2 + 5^2 = 13^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply Pythagoras in right-angled $\\triangle KOL$"
+          },
+          {
+            "step_latex": "$LO = 12\\text{ cm}$",
+            "explanation_short": "Solve $LO^2 = 169 - 25 = 144$, so $LO = 12\\text{ cm}$"
+          },
+          {
+            "step_latex": "$LN = 24\\text{ cm}$",
+            "explanation_short": "Double $LO$ to obtain full diagonal $d_2$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 10 \\times 24$",
+            "explanation_short": "Substitute both full diagonals into the area formula"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "120"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Rhombus $PQRT$ has side $s = 10\\text{ cm}$ and diagonal $PR = 12\\text{ cm}$. Use Pythagoras to calculate the full length of the other diagonal $d_2$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$PO = 6\\text{ cm}$",
+            "explanation_short": "Halve diagonal $PR = 12\\text{ cm}$"
+          },
+          {
+            "step_latex": "$QO^2 = 10^2 - 6^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply Pythagoras in right-angled $\\triangle POQ$"
+          },
+          {
+            "step_latex": "$QO = 8\\text{ cm}$",
+            "explanation_short": "Take the positive square root of $64$"
+          },
+          {
+            "step_latex": "$d_2 = 2 \\times 8$",
+            "explanation_short": "Double the half-diagonal to get the full diagonal"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the full diagonal (in $\\text{cm}$): $d_2 = \\square$",
+        "faded_step_canonical_answer": "16"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "rhomb_area_full_diagonals",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [8, 10, 12, 14, 16, 18] },
+            "d2": { "choices": [6, 10, 12, 14, 16, 20] },
+            "side": { "choices": [5, 7, 9, 10, 11, 13] },
+            "constraints": ["d1 != d2"]
+          },
+          "prompt_template": "Rhombus $KLMN$ has full diagonals $d_1 = [[d1]]\\text{ cm}$ and $d_2 = [[d2]]\\text{ cm}$, with side $s = [[side]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "rhomb_area_base_height",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "side": { "choices": [7, 8, 9, 10, 12, 14, 15] },
+            "h": { "choices": [4, 5, 6, 7, 8, 9, 11] },
+            "constraints": ["side > h"]
+          },
+          "prompt_template": "Rhombus $PQRT$ has side length $b = [[side]]\\text{ cm}$ and perpendicular height $h = [[h]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = b \\times h$",
+            "$A = [[side]] \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "rhomb_area_half_diagonals",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "half_d1": { "choices": [3, 4, 5, 6, 7, 8, 9] },
+            "half_d2": { "choices": [4, 5, 6, 7, 8, 9, 11] },
+            "constraints": ["half_d1 != half_d2"]
+          },
+          "prompt_template": "In rhombus $KLMN$, diagonals bisect at $O$ with half-diagonals $[[half_d1]]\\text{ cm}$ and $[[half_d2]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$d_1 = 2 \\times [[half_d1]]$",
+            "$d_2 = 2 \\times [[half_d2]]$",
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "rhomb_perimeter_from_side",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "side": { "choices": [6, 7, 8, 9, 10, 12, 13, 15] }
+          },
+          "prompt_template": "Rhombus $PQRT$ has side length $s = [[side]]\\text{ cm}$. Calculate the perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[perim_val]]",
+          "solution_steps_template": [
+            "$P = 4s$",
+            "$P = 4 \\times [[side]]$",
+            "$P = [[perim_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "rhomb_reverse_diagonal",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [8, 10, 12, 14, 16, 18] },
+            "d2": { "choices": [6, 9, 10, 12, 14, 15] },
+            "constraints": ["d1 != d2"]
+          },
+          "prompt_template": "Rhombus $KLMN$ has area $A = [[area_val]]\\text{ cm}^2$ and diagonal $d_1 = [[d1]]\\text{ cm}$. Calculate the length of the other diagonal $d_2$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[d2]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$d_2 = \\dfrac{2 \\times [[area_val]]}{[[d1]]}$",
+            "$d_2 = [[d2]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "rhomb_equate_formulas_height",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [12, 18, 24, 30, 14] },
+            "d2": { "choices": [16, 24, 32, 40, 48] },
+            "side": { "choices": [10, 15, 20, 25] }
+          },
+          "prompt_template": "Rhombus $PQRT$ has diagonals $d_1 = [[d1]]\\text{ cm}$, $d_2 = [[d2]]\\text{ cm}$, and side $s = [[side]]\\text{ cm}$. Equate the two area formulas to find perpendicular height $h$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[h_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$h = \\dfrac{[[area_val]]}{[[side]]}$",
+            "$h = [[h_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "rhomb_pythagoras_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "side": { "choices": [5, 10, 13, 15, 17, 20, 25] },
+            "d1": { "choices": [6, 10, 12, 16, 18, 24] }
+          },
+          "prompt_template": "Rhombus $KLMN$ has side $s = [[side]]\\text{ cm}$ and diagonal $d_1 = [[d1]]\\text{ cm}$. Use Pythagoras to find the second diagonal, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$h_2^2 = [[side]]^2 - [[half_d1]]^2 \\quad (\\text{Pythagoras})$",
+            "$d_2 = 2 \\times [[half_d2]]$",
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "rhomb_pythagoras_second_diag",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "side": { "choices": [5, 10, 13, 15, 17, 20, 25] },
+            "d1": { "choices": [6, 10, 12, 16, 18, 24] }
+          },
+          "prompt_template": "Rhombus $PQRT$ has side $s = [[side]]\\text{ cm}$ and diagonal $d_1 = [[d1]]\\text{ cm}$. Use Pythagoras to calculate the full length of the second diagonal $d_2$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[d2]]",
+          "solution_steps_template": [
+            "$h_2^2 = [[side]]^2 - [[half_d1]]^2 \\quad (\\text{Pythagoras})$",
+            "$d_2 = 2 \\times [[half_d2]]$",
+            "$d_2 = [[d2]]\\text{ cm}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "forgot_half_in_diagonal_formula",
+      "applies_to_tasks": [
+        "rhomb_area_full_diagonals",
+        "rhomb_area_half_diagonals",
+        "rhomb_pythagoras_area",
+        "rhomb_reverse_diagonal"
+      ],
+      "trigger_condition": "(task_id in ('rhomb_area_full_diagonals', 'rhomb_area_half_diagonals', 'rhomb_pythagoras_area') and abs(submitted_value - (d1 * d2)) < 0.01) or (task_id == 'rhomb_reverse_diagonal' and abs(submitted_value - (area_val / d1)) < 0.01)",
+      "feedback": "Remember the factor of 1/2 in the rhombus diagonal area formula: A = (1/2) x d1 x d2."
+    },
+    {
+      "trap_id": "used_half_diagonals_as_full",
+      "applies_to_tasks": [
+        "rhomb_area_half_diagonals"
+      ],
+      "trigger_condition": "abs(submitted_value - (0.5 * half_d1 * half_d2)) < 0.01 or abs(submitted_value - (half_d1 * half_d2)) < 0.01",
+      "feedback": "The labelled lengths are half-diagonals from the centre. Double both half-diagonals first to get the full lengths d1 and d2."
+    },
+    {
+      "trap_id": "forgot_to_double_pythagoras_half_diagonal",
+      "applies_to_tasks": [
+        "rhomb_pythagoras_area",
+        "rhomb_pythagoras_second_diag"
+      ],
+      "trigger_condition": "(task_id == 'rhomb_pythagoras_area' and abs(submitted_value - (0.5 * d1 * half_d2)) < 0.01) or (task_id == 'rhomb_pythagoras_second_diag' and abs(submitted_value - half_d2) < 0.01)",
+      "feedback": "Pythagoras gives only half of the second diagonal (from the centre to a vertex). Double it to get the full diagonal d2."
+    },
+    {
+      "trap_id": "used_side_as_height",
+      "applies_to_tasks": [
+        "rhomb_area_base_height",
+        "rhomb_area_full_diagonals",
+        "rhomb_equate_formulas_height"
+      ],
+      "trigger_condition": "(task_id in ('rhomb_area_base_height', 'rhomb_area_full_diagonals') and abs(submitted_value - (side * side)) < 0.01) or (task_id == 'rhomb_equate_formulas_height' and abs(submitted_value - side) < 0.01)",
+      "feedback": "A rhombus is slanted (not a square), so its perpendicular height is shorter than its side length. Never use s x s for the area."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_mea_001",
+    "gr9_ssg_002"
+  ],
+  "prerequisite_weights": {
+    "gr9_mea_001": 0.6,
+    "gr9_ssg_002": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_mea_001": 0.3,
+    "gr9_ssg_002": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

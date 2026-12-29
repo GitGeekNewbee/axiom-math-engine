@@ -15,7 +15,6 @@ GET_TRIG_ANALYTICAL_NODE_IDS: frozenset[str] = frozenset(
         "gr8_mea_007",
         "gr8_mea_008",
         "gr8_mea_009",
-        "gr9_mea_009",
     }
 )
 

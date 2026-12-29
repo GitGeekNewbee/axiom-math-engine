@@ -1,0 +1,450 @@
+{
+  "node_id": "gr9_mea_003",
+  "title": "Area and Perimeter of a Kite",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 3,
+  "generator_module": "generators.grade9.gr9_mea_003",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_003_direct_area",
+      "cognitive_level": 1,
+      "title": "Area of a Kite Using Full Diagonals",
+      "rule_summary_sa_latex": "The diagonals of a kite cross at $90^\\circ$, so its area is $A = \\dfrac{1}{2} d_1 d_2$. Always use the two diagonals (never multiply the adjacent outer sides $a$ and $b$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "Kite $KLMN$ has full diagonals $KM = 15\\text{ cm}$ and $LN = 10\\text{ cm}$, with adjacent sides $a = 7\\text{ cm}$ and $b = 11\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2} d_1 d_2$",
+            "explanation_short": "Write the kite area formula using both full diagonals"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 15 \\times 10$",
+            "explanation_short": "Substitute full diagonals $15\\text{ cm}$ and $10\\text{ cm}$ (ignore outer sides)"
+          },
+          {
+            "step_latex": "$A = 15 \\times 5$",
+            "explanation_short": "Halve $10$ first before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "75"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Kite $EFGH$ has full diagonals $EG = 18\\text{ cm}$ and $FH = 12\\text{ cm}$, with adjacent sides $a = 8\\text{ cm}$ and $b = 14\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2} d_1 d_2$",
+            "explanation_short": "Write the diagonal area formula for a kite"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 18 \\times 12$",
+            "explanation_short": "Substitute both full diagonals"
+          },
+          {
+            "step_latex": "$A = 9 \\times 12$",
+            "explanation_short": "Halve $18$ first"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "108"
+      }
+    },
+    {
+      "kp_id": "kp_mea_003_segments_and_perimeter",
+      "cognitive_level": 2,
+      "title": "Asymmetric Diagonal Segments and Perimeter of a Kite",
+      "rule_summary_sa_latex": "In a kite, ONLY the cross diagonal is bisected ($d_2 = 2 \\times \\text{half}$). The main diagonal splits into two **unequal** segments $p$ and $q$, so add them: $d_1 = p + q$ (never double $p$ or $q$). A kite has two pairs of equal adjacent sides, so perimeter $P = 2(a + b)$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "In kite $KLMN$, the main diagonal has unequal segments $p = 4\\text{ cm}$ and $q = 10\\text{ cm}$, and half of the bisected cross diagonal is $5\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$d_1 = 4 + 10$",
+            "explanation_short": "Add the two unequal main-diagonal segments ($d_1 = 14\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$d_2 = 2 \\times 5$",
+            "explanation_short": "Double the bisected cross-diagonal half ($d_2 = 10\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 14 \\times 10$",
+            "explanation_short": "Substitute full diagonals into $A = \\dfrac{1}{2} d_1 d_2$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "70"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Kite $EFGH$ has short adjacent sides $a = 7\\text{ cm}$ and long adjacent sides $b = 13\\text{ cm}$. Calculate the perimeter $P$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$P = 2(a + b)$",
+            "explanation_short": "A kite has two equal short sides and two equal long sides"
+          },
+          {
+            "step_latex": "$P = 2(7 + 13)$",
+            "explanation_short": "Substitute $a = 7\\text{ cm}$ and $b = 13\\text{ cm}$"
+          },
+          {
+            "step_latex": "$P = 2 \\times 20$",
+            "explanation_short": "Add inside the brackets first"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the perimeter (in $\\text{cm}$): $P = \\square$",
+        "faded_step_canonical_answer": "40"
+      }
+    },
+    {
+      "kp_id": "kp_mea_003_reverse_diagonals",
+      "cognitive_level": 3,
+      "title": "Reverse-Solving Diagonals and Asymmetric Segments",
+      "rule_summary_sa_latex": "Given area $A$ and cross diagonal $d_2$, first find the full main diagonal by doubling the area: $d_1 = \\dfrac{2A}{d_2}$. If upper segment $p$ is given, subtract to find the lower segment: $q = d_1 - p$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Kite $KLMN$ has area $A = 96\\text{ cm}^2$ and cross diagonal $d_2 = 12\\text{ cm}$. Calculate the full main diagonal $d_1$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$96 = \\dfrac{1}{2} \\times d_1 \\times 12$",
+            "explanation_short": "Substitute area and cross diagonal into $A = \\dfrac{1}{2} d_1 d_2$"
+          },
+          {
+            "step_latex": "$96 = 6 \\times d_1$",
+            "explanation_short": "Simplify $\\dfrac{1}{2} \\times 12 = 6$"
+          },
+          {
+            "step_latex": "$d_1 = \\dfrac{96}{6}$",
+            "explanation_short": "Divide both sides by $6$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the main diagonal (in $\\text{cm}$): $d_1 = \\square$",
+        "faded_step_canonical_answer": "16"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Kite $EFGH$ has area $A = 90\\text{ cm}^2$, cross diagonal $d_2 = 10\\text{ cm}$, and upper main segment $p = 6\\text{ cm}$. Calculate lower segment $q$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$d_1 = \\dfrac{2 \\times 90}{10}$",
+            "explanation_short": "Double the area and divide by cross diagonal $d_2$"
+          },
+          {
+            "step_latex": "$d_1 = 18\\text{ cm}$",
+            "explanation_short": "Find the full main diagonal"
+          },
+          {
+            "step_latex": "$q = 18 - 6$",
+            "explanation_short": "Subtract upper segment $p$ from full diagonal $d_1$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the lower segment (in $\\text{cm}$): $q = \\square$",
+        "faded_step_canonical_answer": "12"
+      }
+    },
+    {
+      "kp_id": "kp_mea_003_double_pythagoras",
+      "cognitive_level": 4,
+      "title": "Kites With Double Pythagoras",
+      "rule_summary_sa_latex": "Because the diagonals cross at $90^\\circ$ and the cross diagonal is bisected, apply Pythagoras **twice** (once in the upper right-angled triangle for $p$, and once in the lower right-angled triangle for $q$). Then add $d_1 = p + q$ and calculate $A = \\dfrac{1}{2} d_1 d_2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Kite $KLMN$ has short side $a = 10\\text{ cm}$, long side $b = 17\\text{ cm}$, and half of the cross diagonal equal to $8\\text{ cm}$. Use Pythagoras twice to find $p$ and $q$, then calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$p^2 + 8^2 = 10^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find upper segment $p$ from the upper right-angled triangle ($p = 6\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$q^2 + 8^2 = 17^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Find lower segment $q$ from the lower right-angled triangle ($q = 15\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$d_1 = 6 + 15$",
+            "explanation_short": "Add the two unequal segments ($d_1 = 21\\text{ cm}$) and double $8$ ($d_2 = 16\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 21 \\times 16$",
+            "explanation_short": "Substitute both full diagonals into $A = \\dfrac{1}{2} d_1 d_2$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "168"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Kite $EFGH$ has short side $a = 13\\text{ cm}$, long side $b = 15\\text{ cm}$, and half of the cross diagonal equal to $12\\text{ cm}$. Use Pythagoras twice to calculate full main diagonal $d_1$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$p^2 = 13^2 - 12^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Solve for upper segment $p = 5\\text{ cm}$"
+          },
+          {
+            "step_latex": "$q^2 = 15^2 - 12^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Solve for lower segment $q = 9\\text{ cm}$"
+          },
+          {
+            "step_latex": "$d_1 = 5 + 9$",
+            "explanation_short": "Add both unequal segments along the main diagonal"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the main diagonal (in $\\text{cm}$): $d_1 = \\square$",
+        "faded_step_canonical_answer": "14"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "kite_area_full_diagonals",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [12, 14, 16, 18, 20, 22] },
+            "d2": { "choices": [8, 10, 12, 14, 16] },
+            "side_a": { "choices": [6, 7, 8, 9, 10] },
+            "side_b": { "choices": [10, 11, 12, 13, 15] },
+            "constraints": ["side_a < side_b"]
+          },
+          "prompt_template": "Kite $KLMN$ has full diagonals $d_1 = [[d1]]\\text{ cm}$ and $d_2 = [[d2]]\\text{ cm}$, with adjacent sides $a = [[side_a]]\\text{ cm}$ and $b = [[side_b]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "kite_area_full_diagonals_vertical",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [14, 16, 18, 20, 24] },
+            "d2": { "choices": [8, 10, 12, 14] },
+            "side_a": { "choices": [6, 7, 8, 9] },
+            "side_b": { "choices": [11, 13, 15, 17] },
+            "constraints": ["side_a < side_b"]
+          },
+          "prompt_template": "Vertical kite $EFGH$ has full diagonals $d_1 = [[d1]]\\text{ cm}$ and $d_2 = [[d2]]\\text{ cm}$, with adjacent sides $a = [[side_a]]\\text{ cm}$ and $b = [[side_b]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "kite_area_from_segments",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "p": { "choices": [3, 4, 5, 6, 7] },
+            "q": { "choices": [8, 9, 10, 11, 12, 14] },
+            "r": { "choices": [4, 5, 6, 7, 8] },
+            "constraints": ["p < q"]
+          },
+          "prompt_template": "In kite $KLMN$, the main diagonal has unequal segments $p = [[p]]\\text{ cm}$ and $q = [[q]]\\text{ cm}$, and half of the bisected cross diagonal is $[[r]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$d_1 = [[p]] + [[q]]$",
+            "$d_2 = 2 \\times [[r]]$",
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "kite_perimeter_adjacent_sides",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "side_a": { "choices": [6, 7, 8, 9, 10, 11] },
+            "side_b": { "choices": [11, 12, 13, 14, 15, 17] },
+            "constraints": ["side_a < side_b"]
+          },
+          "prompt_template": "Kite $EFGH$ has short adjacent sides $a = [[side_a]]\\text{ cm}$ and long adjacent sides $b = [[side_b]]\\text{ cm}$. Calculate the perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[perim_val]]",
+          "solution_steps_template": [
+            "$P = 2(a + b)$",
+            "$P = 2([[side_a]] + [[side_b]])$",
+            "$P = [[perim_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "kite_reverse_full_diagonal",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "d1": { "choices": [14, 16, 18, 20, 22, 24] },
+            "d2": { "choices": [8, 10, 12, 14, 16] }
+          },
+          "prompt_template": "Kite $KLMN$ has area $A = [[area_val]]\\text{ cm}^2$ and cross diagonal $d_2 = [[d2]]\\text{ cm}$. Calculate the full main diagonal $d_1$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[d1]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2} d_1 d_2$",
+            "$d_1 = \\dfrac{2 \\times [[area_val]]}{[[d2]]}$",
+            "$d_1 = [[d1]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "kite_reverse_lower_segment",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "p": { "choices": [4, 5, 6, 7, 8] },
+            "q": { "choices": [9, 10, 11, 12, 14, 15] },
+            "d2": { "choices": [8, 10, 12, 14] },
+            "constraints": ["p < q"]
+          },
+          "prompt_template": "Kite $EFGH$ has area $A = [[area_val]]\\text{ cm}^2$, cross diagonal $d_2 = [[d2]]\\text{ cm}$, and upper main segment $p = [[p]]\\text{ cm}$. Calculate the lower segment $q$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[q]]",
+          "solution_steps_template": [
+            "$d_1 = \\dfrac{2 \\times [[area_val]]}{[[d2]]}$",
+            "$q = [[d1]] - [[p]]$",
+            "$q = [[q]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "kite_double_pythagoras_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "r": { "choices": [8, 12, 15, 16, 20, 24] },
+            "p": { "choices": [5, 6, 7, 8, 9, 10, 12, 15] },
+            "q": { "choices": [9, 10, 15, 16, 18, 20, 21, 30] },
+            "side_a": { "choices": [10, 13, 15, 17, 20, 25] },
+            "side_b": { "choices": [15, 17, 20, 25, 26, 29, 30, 34] },
+            "constraints": ["p < q", "side_a < side_b"]
+          },
+          "prompt_template": "Kite $KLMN$ has short side $a = [[side_a]]\\text{ cm}$, long side $b = [[side_b]]\\text{ cm}$, and half of the cross diagonal equal to $[[r]]\\text{ cm}$. Use Pythagoras twice to find $p$ and $q$, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$p^2 = [[side_a]]^2 - [[r]]^2 \\quad (\\text{Pythagoras})$",
+            "$q^2 = [[side_b]]^2 - [[r]]^2 \\quad (\\text{Pythagoras})$",
+            "$A = \\dfrac{1}{2} \\times [[d1]] \\times [[d2]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "kite_double_pythagoras_main_diag",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "r": { "choices": [8, 12, 15, 16, 20, 24] },
+            "p": { "choices": [5, 6, 7, 8, 9, 10, 12, 15] },
+            "q": { "choices": [9, 10, 15, 16, 18, 20, 21, 30] },
+            "side_a": { "choices": [10, 13, 15, 17, 20, 25] },
+            "side_b": { "choices": [15, 17, 20, 25, 26, 29, 30, 34] },
+            "constraints": ["p < q", "side_a < side_b"]
+          },
+          "prompt_template": "Kite $EFGH$ has short side $a = [[side_a]]\\text{ cm}$, long side $b = [[side_b]]\\text{ cm}$, and half of the cross diagonal equal to $[[r]]\\text{ cm}$. Use Pythagoras twice to calculate full main diagonal $d_1$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[d1]]",
+          "solution_steps_template": [
+            "$p^2 = [[side_a]]^2 - [[r]]^2 \\quad (\\text{Pythagoras})$",
+            "$q^2 = [[side_b]]^2 - [[r]]^2 \\quad (\\text{Pythagoras})$",
+            "$d_1 = [[p]] + [[q]]$",
+            "$d_1 = [[d1]]\\text{ cm}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "forgot_half_in_diagonal_formula",
+      "applies_to_tasks": [
+        "kite_area_full_diagonals",
+        "kite_area_full_diagonals_vertical",
+        "kite_area_from_segments",
+        "kite_double_pythagoras_area",
+        "kite_reverse_full_diagonal"
+      ],
+      "trigger_condition": "(task_id in ('kite_area_full_diagonals', 'kite_area_full_diagonals_vertical', 'kite_area_from_segments', 'kite_double_pythagoras_area') and abs(submitted_value - (d1 * d2)) < 0.01) or (task_id == 'kite_reverse_full_diagonal' and abs(submitted_value - (area_val / d2)) < 0.01)",
+      "feedback": "Remember the factor of 1/2 in the kite area formula: A = (1/2) x d1 x d2."
+    },
+    {
+      "trap_id": "doubled_asymmetric_main_segment",
+      "applies_to_tasks": [
+        "kite_area_from_segments",
+        "kite_double_pythagoras_area",
+        "kite_double_pythagoras_main_diag"
+      ],
+      "trigger_condition": "(task_id in ('kite_area_from_segments', 'kite_double_pythagoras_area') and (abs(submitted_value - (2 * p * r)) < 0.01 or abs(submitted_value - (2 * q * r)) < 0.01)) or (task_id == 'kite_double_pythagoras_main_diag' and (abs(submitted_value - (2 * p)) < 0.01 or abs(submitted_value - (2 * q)) < 0.01))",
+      "feedback": "In a kite, the main diagonal is NOT bisected into equal halves. Add the two unequal segments (d1 = p + q) instead of doubling one segment."
+    },
+    {
+      "trap_id": "used_adjacent_sides_for_area",
+      "applies_to_tasks": [
+        "kite_area_full_diagonals",
+        "kite_area_full_diagonals_vertical",
+        "kite_double_pythagoras_area"
+      ],
+      "trigger_condition": "abs(submitted_value - (side_a * side_b)) < 0.01 or abs(submitted_value - (0.5 * side_a * side_b)) < 0.01",
+      "feedback": "Do not multiply the outer adjacent sides to find the area of a kite. Use the two perpendicular diagonals: A = (1/2) x d1 x d2."
+    },
+    {
+      "trap_id": "perimeter_added_sides_once",
+      "applies_to_tasks": [
+        "kite_perimeter_adjacent_sides"
+      ],
+      "trigger_condition": "abs(submitted_value - (side_a + side_b)) < 0.01",
+      "feedback": "A kite has two pairs of equal adjacent sides (4 sides in total). Double (a + b) to get P = 2(a + b)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_mea_002"
+  ],
+  "prerequisite_weights": {
+    "gr9_mea_002": 0.7
+  },
+  "fire_credit_weights": {
+    "gr9_mea_002": 0.35
+  },
+  "is_diagnostic_anchor": true
+}
