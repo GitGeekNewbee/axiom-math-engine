@@ -1,7 +1,7 @@
 """SQLAlchemy 2.0 Declarative ORM models for the 8 Axiom PostgreSQL tables."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -24,15 +24,17 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.core.clock import get_utc_now
+
 
 def utc_now() -> datetime:
     """Return timezone-aware current UTC timestamp."""
-    return datetime.now(UTC)
+    return get_utc_now()
 
 
 def default_session_expiry() -> datetime:
     """Return timezone-aware UTC timestamp 24 hours in the future."""
-    return datetime.now(UTC) + timedelta(hours=24)
+    return utc_now() + timedelta(hours=24)
 
 
 JSONVariant = JSON().with_variant(JSONB(), "postgresql")

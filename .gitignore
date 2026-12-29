@@ -44,3 +44,6 @@ Thumbs.db
 # Agent hook logs
 .agents/hook_last_run.log
 
+# Synthetic-student simulation artefacts (disposable SQLite DB and logs)
+qa/sim_artifacts/
+

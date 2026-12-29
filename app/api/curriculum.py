@@ -1,7 +1,7 @@
 """Curriculum frontier and mastery overlay endpoint (/v1/curriculum/frontier)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
@@ -32,6 +32,7 @@ from app.db.models import (
     MacroStrandEnum,
     NodeStatusEnum,
     Profile,
+    utc_now,
 )
 from app.db.session import get_db_session
 
@@ -275,7 +276,7 @@ async def get_curriculum_frontier(
     )
     strand_statuses = compute_strand_ceiling_statuses(graph, states, ceilings)
 
-    now = datetime.now(UTC)
+    now = utc_now()
     strand_summaries: list[StrandFrontierStatus] = []
     for strand in MacroStrandEnum:
         ceiling = ceilings[strand]
