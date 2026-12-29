@@ -1,0 +1,427 @@
+{
+  "node_id": "gr9_mea_005",
+  "title": "Effect of Scaling 2D Dimensions on Perimeter and Area",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 5,
+  "generator_module": "generators.grade9.gr9_mea_005",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_005_uniform_scaling_perimeter_area",
+      "cognitive_level": 1,
+      "title": "Uniform Scaling of All Dimensions: Perimeter vs Area",
+      "rule_summary_sa_latex": "When **all** linear dimensions of a 2D figure (rectangle, triangle, parallelogram, or circle) are multiplied by scale factor $k$, the **perimeter** scales linearly by $k$ ($P_{\\text{new}} = k \\times P$), whereas the **area** scales by $k^2$ ($A_{\\text{new}} = k^2 \\times A$).",
+      "worked_example": {
+        "example_prompt_sa_latex": "A rectangle has perimeter $P = 26\\text{ cm}$. All its dimensions are multiplied by scale factor $k = 3$. Calculate the new perimeter $P_{\\text{new}}$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$P_{\\text{new}} = k \\times P$",
+            "explanation_short": "Perimeter is a 1D length, so multiplying all sides by $k$ multiplies perimeter by $k$"
+          },
+          {
+            "step_latex": "$P_{\\text{new}} = 3 \\times 26$",
+            "explanation_short": "Substitute scale factor $k = 3$ and original perimeter $26\\text{ cm}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new perimeter (in $\\text{cm}$): $P_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "78"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A circle has area $A = 20\\text{ cm}^2$. Its radius is doubled ($k = 2$). Calculate the new area $A_{\\text{new}}$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A_{\\text{new}} = k^2 \\times A$",
+            "explanation_short": "Area is 2D, so scaling all linear dimensions by $k$ multiplies area by $k^2$"
+          },
+          {
+            "step_latex": "$A_{\\text{new}} = 2^2 \\times 20$",
+            "explanation_short": "Substitute $k = 2$ and original area $20\\text{ cm}^2$"
+          },
+          {
+            "step_latex": "$A_{\\text{new}} = 4 \\times 20$",
+            "explanation_short": "Evaluate $2^2 = 4$ before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new area (in $\\text{cm}^2$): $A_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "80"
+      }
+    },
+    {
+      "kp_id": "kp_mea_005_single_vs_both_dimensions",
+      "cognitive_level": 2,
+      "title": "Single-Dimension vs Both-Dimensions Scaling",
+      "rule_summary_sa_latex": "Multiplying **only one** dimension (base or height) by $k$ multiplies area by $k$ ($A_{\\text{new}} = k \\times A$). Multiplying **both** base and height by $k$ multiplies area by $k^2$. For perimeter, scaling only one side does **not** scale the whole perimeter by $k$: recalculate $P_{\\text{new}} = 2(kl + w)$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A triangle has base $b = 10\\text{ cm}$ and perpendicular height $h = 6\\text{ cm}$. Only the base is tripled ($k = 3$), while the height stays $6\\text{ cm}$. Calculate the new area $A_{\\text{new}}$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 10 \\times 6$",
+            "explanation_short": "Calculate the original triangle area first"
+          },
+          {
+            "step_latex": "$A = 30\\text{ cm}^2$",
+            "explanation_short": "Evaluate the original area"
+          },
+          {
+            "step_latex": "$A_{\\text{new}} = 3 \\times 30$",
+            "explanation_short": "Only one dimension scaled by $3$, so area scales linearly by $3$ (not $3^2$)"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new area (in $\\text{cm}^2$): $A_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "90"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A rectangle has length $l = 7\\text{ cm}$ and breadth $w = 4\\text{ cm}$. Only the length is doubled ($k = 2$), while the breadth remains $4\\text{ cm}$. Calculate the new perimeter $P_{\\text{new}}$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$l_{\\text{new}} = 2 \\times 7$",
+            "explanation_short": "Double only the length; keep breadth unchanged"
+          },
+          {
+            "step_latex": "$l_{\\text{new}} = 14\\text{ cm}$",
+            "explanation_short": "Find the new length"
+          },
+          {
+            "step_latex": "$P_{\\text{new}} = 2(14 + 4)$",
+            "explanation_short": "Substitute new length and unchanged breadth into the perimeter formula"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new perimeter (in $\\text{cm}$): $P_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "36"
+      }
+    },
+    {
+      "kp_id": "kp_mea_005_independent_factors_and_reverse_k",
+      "cognitive_level": 3,
+      "title": "Independent Scale Factors and Finding Scale Factor From Area Ratio",
+      "rule_summary_sa_latex": "When length scales by $k_1$ and breadth scales by $k_2$, multiply the scale factors together: $A_{\\text{new}} = k_1 \\times k_2 \\times A$ (never add $k_1 + k_2$). When all dimensions scale uniformly by $k$, find $k$ from the area ratio by taking the square root: $k = \\sqrt{\\dfrac{A_{\\text{new}}}{A_{\\text{old}}}}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A rectangle has area $A = 24\\text{ cm}^2$. Its length is tripled ($k_1 = 3$) and its breadth is doubled ($k_2 = 2$). Calculate the new area $A_{\\text{new}}$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A_{\\text{new}} = k_1 \\times k_2 \\times A$",
+            "explanation_short": "Multiply the two independent scale factors by the original area"
+          },
+          {
+            "step_latex": "$A_{\\text{new}} = 3 \\times 2 \\times 24$",
+            "explanation_short": "Substitute $k_1 = 3$, $k_2 = 2$, and $A = 24\\text{ cm}^2$"
+          },
+          {
+            "step_latex": "$A_{\\text{new}} = 6 \\times 24$",
+            "explanation_short": "Multiply $3 \\times 2 = 6$ (never add $3 + 2$)"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new area (in $\\text{cm}^2$): $A_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "144"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "All dimensions of a parallelogram are enlarged by scale factor $k$. Its area increases from $15\\text{ cm}^2$ to $135\\text{ cm}^2$. Calculate the linear scale factor $k$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$k^2 = \\dfrac{A_{\\text{new}}}{A_{\\text{old}}}$",
+            "explanation_short": "The ratio of areas equals the square of the linear scale factor"
+          },
+          {
+            "step_latex": "$k^2 = \\dfrac{135}{15}$",
+            "explanation_short": "Divide the new area by the original area"
+          },
+          {
+            "step_latex": "$k^2 = 9$",
+            "explanation_short": "Take the positive square root to find linear scale factor $k$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the scale factor: $k = \\square$",
+        "faded_step_canonical_answer": "3"
+      }
+    },
+    {
+      "kp_id": "kp_mea_005_percentage_increase_and_budgets",
+      "cognitive_level": 4,
+      "title": "Percentage Increase in Area and Scaled Budgets",
+      "rule_summary_sa_latex": "When all dimensions scale by $k > 1$, the new area is $k^2 \\times 100\\%$ of the original, so the **percentage increase** in area is $(k^2 - 1) \\times 100\\%$ (doubling increases area by $300\\%$, not $400\\%$). Area-based budgets (painting, tiling) scale by $k^2$, while perimeter-based budgets (fencing, trim) scale by $k$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "All dimensions of a square school mural are doubled ($k = 2$). Calculate the percentage increase in the area of the mural.",
+        "modelled_steps": [
+          {
+            "step_latex": "$A_{\\text{new}} = 2^2 \\times A$",
+            "explanation_short": "Doubling all linear dimensions multiplies area by $2^2 = 4$"
+          },
+          {
+            "step_latex": "$\\text{Increase} = (4 - 1) \\times 100\\%$",
+            "explanation_short": "Subtract the original $100\\%$ (factor $1$) to find the percentage increase"
+          },
+          {
+            "step_latex": "$\\text{Increase} = 3 \\times 100\\%$",
+            "explanation_short": "Multiply the extra factor $3$ by $100\\%$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the percentage increase (numeric value only): $\\text{Increase} = \\square$",
+        "faded_step_canonical_answer": "300"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Painting a rectangular courtyard wall costs $\\text{R}250$. All dimensions of a similar wall are tripled ($k = 3$). Calculate the cost to paint the larger wall (in Rand).",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Cost}_{\\text{new}} = k^2 \\times \\text{Cost}_{\\text{old}}$",
+            "explanation_short": "Paint covers area, so painting cost scales by $k^2$"
+          },
+          {
+            "step_latex": "$\\text{Cost}_{\\text{new}} = 3^2 \\times 250$",
+            "explanation_short": "Substitute $k = 3$ and original cost $\\text{R}250$"
+          },
+          {
+            "step_latex": "$\\text{Cost}_{\\text{new}} = 9 \\times 250$",
+            "explanation_short": "Evaluate $3^2 = 9$ before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new painting cost in Rand: $\\text{Cost}_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "2250"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "scale_all_dims_perimeter",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_perim": { "choices": [16, 20, 24, 28, 32, 36, 40, 48] },
+            "k": { "choices": [2, 3, 4, 0.5] },
+            "constraints": ["k != 1"]
+          },
+          "prompt_template": "A 2D figure has perimeter $P = [[orig_perim]]\\text{ cm}$. All its dimensions are multiplied by $k = [[k]]$. Calculate the new perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$P_{\\text{new}} = k \\times P$",
+            "$P_{\\text{new}} = [[k]] \\times [[orig_perim]]$",
+            "$P_{\\text{new}} = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "scale_all_dims_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_area": { "choices": [12, 16, 20, 24, 28, 32, 36, 40] },
+            "k": { "choices": [2, 3, 4, 0.5] },
+            "constraints": ["k != 1"]
+          },
+          "prompt_template": "A 2D figure has area $A = [[orig_area]]\\text{ cm}^2$. All its dimensions are multiplied by $k = [[k]]$. Calculate the new area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{new}} = k^2 \\times A$",
+            "$A_{\\text{new}} = [[k]]^2 \\times [[orig_area]]$",
+            "$A_{\\text{new}} = [[ans_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "scale_single_vs_both_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_area": { "choices": [18, 24, 30, 36, 42, 48, 54, 60] },
+            "k": { "choices": [2, 3, 4] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "A 2D figure has original area $A = [[orig_area]]\\text{ cm}^2$. Scale the specified dimension(s) by $k = [[k]]$ and calculate the new area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{new}} = [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "scale_single_dim_perimeter_contrast",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "length": { "choices": [6, 7, 8, 9, 10, 12] },
+            "width": { "choices": [3, 4, 5, 6, 7] },
+            "k": { "choices": [2, 3, 4] },
+            "constraints": ["length > width", "k > 1"]
+          },
+          "prompt_template": "A rectangle has length $l = [[length]]\\text{ cm}$ and breadth $w = [[width]]\\text{ cm}$. Only the length is multiplied by $k = [[k]]$. Calculate the new perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$l_{\\text{new}} = [[k]] \\times [[length]]$",
+            "$P_{\\text{new}} = 2(l_{\\text{new}} + [[width]])$",
+            "$P_{\\text{new}} = [[ans_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "scale_independent_factors_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_area": { "choices": [15, 18, 20, 24, 28, 30, 35, 40] },
+            "k1": { "choices": [2, 3, 4, 5] },
+            "k2": { "choices": [2, 3, 4, 5] },
+            "constraints": ["k1 != k2", "k1 * k2 != k1 + k2"]
+          },
+          "prompt_template": "A rectangle has area $A = [[orig_area]]\\text{ cm}^2$. Its length is multiplied by $[[k1]]$ and its breadth by $[[k2]]$. Calculate the new area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{new}} = [[k1]] \\times [[k2]] \\times [[orig_area]]$",
+            "$A_{\\text{new}} = [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "scale_find_factor_from_areas",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_area": { "choices": [8, 10, 12, 14, 16, 18, 20, 25] },
+            "k": { "choices": [2, 3, 4, 5, 6] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "All dimensions of a 2D figure are multiplied by scale factor $k$. Its area grows from $[[orig_area]]\\text{ cm}^2$ to $[[new_area]]\\text{ cm}^2$. Calculate $k$. Enter the numeric value only.",
+          "target_answer": "[[k]]",
+          "solution_steps_template": [
+            "$k^2 = \\dfrac{[[new_area]]}{[[orig_area]]}$",
+            "$k = [[k]]$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "scale_percentage_increase_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "k": { "choices": [2, 3, 4, 5, 1.5, 2.5] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "All dimensions of a 2D courtyard are multiplied by $k = [[k]]$. Calculate the percentage increase in area. Enter the numeric percentage value only.",
+          "target_answer": "[[pct_inc]]",
+          "solution_steps_template": [
+            "$\\text{Increase} = ([[k]]^2 - 1) \\times 100\\%$",
+            "$\\text{Increase} = [[pct_inc]]\\%$"
+          ]
+        },
+        {
+          "task_id": "scale_tiling_painting_budget",
+          "ui_input_type": "math_input",
+          "grading_mode": "currency_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "orig_cost": { "choices": [160, 200, 240, 320, 400, 480] },
+            "k": { "choices": [2, 3, 4, 0.5] },
+            "constraints": ["k != 1"]
+          },
+          "prompt_template": "A project on a 2D surface currently costs $\\text{R}[[orig_cost]]$. All dimensions are multiplied by $k = [[k]]$. Calculate the new cost (in Rand). Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$\\text{Cost}_{\\text{new}} = \\text{R}[[ans_val]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "linear_scaling_for_area",
+      "applies_to_tasks": [
+        "scale_all_dims_area",
+        "scale_single_vs_both_area",
+        "scale_find_factor_from_areas",
+        "scale_percentage_increase_area",
+        "scale_tiling_painting_budget"
+      ],
+      "trigger_condition": "(task_id == 'scale_all_dims_area' and abs(submitted_value - (k * orig_area)) < 0.01) or (task_id == 'scale_single_vs_both_area' and sub_variant == 'both_dims' and abs(submitted_value - (k * orig_area)) < 0.01) or (task_id == 'scale_find_factor_from_areas' and abs(submitted_value - (k * k)) < 0.01) or (task_id == 'scale_percentage_increase_area' and abs(submitted_value - ((k - 1) * 100)) < 0.01) or (task_id == 'scale_tiling_painting_budget' and sub_variant == 'area_budget' and abs(submitted_value - (k * orig_cost)) < 0.02)",
+      "feedback": "Area is two-dimensional: when all linear dimensions scale by k, area scales by k squared (not k), and the linear scale factor is the square root of the area ratio."
+    },
+    {
+      "trap_id": "squared_scaling_for_perimeter",
+      "applies_to_tasks": [
+        "scale_all_dims_perimeter",
+        "scale_tiling_painting_budget"
+      ],
+      "trigger_condition": "(task_id == 'scale_all_dims_perimeter' and abs(submitted_value - (k * k * orig_perim)) < 0.01) or (task_id == 'scale_tiling_painting_budget' and sub_variant == 'border_budget' and abs(submitted_value - (k * k * orig_cost)) < 0.02)",
+      "feedback": "Perimeter and border lengths are one-dimensional: multiplying all dimensions by k multiplies the perimeter by k, not k squared."
+    },
+    {
+      "trap_id": "confused_single_vs_both_dimensions",
+      "applies_to_tasks": [
+        "scale_single_vs_both_area",
+        "scale_single_dim_perimeter_contrast",
+        "scale_independent_factors_area"
+      ],
+      "trigger_condition": "(task_id == 'scale_single_vs_both_area' and sub_variant == 'single_dim' and abs(submitted_value - (k * k * orig_area)) < 0.01) or (task_id == 'scale_single_dim_perimeter_contrast' and abs(submitted_value - (k * 2 * (length + width))) < 0.01) or (task_id == 'scale_independent_factors_area' and abs(submitted_value - ((k1 + k2) * orig_area)) < 0.01)",
+      "feedback": "Check which dimensions actually changed: scaling only one dimension multiplies area by k (not k squared), does not scale the entire perimeter by k, and two different factors multiply together (k1 x k2)."
+    },
+    {
+      "trap_id": "confused_factor_with_percentage_increase",
+      "applies_to_tasks": [
+        "scale_percentage_increase_area"
+      ],
+      "trigger_condition": "abs(submitted_value - (k * k * 100)) < 0.01",
+      "feedback": "That is the new area as a percentage of the original (k squared x 100%). Subtract the original 100% to find the percentage increase."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_mea_001",
+    "gr9_mea_004",
+    "gr9_exp_002"
+  ],
+  "prerequisite_weights": {
+    "gr9_mea_001": 0.4,
+    "gr9_mea_004": 0.35,
+    "gr9_exp_002": 0.25
+  },
+  "fire_credit_weights": {
+    "gr9_mea_001": 0.2,
+    "gr9_mea_004": 0.2,
+    "gr9_exp_002": 0.15
+  },
+  "is_diagnostic_anchor": false
+}

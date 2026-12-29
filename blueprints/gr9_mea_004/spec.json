@@ -1,0 +1,456 @@
+{
+  "node_id": "gr9_mea_004",
+  "title": "Area and Perimeter of a Trapezium",
+  "grade": 9,
+  "term": 3,
+  "topic": "Measurement",
+  "display_order": 4,
+  "generator_module": "generators.grade9.gr9_mea_004",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 65,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_004_direct_area",
+      "cognitive_level": 1,
+      "title": "Area of a Trapezium Using Parallel Sides and Perpendicular Height",
+      "rule_summary_sa_latex": "A trapezium has one pair of parallel sides ($a$ and $b$, marked with arrows). Its area is $A = \\dfrac{1}{2}(a + b)h$: always **add** the parallel sides inside brackets first, then multiply by perpendicular height $h$ (never a slant side) and halve.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Trapezium $PQRT$ has parallel sides $a = 7\\text{ cm}$ and $b = 13\\text{ cm}$, perpendicular height $h = 6\\text{ cm}$, and slant side $s = 8\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(a + b)h$",
+            "explanation_short": "Write the trapezium area formula with brackets around $(a + b)$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(7 + 13) \\times 6$",
+            "explanation_short": "Substitute parallel sides $7\\text{ cm}$ and $13\\text{ cm}$ and perpendicular height $6\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2} \\times 20 \\times 6$",
+            "explanation_short": "Add the parallel sides inside the brackets first"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "60"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Right-angled trapezium $KLMN$ has parallel sides $a = 8\\text{ cm}$ and $b = 14\\text{ cm}$, perpendicular side $h = 5\\text{ cm}$, and slant side $s = 9\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(a + b)h$",
+            "explanation_short": "Write the trapezium area formula"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(8 + 14) \\times 5$",
+            "explanation_short": "Use the perpendicular side ($90^\\circ$) as height $h$"
+          },
+          {
+            "step_latex": "$A = 11 \\times 5$",
+            "explanation_short": "Add $8 + 14 = 22$ and halve to get $11$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "55"
+      }
+    },
+    {
+      "kp_id": "kp_mea_004_rotated_and_perimeter",
+      "cognitive_level": 2,
+      "title": "Rotated Trapeziums, Parallel Arrows, Perimeter, and Unit Conversion",
+      "rule_summary_sa_latex": "A trapezium may be rotated so its parallel sides run **vertically**. Always follow the parallel arrows to identify $a$ and $b$, and look for the $90^\\circ$ square for $h$. Convert all units before substituting, and add all four outer sides for perimeter $P = a + b + s_1 + s_2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Rotated trapezium $PQRT$ has vertical parallel sides $a = 6\\text{ cm}$ and $b = 12\\text{ cm}$, horizontal perpendicular height $h = 5\\text{ cm}$, and slant side $s = 7\\text{ cm}$. Calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(a + b)h$",
+            "explanation_short": "Identify parallel sides $a = 6\\text{ cm}$ and $b = 12\\text{ cm}$ from the arrows"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(6 + 12) \\times 5$",
+            "explanation_short": "Substitute $a$, $b$, and horizontal perpendicular height $h = 5\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A = 9 \\times 5$",
+            "explanation_short": "Add $6 + 12 = 18$ and halve to get $9$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "45"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Trapezium $KLMN$ has outer sides $70\\text{ mm}$, $13\\text{ cm}$, $6\\text{ cm}$, and $8\\text{ cm}$. Convert to centimetres and calculate the perimeter $P$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$70\\text{ mm} = 7\\text{ cm}$",
+            "explanation_short": "Convert millimetres to centimetres by dividing by $10$"
+          },
+          {
+            "step_latex": "$P = 7 + 13 + 6 + 8$",
+            "explanation_short": "Add all four outer sides of the trapezium"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the perimeter (in $\\text{cm}$): $P = \\square$",
+        "faded_step_canonical_answer": "34"
+      }
+    },
+    {
+      "kp_id": "kp_mea_004_reverse_dimensions",
+      "cognitive_level": 3,
+      "title": "Reverse-Solving Height or an Unknown Parallel Side",
+      "rule_summary_sa_latex": "Given area $A$, double the area first to clear $\\dfrac{1}{2}$: $2A = (a + b)h$. Then divide by $(a + b)$ to find height $h = \\dfrac{2A}{a + b}$, or divide by $h$ and subtract $a$ to find parallel side $b = \\dfrac{2A}{h} - a$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Trapezium $PQRT$ has area $A = 75\\text{ cm}^2$ and parallel sides $a = 9\\text{ cm}$ and $b = 16\\text{ cm}$. Calculate the perpendicular height $h$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$75 = \\dfrac{1}{2}(9 + 16)h$",
+            "explanation_short": "Substitute $A$, $a$, and $b$ into the trapezium area formula"
+          },
+          {
+            "step_latex": "$150 = 25h$",
+            "explanation_short": "Double both sides and add $9 + 16 = 25$"
+          },
+          {
+            "step_latex": "$h = \\dfrac{150}{25}$",
+            "explanation_short": "Divide both sides by $25$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the perpendicular height (in $\\text{cm}$): $h = \\square$",
+        "faded_step_canonical_answer": "6"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Trapezium $KLMN$ has area $A = 88\\text{ cm}^2$, perpendicular height $h = 8\\text{ cm}$, and top parallel side $a = 7\\text{ cm}$. Calculate bottom parallel side $b$ (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$88 = \\dfrac{1}{2}(7 + b) \\times 8$",
+            "explanation_short": "Substitute area, height, and known parallel side"
+          },
+          {
+            "step_latex": "$88 = 4(7 + b)$",
+            "explanation_short": "Simplify $\\dfrac{1}{2} \\times 8 = 4$"
+          },
+          {
+            "step_latex": "$7 + b = 22$",
+            "explanation_short": "Divide both sides by $4$"
+          },
+          {
+            "step_latex": "$b = 22 - 7$",
+            "explanation_short": "Subtract $7$ to isolate $b$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the bottom parallel side (in $\\text{cm}$): $b = \\square$",
+        "faded_step_canonical_answer": "15"
+      }
+    },
+    {
+      "kp_id": "kp_mea_004_pythagoras_trapezium",
+      "cognitive_level": 4,
+      "title": "Trapeziums With Pythagoras",
+      "rule_summary_sa_latex": "Drop a perpendicular altitude to split a right-angled or isosceles trapezium into a rectangle and right-angled triangle(s). In a right-angled trapezium, the triangle base is $b - a$; in an isosceles trapezium, each side triangle base is $\\dfrac{b - a}{2}$. Use Pythagoras to find $h$ (or slant side $s$), then calculate area or perimeter.",
+      "worked_example": {
+        "example_prompt_sa_latex": "Right-angled trapezium $PQRT$ has parallel sides $a = 7\\text{ cm}$ and $b = 13\\text{ cm}$, and slant side $s = 10\\text{ cm}$. Drop a perpendicular height to find $h$ using Pythagoras, then calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Triangle base} = 13 - 7$",
+            "explanation_short": "Subtract the top parallel side from the bottom base ($6\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$h^2 + 6^2 = 10^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Apply Pythagoras to find perpendicular height $h = 8\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(7 + 13) \\times 8$",
+            "explanation_short": "Substitute $a$, $b$, and $h = 8\\text{ cm}$ into the trapezium area formula"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "80"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Isosceles trapezium $KLMN$ has parallel sides $a = 8\\text{ cm}$ and $b = 18\\text{ cm}$, and equal slant sides $s = 13\\text{ cm}$. Drop a perpendicular altitude to find $h$ by Pythagoras, then calculate the area $A$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Triangle base} = \\dfrac{18 - 8}{2}$",
+            "explanation_short": "Split the base difference equally between both ends ($5\\text{ cm}$ each)"
+          },
+          {
+            "step_latex": "$h^2 + 5^2 = 13^2 \\quad (\\text{Pythagoras})$",
+            "explanation_short": "Solve for perpendicular height $h = 12\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A = \\dfrac{1}{2}(8 + 18) \\times 12$",
+            "explanation_short": "Substitute $a$, $b$, and $h$ into the area formula"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the area (in $\\text{cm}^2$): $A = \\square$",
+        "faded_step_canonical_answer": "156"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "trap_area_general_horizontal",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [5, 6, 7, 8, 9, 10, 11] },
+            "b": { "choices": [11, 12, 13, 14, 15, 16, 18] },
+            "h": { "choices": [4, 5, 6, 7, 8] },
+            "s": { "choices": [6, 7, 8, 9, 10, 11] },
+            "constraints": ["b > a", "s > h"]
+          },
+          "prompt_template": "Trapezium $PQRT$ has parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$, perpendicular height $h = [[h]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2}(a + b)h$",
+            "$A = \\dfrac{1}{2}([[a]] + [[b]]) \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "trap_area_right_angled",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [5, 6, 7, 8, 9, 10] },
+            "b": { "choices": [11, 12, 13, 14, 16, 18] },
+            "h": { "choices": [4, 5, 6, 7, 8] },
+            "s": { "choices": [7, 8, 9, 10, 11, 12] },
+            "constraints": ["b > a", "s > h"]
+          },
+          "prompt_template": "Right-angled trapezium $KLMN$ has parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$, perpendicular side $h = [[h]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2}(a + b)h$",
+            "$A = \\dfrac{1}{2}([[a]] + [[b]]) \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "trap_area_rotated_vertical",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [5, 6, 7, 8, 9, 10] },
+            "b": { "choices": [11, 12, 13, 14, 15, 16] },
+            "h": { "choices": [4, 5, 6, 7, 8] },
+            "s": { "choices": [6, 7, 8, 9, 10, 11] },
+            "constraints": ["b > a", "s > h"]
+          },
+          "prompt_template": "Rotated trapezium $PQRT$ has vertical parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$, horizontal perpendicular height $h = [[h]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2}(a + b)h$",
+            "$A = \\dfrac{1}{2}([[a]] + [[b]]) \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "trap_perimeter_rotated_unit_conv",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [6, 7, 8, 9, 10] },
+            "b": { "choices": [12, 13, 14, 15, 16] },
+            "s1": { "choices": [6, 7, 8, 9] },
+            "s2": { "choices": [7, 8, 9, 10] }
+          },
+          "prompt_template": "Trapezium $KLMN$ has outer sides $a = [[a_raw]]\\text{ mm}$, $b = [[b]]\\text{ cm}$, $[[s1]]\\text{ cm}$, and $[[s2]]\\text{ cm}$. Convert to matching units and calculate the perimeter (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[perim_val]]",
+          "solution_steps_template": [
+            "$P = a + b + s_1 + s_2$",
+            "$P = [[perim_val]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "trap_reverse_height",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [6, 7, 8, 9, 10, 11] },
+            "b": { "choices": [12, 14, 15, 16, 17, 19] },
+            "h": { "choices": [5, 6, 7, 8, 9, 10] },
+            "constraints": ["b > a"]
+          },
+          "prompt_template": "Trapezium $PQRT$ has area $A = [[area_val]]\\text{ cm}^2$ and parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$. Calculate the perpendicular height $h$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[h]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2}(a + b)h$",
+            "$h = \\dfrac{2 \\times [[area_val]]}{[[a]] + [[b]]}$",
+            "$h = [[h]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "trap_reverse_parallel_side",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [5, 6, 7, 8, 9, 10] },
+            "b": { "choices": [11, 13, 14, 15, 17, 18] },
+            "h": { "choices": [6, 8, 10, 12] },
+            "constraints": ["b > a"]
+          },
+          "prompt_template": "Trapezium $KLMN$ has area $A = [[area_val]]\\text{ cm}^2$, perpendicular height $h = [[h]]\\text{ cm}$, and top parallel side $a = [[a]]\\text{ cm}$. Calculate the bottom parallel side $b$ (in $\\text{cm}$). Enter the numeric value only.",
+          "target_answer": "[[b]]",
+          "solution_steps_template": [
+            "$A = \\dfrac{1}{2}(a + b)h$",
+            "$a + b = \\dfrac{2 \\times [[area_val]]}{[[h]]}$",
+            "$b = [[b]]\\text{ cm}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "trap_pythagoras_right_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [6, 7, 8, 9, 10, 12] },
+            "b": { "choices": [10, 12, 14, 16, 18, 20] },
+            "h": { "choices": [4, 6, 8, 12, 15] },
+            "s": { "choices": [5, 10, 13, 15, 17] },
+            "constraints": ["b > a", "s > h"]
+          },
+          "prompt_template": "Right-angled trapezium $PQRT$ has parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$, and slant side $s = [[s]]\\text{ cm}$. Use Pythagoras to find perpendicular height $h$, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$h^2 = [[s]]^2 - [[leg]]^2 \\quad (\\text{Pythagoras})$",
+            "$A = \\dfrac{1}{2}([[a]] + [[b]]) \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "trap_pythagoras_isosceles_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "a": { "choices": [6, 8, 10, 12, 14] },
+            "b": { "choices": [12, 16, 18, 20, 24, 26] },
+            "h": { "choices": [4, 6, 8, 12, 15] },
+            "s": { "choices": [5, 10, 13, 15, 17] },
+            "constraints": ["b > a", "s > h"]
+          },
+          "prompt_template": "Isosceles trapezium $KLMN$ has parallel sides $a = [[a]]\\text{ cm}$ and $b = [[b]]\\text{ cm}$, and equal slant sides $s = [[s]]\\text{ cm}$. Use Pythagoras to find perpendicular height $h$, then calculate the area (in $\\text{cm}^2$). Enter the numeric value only.",
+          "target_answer": "[[area_val]]",
+          "solution_steps_template": [
+            "$h^2 = [[s]]^2 - [[leg]]^2 \\quad (\\text{Pythagoras})$",
+            "$A = \\dfrac{1}{2}([[a]] + [[b]]) \\times [[h]]$",
+            "$A = [[area_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "multiplied_parallel_sides",
+      "applies_to_tasks": [
+        "trap_area_general_horizontal",
+        "trap_area_right_angled",
+        "trap_area_rotated_vertical",
+        "trap_pythagoras_right_area",
+        "trap_pythagoras_isosceles_area"
+      ],
+      "trigger_condition": "abs(submitted_value - (0.5 * a * b * h)) < 0.01 or abs(submitted_value - (a * b * h)) < 0.01",
+      "feedback": "Add the two parallel sides (a + b) inside brackets; do not multiply a and b together."
+    },
+    {
+      "trap_id": "forgot_half_in_trapezium_formula",
+      "applies_to_tasks": [
+        "trap_area_general_horizontal",
+        "trap_area_right_angled",
+        "trap_area_rotated_vertical",
+        "trap_pythagoras_right_area",
+        "trap_pythagoras_isosceles_area",
+        "trap_reverse_height"
+      ],
+      "trigger_condition": "(task_id in ('trap_area_general_horizontal', 'trap_area_right_angled', 'trap_area_rotated_vertical', 'trap_pythagoras_right_area', 'trap_pythagoras_isosceles_area') and abs(submitted_value - ((a + b) * h)) < 0.01) or (task_id == 'trap_reverse_height' and abs(submitted_value - (area_val / (a + b))) < 0.01)",
+      "feedback": "Remember the factor of 1/2 in the trapezium area formula: A = (1/2)(a + b)h."
+    },
+    {
+      "trap_id": "forgot_brackets_in_sum",
+      "applies_to_tasks": [
+        "trap_area_general_horizontal",
+        "trap_area_right_angled",
+        "trap_area_rotated_vertical",
+        "trap_pythagoras_right_area",
+        "trap_pythagoras_isosceles_area"
+      ],
+      "trigger_condition": "abs(submitted_value - (0.5 * a + b * h)) < 0.01 or abs(submitted_value - (a + 0.5 * b * h)) < 0.01",
+      "feedback": "Use brackets around the sum of the parallel sides: add (a + b) completely BEFORE multiplying by h and 1/2."
+    },
+    {
+      "trap_id": "used_slant_side_as_height",
+      "applies_to_tasks": [
+        "trap_area_general_horizontal",
+        "trap_area_right_angled",
+        "trap_area_rotated_vertical",
+        "trap_pythagoras_right_area",
+        "trap_pythagoras_isosceles_area"
+      ],
+      "trigger_condition": "abs(submitted_value - (0.5 * (a + b) * s)) < 0.01",
+      "feedback": "Use the perpendicular height h marked with the 90 degree square, not the slanted side s."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_mea_001",
+    "gr9_equ_001"
+  ],
+  "prerequisite_weights": {
+    "gr9_mea_001": 0.6,
+    "gr9_equ_001": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_mea_001": 0.3,
+    "gr9_equ_001": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

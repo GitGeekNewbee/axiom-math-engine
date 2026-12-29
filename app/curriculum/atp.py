@@ -17,8 +17,8 @@ class CAPSNodeATPMetadata:
     atp_order: int
 
 
-# Canonical Grade 9 DBE CAPS Annual Teaching Plan sequence across all 59 compiled nodes.
-# Strictly sequential (1..59) and topologically consistent with all 116 compiled edges.
+# Canonical Grade 9 DBE CAPS Annual Teaching Plan sequence across all 65 compiled nodes.
+# Strictly sequential (1..65) and topologically consistent with all compiled edges.
 _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     # Term 1 — Whole Numbers, Ratio/Rate/Proportion, Financial Mathematics
     ("gr9_num_001", 1, "Whole Numbers"),
@@ -89,6 +89,13 @@ _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     ("gr9_pfa_017", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_018", 3, "Patterns, Functions and Algebra"),
     ("gr9_pfa_019", 3, "Patterns, Functions and Algebra"),
+    # Term 3 — Measurement: Area and Perimeter of 2D Shapes (Wave 7)
+    ("gr9_mea_001", 3, "Area and Perimeter of 2D Shapes"),
+    ("gr9_mea_002", 3, "Area and Perimeter of 2D Shapes"),
+    ("gr9_mea_003", 3, "Area and Perimeter of 2D Shapes"),
+    ("gr9_mea_004", 3, "Area and Perimeter of 2D Shapes"),
+    ("gr9_mea_005", 3, "Area and Perimeter of 2D Shapes"),
+    ("gr9_mea_009", 3, "Area and Perimeter of 2D Shapes"),
 )
 
 GRADE_9_ATP_METADATA: dict[str, CAPSNodeATPMetadata] = {
