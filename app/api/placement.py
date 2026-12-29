@@ -1,7 +1,6 @@
 """Diagnostic placement endpoints (/v1/placement/session and /v1/placement/answer)."""
 
 import uuid
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
@@ -23,6 +22,7 @@ from app.db.models import (
     PlacementSession,
     PlacementStatusEnum,
     Profile,
+    utc_now,
 )
 from app.db.session import get_db_session
 from app.generators.base import MultipleChoiceOption, VisualPayload
@@ -285,7 +285,7 @@ async def submit_placement_answer(
         )
 
     # Finalize placement session and seed LearnerNodeState rows
-    now = datetime.now(UTC)
+    now = utc_now()
     session_row.status = PlacementStatusEnum.COMPLETED.value
     session_row.current_pivot_node_id = None
     session_row.current_question_payload = None
