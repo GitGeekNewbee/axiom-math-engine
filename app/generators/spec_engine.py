@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,11 @@ from app.notation.ast_forms import (
     is_completely_factored_ast,
     is_simplified_rational_ast,
 )
-from app.notation.sa_lexer import parse_sa_input
+from app.notation.sa_lexer import (
+    _LATEX_SPACING_RE,
+    _has_matching_outer_parens,
+    parse_sa_input,
+)
 
 _PLACEHOLDER_RE = re.compile(r"\[\[([a-zA-Z_]\w*)\]\]")
 _EXACT_SINGLE_PLACEHOLDER_RE = re.compile(r"^\[\[([a-zA-Z_]\w*)\]\]$")
@@ -374,7 +378,13 @@ def _split_raw_steps(raw_input: str) -> list[str]:
     if "\n" in cleaned:
         return [line.strip() for line in cleaned.splitlines() if line.strip()]
     if ";" in cleaned:
-        return [seg.strip() for seg in cleaned.split(";") if seg.strip()]
+        coord_body = re.sub(r"^\$+|\$+$", "", cleaned).strip()
+        coord_body = coord_body.replace(r"\left(", "(").replace(r"\right)", ")")
+        coord_body = _LATEX_SPACING_RE.sub(" ", coord_body).strip()
+        if _has_matching_outer_parens(coord_body):
+            coord_body = coord_body[1:-1].strip()
+        if ";" in coord_body:
+            return [seg.strip() for seg in coord_body.split(";") if seg.strip()]
     return [cleaned]
 
 
@@ -922,7 +932,7 @@ def evaluate_trap_diagnostics(
     ns["submitted_c"] = (
         float(part_floats[1])
         if len(part_floats) > 1 and part_floats[1] is not None
-        else float("nan")
+        else None
     )
     step1_raw_den, step1_den_deg = (
         _extract_raw_step_denominator(parts[0]) if parts else (None, 0)
@@ -1091,7 +1101,7 @@ def evaluate_trap_diagnostics(
                     except Exception:
                         continue
                 if not evaluated_any and strict and last_err is not None:
-                    raise last_err
+                    raise last_err from None
             else:
                 if strict:
                     raise

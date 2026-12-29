@@ -18,8 +18,8 @@ class IssueItem(BaseModel):
 class BlindSolveItem(BaseModel):
     seed: int
     task_id: str
-    computed_answer: str = Field(description="Independent final answer solved from prompt alone.")
     reasoning_brief: str = Field(description="Short 1-2 line verification.")
+    computed_answer: str = Field(description="Independent final answer solved from prompt alone.")
 
 
 class BlindSolverReport(BaseModel):

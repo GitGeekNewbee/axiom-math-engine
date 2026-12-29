@@ -529,6 +529,51 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise KeyError(f"Task {task_id!r} not found in {NODE_ID} spec.json")
 
 
+@lru_cache(maxsize=64)
+def _shuffled_indices(length: int, salt: int) -> tuple[int, ...]:
+    indices = list(range(length))
+    random.Random(f"{NODE_ID}:pool:{salt}").shuffle(indices)
+    return tuple(indices)
+
+
+def _pick_from_pool(pool: list[Any], seed: int | None, rng: random.Random, salt: int) -> Any:
+    if seed is None:
+        return rng.choice(pool)
+    order = _shuffled_indices(len(pool), salt)
+    return pool[order[(int(seed) - 1) % len(pool)]]
+
+
+_KP1_GRAPH_INT_POOL: list[tuple[Fraction, Fraction, int, int]] = [
+    (Fraction(m), Fraction(c), x2, m * x2 + c)
+    for m in (-4, -3, -2, -1, 1, 2, 3, 4)
+    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
+    for x2 in (-3, -2, -1, 1, 2, 3)
+    if abs(m * x2 + c) <= 6
+]
+
+_KP1_GRAPH_ORIGIN_POOL: list[tuple[Fraction, int, int]] = [
+    (Fraction(m), x2, m * x2)
+    for m in (-4, -3, -2, -1, 1, 2, 3, 4)
+    for x2 in (-4, -3, -2, -1, 1, 2, 3, 4)
+    if 1 <= abs(m * x2) <= 6
+]
+
+_KP1_GRAPH_HALF_POOL: list[tuple[Fraction, Fraction, int, int]] = [
+    (m, Fraction(c), x2, int(m * x2 + c))
+    for m in (Fraction(1, 2), Fraction(-1, 2), Fraction(3, 2), Fraction(-3, 2))
+    for c in (-4, -3, -2, -1, 1, 2, 3, 4)
+    for x2 in (-4, -2, 2, 4)
+    if abs(int(m * x2 + c)) <= 6
+]
+
+_KP1_TWO_INTERCEPTS_POOL: list[tuple[int, int]] = [
+    (a, b)
+    for a in (-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6)
+    for b in (-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6)
+    if Fraction(-b, a).denominator in (1, 2) and abs(Fraction(-b, a)) <= 4
+]
+
+
 def _sample_params(
     kp_level: int,
     task_id: str,
@@ -540,11 +585,7 @@ def _sample_params(
     # KP 1: Method 1 — Graph, y-intercept + point, or two intercepts
     # ------------------------------------------------------------------
     if sub_variant == "method1_graph_int":
-        m = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-        c = Fraction(rng.choice([-4, -3, -2, -1, 1, 2, 3, 4]))
-        x2_cands = [x for x in (-3, -2, -1, 1, 2, 3) if abs(int(m * x + c)) <= 6]
-        x2 = rng.choice(x2_cands)
-        y2 = int(m * x2 + c)
+        m, c, x2, y2 = _pick_from_pool(_KP1_GRAPH_INT_POOL, seed, rng, salt=101)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
@@ -557,10 +598,8 @@ def _sample_params(
         }
 
     if sub_variant == "method1_graph_origin":
-        m = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
+        m, x2, y2 = _pick_from_pool(_KP1_GRAPH_ORIGIN_POOL, seed, rng, salt=109)
         c = Fraction(0)
-        x2 = rng.choice([-2, 2]) if abs(int(m)) <= 2 else rng.choice([-1, 1])
-        y2 = int(m * x2)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
@@ -573,11 +612,7 @@ def _sample_params(
         }
 
     if sub_variant == "method1_graph_half":
-        m = rng.choice([Fraction(1, 2), Fraction(-1, 2), Fraction(3, 2), Fraction(-3, 2)])
-        c = Fraction(rng.choice([-3, -2, -1, 1, 2, 3]))
-        x2_cands = [x for x in (-4, -2, 2, 4) if abs(int(m * x + c)) <= 6]
-        x2 = rng.choice(x2_cands)
-        y2 = int(m * x2 + c)
+        m, c, x2, y2 = _pick_from_pool(_KP1_GRAPH_HALF_POOL, seed, rng, salt=117)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
@@ -590,15 +625,7 @@ def _sample_params(
         }
 
     if sub_variant == "method1_two_intercepts":
-        # (a ; 0) and (0 ; b) with clean gradient m = -b / a
-        pairs = [
-            (2, 4), (-2, 4), (2, -4), (-2, -4),
-            (4, 2), (-4, 2), (4, -2), (-4, -2),
-            (3, 3), (-3, 3), (3, -3), (-3, -3),
-            (2, 6), (-2, 6), (2, -6), (-2, -6),
-            (3, 6), (-3, 6), (3, -6), (-3, -6),
-        ]
-        a, b = rng.choice(pairs)
+        a, b = _pick_from_pool(_KP1_TWO_INTERCEPTS_POOL, seed, rng, salt=127)
         m = Fraction(-b, a)
         c = Fraction(b)
         return {

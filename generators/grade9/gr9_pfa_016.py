@@ -220,6 +220,20 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise ValueError(f"Task {task_id!r} not found in {NODE_ID} spec.json")
 
 
+@lru_cache(maxsize=64)
+def _shuffled_indices(length: int, salt: int) -> tuple[int, ...]:
+    indices = list(range(length))
+    random.Random(f"{NODE_ID}:pool:{salt}").shuffle(indices)
+    return tuple(indices)
+
+
+def _pick_from_pool(pool: list[Any], seed: int | None, rng: random.Random, salt: int) -> Any:
+    if seed is None:
+        return rng.choice(pool)
+    order = _shuffled_indices(len(pool), salt)
+    return pool[order[(int(seed) - 1) % len(pool)]]
+
+
 # ---------------------------------------------------------------------------
 # Precomputed Deterministic Parameter Pools (Non-Degenerate & Validated)
 # ---------------------------------------------------------------------------
@@ -254,25 +268,34 @@ def _build_kp2_std_pools() -> tuple[
 
     for m_int in (-4, -3, -2, -1, 1, 2, 3, 4):
         m = Fraction(m_int, 1)
-        for c in range(-9, 10):
+        for c in range(-11, 12):
             if c == 0:
                 continue
             if (m_int, c) in {(1, 3), (-2, 3), (-3, 6)}:
                 continue  # Exclude lesson.md worked examples & quick check
             x_int = Fraction(-c, m_int)
-            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 8:
+            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 10:
                 y_int_pool.append((m, c, x_int))
                 x_int_int_pool.append((m, c, x_int))
-            elif x_int.denominator == 2 and abs(x_int.numerator) <= 9:
+            elif x_int.denominator == 2 and abs(x_int.numerator) <= 11:
                 x_int_dec_pool.append((m, c, x_int))
-                if abs(c) <= 7:
+                if abs(c) <= 9:
                     y_int_pool.append((m, c, x_int))
 
     # Also include clean fractional-gradient y = mx + c with integer x-intercepts
-    for m_frac in (Fraction(1, 2), Fraction(-1, 2), Fraction(2, 3), Fraction(-2, 3)):
-        for c in (-4, -3, -2, -1, 1, 2, 3, 4):
+    for m_frac in (
+        Fraction(1, 2),
+        Fraction(-1, 2),
+        Fraction(3, 2),
+        Fraction(-3, 2),
+        Fraction(2, 3),
+        Fraction(-2, 3),
+        Fraction(1, 3),
+        Fraction(-1, 3),
+    ):
+        for c in (-6, -4, -3, -2, -1, 1, 2, 3, 4, 6):
             x_int = Fraction(-c, 1) / m_frac
-            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 8:
+            if x_int.denominator == 1 and 1 <= abs(x_int.numerator) <= 9:
                 y_int_pool.append((m_frac, c, x_int))
                 x_int_int_pool.append((m_frac, c, x_int))
 
@@ -426,6 +449,62 @@ _KP3_REARRANGED_POOL: list[dict[str, Any]] = [
         "x_steps": ["2(0) + x = 6", "x = 6"],
         "y_steps": ["2y + 0 = 6", "2y = 6", "y = 3"],
     },
+    {
+        "eq_latex": "2x + 4y = 8",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["2x + 4(0) = 8", "2x = 8", "x = 4"],
+        "y_steps": ["2(0) + 4y = 8", "4y = 8", "y = 2"],
+    },
+    {
+        "eq_latex": "3x - y = 9",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(-9, 1),
+        "x_steps": ["3x - 0 = 9", "3x = 9", "x = 3"],
+        "y_steps": ["3(0) - y = 9", "-y = 9", "y = -9"],
+    },
+    {
+        "eq_latex": "4x + 3y = 12",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["4x + 3(0) = 12", "4x = 12", "x = 3"],
+        "y_steps": ["4(0) + 3y = 12", "3y = 12", "y = 4"],
+    },
+    {
+        "eq_latex": "3y + 2x = -12",
+        "x_int": Fraction(-6, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["3(0) + 2x = -12", "2x = -12", "x = -6"],
+        "y_steps": ["3y + 2(0) = -12", "3y = -12", "y = -4"],
+    },
+    {
+        "eq_latex": "5x - 2y = 10",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-5, 1),
+        "x_steps": ["5x - 2(0) = 10", "5x = 10", "x = 2"],
+        "y_steps": ["5(0) - 2y = 10", "-2y = 10", "y = -5"],
+    },
+    {
+        "eq_latex": "2y + 5x = -10",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(-5, 1),
+        "x_steps": ["2(0) + 5x = -10", "5x = -10", "x = -2"],
+        "y_steps": ["2y + 5(0) = -10", "2y = -10", "y = -5"],
+    },
+    {
+        "eq_latex": "y + 3x = 9",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(9, 1),
+        "x_steps": ["0 + 3x = 9", "3x = 9", "x = 3"],
+        "y_steps": ["y + 3(0) = 9", "y = 9"],
+    },
+    {
+        "eq_latex": "8 - 2y = 4x",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["8 - 2(0) = 4x", "4x = 8", "x = 2"],
+        "y_steps": ["8 - 2y = 4(0)", "-2y = -8", "y = 4"],
+    },
 ]
 
 # Option B Dual-Intercept sketching pool (c != 0 so both intercepts are distinct and inside [-4, 4])
@@ -527,6 +606,102 @@ _KP4_SKETCH_DUAL_POOL: list[dict[str, Any]] = [
         "x_steps": ["x + 0 = -3", "x = -3"],
         "y_steps": ["0 + y = -3", "y = -3"],
     },
+    {
+        "eq_latex": "y = 2x + 4",
+        "eq_plain": "y = 2x + 4",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(4, 1),
+        "x_steps": ["0 = 2x + 4", "2x = -4", "x = -2"],
+        "y_steps": ["y = 2(0) + 4", "y = 4"],
+    },
+    {
+        "eq_latex": "y = -2x - 4",
+        "eq_plain": "y = -2x - 4",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 = -2x - 4", "2x = -4", "x = -2"],
+        "y_steps": ["y = -2(0) - 4", "y = -4"],
+    },
+    {
+        "eq_latex": "y = x + 2",
+        "eq_plain": "y = x + 2",
+        "x_int": Fraction(-2, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["0 = x + 2", "x = -2"],
+        "y_steps": ["y = 0 + 2", "y = 2"],
+    },
+    {
+        "eq_latex": "y = x - 4",
+        "eq_plain": "y = x - 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 = x - 4", "x = 4"],
+        "y_steps": ["y = 0 - 4", "y = -4"],
+    },
+    {
+        "eq_latex": "y = -x + 3",
+        "eq_plain": "y = -x + 3",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(3, 1),
+        "x_steps": ["0 = -x + 3", "x = 3"],
+        "y_steps": ["y = -0 + 3", "y = 3"],
+    },
+    {
+        "eq_latex": "y = -x - 4",
+        "eq_plain": "y = -x - 4",
+        "x_int": Fraction(-4, 1),
+        "y_int": Fraction(-4, 1),
+        "x_steps": ["0 = -x - 4", "x = -4"],
+        "y_steps": ["y = -0 - 4", "y = -4"],
+    },
+    {
+        "eq_latex": "y = 2x - 2",
+        "eq_plain": "y = 2x - 2",
+        "x_int": Fraction(1, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["0 = 2x - 2", "2x = 2", "x = 1"],
+        "y_steps": ["y = 2(0) - 2", "y = -2"],
+    },
+    {
+        "eq_latex": "y = -2x + 2",
+        "eq_plain": "y = -2x + 2",
+        "x_int": Fraction(1, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["0 = -2x + 2", "2x = 2", "x = 1"],
+        "y_steps": ["y = -2(0) + 2", "y = 2"],
+    },
+    {
+        "eq_latex": "2x - 3y = 6",
+        "eq_plain": "2x - 3y = 6",
+        "x_int": Fraction(3, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["2x - 3(0) = 6", "2x = 6", "x = 3"],
+        "y_steps": ["2(0) - 3y = 6", "-3y = 6", "y = -2"],
+    },
+    {
+        "eq_latex": "3x - 2y = 6",
+        "eq_plain": "3x - 2y = 6",
+        "x_int": Fraction(2, 1),
+        "y_int": Fraction(-3, 1),
+        "x_steps": ["3x - 2(0) = 6", "3x = 6", "x = 2"],
+        "y_steps": ["3(0) - 2y = 6", "-2y = 6", "y = -3"],
+    },
+    {
+        "eq_latex": "x + 2y = 4",
+        "eq_plain": "x + 2y = 4",
+        "x_int": Fraction(4, 1),
+        "y_int": Fraction(2, 1),
+        "x_steps": ["x + 2(0) = 4", "x = 4"],
+        "y_steps": ["0 + 2y = 4", "2y = 4", "y = 2"],
+    },
+    {
+        "eq_latex": "x + 2y = -4",
+        "eq_plain": "x + 2y = -4",
+        "x_int": Fraction(-4, 1),
+        "y_int": Fraction(-2, 1),
+        "x_steps": ["x + 2(0) = -4", "x = -4"],
+        "y_steps": ["0 + 2y = -4", "2y = -4", "y = -2"],
+    },
 ]
 
 # Pre-validated triples for KP 4a (Match Equation to Labelled Lines A, B, C)
@@ -538,12 +713,20 @@ _KP4_MATCH_POOL: list[tuple[str, int, int, int, int, int, int, bool]] = [
     ("y = -x + 4", 4, 4, -4, -4, 4, -4, False),
     ("y = -x - 3", -3, -3, 3, 3, -3, 3, False),
     ("y = 2x + 4", -2, 4, 2, -4, -4, 2, False),
+    ("y = x + 2", -2, 2, 2, -2, 2, 2, False),
+    ("y = x - 4", 4, -4, -4, 4, 4, 4, False),
+    ("y = -x + 3", 3, 3, -3, -3, 3, -3, False),
+    ("y = -2x - 4", -2, -4, 2, 4, -4, -2, False),
     ("2x + 3y = 6", 3, 2, 2, 3, -3, -2, True),
     ("3x + 2y = 6", 2, 3, 3, 2, -2, -3, True),
+    ("2x - 3y = 6", 3, -2, -2, 3, -3, 2, True),
+    ("3x - 2y = 6", 2, -3, -3, 2, -2, 3, True),
     ("x - 2y = 4", 4, -2, -2, 4, -4, 2, True),
+    ("x + 2y = 4", 4, 2, 2, 4, -4, -2, True),
     ("2x - y = 4", 2, -4, -4, 2, -2, 4, True),
     ("x + y = -4", -4, -4, 4, 4, 4, -4, True),
     ("2y - x = 4", -4, 2, 2, -4, 4, -2, True),
+    ("x + 2y = -4", -4, -2, -2, -4, 4, 2, True),
 ]
 
 # Origin equations (Dual-Intercept fails) and non-origin distractors for KP 4b
@@ -693,7 +876,8 @@ def _sample_params(
     rng: random.Random,
 ) -> dict[str, Any]:
     if sub_variant in {"read_x_int_graph", "read_y_int_graph"}:
-        a, b = rng.choice(_KP1_GRAPH_POOL)
+        salt = 101 if sub_variant == "read_x_int_graph" else 109
+        a, b = _pick_from_pool(_KP1_GRAPH_POOL, seed, rng, salt=salt)
         if sub_variant == "read_x_int_graph":
             tx, ty = Fraction(a, 1), Fraction(0, 1)
         else:
@@ -709,13 +893,13 @@ def _sample_params(
 
     if sub_variant in {"std_y_int", "std_x_int_int", "std_x_int_dec"}:
         if sub_variant == "std_y_int":
-            m, c, x_int = rng.choice(_KP2_Y_INT_POOL)
+            m, c, x_int = _pick_from_pool(_KP2_Y_INT_POOL, seed, rng, salt=201)
             tx, ty = Fraction(0, 1), Fraction(c, 1)
         elif sub_variant == "std_x_int_int":
-            m, c, x_int = rng.choice(_KP2_X_INT_INT_POOL)
+            m, c, x_int = _pick_from_pool(_KP2_X_INT_INT_POOL, seed, rng, salt=209)
             tx, ty = x_int, Fraction(0, 1)
         else:
-            m, c, x_int = rng.choice(_KP2_X_INT_DEC_POOL)
+            m, c, x_int = _pick_from_pool(_KP2_X_INT_DEC_POOL, seed, rng, salt=217)
             tx, ty = x_int, Fraction(0, 1)
         return {
             "task_id": task_id,
@@ -729,7 +913,8 @@ def _sample_params(
         }
 
     if sub_variant in {"non_std_x_int", "non_std_y_int"}:
-        item = rng.choice(_KP3_REARRANGED_POOL)
+        salt = 301 if sub_variant == "non_std_x_int" else 309
+        item = _pick_from_pool(_KP3_REARRANGED_POOL, seed, rng, salt=salt)
         if sub_variant == "non_std_x_int":
             tx, ty = item["x_int"], Fraction(0, 1)
         else:
@@ -747,7 +932,9 @@ def _sample_params(
         }
 
     if sub_variant == "match_graph_dual_int":
-        eq_latex, ax, by, d1x, d1y, d2x, d2y, is_rearranged = rng.choice(_KP4_MATCH_POOL)
+        eq_latex, ax, by, d1x, d1y, d2x, d2y, is_rearranged = _pick_from_pool(
+            _KP4_MATCH_POOL, seed, rng, salt=401
+        )
         letters = ["A", "B", "C"]
         target_letter = rng.choice(letters)
         other_letters = [lt for lt in letters if lt != target_letter]
@@ -769,7 +956,7 @@ def _sample_params(
         }
 
     if sub_variant == "fails_origin_mcq":
-        origin_eq = rng.choice(_KP4_ORIGIN_EQS)
+        origin_eq = _pick_from_pool(_KP4_ORIGIN_EQS, seed, rng, salt=409)
         distractor_eqs = rng.sample(_KP4_NON_ORIGIN_EQS, 3)
         letters = ["A", "B", "C", "D"]
         all_eqs = [origin_eq] + distractor_eqs
@@ -785,7 +972,8 @@ def _sample_params(
         }
 
     if sub_variant == "sketch_dual_intercept":
-        item = rng.choice(_KP4_SKETCH_DUAL_POOL)
+        sketch_seed = (int(seed) // 2) if seed is not None else None
+        item = _pick_from_pool(_KP4_SKETCH_DUAL_POOL, sketch_seed, rng, salt=417)
         x_int: Fraction = item["x_int"]
         y_int: Fraction = item["y_int"]
         return {
@@ -807,14 +995,14 @@ def _sample_params(
     use_rearranged = rng.choice([True, False])
     ask_for = rng.choice(["x_int", "y_int"])
     if use_rearranged:
-        item = rng.choice(_KP3_REARRANGED_POOL)
+        item = _pick_from_pool(_KP3_REARRANGED_POOL, seed, rng, salt=423)
         eq_display = item["eq_latex"]
         x_int = item["x_int"]
         y_int = item["y_int"]
         x_steps = list(item["x_steps"])
         y_steps = list(item["y_steps"])
     else:
-        m, c, x_int = rng.choice(_KP2_X_INT_INT_POOL + _KP2_X_INT_DEC_POOL)
+        m, c, x_int = _pick_from_pool(_KP2_X_INT_INT_POOL + _KP2_X_INT_DEC_POOL, seed, rng, salt=431)
         eq_display = _format_std_eq_latex(m, c)
         y_int = Fraction(c, 1)
         x_steps = _std_x_steps(m, c, x_int)
@@ -1165,11 +1353,11 @@ def _render_problem_parts(
                 "because both intercepts give the single point $(0\\ ;\\ 0)$?"
             )
         steps_sa = [
-            "For the Dual-Intercept Method to produce two distinct points, the line must not pass through the origin $(0\\ ;\\ 0)$.",
+            "The Dual-Intercept Method needs two distinct points, not just the origin $(0\\ ;\\ 0)$.",
             f"Test ${origin_eq}$ by substituting zero for each variable.",
             "Setting $x = 0$ gives the $y$-intercept $(0\\ ;\\ 0)$.",
             "Setting $y = 0$ gives the exact same $x$-intercept $(0\\ ;\\ 0)$.",
-            f"Therefore, Option ${t_letter}$ (${origin_eq}$) cannot be sketched with the Dual-Intercept Method alone.",
+            f"Option ${t_letter}$ (${origin_eq}$) cannot be sketched by the Dual-Intercept Method alone.",
         ]
         faded_options = [
             MultipleChoiceOption(option_id=lt, label_sa_latex=f"${opts[lt]}$")
@@ -1231,7 +1419,8 @@ def _render_problem_parts(
             + [f"${s}$" for s in y_steps]
             + [
                 f"$y$-intercept: ${y_coord_latex}$.",
-                f"Plot ${x_coord_latex}$ on the $x$-axis and ${y_coord_latex}$ on the $y$-axis, then draw one straight ruler line with arrowheads labelled ${eq_display}$.",
+                f"Plot ${x_coord_latex}$ on the $x$-axis and ${y_coord_latex}$ on the $y$-axis.",
+                f"Draw one straight ruler line with arrowheads and label it ${eq_display}$.",
             ]
         )
         prev_x_step = x_steps[-2] if len(x_steps) >= 2 else x_steps[0]
