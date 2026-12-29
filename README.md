@@ -2,13 +2,14 @@
 
 Axiom is an adaptive mathematics learning backend for South African school learners in Grades 4 through 12, aligned with the Department of Basic Education (DBE) Curriculum and Assessment Policy Statement (CAPS).
 
-## Current Release Milestone (`v0.6-wave6-linear-graphs`)
+## Current Release Milestone (`v0.6-wave6-linear-graphs` + PR #16)
 
-- **Verified Baseline (28 December 2026 — Ahead of 13 January 2027 Grade 9 Live Classroom Beta at Harvest Combined School):**
-  - **Release Tag:** `v0.6-wave6-linear-graphs` (Backend `main` `5322de6`; Frontend `main` `93228b0`)
+- **Verified Baseline (29 December 2026 — Ahead of 13 January 2027 Grade 9 Live Classroom Beta at Harvest Combined School):**
+  - **Release Baseline:** `v0.6-wave6-linear-graphs` + PR #16 (Backend `main` **`48dca61`**, PR #16 merged **29 December 2026**; Frontend `main` `93228b0`)
   - **Live Endpoints:** Frontend (Vercel) `https://axiom-frontend-cyan.vercel.app` (HTTP 200); Backend (Google Cloud Run) `https://axiom-math-engine-364807343834.us-central1.run.app` (OpenAPI live; curriculum endpoints auth-protected)
-  - **Curriculum & Database:** **59** compiled Grade 9 CAPS blueprints (Wave 6 Linear Graphs `gr9_pfa_014`–`gr9_pfa_019` complete), **650** total CAPS nodes, **1 041** directed edges, `0` cycles, seeded to live **Neon PostgreSQL**. Latest Alembic migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon; zero new migrations added in `v0.5-prebeta-classroom-ux` or `v0.6-wave6-linear-graphs`)
-  - **Verification:** Backend `pytest -q -m "not redteam_llm"` (**613 passed, 0 failed**), `scripts/lint_blueprint.py blueprints` (**59/59**, `0` issues), `scripts/validate_curriculum_dag.py` (**PASS** — 59/59 compiled Grade 9 nodes, 116/116 weighted prerequisite edges, 650 total CAPS nodes, 1 041 directed edges, 0 cycles), `ruff` (0 errors), and frontend `tsc --noEmit` / `eslint` / `next build --webpack` passing. *(Note: 5-Agent QA Swarm `scripts/qa_swarm.py` for `gr9_pfa_014`–`gr9_pfa_019` hit an external Gemini API `503`/`429` spike during `-Mode Full` and can be run standalone once demand settles.)*
+  - **Curriculum & Database:** **59** compiled Grade 9 CAPS blueprints (Wave 6 Linear Graphs `gr9_pfa_014`–`gr9_pfa_019` complete), **650** total CAPS nodes, **1 041** directed edges (**116** compiled blueprint edges), `0` cycles, seeded to live **Neon PostgreSQL**. Latest Alembic migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon; zero new migrations added in `v0.5-prebeta-classroom-ux`, `v0.6-wave6-linear-graphs`, or PR #16)
+  - **Verification:** Backend `pytest -q -m "not redteam_llm"` (**618 passed, 0 failed**), `scripts/lint_blueprint.py blueprints` (**59/59**, `0` issues), `verify_node.py` (**26 `check_*` guards**, 4 800 Wave 6 seeds `0` findings), `scripts/validate_curriculum_dag.py` (**PASS** — 59/59 compiled Grade 9 nodes, 116 compiled blueprint edges, 650 total CAPS nodes, 1 041 directed edges, 0 cycles), `ruff check app scripts tests` (0 errors), and frontend `tsc --noEmit` / `eslint` / `next build --webpack` passing.
+  - **Wave 6 QA Swarm & PR #16 (`48dca61`):** Wave 6 (`gr9_pfa_014`–`gr9_pfa_019`) audited on `gemini-3.5-flash-lite` with **6/6 `Det=PASS`** and **100% mathematical Blind Solver accuracy** (the 2 `gr9_pfa_019` Blind Solver flags were Flash-Lite JSON `\x0c` form-feed escape typos on `\frac`, not maths/grading defects). PR #16 also shipped runtime fixes (`sa_lexer.py` LaTeX-spaced coordinates; `spec_engine.py` parenthesised coordinate trap splitting and `submitted_c=None`) and `qa_swarm.py` / `qa_schemas.py` alignment (`VISUAL_REQUIRED` skip, `diagram_spec` digest in `duplicate_prompt_streak`, `sketch_with_self_check` variants, `allow_decimal_point=False` parity, `reasoning_brief` before `computed_answer`).
 
 ## Architectural Highlights
 
@@ -40,7 +41,7 @@ axiom-math-engine/
 ├── generators/                      # Procedural Grade 9 node generators, geometry & Cartesian kernels
 ├── context_packs/                   # Split engineering & pedagogy context packs
 ├── scripts/                         # Curriculum DAG validator, blueprint linters, QA swarm & seeder
-├── tests/                           # Unit & integration test suite (613 passed, 0 failed)
+├── tests/                           # Unit & integration test suite (618 passed, 0 failed)
 └── docs/designs/                    # Original architecture specification
 ```
 
