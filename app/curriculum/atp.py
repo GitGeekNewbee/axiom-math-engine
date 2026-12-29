@@ -18,7 +18,7 @@ class CAPSNodeATPMetadata:
 
 
 # Canonical Grade 9 DBE CAPS Annual Teaching Plan sequence across all 59 compiled nodes.
-# Strictly sequential (1..59) and topologically consistent with all 118 prerequisite edges.
+# Strictly sequential (1..59) and topologically consistent with all 116 compiled edges.
 _GRADE_9_ATP_SEQUENCE: tuple[tuple[str, int, str], ...] = (
     # Term 1 — Whole Numbers, Ratio/Rate/Proportion, Financial Mathematics
     ("gr9_num_001", 1, "Whole Numbers"),
