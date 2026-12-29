@@ -293,3 +293,93 @@ async def test_curriculum_blueprint_endpoints_and_live_trap_diagnostics_feedback
     assert sub_rat.status_code == 200
     assert sub_rat.json()["evaluation_status"] == EvaluationStatusEnum.INCORRECT.value
     assert sub_rat.json()["feedback_sa_latex"] == expected_ratio_feedback
+
+
+def test_parenthesised_swapped_xy_coordinates_trap_detection() -> None:
+    """_split_raw_steps unwraps outer (...) so swapped_xy_coordinates catches (-3 ; -1) and -3; -1."""
+    from app.generators.spec_engine import evaluate_trap_diagnostics
+
+    spec = load_node_spec("gr9_pfa_014")
+    traps = spec["trap_diagnostics"]
+    expected_feedback = next(
+        t["feedback"] for t in traps if t["trap_id"] == "swapped_xy_coordinates"
+    )
+    params = {"task_id": "pfa_read_coords_all_quadrants", "target_x": -1, "target_y": -3}
+
+    for swapped_raw in ("(-3 ; -1)", r"(-3\ ;\ -1)", "-3; -1", "$(-3 ; -1)$"):
+        fb = evaluate_trap_diagnostics(
+            traps,
+            task_id="pfa_read_coords_all_quadrants",
+            raw_input=swapped_raw,
+            seed_parameters=params,
+            strict=True,
+        )
+        assert fb == expected_feedback, f"Expected swapped_xy_coordinates for {swapped_raw!r}, got {fb!r}"
+
+    # Correct coordinate order must not trigger swapped_xy_coordinates
+    assert (
+        evaluate_trap_diagnostics(
+            traps,
+            task_id="pfa_read_coords_all_quadrants",
+            raw_input="(-1 ; -3)",
+            seed_parameters=params,
+            strict=True,
+        )
+        is None
+    )
+
+
+def test_single_scalar_sign_traps_fire_when_submitted_c_is_none() -> None:
+    """Single-scalar sign traps in gr9_pfa_014/015/017 fire cleanly when submitted_c is None."""
+    from app.generators.spec_engine import evaluate_trap_diagnostics
+
+    cases = [
+        (
+            "gr9_pfa_014",
+            "wrong_sign_coordinate",
+            "pfa_table_method_integer",
+            {"task_id": "pfa_table_method_integer", "target_x": 2, "target_y": 5, "ans_float": 5.0},
+            "-5",
+            "(-5 ; 1)",
+        ),
+        (
+            "gr9_pfa_015",
+            "wrong_sign_gradient_or_intercept",
+            "pfa_calc_gradient",
+            {"task_id": "pfa_calc_gradient", "ans_float": -1.5, "inv_float": -2.0 / 3.0},
+            "3/2",
+            "(3/2 ; 0)",
+        ),
+        (
+            "gr9_pfa_017",
+            "wrong_sign_answer",
+            "pfa_origin_and_45_deg_lines",
+            {"task_id": "pfa_origin_and_45_deg_lines", "ans_float": 2.0},
+            "-2",
+            "(-2 ; 1)",
+        ),
+    ]
+
+    for node_id, trap_id, task_id, params, scalar_wrong, pair_input in cases:
+        spec = load_node_spec(node_id)
+        traps = spec["trap_diagnostics"]
+        expected_fb = next(t["feedback"] for t in traps if t["trap_id"] == trap_id)
+
+        fired = evaluate_trap_diagnostics(
+            traps,
+            task_id=task_id,
+            raw_input=scalar_wrong,
+            seed_parameters=params,
+            strict=True,
+        )
+        assert fired == expected_fb, f"{node_id}/{trap_id} failed to fire on {scalar_wrong!r}"
+
+        # Multi-part coordinate input has submitted_c != None so single-scalar sign trap must not fire
+        not_fired = evaluate_trap_diagnostics(
+            traps,
+            task_id=task_id,
+            raw_input=pair_input,
+            seed_parameters=params,
+            strict=True,
+        )
+        assert not_fired != expected_fb, f"{node_id}/{trap_id} falsely fired on 2-part {pair_input!r}"

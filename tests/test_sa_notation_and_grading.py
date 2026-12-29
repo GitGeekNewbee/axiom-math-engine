@@ -52,6 +52,26 @@ def test_valid_sa_caps_notation_parsing_and_formatting() -> None:
     assert sympy_to_sa_latex(sympy.Integer(25000)) == r"25\ 000"
 
 
+def test_latex_spaced_coordinate_parsing_in_sa_lexer() -> None:
+    """Verify LaTeX spacing tokens (\\ , \\;, \\,, \\quad) strip cleanly before splitting SA coordinates."""
+    for raw_coord, expected in (
+        (r"(2\ ;\ 0)", (sympy.Integer(2), sympy.Integer(0))),
+        (r"(-3\ ;\ 4)", (sympy.Integer(-3), sympy.Integer(4))),
+        (r"(2\; ;\ \; 0)", (sympy.Integer(2), sympy.Integer(0))),
+        (r"(2\, ;\, -5)", (sympy.Integer(2), sympy.Integer(-5))),
+        (r"(2\quad ;\quad 0)", (sympy.Integer(2), sympy.Integer(0))),
+        (r"(2{,}5\ ;\ -1{,}25)", (sympy.Rational(5, 2), sympy.Rational(-5, 4))),
+    ):
+        res = parse_sa_input(raw_coord, expected_arity=2)
+        assert res.is_format_intercept is False, f"Unexpected format intercept for {raw_coord!r}: {res}"
+        assert res.parsed_items == expected
+
+    # Anglo decimal points must remain unconditionally rejected even with LaTeX spacing
+    dot_res = parse_sa_input(r"(2.5\ ;\ 0)", expected_arity=2)
+    assert dot_res.is_format_intercept is True
+    assert "decimal comma" in (dot_res.format_hint_message or "").lower()
+
+
 def test_stage1_exponent_guard_rejects_pathological_exponents() -> None:
     """Verify x**(99**99) or x**25 is rejected by Stage 1 |exponent| <= 20 guard."""
     with pytest.raises(ValueError, match="Exponent magnitude"):

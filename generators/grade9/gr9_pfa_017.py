@@ -198,11 +198,37 @@ def _find_task_by_id(spec: dict[str, Any], task_id: str) -> dict[str, Any]:
     raise ValueError(f"Task {task_id!r} not found in {NODE_ID} spec.json")
 
 
+@lru_cache(maxsize=64)
+def _shuffled_indices(length: int, salt: int) -> tuple[int, ...]:
+    indices = list(range(length))
+    random.Random(f"{NODE_ID}:pool:{salt}").shuffle(indices)
+    return tuple(indices)
+
+
+def _pick_from_pool(pool: list[Any], seed: int | None, rng: random.Random, salt: int) -> Any:
+    if seed is None:
+        return rng.choice(pool)
+    order = _shuffled_indices(len(pool), salt)
+    return pool[order[(int(seed) - 1) % len(pool)]]
+
+
 # ---------------------------------------------------------------------------
 # Deterministic Pools (Clean Integer Intersections & Special Lines)
 # ---------------------------------------------------------------------------
 
-_ORIGIN_SLOPES: list[int] = [1, -1, 2, -2, 3, -3]
+_ORIGIN_SLOPES: list[int] = [1, -1, 2, -2, 3, -3, 4, -4]
+_KP1_ORIGIN_POINT_POOL: list[tuple[int, int, int]] = [
+    (m, px, m * px)
+    for m in _ORIGIN_SLOPES
+    for px in (-4, -3, -2, -1, 1, 2, 3, 4)
+    if 1 <= abs(m * px) <= 4
+]
+_KP1_POINT_ON_LINE_POOL: list[tuple[int, int]] = [
+    (m, x_val)
+    for m in _ORIGIN_SLOPES
+    for x_val in (-5, -4, -3, -2, 2, 3, 4, 5)
+    if abs(m * x_val) <= 16
+]
 _NONZERO_COORDS: list[int] = [-4, -3, -2, -1, 1, 2, 3, 4]
 
 # KP 4a: y = x or y = -x intersecting a slanted line at clean integer (ix, iy) inside [-4, 4]
@@ -252,11 +278,12 @@ _KP4_SLANTED_INTERSECT_POOL = [t for t in _KP4_SLANTED_INTERSECT_POOL if t[4] !=
 
 
 @lru_cache(maxsize=128)
-def _cached_origin_line_diagram(m: int) -> dict[str, Any]:
+def _cached_origin_line_diagram(m: int, px: int = 1, py: int | None = None) -> dict[str, Any]:
+    mark_y = m * px if py is None else py
     domain = {"xMin": -5, "xMax": 5, "yMin": -5, "yMax": 5, "xStep": 1, "yStep": 1}
     pts = [
         make_cartesian_point("origin", 0, 0, show_coords=False, color_role="accent"),
-        make_cartesian_point("step_pt", 1, m, show_coords=False, color_role="secondary"),
+        make_cartesian_point("step_pt", px, mark_y, show_coords=False, color_role="secondary"),
     ]
     spec = build_cartesian_spec(
         domain=domain,
@@ -265,9 +292,9 @@ def _cached_origin_line_diagram(m: int) -> dict[str, Any]:
             make_cartesian_line("line_origin", slope=m, y_intercept=0, domain=domain, color_role="primary"),
         ],
         points=pts,
-        alt_text=f"Straight line passing through the origin (0 ; 0) and (1 ; {m}).",
+        alt_text=f"Straight line passing through the origin (0 ; 0) and ({px} ; {mark_y}).",
     )
-    assert validate_cartesian_spec(spec) == [], f"Invalid origin diagram for m={m}"
+    assert validate_cartesian_spec(spec) == [], f"Invalid origin diagram for m={m}, pt=({px},{mark_y})"
     return spec
 
 
@@ -486,29 +513,32 @@ def _sample_params(
     rng: random.Random,
 ) -> dict[str, Any]:
     if sub_variant == "origin_45_write_eq":
-        m = rng.choice(_ORIGIN_SLOPES)
+        m, mark_x, mark_y = _pick_from_pool(_KP1_ORIGIN_POINT_POOL, seed, rng, salt=101)
         eq_str = _format_origin_eq(m)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
             "m": m,
+            "mark_x": mark_x,
+            "mark_y": mark_y,
             "ans_display": eq_str,
             "ans_float": float(m),
         }
 
     if sub_variant == "origin_45_state_gradient":
-        m = rng.choice(_ORIGIN_SLOPES)
+        m, mark_x, mark_y = _pick_from_pool(_KP1_ORIGIN_POINT_POOL, seed, rng, salt=109)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
             "m": m,
+            "mark_x": mark_x,
+            "mark_y": mark_y,
             "ans_display": str(m),
             "ans_float": float(m),
         }
 
     if sub_variant == "origin_45_point_on_line":
-        m = rng.choice(_ORIGIN_SLOPES)
-        x_val = rng.choice([-4, -3, -2, 2, 3, 4])
+        m, x_val = _pick_from_pool(_KP1_POINT_ON_LINE_POOL, seed, rng, salt=117)
         y_val = m * x_val
         return {
             "task_id": task_id,
@@ -522,7 +552,7 @@ def _sample_params(
         }
 
     if sub_variant == "horiz_write_eq_graph":
-        c = rng.choice(_NONZERO_COORDS)
+        c = _pick_from_pool(_NONZERO_COORDS, seed, rng, salt=201)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
@@ -532,7 +562,7 @@ def _sample_params(
         }
 
     if sub_variant == "vert_write_eq_graph":
-        k = rng.choice(_NONZERO_COORDS)
+        k = _pick_from_pool(_NONZERO_COORDS, seed, rng, salt=209)
         return {
             "task_id": task_id,
             "sub_variant": sub_variant,
@@ -768,7 +798,8 @@ def _render_problem_parts(
             f"Substitute $x = {x_fix}$ into ${eq_str}$:",
             f"$y = {m}({x_fix})$",
             f"$y = {y_fix}$",
-            f"Plot $(0\\ ;\\ 0)$ and ${pt_latex}$, then draw one straight ruler line with arrowheads labelled ${eq_str}$.",
+            f"Plot $(0\\ ;\\ 0)$ and ${pt_latex}$ on labelled $x$- and $y$-axes.",
+            f"Draw one straight ruler line with arrowheads and label it ${eq_str}$.",
         ]
         sketch_task = SketchTaskSpec(
             anchor_mode="single",
@@ -975,7 +1006,8 @@ def _render_problem_parts(
             f"$y = {m1}({ix}){c1_op}$",
             f"$y = {iy}$",
             f"The point of intersection is ${coord_latex}$.",
-            f"Sketch both Line $f$ (${eq1}$) and Line $g$ (${eq2}$) with straight ruler lines, arrowheads, and mark ${coord_latex}$.",
+            f"Sketch Line $f$ (${eq1}$) with a straight ruler line and arrowheads.",
+            f"Sketch Line $g$ (${eq2}$) on the same axes and mark ${coord_latex}$.",
         ]
         sketch_task = SketchTaskSpec(
             anchor_mode="single",
@@ -1046,8 +1078,10 @@ def _render_problem_parts(
 
     if sv == "origin_45_write_eq":
         m: int = params["m"]
+        mark_x: int = int(params.get("mark_x", 1))
+        mark_y: int = int(params.get("mark_y", m))
         eq_str: str = params["ans_display"]
-        diagram = copy.deepcopy(_cached_origin_line_diagram(m))
+        diagram = copy.deepcopy(_cached_origin_line_diagram(m, mark_x, mark_y))
         if is_worked_example:
             prompt_sa = (
                 "Inspect the straight line passing through the origin $(0\\ ;\\ 0)$ below and "
@@ -1061,8 +1095,8 @@ def _render_problem_parts(
         steps_sa = [
             "The line passes through the origin $(0\\ ;\\ 0)$, so the $y$-intercept is $c = 0$.",
             "Its equation has the form $y = mx$.",
-            f"Use $(0\\ ;\\ 0)$ and the marked point $(1\\ ;\\ {m})$ to calculate the gradient:",
-            f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
+            f"Use $(0\\ ;\\ 0)$ and the marked point $({mark_x}\\ ;\\ {mark_y})$ to find the gradient:",
+            f"$m = \\dfrac{{{mark_y} - 0}}{{{mark_x} - 0}}$",
             f"$m = {m}$",
             f"Therefore, the equation of the line is ${eq_str}$.",
         ]
@@ -1077,8 +1111,8 @@ def _render_problem_parts(
                     explanation_short="Any line through the origin has $y$-intercept $c = 0$.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
-                    explanation_short="Calculate the gradient $m$ from $(0\\ ;\\ 0)$ to $(1\\ ;\\ m)$, then write the full equation $y = mx$.",
+                    step_latex=f"$m = \\dfrac{{{mark_y} - 0}}{{{mark_x} - 0}}$",
+                    explanation_short=f"Calculate the gradient $m$ from $(0\\ ;\\ 0)$ to $({mark_x}\\ ;\\ {mark_y})$, then write $y = mx$.",
                 ),
             ],
             "faded_prompt": r"$\text{Equation}:\ \square$",
@@ -1089,7 +1123,9 @@ def _render_problem_parts(
 
     if sv == "origin_45_state_gradient":
         m = params["m"]
-        diagram = copy.deepcopy(_cached_origin_line_diagram(m))
+        mark_x = int(params.get("mark_x", 1))
+        mark_y = int(params.get("mark_y", m))
+        diagram = copy.deepcopy(_cached_origin_line_diagram(m, mark_x, mark_y))
         if is_worked_example:
             prompt_sa = (
                 "Inspect the straight line through the origin $(0\\ ;\\ 0)$ below and calculate its gradient $m$."
@@ -1100,8 +1136,8 @@ def _render_problem_parts(
                 "State its exact gradient $m$."
             )
         steps_sa = [
-            f"Read two points on the line: the origin $(0\\ ;\\ 0)$ and the marked point $(1\\ ;\\ {m})$.",
-            f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
+            f"Read two points on the line: $(0\\ ;\\ 0)$ and the marked point $({mark_x}\\ ;\\ {mark_y})$.",
+            f"$m = \\dfrac{{{mark_y} - 0}}{{{mark_x} - 0}}$",
             f"$m = {m}$",
         ]
         return {
@@ -1111,11 +1147,11 @@ def _render_problem_parts(
             "diagram_spec": diagram,
             "modelled_steps": [
                 WorkedExampleStep(
-                    step_latex=f"Identify the origin $(0\\ ;\\ 0)$ and the marked point $(1\\ ;\\ {m})$ on the line.",
+                    step_latex=f"Identify the origin $(0\\ ;\\ 0)$ and the marked point $({mark_x}\\ ;\\ {mark_y})$ on the line.",
                     explanation_short="Use $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$ to find the gradient.",
                 ),
                 WorkedExampleStep(
-                    step_latex=f"$m = \\dfrac{{{m} - 0}}{{1 - 0}}$",
+                    step_latex=f"$m = \\dfrac{{{mark_y} - 0}}{{{mark_x} - 0}}$",
                     explanation_short="Simplify the fraction to find $m$.",
                 ),
             ],
@@ -1174,7 +1210,7 @@ def _render_problem_parts(
                     "Write its exact equation (for example, $y = 3$ or $x = -2$)."
                 )
             steps_sa = [
-                "The line is horizontal (parallel to the $x$-axis), so every point on it has the same $y$-coordinate.",
+                "This horizontal line (parallel to the $x$-axis) has a constant $y$-coordinate.",
                 f"It cuts the $y$-axis at $(0\\ ;\\ {val})$, so the constant $y$-value is ${val}$.",
                 f"Therefore, the equation is ${ans_eq}$.",
             ]
@@ -1197,7 +1233,7 @@ def _render_problem_parts(
                     "Write its exact equation (for example, $y = 3$ or $x = -2$)."
                 )
             steps_sa = [
-                "The line is vertical (parallel to the $y$-axis), so every point on it has the same $x$-coordinate.",
+                "This vertical line (parallel to the $y$-axis) has a constant $x$-coordinate.",
                 f"It cuts the $x$-axis at $({val}\\ ;\\ 0)$, so the constant $x$-value is ${val}$.",
                 f"Therefore, the equation is ${ans_eq}$.",
             ]
@@ -1383,7 +1419,7 @@ def _render_problem_parts(
             ]
         elif t_kind == "horizontal":
             steps_sa = [
-                f"Line ${t_letter}$ is horizontal (parallel to the $x$-axis) and cuts the $y$-axis at $(0\\ ;\\ {t_val})$.",
+                f"Line ${t_letter}$ is horizontal and cuts the $y$-axis at $(0\\ ;\\ {t_val})$.",
                 f"Therefore, its equation is ${t_eq}$.",
             ]
             modelled = [
@@ -1400,7 +1436,7 @@ def _render_problem_parts(
             ]
         else:
             steps_sa = [
-                f"Line ${t_letter}$ is vertical (parallel to the $y$-axis) and cuts the $x$-axis at $({t_val}\\ ;\\ 0)$.",
+                f"Line ${t_letter}$ is vertical and cuts the $x$-axis at $({t_val}\\ ;\\ 0)$.",
                 f"Therefore, its equation is ${t_eq}$.",
             ]
             modelled = [
@@ -1454,7 +1490,7 @@ def _render_problem_parts(
             step2 = f"Look for the upright vertical line cutting the $x$-axis at $({t_val}\\ ;\\ 0)$."
 
         steps_sa = [
-            f"The equation ${t_eq}$ represents a special line that {desc}.",
+            f"The equation ${t_eq}$ {desc}.",
             f"Matching this property to the Cartesian plane gives Line ${t_letter}$.",
         ]
         faded_options = [
@@ -1916,7 +1952,7 @@ def _build_distractors_and_misconceptions(
                 "This line passes through the origin $(0\\ ;\\ 0)$ and slopes diagonally, so its equation must include $x$ ($y = mx$)."
             )
             hint1 = "Since the line passes through the origin $(0\\ ;\\ 0)$, its equation has the form $y = mx$."
-            hint2 = "Find the gradient $m$ using the marked grid point $(1\\ ;\\ m)$ and write the full equation starting with $y =$."
+            hint2 = "Find the gradient $m$ using the marked grid point $(x\\ ;\\ y)$ and write the full equation starting with $y =$."
         elif sv in {"horiz_write_eq_graph", "vert_write_eq_graph", "parallel_axis_write_eq"}:
             val = params["val"]
             if params["orientation"] == "horizontal":
@@ -1980,7 +2016,7 @@ def _build_distractors_and_misconceptions(
     if ans_val != 0:
         misconceptions[str(-ans_val)] = "Check your sign carefully when multiplying or moving terms across the equals sign."
     if sv == "origin_45_state_gradient":
-        hint1 = "Use the origin $(0\\ ;\\ 0)$ and the marked grid point $(1\\ ;\\ m)$ in $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
+        hint1 = "Use the origin $(0\\ ;\\ 0)$ and the marked grid point $(x\\ ;\\ y)$ in $m = \\dfrac{y_2 - y_1}{x_2 - x_1}$."
         hint2 = "Remember: rising left-to-right is positive; falling left-to-right is negative."
     elif sv == "origin_45_point_on_line":
         hint1 = f"Substitute the given $x$-coordinate into ${params['eq_display']}$."

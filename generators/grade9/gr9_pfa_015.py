@@ -919,7 +919,8 @@ def _render_problem_parts(
             f"$x = 0 + {run}$",
             f"$y = {c_val} {rise_op}$",
             f"The second plotted point is ${step_latex}$.",
-            f"Join ${y_int_latex}$ and ${step_latex}$ with a straight ruler line, arrowheads, labelled axes, and the equation ${eq_latex}$.",
+            f"Join ${y_int_latex}$ and ${step_latex}$ with a straight ruler line and arrowheads.",
+            f"Label the $x$- and $y$-axes and write ${eq_latex}$ beside the line.",
         ]
         modelled_steps = [
             WorkedExampleStep(

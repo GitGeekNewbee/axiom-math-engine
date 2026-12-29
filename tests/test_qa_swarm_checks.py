@@ -18,7 +18,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
 from app.generators.base import (
     GeneratedProblemBundle,
     InteractiveWorkedExample,
@@ -519,3 +518,124 @@ async def test_run_swarm_sleeps_between_nodes_when_delay_positive(
     assert (tmp_path / "gr9_exp_001_report.md").exists()
     assert "**Audited:**" in (tmp_path / "gr9_exp_001_report.md").read_text(encoding="utf-8")
     assert (tmp_path / "SUMMARY_DASHBOARD.md").exists()
+
+
+def test_qa_swarm_wave6_harness_alignment() -> None:
+    """Verify BlindSolveItem field order, Rule 1 decimal rejection, sketch_task, diagram digest, and trap synthesis."""
+    from scripts.qa_schemas import BlindSolveItem
+
+    # 1. BlindSolveItem field ordering: reasoning_brief before computed_answer
+    field_names = list(BlindSolveItem.model_fields.keys())
+    assert field_names.index("reasoning_brief") < field_names.index("computed_answer")
+
+    # 2. Rule 1 decimal-point rejection in grade_bundle_input and no dot_decimal valid variants
+    dec_bundle = _make_bundle(
+        node_id="gr9_pfa_015",
+        task_id="pfa_calc_gradient",
+        prompt="Calculate the gradient.",
+        canonical=["3/2"],
+    )
+    dot_outcome = qa_swarm.grade_bundle_input(dec_bundle, "1.5")
+    assert not dot_outcome.is_correct and dot_outcome.reason == "FORMAT_INTERCEPT"
+    variants = qa_swarm._generate_valid_sa_variants(dec_bundle)
+    assert all(lbl not in ("dot_decimal", "final_dot", "sci_star_dot") for lbl, _ in variants)
+    assert any(lbl == "sa_decimal_comma" and val == "1,5" for lbl, val in variants)
+
+    # 3. use_spec_grader handles '=' equations and sketch_task passes through without x_equals_val
+    eq_bundle = _make_bundle(
+        node_id="gr9_pfa_019",
+        task_id="pfa_eq_method2_grad_and_point",
+        prompt="Write the equation.",
+        canonical=["y = 2x - 3"],
+    )
+    assert qa_swarm.grade_bundle_input(eq_bundle, "y = -3 + 2x").is_correct
+
+    sketch_bundle = generate_problem_for_node(
+        SimpleNamespace(id="gr9_pfa_017"), cognitive_level=4, seed=2, is_placement_mc=False
+    )
+    assert sketch_bundle.ui_input_type == "sketch_with_self_check"
+    assert sketch_bundle.sketch_task is not None
+    sketch_variants = qa_swarm._generate_valid_sa_variants(sketch_bundle)
+    assert all(lbl != "x_equals_val" for lbl, _ in sketch_variants)
+    for lbl, val in sketch_variants:
+        assert qa_swarm.grade_bundle_input(sketch_bundle, val).is_correct, f"Sketch variant {lbl}={val!r} failed"
+
+    # 4. diagram_spec digest in _prompt_uniqueness_key
+    b_g1 = generate_problem_for_node(
+        SimpleNamespace(id="gr9_pfa_016"), cognitive_level=1, seed=1, is_placement_mc=False
+    )
+    b_g3 = generate_problem_for_node(
+        SimpleNamespace(id="gr9_pfa_016"), cognitive_level=1, seed=3, is_placement_mc=False
+    )
+    assert b_g1.prompt_sa_latex == b_g3.prompt_sa_latex
+    assert qa_swarm._prompt_uniqueness_key(b_g1) != qa_swarm._prompt_uniqueness_key(b_g3)
+
+    # 5. Trap synthesiser handles submitted_value -> part 0 and ast.Add
+    spec_14 = load_node_spec("gr9_pfa_014")
+    b_coord = generate_problem_for_node(
+        SimpleNamespace(id="gr9_pfa_014"), cognitive_level=1, seed=1, is_placement_mc=False
+    )
+    swap_trap = next(t for t in spec_14["trap_diagnostics"] if t["trap_id"] == "swapped_xy_coordinates")
+    cands_swap, err_swap = qa_swarm.synthesize_trap_inputs_for_bundle(swap_trap, b_coord)
+    assert err_swap is None and cands_swap
+    assert any(
+        qa_swarm.evaluate_trap_diagnostics(
+            [swap_trap],
+            task_id=b_coord.task_id,
+            raw_input=c,
+            seed_parameters=b_coord.seed_parameters,
+            strict=True,
+        )
+        == swap_trap["feedback"]
+        for c in cands_swap
+    )
+
+    b_scalar = next(
+        b
+        for s in range(1, 20)
+        for b in (
+            generate_problem_for_node(
+                SimpleNamespace(id="gr9_pfa_014"), cognitive_level=3, seed=s, is_placement_mc=False
+            ),
+        )
+        if b.task_id == "pfa_table_method_integer"
+        and len(b.canonical_expr_strings) == 1
+        and abs(float(b.seed_parameters.get("ans_float") or 0.0)) > 1e-6
+    )
+    sign_trap = next(t for t in spec_14["trap_diagnostics"] if t["trap_id"] == "wrong_sign_coordinate")
+    cands_sign, err_sign = qa_swarm.synthesize_trap_inputs_for_bundle(sign_trap, b_scalar)
+    assert err_sign is None and cands_sign
+    assert any(
+        qa_swarm.evaluate_trap_diagnostics(
+            [sign_trap],
+            task_id=b_scalar.task_id,
+            raw_input=c,
+            seed_parameters=b_scalar.seed_parameters,
+            strict=True,
+        )
+        == sign_trap["feedback"]
+        for c in cands_sign
+    )
+
+
+async def test_agent3_blind_solver_skips_visual_required_items() -> None:
+    """Agent 3 skips diagram_spec items as visual_required without calling Gemini on them."""
+    spec_14 = load_node_spec("gr9_pfa_014")
+    b_vis = generate_problem_for_node(
+        SimpleNamespace(id="gr9_pfa_014"), cognitive_level=1, seed=1, is_placement_mc=False
+    )
+    assert b_vis.diagram_spec is not None
+    by_task = {b_vis.task_id or "pfa_read_coords_all_quadrants": [qa_swarm.SampledBundle(kp=1, seed=1, bundle=b_vis)]}
+
+    with patch.object(qa_swarm, "_call_gemini_structured", new=AsyncMock()) as mock_llm:
+        res = await qa_swarm.run_agent3_blind_solver(
+            SimpleNamespace(), "gr9_pfa_014", 9, spec_14, by_task
+        )
+        mock_llm.assert_not_called()
+
+    assert res.total_checked == 0
+    assert res.visual_skipped_count == 1
+    assert res.agreement_pct == 100.0
+    assert res.issues == []
+    assert res.details[0]["status"] == "visual_required"
+    assert res.details[0]["blind_answer"] == "VISUAL_REQUIRED"

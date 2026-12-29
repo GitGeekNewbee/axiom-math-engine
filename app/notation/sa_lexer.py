@@ -21,6 +21,7 @@ _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
 _THOUSANDS_COMMA_RE = re.compile(r"(?<!\d)\d{1,3}(?:,\d{3})+(?!\d)")
 _THOUSANDS_SPACE_RE = re.compile(r"(?<=\d)\s+(?=\d{3}(?:\b|\D))")
 _DECIMAL_COMMA_RE = re.compile(r"(?<=\d),(?=\d)")
+_LATEX_SPACING_RE = re.compile(r"\\(?:qquad|quad)(?![a-zA-Z])|\\[,; ]")
 _SCIENTIFIC_TIMES_RE = re.compile(r"(\\times|\\cdot|[×⋅✕])\s*10\s*(\^|\*\*)")
 _LATEX_FRAC_RE = re.compile(
     r"\\d?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}"
@@ -147,7 +148,7 @@ def _normalize_single_segment(seg: str) -> str:
         guard += 1
 
     # Remove thin spaces / thousands spaces between digits
-    s = s.replace(r"\,", " ").replace(r"\;", " ").replace(r"\ ", " ")
+    s = _LATEX_SPACING_RE.sub(" ", s)
     prev = None
     while prev != s:
         prev = s
@@ -221,7 +222,7 @@ def parse_sa_input(
     if not raw_input or not raw_input.strip():
         raise ValueError("Input cannot be empty.")
 
-    cleaned = raw_input.strip()
+    cleaned = _LATEX_SPACING_RE.sub(" ", raw_input.strip()).strip()
 
     # Stage 1 Format Intercept A: Decimal point used instead of South African decimal comma
     if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):

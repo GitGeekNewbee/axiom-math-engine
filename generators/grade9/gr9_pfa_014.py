@@ -140,6 +140,16 @@ def _sa_coord_latex(x: int | Decimal, y: int | Decimal) -> str:
     return f"({_sa_latex_num(x)}\\ ;\\ {_sa_latex_num(y)})"
 
 
+def _format_m_sub_x(m_val: int | Decimal, x_val: int) -> str:
+    """Format ``m(x)`` substitution without an explicit ``1`` coefficient."""
+    m_int = int(m_val)
+    if m_int == 1:
+        return f"({x_val})"
+    if m_int == -1:
+        return f"-({x_val})"
+    return f"{_sa_latex_num(m_val)}({x_val})"
+
+
 def _dist_sq(p1: tuple[int, int], p2: tuple[int, int]) -> int:
     return (p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2
 
@@ -830,23 +840,24 @@ def _render_problem_parts(
             )
         steps_sa = [
             f"Substitute $x = {x1}$ into ${eq_display}$:",
-            f"$y = {m_int}({x1}) {c_op}$",
+            f"$y = {_format_m_sub_x(m_int, x1)} {c_op}$",
             f"$y = {y1}$",
             f"First table point: ${c1_latex}$.",
             f"Substitute $x = {x2}$ into ${eq_display}$:",
-            f"$y = {m_int}({x2}) {c_op}$",
+            f"$y = {_format_m_sub_x(m_int, x2)} {c_op}$",
             f"$y = {y2}$",
             f"Second table point: ${c2_latex}$.",
-            f"Plot both points on labelled $x$- and $y$-axes and draw one straight ruler line with arrowheads labelled ${eq_display}$.",
+            "Plot both points on labelled $x$- and $y$-axes with an even scale.",
+            f"Draw one straight ruler line with arrowheads and label it ${eq_display}$.",
         ]
         modelled_steps = [
             WorkedExampleStep(
-                step_latex=f"At $x = {x1}$, $y = {m_int}({x1}) {c_op}$, giving ${c1_latex}$.",
+                step_latex=f"At $x = {x1}$, $y = {_format_m_sub_x(m_int, x1)} {c_op}$, giving ${c1_latex}$.",
                 explanation_short="Substitute the first domain value in brackets to find the first plotted point.",
                 active_highlight_ids=["pt_1"],
             ),
             WorkedExampleStep(
-                step_latex=f"Substitute $x = {x2}$ into the equation: $y = {m_int}({x2}) {c_op}$.",
+                step_latex=f"Substitute $x = {x2}$ into the equation: $y = {_format_m_sub_x(m_int, x2)} {c_op}$.",
                 explanation_short="Calculate the second range value and write the ordered pair in $(x\\ ;\\ y)$ form.",
                 active_highlight_ids=["pt_2"],
             ),
@@ -1182,7 +1193,7 @@ def _render_problem_parts(
         ty_dec: Decimal = params["target_y"]
         eq_display: str = params["eq_display"]
         std_eq: str = params["std_eq"]
-        m_latex = _sa_latex_num(m_dec)
+        m_sub_x = _format_m_sub_x(m_dec, tx_int)
         ty_latex = _sa_latex_num(ty_dec)
         ty_plain = _sa_plain_num(ty_dec)
         prod_dec = m_dec * dec(tx_int)
@@ -1222,7 +1233,7 @@ def _render_problem_parts(
             )
             steps_sa = [
                 f"Substitute the domain value $x = {tx_int}$ into ${eq_display}$:",
-                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {m_sub_x} {c_part}$",
                 f"$y = {prod_latex} {c_part}$",
                 f"$y = {ty_latex}$",
                 f"Write the horizontal input $x$ first and vertical output $y$ second: ${_sa_coord_latex(tx_int, ty_dec)}$.",
@@ -1230,7 +1241,7 @@ def _render_problem_parts(
             target_list = [str(tx_int), ty_plain]
             modelled_steps = [
                 WorkedExampleStep(
-                    step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
+                    step_latex=f"$y = {m_sub_x} {c_part}$",
                     explanation_short="Substitute the domain value $x$ in brackets into the linear equation.",
                 ),
                 WorkedExampleStep(
@@ -1252,7 +1263,7 @@ def _render_problem_parts(
                 f"Isolate $y$ on the left-hand side of ${eq_display}$:",
                 f"${std_eq}$",
                 f"Substitute $x = {tx_int}$ into ${std_eq}$:",
-                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {m_sub_x} {c_part}$",
                 f"$y = {prod_latex} {c_part}$",
                 f"$y = {ty_latex}$",
             ]
@@ -1278,14 +1289,14 @@ def _render_problem_parts(
             )
             steps_sa = [
                 f"Substitute the domain value $x = {tx_int}$ into ${eq_display}$:",
-                f"$y = {m_latex}({tx_int}) {c_part}$",
+                f"$y = {m_sub_x} {c_part}$",
                 f"$y = {prod_latex} {c_part}$",
                 f"$y = {ty_latex}$",
             ]
             target_list = [ty_plain]
             modelled_steps = [
                 WorkedExampleStep(
-                    step_latex=f"$y = {m_latex}({tx_int}) {c_part}$",
+                    step_latex=f"$y = {m_sub_x} {c_part}$",
                     explanation_short="Substitute the domain value $x$ in brackets into the linear equation.",
                 ),
                 WorkedExampleStep(
@@ -1425,7 +1436,7 @@ def _render_problem_parts(
     p0_latex = _sa_coord_latex(xs[1], ys_full[1])
     p2_latex = _sa_coord_latex(xs[2], ys_full[2])
     steps_sa = [
-        f"Check the point where $x = 0$: from the table, the graph must pass through ${p0_latex}$ on the $y$-axis.",
+        f"At $x = 0$, the table shows the line cuts the $y$-axis at ${p0_latex}$.",
         f"Check a second ordered pair from the table, ${p2_latex}$, to confirm the direction of the line.",
         f"Only Line ${t_letter}$ passes through every ordered pair in the table.",
     ]

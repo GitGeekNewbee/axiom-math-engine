@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import ast
 import asyncio
+import hashlib
 import json
 import math
 import os
@@ -268,6 +269,8 @@ def _grade_bundle_input_unlocked(
         grading_mode_str != GradingMode.SYMBOLIC_EXACT.value
         or ui_input_type_str != "math_input"
         or bool(raw_retry_spec)
+        or bundle.sketch_task is not None
+        or any("=" in str(c) for c in canonical_strs)
         or is_geometry_angle_math_task(
             canonical_strs,
             task_id=bundle.task_id,
@@ -291,6 +294,7 @@ def _grade_bundle_input_unlocked(
             accepted_setups=bundle.accepted_setups,
             accepted_reasons=bundle.accepted_reasons,
             retry_working_spec=raw_retry_spec,
+            sketch_task=bundle.sketch_task,
         )
 
     # Mirror symbolic_exact + math_input branch in app/api/practice.py
@@ -335,7 +339,7 @@ def _grade_bundle_input_unlocked(
             cleaned_input,
             expected_arity=expected_arity,
             expect_integer=bundle.expect_integer,
-            allow_decimal_point=True,
+            allow_decimal_point=False,
         )
     except ValueError as exc:
         return GradingOutcome(False, "VALUE_MISMATCH", str(exc))
@@ -409,6 +413,21 @@ def canonical_to_readable(raw: str) -> str:
 
 def _normalize_prompt_key(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip())
+
+
+def _prompt_uniqueness_key(bundle: GeneratedProblemBundle) -> str:
+    """Return a prompt uniqueness key incorporating a deterministic digest of ``diagram_spec``."""
+    prompt_norm = _normalize_prompt_key(bundle.prompt_sa_latex)
+    if bundle.diagram_spec is None:
+        return prompt_norm
+    diag_json = json.dumps(
+        bundle.diagram_spec,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    digest = hashlib.sha256(diag_json.encode("utf-8")).hexdigest()[:16]
+    return f"{prompt_norm} [diagram:{digest}]"
 
 
 def _normalize_math_token(tex: str) -> str:
@@ -571,11 +590,18 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
                         variants.append(
                             ("final_sa_comma", "\n".join(readable_steps[:-1] + [f"x = {dec_comma}"]))
                         )
-                        variants.append(
-                            ("final_dot", "\n".join(readable_steps[:-1] + [dec_dot]))
-                        )
         except Exception:
             pass
+        return variants
+
+    # 4a. Option B Pen-and-Paper Sketching (anchor coordinates, never x = <val>)
+    if ui == "sketch_with_self_check" or bundle.sketch_task is not None:
+        joined_pipe = " | ".join(c.replace("{,}", ",") for c in canon)
+        joined_semi = "; ".join(c.replace("{,}", ",") for c in canon)
+        variants.append(("canonical_pipe", joined_pipe))
+        if joined_semi != joined_pipe:
+            variants.append(("canonical_semicolon", joined_semi))
+        variants.append(("extra_ws", f"  {joined_pipe}  "))
         return variants
 
     # 4b. Geometry Statement & Reason Picker (single-row or multi-row two_part_proof)
@@ -606,12 +632,6 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
         variants.append(("canonical_sa_comma", joined_comma))
         variants.append(("extra_ws", "  ;  ".join(f" {c.replace('{,}', ',')} " for c in canon)))
 
-        # Dot decimal variant (convert decimal comma to dot)
-        dot_parts = [re.sub(r"(?<=\d),(?=\d)", ".", c.replace("{,}", ",")) for c in canon]
-        joined_dot = "; ".join(dot_parts)
-        if joined_dot != joined_comma:
-            variants.append(("dot_decimal", joined_dot))
-
         # Currency 'R' prefix & thousands space variant
         if mode == GradingMode.CURRENCY_ROUNDED:
             r_parts = []
@@ -631,11 +651,9 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
     variants.append(("extra_ws", f"   {base_str}   "))
 
     if req_form == RequiredASTForm.SCIENTIFIC_NOTATION:
-        # Test comma, dot, 'x' times, '*' times, '\times', extra whitespace
+        # Test comma, 'x' times, '*' times, '\times', extra whitespace (never dot decimal)
         sci_base = base_str.replace(r"\times", "*").replace("×", "*")
         variants.append(("sci_star_comma", sci_base))
-        sci_dot = re.sub(r"(?<=\d),(?=\d)", ".", sci_base)
-        variants.append(("sci_star_dot", sci_dot))
         sci_x = re.sub(r"\s*\*\s*10", " x 10", sci_base)
         variants.append(("sci_letter_x", sci_x))
         sci_tex = re.sub(r"\s*\*\s*10", r" \\times 10", sci_base)
@@ -648,11 +666,11 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
         if ascii_v != base_str:
             variants.append(("ascii_converted", ascii_v))
 
-        # Test "x = <val>" vs bare "<val>" when not already containing '='
-        if "=" not in base_str and "x" not in base_str.lower():
+        # Test "x = <val>" vs bare "<val>" when not already containing '=' (never for sketch tasks)
+        if ui != "sketch_with_self_check" and "=" not in base_str and "x" not in base_str.lower():
             variants.append(("x_equals_val", f"x = {base_str}"))
 
-        # If pure rational number & ANY_EQUIVALENT, test equivalent fraction & comma/dot decimal
+        # If pure rational number & ANY_EQUIVALENT, test equivalent fraction & SA decimal comma
         if req_form == RequiredASTForm.ANY_EQUIVALENT and bundle.task_id != "law_product_numeric_base":
             try:
                 p = parse_sa_input(base_str, expected_arity=1, allow_decimal_point=True)
@@ -672,7 +690,6 @@ def _generate_valid_sa_variants(bundle: GeneratedProblemBundle) -> list[tuple[st
                         if tmp == 1:
                             dec_dot = f"{float(val):g}"
                             variants.append(("sa_decimal_comma", dec_dot.replace(".", ",")))
-                            variants.append(("dot_decimal", dec_dot))
             except Exception:
                 pass
         elif req_form == RequiredASTForm.POSITIVE_EXPONENTS_ONLY:
@@ -1006,6 +1023,26 @@ def _split_top_and(node: ast.AST) -> list[ast.AST]:
     return [node]
 
 
+def _expand_dnf_branches(node: ast.AST) -> list[list[ast.AST]]:
+    """Expand nested ``or`` / ``and`` boolean expressions into DNF conjunction branches."""
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+        branches: list[list[ast.AST]] = []
+        for v in node.values:
+            branches.extend(_expand_dnf_branches(v))
+        return branches
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
+        acc: list[list[ast.AST]] = [[]]
+        for v in node.values:
+            sub_branches = _expand_dnf_branches(v)
+            next_acc: list[list[ast.AST]] = []
+            for base in acc:
+                for sb in sub_branches:
+                    next_acc.append(base + sb)
+            acc = next_acc
+        return acc
+    return [[node]]
+
+
 def _format_num_for_sa(val: Any) -> str:
     if isinstance(val, sympy.Expr):
         return str(val).replace("**", "^")
@@ -1043,6 +1080,8 @@ def _part_index_for_var(var_name: str, task_id: str | None) -> int | None:
             return 1
         return 0
     mapping = {
+        "submitted_value": 0,
+        "submitted_val": 0,
         "submitted_share_1": 0,
         "submitted_share_2": 1,
         "submitted_k": 0,
@@ -1088,8 +1127,7 @@ def synthesize_trap_inputs_for_bundle(
     params = bundle.seed_parameters or {}
     candidates: list[str] = []
 
-    for or_branch in _split_top_or(tree.body):
-        conjuncts = _split_top_and(or_branch)
+    for conjuncts in _expand_dnf_branches(tree.body):
         preconds = [c for c in conjuncts if not _node_uses_submission_var(c)]
         sub_clauses = [c for c in conjuncts if _node_uses_submission_var(c)]
 
@@ -1382,7 +1420,7 @@ def synthesize_trap_inputs_for_bundle(
                         pass
                 continue
 
-            # Pattern D: abs(var - target_expr) <= tol  or  < tol
+            # Pattern D: abs(var - target_expr) <= tol  or  abs(var + target_expr) < tol
             if isinstance(op, (ast.LtE, ast.Lt)):
                 if (
                     isinstance(left, ast.Call)
@@ -1390,17 +1428,20 @@ def synthesize_trap_inputs_for_bundle(
                     and left.func.id == "abs"
                     and len(left.args) == 1
                     and isinstance(left.args[0], ast.BinOp)
-                    and isinstance(left.args[0].op, ast.Sub)
+                    and isinstance(left.args[0].op, (ast.Sub, ast.Add))
                 ):
                     sub_l, sub_r = left.args[0].left, left.args[0].right
+                    is_add = isinstance(left.args[0].op, ast.Add)
                     if isinstance(sub_l, ast.Name) and sub_l.id in _SUBMISSION_VARS:
                         try:
-                            solved_vars[sub_l.id] = _eval_ast_expr(sub_r, ns)
+                            rhs_val = _eval_ast_expr(sub_r, ns)
+                            solved_vars[sub_l.id] = -rhs_val if is_add else rhs_val
                         except Exception:
                             pass
                     elif isinstance(sub_r, ast.Name) and sub_r.id in _SUBMISSION_VARS:
                         try:
-                            solved_vars[sub_r.id] = _eval_ast_expr(sub_l, ns)
+                            lhs_val = _eval_ast_expr(sub_l, ns)
+                            solved_vars[sub_r.id] = -lhs_val if is_add else lhs_val
                         except Exception:
                             pass
                 elif isinstance(left, ast.Name) and left.id in _SUBMISSION_VARS:
@@ -2625,7 +2666,7 @@ def run_agent2_seed_diversity_and_width(
     reported_streak_kps: set[int] = set()
     for kp, items in sorted(by_kp.items()):
         items_sorted = sorted(items, key=lambda x: x.seed)
-        prompts = [_normalize_prompt_key(x.bundle.prompt_sa_latex) for x in items_sorted]
+        prompts = [_prompt_uniqueness_key(x.bundle) for x in items_sorted]
         for i in range(len(prompts)):
             window = prompts[i : i + STREAK_UNIQUENESS_WINDOW]
             if len(window) > len(set(window)):
@@ -2977,6 +3018,7 @@ class Agent3Result:
     agreement_pct: float
     total_checked: int
     agreed_count: int
+    visual_skipped_count: int = 0
     details: list[dict[str, Any]] = field(default_factory=list)
     issues: list[IssueItem] = field(default_factory=list)
 
@@ -3079,6 +3121,18 @@ def _build_stripped_item_payload(sb: SampledBundle) -> dict[str, Any]:
             "- Otherwise Line 1 rewrites RHS with same prime base (b^(...) = b^k), Line 2 equates exponents, "
             "Line 3 is 'x = <value>'."
         )
+    elif ui == "sketch_with_self_check" or b.sketch_task is not None:
+        num_anchors = len(b.canonical_expr_strings)
+        if num_anchors > 1:
+            payload["answer_format_instruction"] = (
+                f"Return all {num_anchors} required anchor coordinates in SA '(x ; y)' form "
+                "separated by ' | ' (e.g. '(0 ; -2) | (2 ; 0)'). Use decimal commas if needed."
+            )
+        else:
+            payload["answer_format_instruction"] = (
+                "Return ONLY the required anchor coordinate in SA '(x ; y)' form "
+                "(e.g. '(2 ; 4)'). Use decimal commas if needed."
+            )
     elif ui == "multi_part_inputs":
         num_parts = len(b.canonical_expr_strings)
         payload["expected_parts_count"] = num_parts
@@ -3151,7 +3205,37 @@ async def run_agent3_blind_solver(
     samples = _select_blind_solver_samples(spec, by_task, count=BLIND_SOLVER_SAMPLE_COUNT)
     phase = get_phase_profile(grade)
 
-    stripped_items = [_build_stripped_item_payload(sb) for sb in samples]
+    visual_samples = [sb for sb in samples if sb.bundle.diagram_spec is not None]
+    text_samples = [sb for sb in samples if sb.bundle.diagram_spec is None]
+
+    details: list[dict[str, Any]] = []
+    issues: list[IssueItem] = []
+
+    for sb in visual_samples:
+        b = sb.bundle
+        details.append(
+            {
+                "seed": sb.seed,
+                "task_id": b.task_id or "",
+                "blind_answer": "VISUAL_REQUIRED",
+                "target_answer": "; ".join(b.canonical_expr_strings),
+                "agreed": None,
+                "status": "visual_required",
+                "reason": "Skipped text-only blind solve: item requires diagram_spec visual.",
+            }
+        )
+
+    if not text_samples:
+        return Agent3Result(
+            agreement_pct=100.0,
+            total_checked=0,
+            agreed_count=0,
+            visual_skipped_count=len(visual_samples),
+            details=details,
+            issues=issues,
+        )
+
+    stripped_items = [_build_stripped_item_payload(sb) for sb in text_samples]
     system_instruction = (
         f"You are an expert South African CAPS Mathematics solver auditing a Grade {grade} "
         f"({phase['phase_name']}) node. Solve each problem independently from the prompt alone "
@@ -3183,10 +3267,8 @@ async def run_agent3_blind_solver(
     }
 
     agreed = 0
-    details: list[dict[str, Any]] = []
-    issues: list[IssueItem] = []
 
-    for sb in samples:
+    for sb in text_samples:
         b = sb.bundle
         tid = b.task_id or ""
         item = sol_map.get((sb.seed, tid))
@@ -3202,6 +3284,7 @@ async def run_agent3_blind_solver(
                     "blind_answer": "<MISSING>",
                     "target_answer": "; ".join(b.canonical_expr_strings),
                     "agreed": False,
+                    "status": "fail",
                     "reason": "Blind Solver omitted this seed from its response.",
                 }
             )
@@ -3237,6 +3320,7 @@ async def run_agent3_blind_solver(
                     "blind_answer": computed,
                     "target_answer": "; ".join(b.canonical_expr_strings),
                     "agreed": True,
+                    "status": "pass",
                     "reason": item.reasoning_brief,
                 }
             )
@@ -3248,6 +3332,7 @@ async def run_agent3_blind_solver(
                     "blind_answer": computed,
                     "target_answer": "; ".join(b.canonical_expr_strings),
                     "agreed": False,
+                    "status": "fail",
                     "reason": f"{outcome.reason}: {outcome.detail_message} | Solver: {item.reasoning_brief}",
                 }
             )
@@ -3270,12 +3355,13 @@ async def run_agent3_blind_solver(
                 )
             )
 
-    total = len(samples)
+    total = len(text_samples)
     pct = round((agreed / max(1, total)) * 100.0, 2)
     return Agent3Result(
         agreement_pct=pct,
         total_checked=total,
         agreed_count=agreed,
+        visual_skipped_count=len(visual_samples),
         details=details,
         issues=issues,
     )
@@ -3604,7 +3690,7 @@ async def audit_single_node(
     if (
         (not deterministic_pass)
         or (total_critical > 0)
-        or (agent3.agreement_pct < 100.0)
+        or (agent3.total_checked > 0 and agent3.agreement_pct < 100.0)
     ):
         verdict: Verdict = "BLOCK"
     elif (total_high > 0) or (total_medium > 0):
@@ -3713,9 +3799,14 @@ def render_node_markdown_report(audit: FullNodeAudit) -> str:
         ]
     )
     for d in audit.agent3.details:
+        match_lbl = (
+            "VISUAL_REQUIRED"
+            if d.get("status") == "visual_required"
+            else ("PASS" if d["agreed"] else "FAIL")
+        )
         lines.append(
             f"| {d['seed']} | `{d['task_id']}` | `{_md_escape(str(d['blind_answer']))}` "
-            f"| `{_md_escape(str(d['target_answer']))}` | `{'PASS' if d['agreed'] else 'FAIL'}` "
+            f"| `{_md_escape(str(d['target_answer']))}` | `{match_lbl}` "
             f"| {_md_escape(str(d['reason']))[:140]} |"
         )
     lines.append("")
