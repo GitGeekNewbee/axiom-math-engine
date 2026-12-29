@@ -1,26 +1,17 @@
 # Axiom QA Swarm — Master Triage Dashboard
 
-**Audited Nodes:** 1  
+**Audited Nodes:** 2  
 **Model:** `gemini-3.5-flash-lite`  
-**Generated:** 2026-12-18 17:53:36  
-**Triage Summary:** `SHIP`: **0** | `INSPECT`: **0** | `BLOCK`: **1**
+**Generated:** 2026-12-29 13:41:00  
+**Triage Summary:** `SHIP`: **0** | `INSPECT`: **2** | `BLOCK`: **0**
 
 ## Triage Table
 
 | Node ID | Grade | Verdict | Det. Pass | Blind Solver | Unique Ratio | Crit | High | Med | Low | Learning Gain | Grade Fit | Report |
 | :--- | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: | :---: | :---: | :--- |
-| `gr9_ssg_004` | 9 | **BLOCK** | PASS | 58.3% | 0.485 | 5 | 0 | 0 | 0 | 5/5 | `appropriate` | [gr9_ssg_004_report.md](gr9_ssg_004_report.md) |
+| `gr9_mea_005` | 9 | **INSPECT** | PASS | 100.0% | 0.400 | 0 | 8 | 0 | 0 | 5/5 | `appropriate` | [gr9_mea_005_report.md](gr9_mea_005_report.md) |
+| `gr9_mea_009` | 9 | **INSPECT** | PASS | 100.0% | 0.510 | 0 | 9 | 0 | 1 | 5/5 | `appropriate` | [gr9_mea_009_report.md](gr9_mea_009_report.md) |
 
 ## Blocking Issues (`BLOCK`)
 
-### `gr9_ssg_004` — Similar Triangles: Conditions, Order and Proportional Ratios (Det: `PASS`, Blind Solver: `58.3%`, Critical: `5`)
-- **[CRITICAL | Blind Solver | `blind_solver_mismatch`]** `similarity_algebraic_side_sr (KP=4, seed=2)`: Blind Solver computed '1.5 | sides in prop.' vs target ['9 | ||| △s'] (VALUE_MISMATCH: Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.). Prompt: 'Given $\\triangle ABC \\mid\\mid\\mid \\triangle VWU$ with $AB = (2m + 2)\\text{ cm}$, $VW = 8\\text{ cm}$, $BC = 15\\text{ cm}$, and $WU = 6\\text{ cm}$, solve for $m$ and select the SA CAPS reason.'. Reasoning: (2m+2)/8 = 15/6 -> 2m+2 = 20 -> 2m = 18 -> m = 8? Wait, 15/6 = 2.5, 2m+2 = 2.5*8 = 20, 2m = 18, m = 9? Let's recompute: (2m+2)/8 = 15/6 = 5/2 = 2.5. 2m+2 = 20 -> 2m = 18 -> m = 9.  
-  *Fix:* Audit the prompt wording, target_answer formula, or grading acceptance for 'similarity_algebraic_side_sr' (seed=2) to resolve the discrepancy between independent answer '1.5 | sides in prop.' and target ['9 | ||| △s'].
-- **[CRITICAL | Blind Solver | `blind_solver_mismatch`]** `similarity_condition_mcq (KP=1, seed=1)`: Blind Solver computed 'B' vs target ['Similar ($\\angle\\angle\\angle$)'] (VALUE_MISMATCH: That choice does not match the correct answer.). Prompt: 'In $\\triangle GHJ$, $\\angle G = 44^\\circ$ and $\\angle H = 62^\\circ$. In $\\triangle LMK$, $\\angle L = 44^\\circ$ and $\\angle K = 74^\\circ$. Which conclusion is mathematically correct?'. Reasoning: The angles of the two triangles do not match (GHJ has 44, 62, 74; LMK has 44, 44, 92 sum check), hence they are not similar.  
-  *Fix:* Audit the prompt wording, target_answer formula, or grading acceptance for 'similarity_condition_mcq' (seed=1) to resolve the discrepancy between independent answer 'B' and target ['Similar ($\\angle\\angle\\angle$)'].
-- **[CRITICAL | Blind Solver | `blind_solver_mismatch`]** `similarity_side_denominator_sr (KP=3, seed=2)`: Blind Solver computed '17.5' vs target ['17,5 | ||| △s'] (REASON_MISMATCH: Your statement is correct, but you must also select a valid SA CAPS geometric reason.). Prompt: 'Given $\\triangle ABC \\mid\\mid\\mid \\triangle EDF$ with $AB = 7\\text{ cm}$, $ED = y\\text{ cm}$, $BC = 6\\text{ cm}$, and $DF = 15\\text{ cm}$, calculate $y$ (in cm) and select the SA CAPS reason.'. Reasoning: Using sides in prop.: AB/ED = BC/DF -> 7/y = 6/15 -> y = 17.5.  
-  *Fix:* Audit the prompt wording, target_answer formula, or grading acceptance for 'similarity_side_denominator_sr' (seed=2) to resolve the discrepancy between independent answer '17.5' and target ['17,5 | ||| △s'].
-- **[CRITICAL | Blind Solver | `blind_solver_mismatch`]** `similarity_side_numerator_sr (KP=3, seed=1)`: Blind Solver computed '15' vs target ['15 | ||| △s'] (REASON_MISMATCH: Your statement is correct, but you must also select a valid SA CAPS geometric reason.). Prompt: 'Given $\\triangle GHJ \\mid\\mid\\mid \\triangle TNS$ with $HJ = k\\text{ cm}$, $NS = 10\\text{ cm}$, $GJ = 12\\text{ cm}$, and $TS = 8\\text{ cm}$, calculate $k$ (in cm) and select the SA CAPS reason.'. Reasoning: Using sides in prop.: k/10 = 12/8 -> k = 15.  
-  *Fix:* Audit the prompt wording, target_answer formula, or grading acceptance for 'similarity_side_numerator_sr' (seed=1) to resolve the discrepancy between independent answer '15' and target ['15 | ||| △s'].
-- **[CRITICAL | Blind Solver | `blind_solver_mismatch`]** `similarity_sides_in_prop_proof_sr (KP=4, seed=1)`: Blind Solver computed '39° | sides in prop.\n39° | ||| △s\n39° | SSS\n39° | ∠∠∠\n39° | Given' vs target ['[{"row_id": "r1", "statement": "$\\\\dfrac{LM}{DE} = 2$", "reason": "Given"}, {"row_id": "r2", "statement": "$\\\\dfrac{MK}{EF} = 2$", "reason": "Given"}, {"row_id": "r3", "statement": "$\\\\dfrac{LK}{DF} = 2$", "reason": "Given"}, {"row_id": "r4", "statement": "$\\\\triangle DEF \\\\mid\\\\mid\\\\mid \\\\triangle LMK$", "reason": "sides in prop."}, {"row_id": "r5", "statement": "39°", "reason": "||| △s"}]'] (VALUE_MISMATCH: Row 1: Both your statement and your geometric reason are incorrect. Check the diagram markings and match the SA CAPS rule to your calculation.). Prompt: 'In $\\triangle DEF$, $DE = 5\\text{ cm}$, $EF = 6\\text{ cm}$, $DF = 8\\text{ cm}$, and $\\angle F = 39^\\circ$. In $\\triangle LMK$, $LM = 10\\text{ cm}$, $MK = 12\\text{ cm}$, and $LK = 16\\text{ cm}$. Part 1: Prove $\\triangle DEF \\mid\\mid\\mid \\triangle LMK$. Part 2: Hence deduce $x = \\angle K$ (include $^\\circ$) with its SA CAPS reason.'. Reasoning: All steps lead to corresponding angle ∠K = ∠F = 39°.  
-  *Fix:* Audit the prompt wording, target_answer formula, or grading acceptance for 'similarity_sides_in_prop_proof_sr' (seed=1) to resolve the discrepancy between independent answer '39° | sides in prop.\n39° | ||| △s\n39° | SSS\n39° | ∠∠∠\n39° | Given' and target ['[{"row_id": "r1", "statement": "$\\\\dfrac{LM}{DE} = 2$", "reason": "Given"}, {"row_id": "r2", "statement": "$\\\\dfrac{MK}{EF} = 2$", "reason": "Given"}, {"row_id": "r3", "statement": "$\\\\dfrac{LK}{DF} = 2$", "reason": "Given"}, {"row_id": "r4", "statement": "$\\\\triangle DEF \\\\mid\\\\mid\\\\mid \\\\triangle LMK$", "reason": "sides in prop."}, {"row_id": "r5", "statement": "39°", "reason": "||| △s"}]'].
+None — zero nodes blocked.
