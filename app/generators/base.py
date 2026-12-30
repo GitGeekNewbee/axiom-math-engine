@@ -7,19 +7,24 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.curriculum.loader import NodeRecord
 from app.generators.cartesian_spec import CartesianDiagramSpec
+from app.generators.solid_spec import SolidDiagramSpec
 from app.notation.ast_forms import RequiredASTForm
 
 
 def _validate_optional_diagram_spec(
-    value: dict[str, Any] | CartesianDiagramSpec | None,
+    value: dict[str, Any] | CartesianDiagramSpec | SolidDiagramSpec | None,
 ) -> dict[str, Any] | None:
-    """Validate and serialise ``kind='cartesian'`` specs strictly while preserving Euclidean dicts."""
+    """Validate and serialise ``kind='cartesian'`` and ``kind='solid'`` specs strictly while preserving Euclidean dicts."""
     if value is None:
         return None
     if isinstance(value, CartesianDiagramSpec):
         return value.to_spec_dict()
+    if isinstance(value, SolidDiagramSpec):
+        return value.to_spec_dict()
     if isinstance(value, dict) and value.get("kind") == "cartesian":
         return CartesianDiagramSpec.model_validate(value).to_spec_dict()
+    if isinstance(value, dict) and value.get("kind") == "solid":
+        return SolidDiagramSpec.model_validate(value).to_spec_dict()
     return value
 
 
@@ -178,7 +183,7 @@ class InteractiveWorkedExample(BaseModel):
     @field_validator("diagram_spec", mode="before")
     @classmethod
     def _validate_worked_example_diagram_spec(
-        cls, v: dict[str, Any] | CartesianDiagramSpec | None
+        cls, v: dict[str, Any] | CartesianDiagramSpec | SolidDiagramSpec | None
     ) -> dict[str, Any] | None:
         return _validate_optional_diagram_spec(v)
 
@@ -274,7 +279,7 @@ class SketchTaskSpec(BaseModel):
     @field_validator("solution_visual_spec", mode="before")
     @classmethod
     def _validate_solution_visual_spec(
-        cls, v: dict[str, Any] | CartesianDiagramSpec
+        cls, v: dict[str, Any] | CartesianDiagramSpec | SolidDiagramSpec
     ) -> dict[str, Any]:
         validated = _validate_optional_diagram_spec(v)
         if not isinstance(validated, dict) or not validated:
@@ -323,7 +328,7 @@ class GeneratedProblemBundle(BaseModel):
     @field_validator("diagram_spec", mode="before")
     @classmethod
     def _validate_bundle_diagram_spec(
-        cls, v: dict[str, Any] | CartesianDiagramSpec | None
+        cls, v: dict[str, Any] | CartesianDiagramSpec | SolidDiagramSpec | None
     ) -> dict[str, Any] | None:
         return _validate_optional_diagram_spec(v)
     statement_reason_spec: StatementReasonSpec | None = None

@@ -1747,7 +1747,7 @@ _GEOM_DIAGRAM_UNIT_RE = re.compile(r"(?<=[0-9)])\s*(?:mm|cm|km|m)\b", flags=re.I
 
 
 def _collect_diagram_valid_ids(spec: Mapping[str, Any]) -> set[str]:
-    """Collect all valid vertex, segment, angle, or Cartesian element/highlight IDs from a ``diagram_spec``."""
+    """Collect all valid vertex, segment, angle, Cartesian, or solid element/highlight IDs from a ``diagram_spec``."""
     valid_ids: set[str] = set()
     if spec.get("kind") == "cartesian":
         for group_key in ("lines", "points", "annotations"):
@@ -1757,6 +1757,14 @@ def _collect_diagram_valid_ids(spec: Mapping[str, Any]) -> set[str]:
                         val = item.get(id_key)
                         if isinstance(val, str) and val.strip():
                             valid_ids.add(val.strip())
+        return valid_ids
+    if spec.get("kind") == "solid":
+        for group_key in ("faces", "ellipses", "edges", "markers", "labels"):
+            for item in spec.get(group_key) or []:
+                if isinstance(item, Mapping):
+                    val = item.get("id")
+                    if isinstance(val, str) and val.strip():
+                        valid_ids.add(val.strip())
         return valid_ids
     points = spec.get("points")
     if isinstance(points, Mapping):
@@ -1911,12 +1919,13 @@ def check_geometry_contract_guard(
     )
     from generators.grade9._cartesian_layout import validate_cartesian_spec
     from generators.grade9._geometry_layout import validate_diagram_spec
+    from generators.grade9._solids import validate_solid_diagram_spec
 
     resolved_node = node_id if node_id is not None else bundle.node_id
     resolved_tier = f"KP{tier if tier is not None else bundle.cognitive_level}"
     findings: list[AuditFinding] = []
 
-    # (a) Validate every non-None diagram_spec via validate_cartesian_spec or validate_diagram_spec.
+    # (a) Validate every non-None diagram_spec by kind (cartesian, solid, or euclidean).
     diagram_targets: list[tuple[str, dict[str, Any] | None]] = [
         ("bundle.diagram_spec", bundle.diagram_spec),
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
@@ -1925,9 +1934,16 @@ def check_geometry_contract_guard(
     for label, spec in diagram_targets:
         if spec is None:
             continue
-        is_cartesian = isinstance(spec, Mapping) and spec.get("kind") == "cartesian"
-        spec_errors = validate_cartesian_spec(spec) if is_cartesian else validate_diagram_spec(spec)
-        guard_name = "cartesian_diagram_spec" if is_cartesian else "geometry_diagram_spec"
+        spec_kind = spec.get("kind") if isinstance(spec, Mapping) else None
+        if spec_kind == "cartesian":
+            spec_errors = validate_cartesian_spec(spec)
+            guard_name = "cartesian_diagram_spec"
+        elif spec_kind == "solid":
+            spec_errors = validate_solid_diagram_spec(spec)
+            guard_name = "solid_diagram_spec"
+        else:
+            spec_errors = validate_diagram_spec(spec)
+            guard_name = "geometry_diagram_spec"
         for err in spec_errors:
             findings.append(
                 AuditFinding(
@@ -1991,7 +2007,7 @@ def check_geometry_contract_guard(
                         )
 
     # (c) Zero variable-vs-vertex letter clashes (Euclidean diagrams only).
-    if isinstance(bundle.diagram_spec, Mapping) and bundle.diagram_spec.get("kind") != "cartesian":
+    if isinstance(bundle.diagram_spec, Mapping) and bundle.diagram_spec.get("kind") not in {"cartesian", "solid"}:
         vertex_letters = _collect_diagram_vertex_letters(bundle.diagram_spec)
         unknown_vars = _collect_bundle_unknown_variables(bundle, bundle.diagram_spec)
         clashes = sorted(vertex_letters & unknown_vars)
@@ -2015,7 +2031,7 @@ def check_geometry_contract_guard(
         if (
             ex_obj is None
             or not isinstance(ex_obj.diagram_spec, Mapping)
-            or ex_obj.diagram_spec.get("kind") == "cartesian"
+            or ex_obj.diagram_spec.get("kind") in {"cartesian", "solid"}
         ):
             continue
         ex_vertices = _collect_diagram_vertex_letters(ex_obj.diagram_spec)
@@ -2193,7 +2209,7 @@ def check_geometry_unequal_angle_arcs(
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
         ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
     ):
-        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") == "cartesian"):
+        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") in {"cartesian", "solid"}):
             continue
         for err in validate_unequal_angle_markings(spec):
             findings.append(
@@ -2233,7 +2249,7 @@ def check_geometry_diagonal_label_placement(
         ("worked_example.diagram_spec", we.diagram_spec if we is not None else None),
         ("twin_example.diagram_spec", twin_example.diagram_spec if twin_example is not None else None),
     ):
-        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") == "cartesian"):
+        if spec is None or (isinstance(spec, Mapping) and spec.get("kind") in {"cartesian", "solid"}):
             continue
         for err in validate_internal_diagonal_label_placement(spec):
             findings.append(
@@ -3172,20 +3188,22 @@ def _strip_non_math_equals(text: str) -> str:
 
 
 def _iter_diagram_spec_labels(diagram_spec: Any) -> list[tuple[str, str]]:
-    """Extract all user-visible text labels from a Cartesian or Euclidean diagram_spec."""
+    """Extract all user-visible text labels from a Cartesian, Solid, or Euclidean diagram_spec."""
     if not isinstance(diagram_spec, Mapping):
         return []
     out: list[tuple[str, str]] = []
     if isinstance(diagram_spec.get("altText"), str):
         out.append(("diagram_spec.altText", str(diagram_spec["altText"])))
-    for coll_name in ("lines", "points", "annotations", "captions", "angles", "segments"):
+    if isinstance(diagram_spec.get("caption"), str) and diagram_spec["caption"].strip():
+        out.append(("diagram_spec.caption", str(diagram_spec["caption"])))
+    for coll_name in ("lines", "points", "annotations", "captions", "angles", "segments", "labels"):
         items = diagram_spec.get(coll_name)
         if not isinstance(items, list):
             continue
         for idx, item in enumerate(items):
             if not isinstance(item, Mapping):
                 continue
-            for key in ("label", "prefix", "text", "name"):
+            for key in ("label", "prefix", "text", "subText", "name"):
                 val = item.get(key)
                 if isinstance(val, str) and val.strip():
                     out.append((f"diagram_spec.{coll_name}[{idx}].{key}", val))

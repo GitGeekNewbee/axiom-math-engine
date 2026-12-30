@@ -17,6 +17,7 @@ UTF8_BOM = b"\xef\xbb\xbf"
 DECIMAL_GRADING_MODES = {"currency_rounded", "numeric_rounded"}
 GEOMETRY_DIAGRAM_FENCE_TAG = "geometry-diagram"
 CARTESIAN_DIAGRAM_FENCE_TAG = "cartesian-diagram"
+SOLID_DIAGRAM_FENCE_TAG = "solid-diagram"
 REQUIRED_LESSON_DIAGRAM_KEYS: tuple[str, ...] = (
     "version",
     "kind",
@@ -261,13 +262,39 @@ def _validate_inline_geometry_diagram_block(
     return errors
 
 
+def _validate_inline_solid_diagram_block(
+    raw_json: str,
+    *,
+    section_label: str,
+    start_line: int,
+) -> list[str]:
+    """Validate that a fenced ``solid-diagram`` block contains a valid ``kind='solid'`` spec."""
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        return [
+            f"lesson.md line {start_line} ({section_label}): Invalid JSON inside "
+            f"```{SOLID_DIAGRAM_FENCE_TAG}``` block: {exc.msg}."
+        ]
+    if not isinstance(parsed, dict):
+        return [
+            f"lesson.md line {start_line} ({section_label}): "
+            f"```{SOLID_DIAGRAM_FENCE_TAG}``` block must contain a JSON object."
+        ]
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from generators.grade9._solids import validate_solid_diagram_spec
+
+    return [
+        f"lesson.md line {start_line} ({section_label}): {SOLID_DIAGRAM_FENCE_TAG} validation failed: {verr}"
+        for verr in validate_solid_diagram_spec(parsed)
+    ]
+
+
 def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[str]:
     """Guard 1: Verify every Worked Example and Watch Out item in a geometry lesson.md has a diagram block.
 
-    Canonical inline diagram block format consumed by Phase 1 ``LessonMarkdownRenderer.tsx``:
-        ```geometry-diagram
-        { "version": "1.0", "kind": "euclidean", "viewBox": ..., "points": ..., "segments": ..., "angles": ..., "altText": ... }
-        ```
+    Accepts either ``geometry-diagram`` (Euclidean) or ``solid-diagram`` (3D Solids & 2D Nets).
     """
     _ = node_id
     errors: list[str] = []
@@ -343,45 +370,54 @@ def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[s
     _flush_watch_out()
 
     for sec_kind, heading, sec_line, body_lines in tracked_sections:
-        diagram_blocks: list[tuple[int, str]] = []
-        capturing = False
+        diagram_blocks: list[tuple[int, str, str]] = []
+        capturing_tag: str | None = None
         block_start = 0
         block_buf: list[str] = []
         for lno, raw_line in body_lines:
             stripped = raw_line.strip()
             if stripped.startswith("```"):
-                if not capturing:
+                if capturing_tag is None:
                     fence_tag = stripped[3:].strip().lower()
-                    if fence_tag == GEOMETRY_DIAGRAM_FENCE_TAG:
-                        capturing = True
+                    if fence_tag in (GEOMETRY_DIAGRAM_FENCE_TAG, SOLID_DIAGRAM_FENCE_TAG):
+                        capturing_tag = fence_tag
                         block_start = lno
                         block_buf = []
                 else:
-                    diagram_blocks.append((block_start, "\n".join(block_buf).strip()))
-                    capturing = False
+                    diagram_blocks.append((block_start, capturing_tag, "\n".join(block_buf).strip()))
+                    capturing_tag = None
                     block_buf = []
-            elif capturing:
+            elif capturing_tag is not None:
                 block_buf.append(raw_line)
 
-        if capturing:
+        if capturing_tag is not None:
             errors.append(
                 f"lesson.md line {block_start} ({sec_kind} '{heading}'): "
-                f"Unclosed ```{GEOMETRY_DIAGRAM_FENCE_TAG}``` fenced block."
+                f"Unclosed ```{capturing_tag}``` fenced block."
             )
         elif not diagram_blocks:
             errors.append(
                 f"lesson.md line {sec_line}: Missing required ```{GEOMETRY_DIAGRAM_FENCE_TAG}``` "
-                f"diagram block in {sec_kind} '{heading}'."
+                f"(or ```{SOLID_DIAGRAM_FENCE_TAG}```) diagram block in {sec_kind} '{heading}'."
             )
         else:
-            for b_line, raw_json in diagram_blocks:
-                errors.extend(
-                    _validate_inline_geometry_diagram_block(
-                        raw_json,
-                        section_label=f"{sec_kind} '{heading}'",
-                        start_line=b_line,
+            for b_line, b_tag, raw_json in diagram_blocks:
+                if b_tag == SOLID_DIAGRAM_FENCE_TAG:
+                    errors.extend(
+                        _validate_inline_solid_diagram_block(
+                            raw_json,
+                            section_label=f"{sec_kind} '{heading}'",
+                            start_line=b_line,
+                        )
                     )
-                )
+                else:
+                    errors.extend(
+                        _validate_inline_geometry_diagram_block(
+                            raw_json,
+                            section_label=f"{sec_kind} '{heading}'",
+                            start_line=b_line,
+                        )
+                    )
 
     return errors
 
@@ -471,7 +507,45 @@ def lint_lesson_md(md_path: Path, *, node_id: str | None = None) -> list[str]:
     if is_geometry_blueprint_node(effective_node_id):
         errors.extend(check_geometry_lesson_diagrams(content, node_id=effective_node_id))
     errors.extend(check_cartesian_lesson_diagrams(content))
+    errors.extend(check_solid_lesson_diagrams(content))
 
+    return errors
+
+
+def check_solid_lesson_diagrams(content: str) -> list[str]:
+    """Validate every fenced ``solid-diagram`` JSON block via ``validate_solid_diagram_spec``."""
+    errors: list[str] = []
+    lines = content.splitlines()
+    in_solid = False
+    block_start = 0
+    buf: list[str] = []
+
+    for idx, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not in_solid and stripped == f"```{SOLID_DIAGRAM_FENCE_TAG}":
+            in_solid = True
+            block_start = idx
+            buf = []
+            continue
+        if in_solid:
+            if stripped.startswith("```"):
+                raw_json = "\n".join(buf).strip()
+                errors.extend(
+                    _validate_inline_solid_diagram_block(
+                        raw_json,
+                        section_label=SOLID_DIAGRAM_FENCE_TAG,
+                        start_line=block_start,
+                    )
+                )
+                in_solid = False
+                buf = []
+            else:
+                buf.append(line)
+
+    if in_solid:
+        errors.append(
+            f"lesson.md line {block_start}: Unclosed ```{SOLID_DIAGRAM_FENCE_TAG}``` block."
+        )
     return errors
 
 
