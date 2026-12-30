@@ -1,0 +1,425 @@
+{
+  "node_id": "gr9_ssg_007",
+  "title": "2D Nets of 3D Objects",
+  "grade": 9,
+  "term": 4,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 12,
+  "generator_module": "generators.grade9.gr9_ssg_007",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 60,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_007_match_net_to_solid",
+      "cognitive_level": 1,
+      "title": "Matching 2D Nets to 3D Objects",
+      "rule_summary_sa_latex": "A 2D net is a flat pattern of connected shapes that folds along interior dashed fold lines (without overlapping) to form a 3D solid. Match every net by identifying its base shapes and lateral faces.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A 2D net consists of $3$ rectangles side by side with $2$ congruent triangular end flaps attached to opposite edges of the middle rectangle. Which 3D solid does this net fold into?",
+        "modelled_steps": [
+          {
+            "step_latex": "Count the end flaps: $2$ congruent triangles form two parallel bases.",
+            "explanation_short": "Two congruent parallel polygonal bases indicate a prism"
+          },
+          {
+            "step_latex": "Count the lateral faces: $3$ rectangles wrap around the $3$ sides of each triangle.",
+            "explanation_short": "Name the prism after its triangular bases"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Folded 3D solid}:\\ \\square$",
+        "faded_step_canonical_answer": "Triangular prism",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Triangular prism" },
+          { "option_id": "B", "label_sa_latex": "Square-based pyramid" },
+          { "option_id": "C", "label_sa_latex": "Triangular-based pyramid" },
+          { "option_id": "D", "label_sa_latex": "Rectangular prism" }
+        ]
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A 2D net consists of $1$ central square with $4$ congruent isosceles triangles attached along each of its four edges. Which 3D solid does this net fold into?",
+        "modelled_steps": [
+          {
+            "step_latex": "Identify the single central base: $1$ flat square.",
+            "explanation_short": "One polygonal base with radiating triangles forms a pyramid"
+          },
+          {
+            "step_latex": "Check how the $4$ congruent triangles fold up: their tips meet at one apex.",
+            "explanation_short": "Name the pyramid after its square base"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Folded 3D solid}:\\ \\square$",
+        "faded_step_canonical_answer": "Square-based pyramid",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Cube" },
+          { "option_id": "B", "label_sa_latex": "Square-based pyramid" },
+          { "option_id": "C", "label_sa_latex": "Triangular prism" },
+          { "option_id": "D", "label_sa_latex": "Cylinder" }
+        ]
+      }
+    },
+    {
+      "kp_id": "kp_ssg_007_net_component_shapes_and_counts",
+      "cognitive_level": 2,
+      "title": "Identifying 2D Component Shapes and Counting Faces in a Net",
+      "rule_summary_sa_latex": "Every 3D solid unfolds into an exact combination of 2D shapes: a closed cylinder has $2$ congruent circles and $1$ rectangle; a cube has $6$ congruent squares; a rectangular prism has $6$ rectangles ($3$ congruent opposite pairs); a triangular prism has $2$ congruent triangles and $3$ rectangles; a square-based pyramid has $1$ square and $4$ congruent isosceles triangles; a tetrahedron has $4$ triangles.",
+      "worked_example": {
+        "example_prompt_sa_latex": "How many flat 2D faces in total make up the complete net of a right triangular prism ($2$ triangular bases and $3$ rectangular side faces)?",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Triangles} = 2$",
+            "explanation_short": "Count the two congruent triangular end flaps"
+          },
+          {
+            "step_latex": "$\\text{Total faces} = 2 + 3$",
+            "explanation_short": "Add the $2$ triangular bases and $3$ rectangular lateral faces"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of faces: $F = \\square$",
+        "faded_step_canonical_answer": "5"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A closed right circular cylinder is unfolded into its 2D net. How many flat 2D shapes (circles and rectangles combined) appear in the net?",
+        "modelled_steps": [
+          {
+            "step_latex": "$\\text{Circular bases} = 2$",
+            "explanation_short": "Count the top and bottom congruent circles"
+          },
+          {
+            "step_latex": "$\\text{Total shapes} = 2 + 1$",
+            "explanation_short": "Add the $1$ curved-surface rectangle to the $2$ circular bases"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of 2D shapes: $N = \\square$",
+        "faded_step_canonical_answer": "3"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_007_valid_vs_invalid_nets",
+      "cognitive_level": 3,
+      "title": "Distinguishing Valid vs Invalid 2D Nets",
+      "rule_summary_sa_latex": "Having the right number of shapes is not enough — a valid net must fold without overlapping faces and without leaving an open side. Any 6-square pattern containing a 2-by-2 cluster (such as a 2-by-3 rectangle) fails for a cube, and a closed cylinder net must place its two circles on opposite sides of the rectangle.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A learner draws a cylinder net with both circular bases attached to the top edge of the central rectangle. Can this net fold into a closed cylinder?",
+        "modelled_steps": [
+          {
+            "step_latex": "Trace the top edge: both circles fold onto the top end of the rolled tube.",
+            "explanation_short": "Check where each circle lands after rolling the rectangle into a tube"
+          },
+          {
+            "step_latex": "Trace the bottom edge: no circle is attached, so the bottom end remains open.",
+            "explanation_short": "Identify both the overlap and the missing end cover"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Net validity}:\\ \\square$",
+        "faded_step_canonical_answer": "Invalid — both circles overlap at one end and leave the opposite end open",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Invalid — both circles overlap at one end and leave the opposite end open" },
+          { "option_id": "B", "label_sa_latex": "Valid — any two circles attached to a rectangle always form a closed cylinder" },
+          { "option_id": "C", "label_sa_latex": "Valid — it folds into a triangular prism" },
+          { "option_id": "D", "label_sa_latex": "Invalid — a cylinder net needs 3 circles" }
+        ]
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Six congruent squares are arranged in a 2-by-3 solid rectangle. Can this arrangement fold into a closed cube?",
+        "modelled_steps": [
+          {
+            "step_latex": "Look for a 2-by-2 block of four squares sharing an interior corner.",
+            "explanation_short": "Test whether adjacent squares collide when folded at 90 degrees"
+          },
+          {
+            "step_latex": "When folded along the interior edges, two squares land on the same face while one side stays open.",
+            "explanation_short": "A 2-by-2 square block always causes face overlap in a cube net"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Net validity}:\\ \\square$",
+        "faded_step_canonical_answer": "Invalid — faces overlap during folding and leave an open side",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Invalid — faces overlap during folding and leave an open side" },
+          { "option_id": "B", "label_sa_latex": "Valid — every arrangement of 6 squares folds into a cube" },
+          { "option_id": "C", "label_sa_latex": "Valid — it folds into a rectangular prism" },
+          { "option_id": "D", "label_sa_latex": "Invalid — a cube requires 8 squares" }
+        ]
+      }
+    },
+    {
+      "kp_id": "kp_ssg_007_net_to_3d_dimensions",
+      "cognitive_level": 4,
+      "title": "Connecting 2D Net Dimensions to 3D Solid Dimensions",
+      "rule_summary_sa_latex": "Edges that meet when a net folds must have equal length. In a cylinder net, the curved-surface rectangle has width equal to height $h$ and length equal to the base circumference $C = 2\\pi r$. In a rectangular prism net, the four-face central strip spans $2(l + b)$ horizontally and the vertical flaps give total span $h + 2b$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "An open-top cylinder has base radius $r = 5\\text{ cm}$ and height $h = 13\\text{ cm}$. Calculate the length $L$ of the curved-surface rectangle in its 2D net (use calculator $\\pi$, rounded to $2$ decimal places).",
+        "modelled_steps": [
+          {
+            "step_latex": "$L = 2\\pi r$",
+            "explanation_short": "The rectangle wraps exactly once around the circular base circumference"
+          },
+          {
+            "step_latex": "$L = 2 \\times \\pi \\times 5$",
+            "explanation_short": "Substitute radius $r = 5\\text{ cm}$ (height $h$ is the width, not the length)"
+          },
+          {
+            "step_latex": "$L = 10\\pi$",
+            "explanation_short": "Evaluate $10\\pi$ and round to $2$ decimal places using a decimal comma"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the rectangle length (in $\\text{cm}$): $L = \\square$",
+        "faded_step_canonical_answer": "31,42"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A rectangular prism has length $l = 11\\text{ cm}$, breadth $b = 5\\text{ cm}$, and height $h = 7\\text{ cm}$. In its unfolded 2D net, four side-by-side rectangles form the central strip ($b$, $l$, $b$, $l$). Calculate the total horizontal length $W$ of this strip (in $\\text{cm}$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$W = b + l + b + l$",
+            "explanation_short": "Add the widths of all four consecutive rectangles along the central strip"
+          },
+          {
+            "step_latex": "$W = 2(11 + 5)$",
+            "explanation_short": "Substitute $l = 11\\text{ cm}$ and $b = 5\\text{ cm}$"
+          },
+          {
+            "step_latex": "$W = 2 \\times 16$",
+            "explanation_short": "Add inside the brackets before doubling"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total horizontal strip length (in $\\text{cm}$): $W = \\square$",
+        "faded_step_canonical_answer": "32"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "net_match_to_solid_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "net_key": {
+              "choices": [
+                "cylinder",
+                "cube_cross",
+                "cube_t_shape",
+                "cube_stairs",
+                "rectangular_prism",
+                "triangular_prism",
+                "square_pyramid",
+                "triangular_pyramid"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 2D net shown in the diagram. Which 3D solid is formed when this net is folded along its dashed fold lines?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Inspect the 2D shapes in the net and count the base(s) and lateral faces.",
+            "When folded along the dashed lines, this net forms a [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "net_fold_feature_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "net_key": {
+              "choices": [
+                "cylinder_closed",
+                "cylinder_open_top",
+                "triangular_prism",
+                "square_pyramid",
+                "triangular_pyramid",
+                "rectangular_prism"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 2D net shown in the diagram and identify the correct feature of the 3D object it builds when folded.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Identify the shaded base shape(s) and outer faces in the unfolded net.",
+            "The matching 3D feature is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "net_component_shapes_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "solid_key": {
+              "choices": [
+                "cylinder_closed",
+                "cylinder_open_top",
+                "cube",
+                "rectangular_prism",
+                "triangular_prism",
+                "square_pyramid",
+                "triangular_pyramid"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 2D net shown in the diagram. Which exact set of 2D shapes makes up this complete net?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Count each type of 2D polygon or circle shown in the net.",
+            "The exact 2D shapes in this net are: [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "net_count_faces_numeric",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_val": { "choices": [1, 2, 3, 4, 5, 6, 8, 9, 10, 12] },
+            "trap_wrong_count": { "choices": [2, 3, 4, 5, 6, 8] },
+            "constraints": ["ans_val != trap_wrong_count"]
+          },
+          "prompt_template": "Examine the 2D net shown in the diagram. Count the exact number of [[asked_feature]]. Enter the whole number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Count only the [[asked_feature]] in the unfolded 2D net.",
+            "$N = [[ans_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "net_validity_cube_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "variant": {
+              "choices": ["cross", "t_shape", "stairs", "invalid_2x3", "invalid_cluster"]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Determine whether the 6-square 2D pattern shown can fold into a closed cube without overlapping faces, and select the correct geometric reason.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Check for any 2-by-2 block of squares that would cause faces to overlap when folded.",
+            "Conclusion: [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "net_validity_cylinder_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "variant": {
+              "choices": ["canonical", "same_side_invalid", "open_top"]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Determine whether the 2D net shown folds into a **closed** right circular cylinder, and select the accurate geometric explanation.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Check the number of circular bases and whether they sit on opposite sides of the rectangle.",
+            "Conclusion: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "net_prism_dimensions_numeric",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "ans_val": { "choices": [12, 18, 21, 24, 26, 28, 30, 32, 36, 37.7, 43.98, 50.27] },
+            "trap_val_1": { "choices": [6, 9, 10, 12, 14, 15, 16, 18, 18.85, 21.99, 25.13] },
+            "trap_val_2": { "choices": [8, 11, 14, 16, 18, 20, 22, 24, 28.27, 50.27, 113.1, 153.94] },
+            "constraints": ["ans_val != trap_val_1", "ans_val != trap_val_2"]
+          },
+          "prompt_template": "Use the labelled 2D net diagram to calculate the required dimension in matching units. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Match each edge of the 2D net to the corresponding dimension on the 3D solid.",
+            "$\\text{Length} = [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "net_dimension_matching_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": {
+              "choices": ["cyl_length_circ", "cyl_width_height", "open_vs_closed_cyl", "cuboid_flap_match", "pyramid_slant_match"]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Connect the 2D net shown to its folded 3D solid and select the correct dimensional relationship.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Trace which edges of the 2D net join together when folded into the 3D object.",
+            "Correct relationship: [[target_label]]."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "confused_face_subset_with_total",
+      "applies_to_tasks": [
+        "net_count_faces_numeric"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_wrong_count) < 0.01",
+      "feedback": "Re-read carefully whether the question asks for one specific face shape, all faces combined, or only the dashed interior fold lines."
+    },
+    {
+      "trap_id": "net_dimension_forgot_factor_or_half_strip",
+      "applies_to_tasks": [
+        "net_prism_dimensions_numeric"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_val_1) < 0.05",
+      "feedback": "Check that you included every face along the span — for a cuboid strip use 2(l + b), for a triangular prism wrap use 3s, and for a cylinder net length use circumference 2 times pi times r."
+    },
+    {
+      "trap_id": "net_dimension_confused_axis_or_area",
+      "applies_to_tasks": [
+        "net_prism_dimensions_numeric"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_val_2) < 0.05",
+      "feedback": "Check which dimension you calculated: for a cylinder net, the rectangle length equals circumference (2 times pi times r, not area pi times r squared); for a prism net, check horizontal versus vertical span."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr7_ssg_007",
+    "gr9_ssg_006"
+  ],
+  "prerequisite_weights": {
+    "gr7_ssg_007": 0.4,
+    "gr9_ssg_006": 0.6
+  },
+  "fire_credit_weights": {
+    "gr7_ssg_007": 0.2,
+    "gr9_ssg_006": 0.35
+  },
+  "is_diagnostic_anchor": true
+}

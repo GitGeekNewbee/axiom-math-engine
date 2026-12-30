@@ -1,0 +1,425 @@
+{
+  "node_id": "gr9_ssg_006",
+  "title": "Geometric Properties of 3D Objects",
+  "grade": 9,
+  "term": 4,
+  "topic": "Space and Shape (Geometry)",
+  "display_order": 11,
+  "generator_module": "generators.grade9.gr9_ssg_006",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 60,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_ssg_006_solid_identification_and_surfaces",
+      "cognitive_level": 1,
+      "title": "Identifying 3D Objects, Flat Faces, Curved Surfaces, and Base Shapes",
+      "rule_summary_sa_latex": "Categorise every 3D object by its surfaces and base shapes. Prisms have two congruent parallel polygonal bases joined by rectangular lateral faces; pyramids have one polygonal base and triangular lateral faces meeting at an apex; cylinders have two congruent circular bases and one curved surface; spheres have one continuous curved surface and zero flat faces.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A closed 3D solid has $2$ congruent parallel circular bases and $1$ curved lateral surface joining them, with no vertices. Which 3D object is this?",
+        "modelled_steps": [
+          {
+            "step_latex": "Count the flat faces: $2$ congruent circular bases (top and bottom).",
+            "explanation_short": "Check for circular bases versus polygonal faces"
+          },
+          {
+            "step_latex": "Check the lateral surface: $1$ smooth curved surface connects the two circles.",
+            "explanation_short": "Distinguish a cylinder from a prism or sphere"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{3D object}:\\ \\square$",
+        "faded_step_canonical_answer": "Cylinder",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Cylinder" },
+          { "option_id": "B", "label_sa_latex": "Sphere" },
+          { "option_id": "C", "label_sa_latex": "Triangular prism" },
+          { "option_id": "D", "label_sa_latex": "Square-based pyramid" }
+        ]
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A 3D solid has $1$ square base and $4$ congruent triangular lateral faces meeting at a single apex. Which 3D object is this?",
+        "modelled_steps": [
+          {
+            "step_latex": "Identify the single flat base: it is a square.",
+            "explanation_short": "A single base with faces meeting at an apex identifies a pyramid"
+          },
+          {
+            "step_latex": "Count the triangular side faces meeting at the apex: $4$ triangles.",
+            "explanation_short": "Name the pyramid after its base polygon"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{3D object}:\\ \\square$",
+        "faded_step_canonical_answer": "Square-based pyramid",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Cube" },
+          { "option_id": "B", "label_sa_latex": "Square-based pyramid" },
+          { "option_id": "C", "label_sa_latex": "Triangular-based pyramid" },
+          { "option_id": "D", "label_sa_latex": "Rectangular prism" }
+        ]
+      }
+    },
+    {
+      "kp_id": "kp_ssg_006_count_faces_vertices_edges",
+      "cognitive_level": 2,
+      "title": "Counting Faces, Vertices, and Edges of Right Prisms and Pyramids",
+      "rule_summary_sa_latex": "For a right prism with an $n$-sided polygonal base: $F = n + 2$, $V = 2n$, and $E = 3n$. For a right pyramid with an $n$-sided polygonal base: $F = n + 1$, $V = n + 1$, and $E = 2n$. Always include hidden dashed edges and back faces in your count.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right triangular prism has $2$ congruent triangular bases ($n = 3$) joined by $3$ rectangular faces. Calculate the total number of edges $E$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$E = 3n$",
+            "explanation_short": "Each base has $n$ edges plus $n$ lateral edges joining the bases"
+          },
+          {
+            "step_latex": "$E = 3 \\times 3$",
+            "explanation_short": "Substitute $n = 3$ for the triangular base"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of edges: $E = \\square$",
+        "faded_step_canonical_answer": "9"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A square-based pyramid has $1$ square base ($n = 4$) and $4$ triangular faces meeting at an apex. Calculate the total number of edges $E$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$E = 2n$",
+            "explanation_short": "Count $n$ base edges plus $n$ slant edges rising to the apex"
+          },
+          {
+            "step_latex": "$E = 2 \\times 4$",
+            "explanation_short": "Substitute $n = 4$ for the square base"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of edges: $E = \\square$",
+        "faded_step_canonical_answer": "8"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_006_euler_formula_and_cross_sections",
+      "cognitive_level": 3,
+      "title": "Euler's Formula, Polyhedra vs Non-Polyhedra, and 2D Cross-Sections",
+      "rule_summary_sa_latex": "Every convex polyhedron (flat polygonal faces only) satisfies Euler's formula: $F + V - E = 2$ (equivalently $F + V = E + 2$). Euler's formula does not apply to non-polyhedra such as spheres and cylinders because they have curved surfaces. A cross-section is the 2D shape revealed when a flat plane slices through a 3D solid.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A convex polyhedron has $F = 7$ faces and $V = 10$ vertices. Use Euler's formula ($F + V - E = 2$) to calculate the number of edges $E$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$F + V - E = 2$",
+            "explanation_short": "Write Euler's formula for convex polyhedra"
+          },
+          {
+            "step_latex": "$7 + 10 - E = 2$",
+            "explanation_short": "Substitute $F = 7$ and $V = 10$"
+          },
+          {
+            "step_latex": "$E = 17 - 2$",
+            "explanation_short": "Rearrange to isolate $E$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the number of edges: $E = \\square$",
+        "faded_step_canonical_answer": "15"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A convex polyhedron has $V = 6$ vertices and $E = 12$ edges. Use Euler's formula ($F + V - E = 2$) to calculate the number of faces $F$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$F + V - E = 2$",
+            "explanation_short": "Write Euler's formula"
+          },
+          {
+            "step_latex": "$F + 6 - 12 = 2$",
+            "explanation_short": "Substitute $V = 6$ and $E = 12$"
+          },
+          {
+            "step_latex": "$F = 12 - 6 + 2$",
+            "explanation_short": "Isolate $F$ on the left-hand side"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the number of faces: $F = \\square$",
+        "faded_step_canonical_answer": "8"
+      }
+    },
+    {
+      "kp_id": "kp_ssg_006_ngonal_synthesis_and_reverse_id",
+      "cognitive_level": 4,
+      "title": "Synthesis: n-Gonal Prisms, Pyramids, and Reverse Identification",
+      "rule_summary_sa_latex": "To link properties of any $n$-gonal prism ($F = n + 2$, $V = 2n$, $E = 3n$) or $n$-gonal pyramid ($F = n + 1$, $V = n + 1$, $E = 2n$), solve first for the base polygon side count $n$, then compute the target count and verify with Euler's formula $F + V - E = 2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right prism has $E = 18$ edges. First determine the number of sides $n$ of its base polygon, then calculate its number of faces $F$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$3n = 18$",
+            "explanation_short": "An $n$-gonal prism has $E = 3n$ edges"
+          },
+          {
+            "step_latex": "$n = 6$",
+            "explanation_short": "Divide by $3$ to find the base polygon has $6$ sides (hexagon)"
+          },
+          {
+            "step_latex": "$F = 6 + 2$",
+            "explanation_short": "A prism has $n$ lateral faces plus $2$ bases"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of faces: $F = \\square$",
+        "faded_step_canonical_answer": "8"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A right pyramid has $E = 14$ edges. First find the number of sides $n$ of its base polygon, then calculate its number of vertices $V$.",
+        "modelled_steps": [
+          {
+            "step_latex": "$2n = 14$",
+            "explanation_short": "An $n$-gonal pyramid has $E = 2n$ edges"
+          },
+          {
+            "step_latex": "$n = 7$",
+            "explanation_short": "Divide by $2$ to find the base has $7$ sides (heptagon)"
+          },
+          {
+            "step_latex": "$V = 7 + 1$",
+            "explanation_short": "A pyramid has $n$ base vertices plus $1$ apex"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total number of vertices: $V = \\square$",
+        "faded_step_canonical_answer": "8"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "solid_identify_from_diagram_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "solid_key": {
+              "choices": [
+                "sphere",
+                "cylinder",
+                "cube",
+                "rectangular_prism",
+                "triangular_prism",
+                "square_pyramid",
+                "triangular_pyramid"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 3D object shown in the diagram. Identify the correct geometric name or base property of this solid.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Inspect the flat faces, curved surfaces, and base shape shown in the diagram.",
+            "Match these properties to the correct 3D solid: [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "solid_flat_vs_curved_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "solid_key": {
+              "choices": [
+                "sphere",
+                "cylinder",
+                "cube",
+                "rectangular_prism",
+                "triangular_prism",
+                "square_pyramid",
+                "triangular_pyramid"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 3D object shown in the diagram. Which statement accurately describes its flat faces and curved surfaces?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Count the flat polygonal or circular faces separately from any curved surface.",
+            "The accurate surface description is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "solid_count_fve_visual",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_val": { "choices": [4, 5, 6, 8, 9, 12] },
+            "trap_alt_count": { "choices": [3, 4, 5, 6, 8, 9, 12] },
+            "constraints": ["ans_val != trap_alt_count"]
+          },
+          "prompt_template": "Examine the 3D polyhedron shown in the diagram. Count the exact number of [[metric_word]] (including hidden dashed faces or edges). Enter the whole number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Identify the base polygon and count all visible and hidden [[metric_word]].",
+            "$[[metric_sym]] = [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "solid_count_fve_polygonal_base",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base_n": { "choices": [5, 6, 7, 8] },
+            "ans_val": { "choices": [6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 21, 24] },
+            "trap_alt_count": { "choices": [5, 6, 7, 8, 10, 12, 14, 15, 16, 18] },
+            "constraints": ["ans_val != trap_alt_count"]
+          },
+          "prompt_template": "A right [[solid_desc]] has a [[base_n]]-sided polygonal base. Calculate its total number of [[metric_word]] ($[[metric_sym]]$). Enter the whole number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Apply the $n$-gonal count rule with $n = [[base_n]]$.",
+            "$[[metric_sym]] = [[ans_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "solid_euler_missing_count",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_val": { "choices": [4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30] },
+            "trap_forgot_two": { "choices": [2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 17, 18, 20, 22, 26, 28, 32] },
+            "trap_wrong_sign": { "choices": [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 14, 16, 19, 20, 22, 24, 28, 34] },
+            "constraints": ["ans_val != trap_forgot_two", "ans_val != trap_wrong_sign"]
+          },
+          "prompt_template": "A convex polyhedron has given counts of two properties. Use Euler's formula ($F + V - E = 2$) to find the missing count $[[target_sym]]$. Enter the whole number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$F + V - E = 2$",
+            "$[[target_sym]] = [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "solid_polyhedron_and_cross_section_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "sub_variant": { "choices": ["polyhedron_vs_non", "cross_section"] },
+            "constraints": []
+          },
+          "prompt_template": "Examine the 3D solid shown in the diagram and answer the question on polyhedra, Euler's formula, or 2D cross-sections.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Check whether the solid has only flat polygonal faces (polyhedron) or any curved surface.",
+            "The correct geometric statement is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "solid_ngonal_from_property",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "base_n": { "choices": [4, 5, 6, 7, 8, 9, 10] },
+            "ans_val": { "choices": [6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 21, 24, 27, 30] },
+            "trap_base_n": { "choices": [4, 5, 6, 7, 8, 9, 10] },
+            "trap_wrong_family": { "choices": [5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24] },
+            "constraints": ["ans_val != trap_base_n", "ans_val != trap_wrong_family"]
+          },
+          "prompt_template": "Use the given face, vertex, or edge count of a right prism or pyramid to find its base polygon sides $n$, then calculate the required count. Enter the whole number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Solve first for the base polygon side count $n = [[base_n]]$.",
+            "Substitute $n = [[base_n]]$ to find the required count: $[[ans_val]]$."
+          ]
+        },
+        {
+          "task_id": "solid_reverse_identify_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "solid_key": {
+              "choices": [
+                "triangular_prism",
+                "rectangular_prism",
+                "square_pyramid",
+                "triangular_pyramid",
+                "pentagonal_prism",
+                "hexagonal_prism",
+                "cylinder",
+                "sphere"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Analyse the geometric properties and Euler's formula check given in the description to identify the 3D object.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Match the face shapes, counts ($F$, $V$, $E$), and polyhedron status to the solid.",
+            "The matching 3D solid is: [[target_label]]."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "confused_fve_or_visible_only",
+      "applies_to_tasks": [
+        "solid_count_fve_visual",
+        "solid_count_fve_polygonal_base"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_alt_count) < 0.01",
+      "feedback": "Check carefully whether the question asks for faces (flat surfaces), vertices (corners), or edges (line segments), and remember to include hidden dashed faces and edges at the back."
+    },
+    {
+      "trap_id": "euler_forgot_plus_two",
+      "applies_to_tasks": [
+        "solid_euler_missing_count"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_forgot_two) < 0.01",
+      "feedback": "Remember the constant 2 in Euler's formula: F + V - E = 2 (meaning F + V = E + 2, not F + V = E)."
+    },
+    {
+      "trap_id": "euler_wrong_sign_two",
+      "applies_to_tasks": [
+        "solid_euler_missing_count"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_wrong_sign) < 0.01",
+      "feedback": "Check the sign when rearranging Euler's formula F + V - E = 2: edges are E = F + V - 2, whereas faces are F = E - V + 2 and vertices are V = E - F + 2."
+    },
+    {
+      "trap_id": "ngonal_returned_base_sides_or_wrong_formula",
+      "applies_to_tasks": [
+        "solid_ngonal_from_property"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_base_n) < 0.01 or abs(submitted_value - trap_wrong_family) < 0.01",
+      "feedback": "First solve for the base polygon side count n, then apply the matching formula: a prism has F = n + 2, V = 2n, E = 3n, whereas a pyramid has F = n + 1, V = n + 1, E = 2n."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr7_ssg_003",
+    "gr7_ssg_006"
+  ],
+  "prerequisite_weights": {
+    "gr7_ssg_003": 0.5,
+    "gr7_ssg_006": 0.5
+  },
+  "fire_credit_weights": {
+    "gr7_ssg_003": 0.25,
+    "gr7_ssg_006": 0.25
+  },
+  "is_diagnostic_anchor": true
+}

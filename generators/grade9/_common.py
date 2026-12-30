@@ -483,6 +483,8 @@ def build_spec_bundle(
                 ),
                 faded_step_canonical_answer=final_worked_example.faded_step_canonical_answer,
                 faded_step_choices=final_worked_example.faded_step_choices,
+                faded_step_input_type=final_worked_example.faded_step_input_type,
+                faded_step_options=final_worked_example.faded_step_options,
                 notebook_title=final_worked_example.notebook_title,
                 notebook_steps=final_worked_example.notebook_steps,
                 diagram_spec=final_worked_example.diagram_spec,

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 65,
-  "edge_count": 128,
+  "node_count": 67,
+  "edge_count": 129,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -597,6 +597,11 @@
       "prerequisite_id": "gr9_ssg_001",
       "target_id": "gr9_ssg_005",
       "weight": 0.65
+    },
+    {
+      "prerequisite_id": "gr9_ssg_006",
+      "target_id": "gr9_ssg_007",
+      "weight": 0.6
     },
     {
       "prerequisite_id": "gr9_equ_001",
@@ -3152,6 +3157,80 @@
       ],
       "fire_credit_weights": {
         "gr9_pfa_018": 0.5
+      },
+      "unlocks": []
+    },
+    "gr9_ssg_006": {
+      "node_id": "gr9_ssg_006",
+      "title": "Geometric Properties of 3D Objects",
+      "grade": 9,
+      "term": 4,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_006",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 11,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr7_ssg_003",
+        "gr7_ssg_006"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr7_ssg_003",
+          "weight": 0.5
+        },
+        {
+          "prerequisite_id": "gr7_ssg_006",
+          "weight": 0.5
+        }
+      ],
+      "fire_credit_weights": {
+        "gr7_ssg_003": 0.25,
+        "gr7_ssg_006": 0.25
+      },
+      "unlocks": [
+        "gr9_ssg_007"
+      ]
+    },
+    "gr9_ssg_007": {
+      "node_id": "gr9_ssg_007",
+      "title": "2D Nets of 3D Objects",
+      "grade": 9,
+      "term": 4,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_007",
+      "working_mode": "guided_steps",
+      "calculator_policy": "allowed",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 12,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr7_ssg_007",
+        "gr9_ssg_006"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr7_ssg_007",
+          "weight": 0.4
+        },
+        {
+          "prerequisite_id": "gr9_ssg_006",
+          "weight": 0.6
+        }
+      ],
+      "fire_credit_weights": {
+        "gr7_ssg_007": 0.2,
+        "gr9_ssg_006": 0.35
       },
       "unlocks": []
     }
