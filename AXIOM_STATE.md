@@ -1,6 +1,6 @@
 # AXIOM_STATE.md — Ground-Truth Project Handover
 
-**Last Updated:** 29 December 2026  
+**Last Updated:** 30 December 2026  
 **Release Milestone:** `v0.7-wave7-2d-measurement` (PR #18 `1d28096` merged 29 December 2026 — Wave 7 2D Measurement & Composite Pythagoras `gr9_mea_001`–`gr9_mea_005`, `gr9_mea_009` deployed, QA-audited & seeded to Neon PostgreSQL; preceded by PR #17 `d19093e` `chore/docs-and-gate-sync`)  
 **Target Launch:** 13 January 2027 — Grade 9 Live Classroom Beta at Harvest Combined School  
 **Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **65** compiled CAPS blueprints; **650** total CAPS nodes, **1 052** directed edges in the merged graph, **128** compiled blueprint edges in `curriculum_graph.json`, `0` cycles).
@@ -49,6 +49,11 @@
   6. `360 px` Mobile Learn Dashboard
   7. Pattern Diagrams
   8. Mobile Auto-Focus & Smooth Scroll
+
+### Stage 3 Mobile Data & Tap-Target Hardening (30 December 2026)
+* **Backend (`fix/gzip-middleware`, commit `74c1d36`):** Added `GZipMiddleware(minimum_size=500, compresslevel=5)` before `CORSMiddleware`; `658/658` `pytest` passing; `/v1/curriculum/frontier` wire size reduced from `249,8 KB` to `8,8 KB` (`−96,5%`).
+* **Frontend (`fix/mobile-data-and-tap-targets`, commit `07a516e`):** Removed redundant mid-practice `fetchDashboard()` calls in `app/page.tsx` (retaining live `total_xp` sync and mastery/navigation refreshes) and raised lesson tabs, exit CTA, and key-card pills to `42 px` on mobile (`min-h-[42px] sm:min-h-0`); `npx tsc --noEmit`, `npm run lint`, and `npm run build` (`next build --webpack`) all passed.
+* **Post-Fix Stage 3 Mobile Audit (`360 × 800`, production build + gzip backend):** Pass 1 cold `0,47 MB` (`485,6 KB`); Pass 2 warm `0,05 MB` (`55,5 KB`, `14` API JSON requests); average `3,0 KB`/question; projected 10-question daily homework `0,05 MB`/day (`~0,96 MB` per 20 school days); `0 px` horizontal overflow across all 8 screens.
 
 ---
 
