@@ -3528,28 +3528,46 @@ async def run_agent5_caps_examiner(
                 ],
             }
         if isinstance(b.diagram_spec, dict):
-            sample_entry["diagram_summary"] = {
-                "angles": [
-                    {
-                        "vertex": a.get("vertex"),
-                        "kind": a.get("kind", "arc"),
-                        "arcCount": a.get("arcCount", 1),
-                        "marker": a.get("marker"),
-                        "label": a.get("label"),
-                    }
-                    for a in (b.diagram_spec.get("angles") or [])
-                ],
-                "internal_segments": [
-                    {
-                        "from": s.get("from"),
-                        "to": s.get("to"),
-                        "style": s.get("style"),
-                        "label": s.get("label"),
-                    }
-                    for s in (b.diagram_spec.get("segments") or [])
-                    if s.get("style") == "internal"
-                ],
-            }
+            if b.diagram_spec.get("kind") == "solid":
+                sample_entry["diagram_summary"] = {
+                    "kind": "solid",
+                    "scene": b.diagram_spec.get("scene"),
+                    "solidType": b.diagram_spec.get("solidType"),
+                    "labels": [
+                        {
+                            "text": lbl.get("text"),
+                            "subText": lbl.get("subText"),
+                            "role": lbl.get("role"),
+                        }
+                        for lbl in (b.diagram_spec.get("labels") or [])
+                        if isinstance(lbl, dict)
+                    ],
+                    "caption": b.diagram_spec.get("caption"),
+                    "altText": b.diagram_spec.get("altText"),
+                }
+            else:
+                sample_entry["diagram_summary"] = {
+                    "angles": [
+                        {
+                            "vertex": a.get("vertex"),
+                            "kind": a.get("kind", "arc"),
+                            "arcCount": a.get("arcCount", 1),
+                            "marker": a.get("marker"),
+                            "label": a.get("label"),
+                        }
+                        for a in (b.diagram_spec.get("angles") or [])
+                    ],
+                    "internal_segments": [
+                        {
+                            "from": s.get("from"),
+                            "to": s.get("to"),
+                            "style": s.get("style"),
+                            "label": s.get("label"),
+                        }
+                        for s in (b.diagram_spec.get("segments") or [])
+                        if s.get("style") == "internal"
+                    ],
+                }
         rendered_samples.append(sample_entry)
 
     system_instruction = (

@@ -18,6 +18,7 @@ from app.adaptive.router import get_effective_grade_ceilings, unlock_eligible_su
 from app.api.practice import (
     _client_safe_statement_reason_spec,
     _load_or_init_learner_states,
+    master_node_for_learner,
 )
 from app.config import get_settings
 from app.curriculum.atp import get_atp_metadata, get_atp_sort_key, get_strand_label
@@ -29,6 +30,7 @@ from app.db.models import (
     LearnerNodeState,
     LearnerStrandOverride,
     MacroStrandEnum,
+    NodeStatusEnum,
     Profile,
     utc_now,
 )
@@ -179,6 +181,16 @@ class TeacherGodModeResetSelfResponse(BaseModel):
     cleared_review_events: int
     cleared_node_states: int
     total_xp: int
+
+
+class TeacherGodModeMasterSelfRequest(BaseModel):
+    node_id: str = Field(..., min_length=1)
+
+
+class TeacherGodModeMasterSelfResponse(BaseModel):
+    node_id: str
+    status: str
+    unlocked_nodes: list[str]
 
 
 LOCAL_DEV_TEACHER_SUB = "00000000-0000-4000-9000-000000000001"
@@ -1356,4 +1368,72 @@ async def teacher_god_mode_reset_self(
         cleared_review_events=int(res_events.rowcount or 0),
         cleared_node_states=int(res_states.rowcount or 0),
         total_xp=0,
+    )
+
+
+@router.post("/god-mode/master-self", response_model=TeacherGodModeMasterSelfResponse)
+async def teacher_god_mode_master_self(
+    payload: TeacherGodModeMasterSelfRequest,
+    request: Request,
+    claims: dict = Depends(require_teacher_role),
+    db: AsyncSession = Depends(get_db_session),
+) -> TeacherGodModeMasterSelfResponse:
+    """Instantly master ``node_id`` strictly in the authenticated educator's own sandbox."""
+    raw_sub = claims.get("sub")
+    if raw_sub is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Educator identity missing from JWT sub claim",
+        )
+    try:
+        educator_id = uuid.UUID(str(raw_sub))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid JWT subject claim",
+        ) from exc
+
+    graph: ImmutableCAPSGraph = request.app.state.caps_graph
+    if not graph.has_node(payload.node_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Node '{payload.node_id}' not found in CAPS graph.",
+        )
+
+    profile = await db.get(Profile, educator_id)
+    if profile is not None and profile.role == "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Teacher God Mode master-self cannot operate on a student profile",
+        )
+    if profile is None:
+        if not get_settings().effective_require_auth:
+            profile = Profile(
+                id=educator_id,
+                display_name=str(claims.get("display_name") or "Local Dev Teacher"),
+                enrolled_grade=get_settings().default_enrolled_grade,
+                total_xp=0,
+                role="teacher",
+                email=str(claims.get("email") or "local-dev-teacher@harvestschools.org.za"),
+                placement_completed=False,
+            )
+            db.add(profile)
+            await db.flush()
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Educator profile {educator_id} not found",
+            )
+
+    newly_unlocked = await master_node_for_learner(
+        db,
+        graph,
+        profile,
+        payload.node_id,
+        synthetic_raw_input="TEACHER_GOD_MODE_MASTER",
+    )
+    return TeacherGodModeMasterSelfResponse(
+        node_id=payload.node_id,
+        status=NodeStatusEnum.MASTERED.value,
+        unlocked_nodes=newly_unlocked,
     )

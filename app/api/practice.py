@@ -4380,6 +4380,110 @@ async def get_inspector_canonical_answer(
     )
 
 
+async def master_node_for_learner(
+    db: AsyncSession,
+    graph: ImmutableCAPSGraph,
+    profile: Profile,
+    node_id: str,
+    *,
+    synthetic_raw_input: str = "INSPECTOR_MASTER",
+) -> list[str]:
+    """Mark ``node_id`` as MASTERED for ``profile``, record synthetic KP passes, and unlock successors."""
+    ov_result = await db.execute(
+        select(LearnerStrandOverride).where(
+            LearnerStrandOverride.learner_id == profile.id
+        )
+    )
+    overrides = list(ov_result.scalars().all())
+    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
+    states = await _load_or_init_learner_states(db, graph, profile.id, ceilings)
+
+    node_state = states.get(node_id)
+    if node_state is None:
+        node_state = LearnerNodeState(
+            learner_id=profile.id,
+            node_id=node_id,
+            status=NodeStatusEnum.UNLOCKED.value,
+            fsrs_stability=0.0,
+            fsrs_difficulty=5.0,
+            last_reviewed_at=None,
+            next_due_at=None,
+            implicit_credit_buffer=0.0,
+            consecutive_unassisted_passes=0,
+        )
+        db.add(node_state)
+        states[node_id] = node_state
+    policy = get_mastery_policy_for_node(node_id)
+    required = policy.mastery_streak_required if policy is not None else 3
+    now = utc_now()
+
+    node_state.status = NodeStatusEnum.MASTERED.value
+    node_state.consecutive_unassisted_passes = max(
+        required, int(node_state.consecutive_unassisted_passes or 0)
+    )
+    node_state.last_reviewed_at = now
+    node_state.fsrs_stability = max(14.0, float(node_state.fsrs_stability or 0.0))
+
+    # Anchor synthetic passes strictly after any prior event timestamps for this node
+    # so chronological KP folding always sees the mastered streak even under clock skew.
+    max_ts_res = await db.execute(
+        select(func.max(FSRSReviewEvent.server_received_at)).where(
+            FSRSReviewEvent.learner_id == profile.id,
+            FSRSReviewEvent.node_id == node_id,
+        )
+    )
+    max_existing_ts = max_ts_res.scalar_one_or_none()
+    base_ts = now
+    if max_existing_ts is not None:
+        if max_existing_ts.tzinfo is None:
+            max_existing_ts = max_existing_ts.replace(tzinfo=UTC)
+        if max_existing_ts >= base_ts:
+            base_ts = max_existing_ts + timedelta(seconds=1)
+
+    # Record synthetic unassisted passes for any unmastered KPs so _load_kp_mastery
+    # and the dashboard stay 100% consistent with MASTERED status.
+    kp_map = (await _load_kp_mastery(db, profile.id, [node_id])).get(node_id, {})
+    for kp in (1, 2, 3, 4):
+        kp_st = kp_map.get(kp)
+        if kp_st is not None and kp_st.mastered:
+            continue
+        needed = required - (kp_st.streak if kp_st is not None else 0)
+        for idx in range(max(1, needed)):
+            ts = base_ts + timedelta(milliseconds=kp * 100 + idx)
+            db.add(
+                FSRSReviewEvent(
+                    event_id=uuid.uuid4(),
+                    learner_id=profile.id,
+                    node_id=node_id,
+                    problem_instance_id=uuid.uuid4(),
+                    cognitive_level=kp,
+                    fsm_state=FSMStateEnum.COMPLETED.value,
+                    raw_input=synthetic_raw_input,
+                    evaluation_status=EvaluationStatusEnum.CORRECT.value,
+                    fsrs_rating=3,
+                    xp_awarded=0,
+                    hint_assisted=False,
+                    response_time_ms=100,
+                    client_timestamp=ts,
+                    server_received_at=ts,
+                )
+            )
+
+    prev_unlocked = {
+        nid
+        for nid, st in states.items()
+        if st.status != NodeStatusEnum.LOCKED.value
+    }
+    unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
+    await db.flush()
+
+    return sorted(
+        nid
+        for nid, st in states.items()
+        if st.status != NodeStatusEnum.LOCKED.value and nid not in prev_unlocked
+    )
+
+
 @router.post("/inspector/master", response_model=InspectorMasterResponse)
 async def inspector_master_node(
     payload: InspectorMasterRequest,
@@ -4424,100 +4528,12 @@ async def inspector_master_node(
             detail=f"Learner profile {payload.learner_id} not found",
         )
 
-    ov_result = await db.execute(
-        select(LearnerStrandOverride).where(
-            LearnerStrandOverride.learner_id == payload.learner_id
-        )
-    )
-    overrides = list(ov_result.scalars().all())
-    ceilings = get_effective_grade_ceilings(profile.enrolled_grade, overrides)
-    states = await _load_or_init_learner_states(db, graph, payload.learner_id, ceilings)
-
-    node_state = states.get(payload.node_id)
-    if node_state is None:
-        node_state = LearnerNodeState(
-            learner_id=payload.learner_id,
-            node_id=payload.node_id,
-            status=NodeStatusEnum.UNLOCKED.value,
-            fsrs_stability=0.0,
-            fsrs_difficulty=5.0,
-            last_reviewed_at=None,
-            next_due_at=None,
-            implicit_credit_buffer=0.0,
-            consecutive_unassisted_passes=0,
-        )
-        db.add(node_state)
-        states[payload.node_id] = node_state
-    policy = get_mastery_policy_for_node(payload.node_id)
-    required = policy.mastery_streak_required if policy is not None else 3
-    now = utc_now()
-
-    node_state.status = NodeStatusEnum.MASTERED.value
-    node_state.consecutive_unassisted_passes = max(
-        required, int(node_state.consecutive_unassisted_passes or 0)
-    )
-    node_state.last_reviewed_at = now
-    node_state.fsrs_stability = max(14.0, float(node_state.fsrs_stability or 0.0))
-
-    # Anchor synthetic passes strictly after any prior event timestamps for this node
-    # so chronological KP folding always sees the mastered streak even under clock skew.
-    max_ts_res = await db.execute(
-        select(func.max(FSRSReviewEvent.server_received_at)).where(
-            FSRSReviewEvent.learner_id == payload.learner_id,
-            FSRSReviewEvent.node_id == payload.node_id,
-        )
-    )
-    max_existing_ts = max_ts_res.scalar_one_or_none()
-    base_ts = now
-    if max_existing_ts is not None:
-        if max_existing_ts.tzinfo is None:
-            max_existing_ts = max_existing_ts.replace(tzinfo=UTC)
-        if max_existing_ts >= base_ts:
-            base_ts = max_existing_ts + timedelta(seconds=1)
-
-    # Record synthetic unassisted passes for any unmastered KPs so _load_kp_mastery
-    # and the dashboard stay 100% consistent with MASTERED status.
-    kp_map = (await _load_kp_mastery(db, payload.learner_id, [payload.node_id])).get(
-        payload.node_id, {}
-    )
-    for kp in (1, 2, 3, 4):
-        kp_st = kp_map.get(kp)
-        if kp_st is not None and kp_st.mastered:
-            continue
-        needed = required - (kp_st.streak if kp_st is not None else 0)
-        for idx in range(max(1, needed)):
-            ts = base_ts + timedelta(milliseconds=kp * 100 + idx)
-            db.add(
-                FSRSReviewEvent(
-                    event_id=uuid.uuid4(),
-                    learner_id=payload.learner_id,
-                    node_id=payload.node_id,
-                    problem_instance_id=uuid.uuid4(),
-                    cognitive_level=kp,
-                    fsm_state=FSMStateEnum.COMPLETED.value,
-                    raw_input="INSPECTOR_MASTER",
-                    evaluation_status=EvaluationStatusEnum.CORRECT.value,
-                    fsrs_rating=3,
-                    xp_awarded=0,
-                    hint_assisted=False,
-                    response_time_ms=100,
-                    client_timestamp=ts,
-                    server_received_at=ts,
-                )
-            )
-
-    prev_unlocked = {
-        nid
-        for nid, st in states.items()
-        if st.status != NodeStatusEnum.LOCKED.value
-    }
-    unlock_eligible_successors(graph, states, ceilings, compiled_only=True)
-    await db.flush()
-
-    newly_unlocked = sorted(
-        nid
-        for nid, st in states.items()
-        if st.status != NodeStatusEnum.LOCKED.value and nid not in prev_unlocked
+    newly_unlocked = await master_node_for_learner(
+        db,
+        graph,
+        profile,
+        payload.node_id,
+        synthetic_raw_input="INSPECTOR_MASTER",
     )
     return InspectorMasterResponse(
         node_id=payload.node_id,
