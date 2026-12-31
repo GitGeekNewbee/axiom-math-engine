@@ -1109,11 +1109,11 @@ def build_cylinder_net_diagram(
     height_label: str,
     circumference_label: str | None = None,
     *,
-    variant: Literal["canonical", "same_side_invalid"] = "canonical",
+    variant: Literal["canonical", "same_side_invalid", "open_top"] = "canonical",
     alt_text: str | None = None,
     caption: str | None = None,
 ) -> dict[str, Any]:
-    """Build a 2D cylinder net (canonical opposite circles or same-side invalid distractor)."""
+    """Build a 2D cylinder net (canonical closed, open-top, or same-side invalid distractor)."""
     rx_left, rx_right = 104.0, 296.0
     circ_r = 34.0
 
@@ -1124,6 +1124,19 @@ def build_cylinder_net_diagram(
         rad_circle = c1
         rad_lbl_pos = (302.0, c1[1] - 6.0)
         rad_leader = (c1[0] + circ_r * 0.55, c1[1])
+        ellipses = [
+            _ellipse(c1[0], c1[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_1"),
+            _ellipse(c2[0], c2[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_2"),
+        ]
+    elif variant == "open_top":
+        ry_top, ry_bot = 114.0, 184.0
+        c1 = ((rx_left + rx_right) / 2.0, ry_top - circ_r)
+        rad_circle = c1
+        rad_lbl_pos = (302.0, c1[1] - 6.0)
+        rad_leader = (c1[0] + circ_r * 0.55, c1[1])
+        ellipses = [
+            _ellipse(c1[0], c1[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_1"),
+        ]
     else:
         ry_top, ry_bot = 136.0, 206.0
         c1 = (rx_left + 52.0, ry_top - circ_r)
@@ -1131,6 +1144,10 @@ def build_cylinder_net_diagram(
         rad_circle = c2
         rad_lbl_pos = (348.0, c2[1] - 6.0)
         rad_leader = (c2[0] + circ_r * 0.55, c2[1])
+        ellipses = [
+            _ellipse(c1[0], c1[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_1"),
+            _ellipse(c2[0], c2[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_2"),
+        ]
 
     faces = [
         _face(
@@ -1138,10 +1155,6 @@ def build_cylinder_net_diagram(
             fill_role="net",
             elem_id="face_curved_rect",
         )
-    ]
-    ellipses = [
-        _ellipse(c1[0], c1[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_1"),
-        _ellipse(c2[0], c2[1], circ_r, circ_r, fill_role="base", stroke_style="solid", elem_id="circle_base_2"),
     ]
     edges = [
         _edge(rx_left, ry_top, rx_right, ry_top, style="solid", elem_id="rect_top"),
@@ -1220,12 +1233,20 @@ def build_cylinder_net_diagram(
             )
         )
 
-    default_alt = (
-        f"2D net of a cylinder with central rectangle (height {height_label}) and two circular bases "
-        f"(radius {radius_label}) on opposite sides."
-        if variant == "canonical"
-        else f"Invalid 2D cylinder net showing both circular bases (radius {radius_label}) attached to the same side of the rectangle."
-    )
+    if variant == "canonical":
+        default_alt = (
+            f"2D net of a closed cylinder with central rectangle (height {height_label}) and two circular bases "
+            f"(radius {radius_label}) on opposite sides."
+        )
+    elif variant == "open_top":
+        default_alt = (
+            f"2D net of an open-top cylinder with central rectangle (height {height_label}) and one circular base "
+            f"(radius {radius_label})."
+        )
+    else:
+        default_alt = (
+            f"Invalid 2D cylinder net showing both circular bases (radius {radius_label}) attached to the same side of the rectangle."
+        )
 
     raw: dict[str, Any] = {
         "version": SOLID_SPEC_VERSION,
@@ -1310,7 +1331,7 @@ def _build_grid_net_primitives(
 
 def build_cube_net_diagram(
     *,
-    variant: Literal["cross", "t_shape", "stairs", "invalid_2x3"] = "cross",
+    variant: Literal["cross", "t_shape", "stairs", "invalid_2x3", "invalid_cluster"] = "cross",
     alt_text: str | None = None,
     caption: str | None = None,
 ) -> dict[str, Any]:
@@ -1335,6 +1356,11 @@ def build_cube_net_diagram(
             [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)],
             64.0,
             "Invalid 2-by-3 rectangular arrangement of 6 squares that cannot fold into a closed cube.",
+        ),
+        "invalid_cluster": (
+            [(0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (3, 1)],
+            58.0,
+            "Invalid arrangement of 6 squares containing a 2-by-2 square block that overlaps when folded.",
         ),
     }
     cells, cell_size, default_alt = layouts[variant]
@@ -1780,7 +1806,17 @@ def build_scaling_comparison_diagram(
     *,
     orig_title: str = "Original",
     scaled_title: str = "Scaled",
-    scale_mode: Literal["all", "radius_only", "height_only", "one_dim"] | None = None,
+    scale_mode: Literal[
+        "all",
+        "radius_only",
+        "height_only",
+        "one_dim",
+        "two_dims",
+        "shrink_all",
+        "radius_up_height_down",
+        "length_up_height_down",
+    ]
+    | None = None,
     alt_text: str | None = None,
     caption: str | None = None,
 ) -> dict[str, Any]:
@@ -1818,6 +1854,14 @@ def build_scaling_comparison_diagram(
             lcx, l_top, l_bot, l_rx, l_ry = 140.0, 132.0, 212.0, 36.0, 12.5
             rcx, r_top, r_bot, r_rx, r_ry = 292.0, 82.0, 212.0, 36.0, 12.5
             l_rad_lbl_y, r_rad_lbl_y = 90.0, 50.0
+        elif cyl_mode == "radius_up_height_down":
+            lcx, l_top, l_bot, l_rx, l_ry = 138.0, 86.0, 212.0, 30.0, 11.0
+            rcx, r_top, r_bot, r_rx, r_ry = 284.0, 144.0, 212.0, 50.0, 17.0
+            l_rad_lbl_y, r_rad_lbl_y = 50.0, 96.0
+        elif cyl_mode == "shrink_all":
+            lcx, l_top, l_bot, l_rx, l_ry = 140.0, 84.0, 212.0, 48.0, 16.0
+            rcx, r_top, r_bot, r_rx, r_ry = 290.0, 126.0, 212.0, 32.0, 11.5
+            l_rad_lbl_y, r_rad_lbl_y = 50.0, 86.0
         else:
             lcx, l_top, l_bot, l_rx, l_ry = 138.0, 110.0, 212.0, 34.0, 12.0
             rcx, r_top, r_bot, r_rx, r_ry = 288.0, 84.0, 212.0, 48.0, 16.0
@@ -1933,6 +1977,15 @@ def build_scaling_comparison_diagram(
         elif effective_mode == "one_dim":
             orig_geom = (96.0, 134.0, 54.0, 64.0, 22.0, -20.0)
             scaled_geom = (238.0, 134.0, 84.0, 64.0, 22.0, -20.0)
+        elif effective_mode == "two_dims":
+            orig_geom = (96.0, 134.0, 52.0, 64.0, 18.0, -16.0)
+            scaled_geom = (236.0, 134.0, 80.0, 64.0, 28.0, -24.0)
+        elif effective_mode == "length_up_height_down":
+            orig_geom = (96.0, 116.0, 52.0, 82.0, 20.0, -18.0)
+            scaled_geom = (238.0, 148.0, 84.0, 50.0, 20.0, -18.0)
+        elif effective_mode == "shrink_all":
+            orig_geom = (94.0, 122.0, 76.0, 76.0, 24.0, -22.0)
+            scaled_geom = (246.0, 144.0, 56.0, 54.0, 18.0, -16.0)
         else:
             orig_geom = (96.0, 140.0, 62.0, 58.0, 20.0, -18.0)
             scaled_geom = (240.0, 122.0, 78.0, 76.0, 26.0, -24.0)

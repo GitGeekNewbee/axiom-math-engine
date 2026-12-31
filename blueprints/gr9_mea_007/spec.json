@@ -1,0 +1,446 @@
+{
+  "node_id": "gr9_mea_007",
+  "title": "Volume and Capacity of a Right Cylinder",
+  "grade": 9,
+  "term": 4,
+  "topic": "Measurement",
+  "display_order": 8,
+  "generator_module": "generators.grade9.gr9_mea_007",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_007_volume_radius",
+      "cognitive_level": 1,
+      "title": "Volume of a Right Cylinder From Radius and Height",
+      "rule_summary_sa_latex": "The volume of any right prism or right cylinder equals $\\text{Area of base} \\times \\text{perpendicular height}$. Because the base of a cylinder is a circle ($A = \\pi r^2$), its volume is $V = \\pi r^2 h$. Always square the radius $r$, use the $\\pi$ key on your calculator, and round only the final answer to $2$ decimal places.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right circular cylinder has radius $r = 5\\text{ cm}$ and perpendicular height $h = 13\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi r^2 h$",
+            "explanation_short": "Write the cylinder volume formula (circular base area times height)"
+          },
+          {
+            "step_latex": "$V = \\pi(5)^2(13)$",
+            "explanation_short": "Substitute radius $r = 5\\text{ cm}$ and height $h = 13\\text{ cm}$"
+          },
+          {
+            "step_latex": "$V = 325\\pi$",
+            "explanation_short": "Square $5^2 = 25$ and multiply by $13$ before pressing $\\pi$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the volume (in $\\text{cm}^3$): $V = \\square$",
+        "faded_step_canonical_answer": "1021,02"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A cylindrical storage drum has radius $r = 4\\text{ cm}$ and height $h = 15\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi r^2 h$",
+            "explanation_short": "Write the cylinder volume formula"
+          },
+          {
+            "step_latex": "$V = \\pi(4)^2(15)$",
+            "explanation_short": "Substitute $r = 4\\text{ cm}$ and $h = 15\\text{ cm}$"
+          },
+          {
+            "step_latex": "$V = 240\\pi$",
+            "explanation_short": "Compute $16 \\times 15 = 240$, then evaluate $240\\pi$ and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the volume (in $\\text{cm}^3$): $V = \\square$",
+        "faded_step_canonical_answer": "753,98"
+      }
+    },
+    {
+      "kp_id": "kp_mea_007_diameter_and_mixed_units",
+      "cognitive_level": 2,
+      "title": "Diameter Inputs and Mixed Length Unit Conversions",
+      "rule_summary_sa_latex": "If a diagram gives the **diameter** $d$, always halve it first ($r = d \\div 2$) before squaring. If dimensions mix units (such as $\\text{mm}$ and $\\text{cm}$, or $\\text{cm}$ and $\\text{m}$), convert every length to the required unit ($10\\text{ mm} = 1\\text{ cm}$; $100\\text{ cm} = 1\\text{ m}$) before substituting into $V = \\pi r^2 h$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right circular cylinder has diameter $d = 14\\text{ cm}$ and height $h = 11\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$r = \\dfrac{14}{2}$",
+            "explanation_short": "Halve the diameter first to find the radius ($r = 7\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$V = \\pi(7)^2(11)$",
+            "explanation_short": "Substitute $r = 7\\text{ cm}$ and $h = 11\\text{ cm}$ into $V = \\pi r^2 h$"
+          },
+          {
+            "step_latex": "$V = 539\\pi$",
+            "explanation_short": "Evaluate $49 \\times 11 = 539$, then multiply by calculator $\\pi$ and round"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the volume (in $\\text{cm}^3$): $V = \\square$",
+        "faded_step_canonical_answer": "1693,32"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A cylindrical water drum has radius $r = 50\\text{ cm}$ and height $h = 1{,}2\\text{ m}$. Convert to metres and calculate its volume (in $\\text{m}^3$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$50\\text{ cm} = 0{,}5\\text{ m}$",
+            "explanation_short": "Convert centimetres to metres by dividing by $100$"
+          },
+          {
+            "step_latex": "$V = \\pi(0{,}5)^2(1{,}2)$",
+            "explanation_short": "Substitute matching metre dimensions into $V = \\pi r^2 h$"
+          },
+          {
+            "step_latex": "$V = 0{,}3\\pi$",
+            "explanation_short": "Evaluate $0{,}3\\pi$ using calculator $\\pi$ and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the volume (in $\\text{m}^3$): $V = \\square$",
+        "faded_step_canonical_answer": "0,94"
+      }
+    },
+    {
+      "kp_id": "kp_mea_007_capacity_conversions",
+      "cognitive_level": 3,
+      "title": "Converting Cylinder Volume to Liquid Capacity (ml and Litres)",
+      "rule_summary_sa_latex": "Volume measures the space inside a container in cubic units; **capacity** measures the liquid it can hold in millilitres ($\\text{ml}$) or litres. Use the exact South African CAPS conversions: $1\\text{ cm}^3 = 1\\text{ ml}$, $1\\ 000\\text{ cm}^3 = 1\\text{ litre}$, and $1\\text{ m}^3 = 1\\ 000\\text{ litres}$. Keep full calculator precision before converting and round only the final answer.",
+      "worked_example": {
+        "example_prompt_sa_latex": "An open-top cylindrical water jug has radius $r = 6\\text{ cm}$ and height $h = 15\\text{ cm}$. Calculate its capacity in **litres**, rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi(6)^2(15)$",
+            "explanation_short": "Find the volume in $\\text{cm}^3$ using $V = \\pi r^2 h$"
+          },
+          {
+            "step_latex": "$V = 540\\pi\\text{ cm}^3$",
+            "explanation_short": "Keep full calculator precision ($1\\ 696{,}46\\dots\\text{ cm}^3$)"
+          },
+          {
+            "step_latex": "$\\text{Capacity} = \\dfrac{540\\pi}{1\\ 000}$",
+            "explanation_short": "Divide $\\text{cm}^3$ by $1\\ 000$ because $1\\ 000\\text{ cm}^3 = 1\\text{ litre}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the capacity (in litres): $\\text{Capacity} = \\square$",
+        "faded_step_canonical_answer": "1,70"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A cylindrical rainwater tank has radius $r = 1{,}5\\text{ m}$ and height $h = 2\\text{ m}$. Calculate its full capacity in **litres**, rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi(1{,}5)^2(2)$",
+            "explanation_short": "Calculate the tank volume in $\\text{m}^3$ first"
+          },
+          {
+            "step_latex": "$V = 4{,}5\\pi\\text{ m}^3$",
+            "explanation_short": "Keep exact $\\pi$ precision before converting to litres"
+          },
+          {
+            "step_latex": "$\\text{Capacity} = 4{,}5\\pi \\times 1\\ 000$",
+            "explanation_short": "Multiply $\\text{m}^3$ by $1\\ 000$ because $1\\text{ m}^3 = 1\\ 000\\text{ litres}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the capacity (in litres): $\\text{Capacity} = \\square$",
+        "faded_step_canonical_answer": "14137,17"
+      }
+    },
+    {
+      "kp_id": "kp_mea_007_reverse_and_partial_fill",
+      "cognitive_level": 4,
+      "title": "Reverse-Solving Height or Radius and Partial-Fill Tank Problems",
+      "rule_summary_sa_latex": "From $V = \\pi r^2 h$: isolate height using $h = \\dfrac{V}{\\pi r^2}$ (bracket $(\\pi r^2)$ on your calculator), or isolate radius by dividing by $(\\pi h)$ and taking the positive square root: $r = \\sqrt{\\dfrac{V}{\\pi h}}$. For a partially filled cylindrical tank, multiply full capacity by the fill fraction or use the actual water depth $h_{\\text{water}}$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right cylinder has volume $V = 1\\ 922{,}65\\text{ cm}^3$ and height $h = 17\\text{ cm}$. Calculate its base radius $r$ (in $\\text{cm}$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi r^2 h$",
+            "explanation_short": "Write the cylinder volume formula"
+          },
+          {
+            "step_latex": "$r^2 = \\dfrac{1\\ 922{,}65}{17\\pi}$",
+            "explanation_short": "Divide volume by $(17\\pi)$ in brackets to isolate $r^2$"
+          },
+          {
+            "step_latex": "$r = \\sqrt{36}$",
+            "explanation_short": "Take the positive square root to find radius $r$"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the radius (in $\\text{cm}$): $r = \\square$",
+        "faded_step_canonical_answer": "6"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A cylindrical tin has volume $V = 1\\ 492{,}26\\text{ cm}^3$ and base radius $r = 5\\text{ cm}$. Calculate its height $h$ (in $\\text{cm}$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$V = \\pi r^2 h$",
+            "explanation_short": "Start with the cylinder volume formula"
+          },
+          {
+            "step_latex": "$1\\ 492{,}26 = \\pi(5)^2 h$",
+            "explanation_short": "Substitute $V = 1\\ 492{,}26\\text{ cm}^3$ and $r = 5\\text{ cm}$"
+          },
+          {
+            "step_latex": "$h = \\dfrac{1\\ 492{,}26}{25\\pi}$",
+            "explanation_short": "Divide by $(25\\pi)$ in brackets on your calculator"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the height (in $\\text{cm}$): $h = \\square$",
+        "faded_step_canonical_answer": "19"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "cyl_vol_from_radius",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 10, 11, 12, 3.5, 4.5, 5.5, 6.5, 7.5] },
+            "h": { "choices": [8, 9, 10, 12, 14, 16, 20, 22, 24] },
+            "constraints": []
+          },
+          "prompt_template": "A right circular cylinder has radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V = \\pi r^2 h$",
+            "$V = \\pi([[r]])^2([[h]])$",
+            "$V \\approx [[ans_val]]\\text{ cm}^3$"
+          ]
+        },
+        {
+          "task_id": "cyl_vol_from_radius_context",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 10, 11, 12, 2.5, 3.5, 4.5, 6.5, 8.5] },
+            "h": { "choices": [10, 12, 14, 16, 18, 20, 22, 24, 26] },
+            "constraints": []
+          },
+          "prompt_template": "A cylindrical container has radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V = \\pi r^2 h$",
+            "$V \\approx [[ans_val]]\\text{ cm}^3$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "cyl_vol_from_diameter",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "d": { "choices": [6, 16, 20, 22, 24, 26, 28, 7, 9, 11, 13, 15] },
+            "h": { "choices": [8, 10, 12, 14, 16, 18, 20, 22, 24] },
+            "constraints": []
+          },
+          "prompt_template": "A right circular cylinder has diameter $d = [[d]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its volume (in $\\text{cm}^3$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$r = \\dfrac{[[d]]}{2}$",
+            "$V = \\pi r^2 h$",
+            "$V \\approx [[ans_val]]\\text{ cm}^3$"
+          ]
+        },
+        {
+          "task_id": "cyl_vol_mixed_units",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [0.6, 0.8, 1.2, 1.4, 3.5, 4.5, 6.5, 8, 10, 12] },
+            "h": { "choices": [1.6, 2, 2.4, 2.6, 14, 16, 20, 24] },
+            "constraints": []
+          },
+          "prompt_template": "A right circular cylinder has mixed length units. Convert both dimensions to matching units first, then calculate its volume rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Convert all dimensions to matching units first.",
+            "$V = \\pi r^2 h$",
+            "$V \\approx [[ans_val]]$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "cyl_capacity_cm3_to_ml_or_litres",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 10, 11, 12, 3.5, 4.5, 5.5, 6.5, 7.5] },
+            "h": { "choices": [12, 14, 16, 18, 20, 22, 24, 26, 28] },
+            "constraints": []
+          },
+          "prompt_template": "A cylindrical container has radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its liquid capacity in the requested unit ($\\text{ml}$ or litres), rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V = \\pi r^2 h$",
+            "$\\text{Capacity} \\approx [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "cyl_capacity_m3_to_litres",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "r": { "choices": [0.6, 0.8, 1.2, 1.4, 1.5, 1.6, 1.8, 2.2, 2.4, 2.5] },
+            "h": { "choices": [1.6, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.5] },
+            "constraints": []
+          },
+          "prompt_template": "A cylindrical water tank has radius $r = [[r]]\\text{ m}$ and height $h = [[h]]\\text{ m}$. Calculate its full capacity in litres ($1\\text{ m}^3 = 1\\ 000\\text{ litres}$), rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V = \\pi r^2 h$",
+            "$\\text{Capacity} = V \\times 1\\ 000$",
+            "$\\text{Capacity} \\approx [[ans_val]]\\text{ litres}$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "cyl_vol_reverse_height_or_radius",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 10, 11, 12, 3.5, 4.5, 5.5, 6.5, 7.5] },
+            "h": { "choices": [8, 10, 12, 14, 16, 18, 20, 22, 24] },
+            "constraints": []
+          },
+          "prompt_template": "A right cylinder has known volume $V = [[v_given]]\\text{ cm}^3$. Rearrange $V = \\pi r^2 h$ to solve for the unknown dimension (in $\\text{cm}$), rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V = \\pi r^2 h$",
+            "$\\text{Dimension} = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "cyl_vol_partial_fill_tank",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.05
+          },
+          "parameters": {
+            "r": { "choices": [0.8, 1.2, 1.4, 1.5, 1.6, 1.8, 2.2, 2.4] },
+            "h": { "choices": [2, 2.4, 2.5, 2.8, 3, 3.2, 3.6, 4] },
+            "constraints": []
+          },
+          "prompt_template": "A cylindrical rainwater tank is partially filled with water. Calculate the volume of water currently in the tank in litres, rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V_{\\text{water}} = \\pi r^2 h_{\\text{water}}$",
+            "$\\text{Water} \\approx [[ans_val]]\\text{ litres}$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_diameter_as_radius",
+      "applies_to_tasks": [
+        "cyl_vol_from_diameter",
+        "cyl_vol_mixed_units",
+        "cyl_capacity_cm3_to_ml_or_litres",
+        "cyl_capacity_m3_to_litres",
+        "cyl_vol_reverse_height_or_radius"
+      ],
+      "trigger_condition": "use_diameter and abs(submitted_value - trap_diam_as_r) < 0.05",
+      "feedback": "The diagram gives the diameter d, not the radius r. Always halve the diameter first (r = d / 2) before squaring in V = pi r^2 h."
+    },
+    {
+      "trap_id": "forgot_to_square_radius",
+      "applies_to_tasks": [
+        "cyl_vol_from_radius",
+        "cyl_vol_from_radius_context",
+        "cyl_vol_from_diameter",
+        "cyl_vol_mixed_units",
+        "cyl_capacity_cm3_to_ml_or_litres",
+        "cyl_capacity_m3_to_litres",
+        "cyl_vol_reverse_height_or_radius",
+        "cyl_vol_partial_fill_tank"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_no_square_r) < 0.05",
+      "feedback": "Remember that the radius is squared in V = pi r^2 h (and when solving for r from r^2, remember to take the square root at the end)."
+    },
+    {
+      "trap_id": "used_curved_sa_formula_instead_of_volume",
+      "applies_to_tasks": [
+        "cyl_vol_from_radius",
+        "cyl_vol_from_radius_context",
+        "cyl_vol_from_diameter",
+        "cyl_vol_mixed_units",
+        "cyl_capacity_cm3_to_ml_or_litres",
+        "cyl_capacity_m3_to_litres",
+        "cyl_vol_reverse_height_or_radius",
+        "cyl_vol_partial_fill_tank"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_curved_sa) < 0.05",
+      "feedback": "You used the curved surface area formula (2 pi r h) instead of the cylinder volume formula (V = pi r^2 h)."
+    },
+    {
+      "trap_id": "capacity_conversion_off_by_thousand",
+      "applies_to_tasks": [
+        "cyl_capacity_cm3_to_ml_or_litres",
+        "cyl_capacity_m3_to_litres",
+        "cyl_vol_partial_fill_tank"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_off_by_1000) < 0.05",
+      "feedback": "Check your liquid capacity conversion factor of 1 000: 1 cm^3 = 1 ml, 1 000 cm^3 = 1 litre (divide cm^3 by 1 000), and 1 m^3 = 1 000 litres (multiply m^3 by 1 000)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr8_mea_002",
+    "gr8_mea_006",
+    "gr9_mea_006"
+  ],
+  "prerequisite_weights": {
+    "gr8_mea_002": 0.3,
+    "gr8_mea_006": 0.3,
+    "gr9_mea_006": 0.4
+  },
+  "fire_credit_weights": {
+    "gr8_mea_002": 0.15,
+    "gr8_mea_006": 0.15,
+    "gr9_mea_006": 0.25
+  },
+  "is_diagnostic_anchor": true
+}

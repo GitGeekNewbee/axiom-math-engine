@@ -1,0 +1,430 @@
+{
+  "node_id": "gr9_mea_008",
+  "title": "Effect of Scaling Dimensions on Volume and Surface Area",
+  "grade": 9,
+  "term": 4,
+  "topic": "Measurement",
+  "display_order": 9,
+  "generator_module": "generators.grade9.gr9_mea_008",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 70,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_008_identify_volume_scale_factor",
+      "cognitive_level": 1,
+      "title": "Identifying Volume Scaling Factors for Prisms and Cylinders",
+      "rule_summary_sa_latex": "For a rectangular prism ($V = l \\times b \\times h$), multiplying one dimension by $k$ multiplies volume by $k$, multiplying two dimensions by $k$ multiplies volume by $k^2$, and multiplying all three dimensions by $k$ multiplies volume by $k^3$. For a right cylinder ($V = \\pi r^2 h$), multiplying height $h$ by $k$ multiplies volume by $k$, multiplying radius $r$ by $k$ multiplies volume by $k^2$, and multiplying both $r$ and $h$ by $k$ multiplies volume by $k^3$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "All three dimensions (length, breadth, and height) of a rectangular prism are doubled ($k = 2$). By what factor is its volume multiplied?",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = (2l)(2b)(2h)$",
+            "explanation_short": "Replace each of the three dimensions with $2$ times its original length"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 2^3 \\times lbh$",
+            "explanation_short": "Multiply the three factors of $2$ together ($2 \\times 2 \\times 2 = 8$)"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Volume scaling factor}:\\ \\square$",
+        "faded_step_canonical_answer": "Multiplied by 8 (2^3)",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Multiplied by 8 (2^3)" },
+          { "option_id": "B", "label_sa_latex": "Multiplied by 2 (doubled)" },
+          { "option_id": "C", "label_sa_latex": "Multiplied by 4 (2^2)" },
+          { "option_id": "D", "label_sa_latex": "Multiplied by 6 (3 x 2)" }
+        ]
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "Only the radius $r$ of a right circular cylinder is doubled ($k = 2$), while its height $h$ stays unchanged. By what factor is its volume multiplied?",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = \\pi(2r)^2 h$",
+            "explanation_short": "Replace $r$ with $2r$ inside the squared term while keeping $h$ fixed"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 4\\pi r^2 h$",
+            "explanation_short": "Square the factor of $2$ because radius is squared in $V = \\pi r^2 h$"
+          }
+        ],
+        "faded_step_prompt_latex": "$\\text{Volume scaling factor}:\\ \\square$",
+        "faded_step_canonical_answer": "Multiplied by 4 (2^2)",
+        "faded_step_input_type": "mcq",
+        "faded_step_options": [
+          { "option_id": "A", "label_sa_latex": "Multiplied by 2 (doubled)" },
+          { "option_id": "B", "label_sa_latex": "Multiplied by 4 (2^2)" },
+          { "option_id": "C", "label_sa_latex": "Multiplied by 8 (2^3)" },
+          { "option_id": "D", "label_sa_latex": "Unchanged (multiplied by 1)" }
+        ]
+      }
+    },
+    {
+      "kp_id": "kp_mea_008_compute_new_volume",
+      "cognitive_level": 2,
+      "title": "Calculating Scaled Volumes of Prisms and Cylinders",
+      "rule_summary_sa_latex": "Once you identify the volume scale factor ($k$, $k^2$, or $k^3$), multiply the original volume $V_1$ by that factor: $V_{\\text{new}} = \\text{factor} \\times V_1$. When given explicit prism dimensions $(l, b, h)$, you can either multiply the original volume by the factor or multiply the new dimensions directly.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A rectangular prism has original volume $V_1 = 30\\text{ cm}^3$. All three of its dimensions are doubled ($k = 2$). Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = k^3 \\times V_1$",
+            "explanation_short": "Scaling all three linear dimensions by $k$ multiplies volume by $k^3$"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 2^3 \\times 30$",
+            "explanation_short": "Substitute $k = 2$ and original volume $V_1 = 30\\text{ cm}^3$"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 8 \\times 30$",
+            "explanation_short": "Evaluate $2^3 = 8$ before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new volume (in $\\text{cm}^3$): $V_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "240"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A rectangular prism has original volume $V_1 = 25\\text{ cm}^3$. All three of its dimensions are tripled ($k = 3$). Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = 3^3 \\times V_1$",
+            "explanation_short": "Tripling all three dimensions multiplies volume by $3^3 = 27$"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 27 \\times 25$",
+            "explanation_short": "Multiply the original volume by $27$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new volume (in $\\text{cm}^3$): $V_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "675"
+      }
+    },
+    {
+      "kp_id": "kp_mea_008_radius_vs_height_and_sa_vs_vol",
+      "cognitive_level": 3,
+      "title": "Radius vs Height Scaling and Surface Area ($k^2$) vs Volume ($k^3$)",
+      "rule_summary_sa_latex": "On a right cylinder, scaling radius $r$ by $k$ multiplies volume by $k^2$ (because $r$ is squared), whereas scaling height $h$ by $k$ only multiplies volume by $k$. When **all** linear dimensions of any right prism or cylinder scale uniformly by $k$, **surface area** scales by $k^2$ (2D area) while **volume** scales by $k^3$ (3D space).",
+      "worked_example": {
+        "example_prompt_sa_latex": "A closed rectangular prism has original surface area $SA_1 = 55\\text{ cm}^2$. All three of its dimensions are tripled ($k = 3$). Calculate its new surface area $SA_{\\text{new}}$ (in $\\text{cm}^2$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$SA_{\\text{new}} = k^2 \\times SA_1$",
+            "explanation_short": "Surface area is 2D, so scaling all linear dimensions by $k$ scales $SA$ by $k^2$"
+          },
+          {
+            "step_latex": "$SA_{\\text{new}} = 3^2 \\times 55$",
+            "explanation_short": "Substitute $k = 3$ and $SA_1 = 55\\text{ cm}^2$"
+          },
+          {
+            "step_latex": "$SA_{\\text{new}} = 9 \\times 55$",
+            "explanation_short": "Evaluate $3^2 = 9$ (not $3^3 = 27$) before multiplying"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new surface area (in $\\text{cm}^2$): $SA_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "495"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A right circular cylinder has original volume $V_1 = 40\\text{ cm}^3$. Only its radius $r$ is tripled ($k = 3$), while its height stays unchanged. Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = k^2 \\times V_1$",
+            "explanation_short": "Radius is squared in $V = \\pi r^2 h$, so tripling $r$ multiplies volume by $3^2$"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 9 \\times 40$",
+            "explanation_short": "Substitute $3^2 = 9$ and $V_1 = 40\\text{ cm}^3$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new volume (in $\\text{cm}^3$): $V_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "360"
+      }
+    },
+    {
+      "kp_id": "kp_mea_008_synthesis_deductions",
+      "cognitive_level": 4,
+      "title": "Multi-Step Scaling Deductions, Combined Changes, and Volume Differences",
+      "rule_summary_sa_latex": "When different dimensions change by different factors, multiply all dimension factors together (squaring the radius factor on a cylinder): for example, doubling $r$ and halving $h$ multiplies cylinder volume by $2^2 \\times \\dfrac{1}{2} = 2$. To find the **increase** in volume, compute $V_{\\text{new}} - V_1$; to link volume ratio to surface area, take the cube root $k = \\sqrt[3]{\\dfrac{V_{\\text{new}}}{V_1}}$ first and then scale $SA$ by $k^2$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A right circular cylinder has original volume $V_1 = 50\\text{ cm}^3$. Its radius is doubled ($2r$) and its height is halved ($\\dfrac{1}{2}h$). Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = 2^2 \\times \\dfrac{1}{2} \\times V_1$",
+            "explanation_short": "Square the radius factor ($2^2 = 4$) and multiply by the height factor ($\\dfrac{1}{2}$)"
+          },
+          {
+            "step_latex": "$V_{\\text{new}} = 2 \\times 50$",
+            "explanation_short": "Simplify $4 \\times \\dfrac{1}{2} = 2$, then multiply by $V_1 = 50\\text{ cm}^3$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the new volume (in $\\text{cm}^3$): $V_{\\text{new}} = \\square$",
+        "faded_step_canonical_answer": "100"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "All dimensions of a rectangular prism are doubled ($k = 2$). Its original volume is $V_1 = 35\\text{ cm}^3$. Calculate the **increase** in volume ($V_{\\text{new}} - V_1$, in $\\text{cm}^3$).",
+        "modelled_steps": [
+          {
+            "step_latex": "$V_{\\text{new}} = 2^3 \\times 35$",
+            "explanation_short": "Multiply the original volume by $2^3 = 8$ to find $V_{\\text{new}} = 280\\text{ cm}^3$"
+          },
+          {
+            "step_latex": "$\\text{Increase} = 280 - 35$",
+            "explanation_short": "Subtract the original volume $V_1$ from $V_{\\text{new}}$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the increase in volume (in $\\text{cm}^3$): $\\text{Increase} = \\square$",
+        "faded_step_canonical_answer": "245"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "scale3d_volume_factor_prism_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "mode_key": {
+              "choices": [
+                "prism_one_double",
+                "prism_one_triple",
+                "prism_two_double",
+                "prism_two_triple",
+                "prism_all_double",
+                "prism_all_triple",
+                "prism_all_half"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the Original and Scaled rectangular prisms shown in the diagram. By what factor is the volume multiplied?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Multiply the scale factors applied to length, breadth, and height.",
+            "The volume is [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "scale3d_volume_factor_cylinder_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "mode_key": {
+              "choices": [
+                "cyl_h_double",
+                "cyl_h_triple",
+                "cyl_r_double",
+                "cyl_r_triple",
+                "cyl_all_double",
+                "cyl_all_triple",
+                "cyl_all_half"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Examine the Original and Scaled right cylinders shown in the diagram. By what factor is the volume multiplied?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Apply the scaling factors to $V = \\pi r^2 h$ (remembering that radius $r$ is squared).",
+            "The volume is [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "scale3d_new_volume_from_v1",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "v1": { "choices": [18, 24, 28, 32, 36, 42, 48, 54, 60, 64, 72, 84, 96] },
+            "k": { "choices": [2, 3, 4] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "A 3D solid has original volume $V_1 = [[v1]]\\text{ cm}^3$. Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$) after the shown scaling. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V_{\\text{new}} = [[ans_val]]\\text{ cm}^3$"
+          ]
+        },
+        {
+          "task_id": "scale3d_new_volume_from_dims",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "l": { "choices": [6, 7, 8, 9, 10, 12] },
+            "b": { "choices": [4, 5, 6] },
+            "h": { "choices": [3, 4, 5, 6] },
+            "k": { "choices": [2, 3] },
+            "constraints": ["l > b"]
+          },
+          "prompt_template": "A rectangular prism has original dimensions $l = [[l]]\\text{ cm}$, $b = [[b]]\\text{ cm}$, and $h = [[h]]\\text{ cm}$. Calculate its new volume $V_{\\text{new}}$ (in $\\text{cm}^3$) after the shown scaling. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$V_1 = [[l]] \\times [[b]] \\times [[h]]$",
+            "$V_{\\text{new}} = [[ans_val]]\\text{ cm}^3$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "scale3d_cylinder_radius_vs_height_numeric",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "orig_val": { "choices": [28, 32, 36, 44, 48, 52, 60, 64, 72, 76, 84, 92] },
+            "k": { "choices": [2, 3, 4] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "Use the scaling diagram to calculate the new volume or new surface area of the scaled solid. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$\\text{New value} = [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "scale3d_sa_vs_volume_contrast_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "case_key": {
+              "choices": [
+                "cyl_r_vs_h_double",
+                "cyl_r_vs_h_triple",
+                "prism_sa_vs_v_double",
+                "prism_sa_vs_v_triple",
+                "cyl_sa_vs_v_double",
+                "cyl_sa_vs_v_triple"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Compare how the scaling shown in the diagram affects surface area and volume, and select the accurate statement.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Compare the exponents: surface area scales as $k^2$, while volume scales as $k^3$ (or $k^2$ for radius-only scaling).",
+            "Correct statement: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "scale3d_volume_difference_and_mixed_scaling",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.01
+          },
+          "parameters": {
+            "v1": { "choices": [28, 32, 36, 44, 48, 52, 56, 60, 64, 72, 80, 84] },
+            "k": { "choices": [2, 3] },
+            "constraints": ["k > 1"]
+          },
+          "prompt_template": "Analyse the multi-step scaling shown in the diagram and calculate the required volume, volume increase, or new surface area. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$\\text{Answer} = [[ans_val]]$"
+          ]
+        },
+        {
+          "task_id": "scale3d_mixed_comparison_and_pct_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "case_key": {
+              "choices": [
+                "prism_half_double_unchanged",
+                "cyl_double_r_half_h",
+                "deduce_k_from_v27",
+                "deduce_k_from_v8",
+                "deduce_k_from_sa16",
+                "pct_inc_double_all"
+              ]
+            },
+            "constraints": []
+          },
+          "prompt_template": "Use the comparison diagram to deduce the combined scaling effect or scale factor, and select the correct conclusion.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Multiply the individual scaling factors (squaring radius on a cylinder) or solve $k^3 = V_{\\text{new}} / V_1$.",
+            "Correct conclusion: [[target_label]]."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "linear_scaling_trap",
+      "applies_to_tasks": [
+        "scale3d_new_volume_from_v1",
+        "scale3d_new_volume_from_dims",
+        "scale3d_cylinder_radius_vs_height_numeric",
+        "scale3d_volume_difference_and_mixed_scaling"
+      ],
+      "trigger_condition": "has_linear_trap and abs(submitted_value - trap_linear) < 0.05",
+      "feedback": "Scaling all linear dimensions by k does not scale volume or surface area linearly by k: surface area scales by k^2 and volume scales by k^3."
+    },
+    {
+      "trap_id": "radius_linear_scaling_trap",
+      "applies_to_tasks": [
+        "scale3d_new_volume_from_v1",
+        "scale3d_cylinder_radius_vs_height_numeric",
+        "scale3d_volume_difference_and_mixed_scaling"
+      ],
+      "trigger_condition": "has_radius_trap and abs(submitted_value - trap_radius_linear) < 0.05",
+      "feedback": "In cylinder volume V = pi r^2 h, the radius r is squared: scaling radius by k multiplies volume by k^2 (not k), so doubling r and halving h multiplies volume by 2^2 x 1/2 = 2."
+    },
+    {
+      "trap_id": "volume_vs_sa_exponent_confusion",
+      "applies_to_tasks": [
+        "scale3d_new_volume_from_v1",
+        "scale3d_new_volume_from_dims",
+        "scale3d_cylinder_radius_vs_height_numeric",
+        "scale3d_volume_difference_and_mixed_scaling"
+      ],
+      "trigger_condition": "has_exp_trap and abs(submitted_value - trap_wrong_exp) < 0.05",
+      "feedback": "Check the dimension exponent carefully: when all dimensions scale by k, surface area (2D) scales by k^2 while volume (3D) scales by k^3."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr8_mea_006",
+    "gr9_mea_007"
+  ],
+  "prerequisite_weights": {
+    "gr8_mea_006": 0.45,
+    "gr9_mea_007": 0.55
+  },
+  "fire_credit_weights": {
+    "gr8_mea_006": 0.2,
+    "gr9_mea_007": 0.3
+  },
+  "is_diagnostic_anchor": false
+}

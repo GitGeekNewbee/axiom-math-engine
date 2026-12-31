@@ -1,0 +1,463 @@
+{
+  "node_id": "gr9_mea_006",
+  "title": "Surface Area of a Right Cylinder",
+  "grade": 9,
+  "term": 4,
+  "topic": "Measurement",
+  "display_order": 7,
+  "generator_module": "generators.grade9.gr9_mea_006",
+  "working_mode": "guided_steps",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "allowed",
+  "target_seconds_per_item": 75,
+  "knowledge_points": [
+    {
+      "kp_id": "kp_mea_006_closed_radius",
+      "cognitive_level": 1,
+      "title": "Total Surface Area of a Closed Right Cylinder From Radius and Height",
+      "rule_summary_sa_latex": "Unfolding a closed right circular cylinder gives $2$ congruent circles (area $\\pi r^2$ each) and $1$ curved-surface rectangle of length $2\\pi r$ and height $h$ (area $2\\pi rh$). Therefore $SA = 2\\pi r^2 + 2\\pi rh$. Keep full calculator precision with the $\\pi$ key and round only the final answer to $2$ decimal places.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A closed right circular cylinder has radius $r = 5\\text{ cm}$ and perpendicular height $h = 13\\text{ cm}$. Calculate its total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$SA = 2\\pi r^2 + 2\\pi rh$",
+            "explanation_short": "Write the total surface area formula for a closed cylinder ($2$ circular bases plus curved wall)"
+          },
+          {
+            "step_latex": "$SA = 2\\pi(5)^2 + 2\\pi(5)(13)$",
+            "explanation_short": "Substitute radius $r = 5\\text{ cm}$ and height $h = 13\\text{ cm}$"
+          },
+          {
+            "step_latex": "$SA = 50\\pi + 130\\pi$",
+            "explanation_short": "Evaluate $2 \\times 25 = 50$ and $2 \\times 5 \\times 13 = 130$ before pressing $\\pi$"
+          },
+          {
+            "step_latex": "$\\text{SA} = 180\\pi$",
+            "explanation_short": "Combine exact multiples of $\\pi$, then use the calculator $\\pi$ key and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total surface area (in $\\text{cm}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "565,49"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A closed cylindrical storage drum has radius $r = 4\\text{ cm}$ and height $h = 15\\text{ cm}$. Calculate its total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$SA = 2\\pi r^2 + 2\\pi rh$",
+            "explanation_short": "Use the closed cylinder surface area formula"
+          },
+          {
+            "step_latex": "$SA = 2\\pi(4)^2 + 2\\pi(4)(15)$",
+            "explanation_short": "Substitute $r = 4\\text{ cm}$ and $h = 15\\text{ cm}$"
+          },
+          {
+            "step_latex": "$SA = 32\\pi + 120\\pi$",
+            "explanation_short": "Keep exact multiples of $\\pi$ to avoid early rounding errors"
+          },
+          {
+            "step_latex": "$\\text{SA} = 152\\pi$",
+            "explanation_short": "Evaluate $152\\pi$ on your calculator and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total surface area (in $\\text{cm}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "477,52"
+      }
+    },
+    {
+      "kp_id": "kp_mea_006_diameter_and_curved",
+      "cognitive_level": 2,
+      "title": "Diameter-to-Radius Conversion and Curved Surface Area Only",
+      "rule_summary_sa_latex": "When a cylinder diagram gives the **diameter** $d$, always halve it first to find the radius ($r = d \\div 2$) before substituting. When a question asks only for the **curved surface area** (such as a paper tin label or wrapped wall), omit the two circular ends and use $A_{\\text{curved}} = 2\\pi rh$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A closed right cylinder has diameter $d = 14\\text{ cm}$ and height $h = 11\\text{ cm}$. Calculate its total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$r = \\dfrac{14}{2}$",
+            "explanation_short": "Halve the diameter first to find the radius ($r = 7\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$SA = 2\\pi(7)^2 + 2\\pi(7)(11)$",
+            "explanation_short": "Substitute $r = 7\\text{ cm}$ and $h = 11\\text{ cm}$ into the closed cylinder formula"
+          },
+          {
+            "step_latex": "$SA = 98\\pi + 154\\pi$",
+            "explanation_short": "Simplify both terms in exact $\\pi$ form"
+          },
+          {
+            "step_latex": "$\\text{SA} = 252\\pi$",
+            "explanation_short": "Evaluate $252\\pi$ with the calculator $\\pi$ key and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the total surface area (in $\\text{cm}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "791,68"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A paper label wraps tightly around the curved side of a cylindrical can of radius $r = 6\\text{ cm}$ and height $h = 17\\text{ cm}$ without covering the top or bottom. Calculate the curved surface area (in $\\text{cm}^2$). Round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$A_{\\text{curved}} = 2\\pi rh$",
+            "explanation_short": "Use only the curved wall rectangle area (exclude both circular bases)"
+          },
+          {
+            "step_latex": "$A_{\\text{curved}} = 2\\pi(6)(17)$",
+            "explanation_short": "Substitute $r = 6\\text{ cm}$ and $h = 17\\text{ cm}$"
+          },
+          {
+            "step_latex": "$A_{\\text{curved}} = 204\\pi$",
+            "explanation_short": "Multiply $2 \\times 6 \\times 17 = 204$, then evaluate with $\\pi$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the curved surface area (in $\\text{cm}^2$): $A_{\\text{curved}} = \\square$",
+        "faded_step_canonical_answer": "640,88"
+      }
+    },
+    {
+      "kp_id": "kp_mea_006_open_top_and_hollow_tube",
+      "cognitive_level": 3,
+      "title": "Open-Top Cylinders and Hollow Tubes Open at Both Ends",
+      "rule_summary_sa_latex": "Match the number of circular bases to the real container: an **open-top** cylinder (tin, vase, or bucket without a lid) has only **$1$ circular base**, so $SA = \\pi r^2 + 2\\pi rh$. A **hollow pipe or tube** open at both ends has **$0$ circular bases**, so its outer surface area is $SA = 2\\pi rh$.",
+      "worked_example": {
+        "example_prompt_sa_latex": "An open-top cylindrical metal tin has radius $r = 6\\text{ cm}$ and height $h = 15\\text{ cm}$. Calculate its external surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$SA = \\pi r^2 + 2\\pi rh$",
+            "explanation_short": "Use only $1$ circular base because the top is open"
+          },
+          {
+            "step_latex": "$SA = \\pi(6)^2 + 2\\pi(6)(15)$",
+            "explanation_short": "Substitute $r = 6\\text{ cm}$ and $h = 15\\text{ cm}$"
+          },
+          {
+            "step_latex": "$SA = 36\\pi + 180\\pi$",
+            "explanation_short": "Simplify the single base area and the curved wall area"
+          },
+          {
+            "step_latex": "$\\text{SA} = 216\\pi$",
+            "explanation_short": "Evaluate $216\\pi$ using calculator $\\pi$ and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the external surface area (in $\\text{cm}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "678,58"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "A hollow cylindrical pipe open at both ends has diameter $d = 12\\text{ cm}$ and length $h = 19\\text{ cm}$. Calculate its outer curved surface area (in $\\text{cm}^2$). Round to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$r = \\dfrac{12}{2}$",
+            "explanation_short": "Convert diameter to radius first ($r = 6\\text{ cm}$)"
+          },
+          {
+            "step_latex": "$SA = 2\\pi rh$",
+            "explanation_short": "A hollow pipe open at both ends has $0$ circular bases"
+          },
+          {
+            "step_latex": "$\\text{SA} = 228\\pi$",
+            "explanation_short": "Substitute $r = 6\\text{ cm}$ and $h = 19\\text{ cm}$ to get $228\\pi$"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the outer surface area (in $\\text{cm}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "716,28"
+      }
+    },
+    {
+      "kp_id": "kp_mea_006_reverse_and_synthesis",
+      "cognitive_level": 4,
+      "title": "Reverse-Solving Height, Mixed Units, and Real-World Coating Costs",
+      "rule_summary_sa_latex": "Given curved surface area $A_{\\text{curved}}$ and radius $r$, isolate height using $h = \\dfrac{A_{\\text{curved}}}{2\\pi r}$ (put brackets around $(2\\pi r)$ on your calculator). When dimensions mix units (such as $\\text{cm}$ and $\\text{m}$), convert all lengths to the required unit first, and multiply total area by the rate per $\\text{m}^2$ only at the final step.",
+      "worked_example": {
+        "example_prompt_sa_latex": "A hollow cylindrical sleeve has curved surface area $452{,}39\\text{ cm}^2$ and radius $r = 4\\text{ cm}$. Calculate its height $h$ (in $\\text{cm}$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$A_{\\text{curved}} = 2\\pi rh$",
+            "explanation_short": "Start with the curved surface area formula"
+          },
+          {
+            "step_latex": "$452{,}39 = 2\\pi(4)h$",
+            "explanation_short": "Substitute $A_{\\text{curved}} = 452{,}39\\text{ cm}^2$ and $r = 4\\text{ cm}$"
+          },
+          {
+            "step_latex": "$h = \\dfrac{452{,}39}{8\\pi}$",
+            "explanation_short": "Divide by $(8\\pi)$ using brackets on your calculator"
+          }
+        ],
+        "faded_step_prompt_latex": "Solve for the height (in $\\text{cm}$): $h = \\square$",
+        "faded_step_canonical_answer": "18"
+      },
+      "twin_example": {
+        "example_prompt_sa_latex": "An open-top cylindrical garden planter has radius $r = 50\\text{ cm}$ and height $h = 1{,}2\\text{ m}$. Convert to metres and calculate its external surface area (in $\\text{m}^2$), rounded to $2$ decimal places.",
+        "modelled_steps": [
+          {
+            "step_latex": "$50\\text{ cm} = 0{,}5\\text{ m}$",
+            "explanation_short": "Convert centimetres to metres by dividing by $100$"
+          },
+          {
+            "step_latex": "$SA = \\pi(0{,}5)^2 + 2\\pi(0{,}5)(1{,}2)$",
+            "explanation_short": "Substitute matching metre values into the open-top formula"
+          },
+          {
+            "step_latex": "$\\text{SA} = 1{,}45\\pi$",
+            "explanation_short": "Evaluate $1{,}45\\pi$ with calculator $\\pi$ and round to $2$ decimal places"
+          }
+        ],
+        "faded_step_prompt_latex": "Evaluate the external surface area (in $\\text{m}^2$): $\\text{SA} = \\square$",
+        "faded_step_canonical_answer": "4,56"
+      }
+    }
+  ],
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "cyl_sa_closed_radius",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 3.5, 4.5, 6.5, 7.5] },
+            "h": { "choices": [8, 9, 10, 12, 14, 16, 20, 22, 24] },
+            "constraints": []
+          },
+          "prompt_template": "A closed right circular cylinder has radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$SA = 2\\pi r^2 + 2\\pi rh$",
+            "$SA = 2\\pi([[r]])^2 + 2\\pi([[r]])([[h]])$",
+            "$SA \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "cyl_sa_closed_radius_net",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 2.5, 5.5, 8.5] },
+            "h": { "choices": [8, 10, 12, 14, 16, 20, 22, 25] },
+            "constraints": []
+          },
+          "prompt_template": "The $2\\text{D}$ net of a closed right cylinder shows two circular bases of radius $r = [[r]]\\text{ cm}$ and a central rectangle of height $h = [[h]]\\text{ cm}$. Calculate the total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$SA = 2\\pi r^2 + 2\\pi rh$",
+            "$SA \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "cyl_sa_closed_diameter",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "d": { "choices": [6, 16, 20, 22, 24, 26, 28, 30, 7, 9, 11, 15] },
+            "h": { "choices": [8, 10, 12, 14, 16, 20, 22, 24, 26] },
+            "constraints": []
+          },
+          "prompt_template": "A closed right circular cylinder has diameter $d = [[d]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its total surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$r = \\dfrac{[[d]]}{2}$",
+            "$SA = 2\\pi r^2 + 2\\pi rh$",
+            "$SA \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "cyl_sa_curved_lateral",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 3.5, 4.5, 6.5, 7.5] },
+            "h": { "choices": [8, 10, 12, 14, 16, 20, 22, 24, 25] },
+            "constraints": []
+          },
+          "prompt_template": "Calculate only the curved surface area of a right cylinder with radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$ (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{curved}} = 2\\pi rh$",
+            "$A_{\\text{curved}} \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q3_q4_algebraic": {
+      "tasks": [
+        {
+          "task_id": "cyl_sa_open_top",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 4.5, 5.5, 6.5, 7.5] },
+            "h": { "choices": [8, 10, 12, 14, 16, 20, 22, 24, 26] },
+            "constraints": []
+          },
+          "prompt_template": "An open-top cylindrical container has radius $r = [[r]]\\text{ cm}$ and height $h = [[h]]\\text{ cm}$. Calculate its external surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$SA = \\pi r^2 + 2\\pi rh$",
+            "$SA \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        },
+        {
+          "task_id": "cyl_sa_hollow_tube",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 3.5, 4.5, 5.5, 7.5] },
+            "h": { "choices": [10, 12, 14, 16, 20, 22, 24, 28, 30] },
+            "constraints": []
+          },
+          "prompt_template": "A hollow cylindrical pipe open at both ends has radius $r = [[r]]\\text{ cm}$ and length $h = [[h]]\\text{ cm}$. Calculate its outer curved surface area (in $\\text{cm}^2$). Use the $\\pi$ key on your calculator and round your final answer to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$SA = 2\\pi rh$",
+            "$SA \\approx [[ans_val]]\\text{ cm}^2$"
+          ]
+        }
+      ]
+    },
+    "q5_watch_out_trap": {
+      "tasks": [
+        {
+          "task_id": "cyl_sa_reverse_height",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [3, 8, 9, 10, 11, 12, 3.5, 4.5, 5.5, 6.5] },
+            "h": { "choices": [8, 9, 10, 12, 14, 16, 20, 22, 24, 25] },
+            "constraints": []
+          },
+          "prompt_template": "A right cylinder has curved surface area $A_{\\text{curved}} = [[csa_given]]\\text{ cm}^2$ and radius $r = [[r]]\\text{ cm}$. Calculate its height $h$ (in $\\text{cm}$), rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "$A_{\\text{curved}} = 2\\pi rh$",
+            "$h = \\dfrac{[[csa_given]]}{2\\pi([[r]])}$",
+            "$h = [[ans_val]]\\text{ cm}$"
+          ]
+        },
+        {
+          "task_id": "cyl_sa_mixed_units_and_cost",
+          "ui_input_type": "math_input",
+          "grading_mode": "numeric_rounded",
+          "rounding": {
+            "decimals": 2,
+            "tolerance": 0.02
+          },
+          "parameters": {
+            "r": { "choices": [0.4, 0.6, 0.8, 1.2, 1.5, 2, 2.5, 3] },
+            "h": { "choices": [1.4, 1.6, 2, 2.2, 2.4, 2.6, 3, 3.2] },
+            "constraints": []
+          },
+          "prompt_template": "A cylindrical water tank has radius $r = [[r]]\\text{ m}$ and height $h = [[h]]\\text{ m}$. Convert units where needed and calculate the required surface area or painting cost, rounded to $2$ decimal places. Enter the numeric value only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Convert all measurements to matching units before substituting.",
+            "$\\text{Answer} \\approx [[ans_val]]$"
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "used_diameter_as_radius",
+      "applies_to_tasks": [
+        "cyl_sa_closed_diameter",
+        "cyl_sa_curved_lateral",
+        "cyl_sa_open_top",
+        "cyl_sa_hollow_tube",
+        "cyl_sa_reverse_height"
+      ],
+      "trigger_condition": "use_diameter and abs(submitted_value - trap_diam_as_r) < 0.05",
+      "feedback": "The diagram gives the diameter d, not the radius r. Always halve the diameter first (r = d / 2) before substituting into the cylinder surface area formula."
+    },
+    {
+      "trap_id": "wrong_number_of_circular_bases",
+      "applies_to_tasks": [
+        "cyl_sa_closed_radius",
+        "cyl_sa_closed_radius_net",
+        "cyl_sa_closed_diameter",
+        "cyl_sa_curved_lateral",
+        "cyl_sa_open_top",
+        "cyl_sa_hollow_tube",
+        "cyl_sa_mixed_units_and_cost"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_wrong_ends) < 0.05",
+      "feedback": "Check how many circular bases the container actually has: 2 bases for a closed cylinder (2 pi r^2 + 2 pi r h), 1 base for an open-top cylinder (pi r^2 + 2 pi r h), and 0 bases for a hollow pipe or label (2 pi r h)."
+    },
+    {
+      "trap_id": "used_volume_instead_of_surface_area",
+      "applies_to_tasks": [
+        "cyl_sa_closed_radius",
+        "cyl_sa_closed_radius_net",
+        "cyl_sa_closed_diameter",
+        "cyl_sa_curved_lateral",
+        "cyl_sa_open_top",
+        "cyl_sa_hollow_tube"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_volume_formula) < 0.05",
+      "feedback": "You used the volume formula (pi r^2 h) instead of surface area. Surface area adds the areas of the outer faces (circular bases plus the curved wall 2 pi r h)."
+    },
+    {
+      "trap_id": "dropped_factor_of_two_in_lateral",
+      "applies_to_tasks": [
+        "cyl_sa_closed_radius",
+        "cyl_sa_closed_radius_net",
+        "cyl_sa_closed_diameter",
+        "cyl_sa_curved_lateral",
+        "cyl_sa_open_top",
+        "cyl_sa_hollow_tube",
+        "cyl_sa_reverse_height",
+        "cyl_sa_mixed_units_and_cost"
+      ],
+      "trigger_condition": "abs(submitted_value - trap_dropped_two) < 0.05",
+      "feedback": "Do not drop the factor of 2 in the curved surface term: the rectangle wraps around circumference 2 pi r, so its area is 2 pi r h (not pi r h)."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr8_mea_001",
+    "gr8_mea_002",
+    "gr9_ssg_007"
+  ],
+  "prerequisite_weights": {
+    "gr8_mea_001": 0.3,
+    "gr8_mea_002": 0.35,
+    "gr9_ssg_007": 0.35
+  },
+  "fire_credit_weights": {
+    "gr8_mea_001": 0.15,
+    "gr8_mea_002": 0.2,
+    "gr9_ssg_007": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

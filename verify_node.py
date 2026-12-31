@@ -736,6 +736,8 @@ def _clean_faded_latex_to_ascii(tex: str) -> str:
         if not _SQRT_RE.search(s):
             break
         s = _SQRT_RE.sub(r"sqrt(\1)", s)
+    s = re.sub(r"(?<=\d)\s*\\pi\b", "*pi", s)
+    s = s.replace(r"\pi", "pi")
     s = s.replace(r"\times", "*").replace(r"\cdot", "*").replace(r"\div", "/")
     s = s.replace("{", "(").replace("}", ")")
     s = re.sub(r"(\d),(\d)", r"\1.\2", s)
@@ -748,9 +750,9 @@ def _parse_faded_sympy_expr(raw: str) -> sympy.Expr | None:
     if not ascii_s or ";" in ascii_s or ":" in ascii_s or "<" in ascii_s or ">" in ascii_s:
         return None
     # Reject multi-word English text strings that are not algebraic expressions
-    if re.search(r"[a-zA-Z]{4,}", re.sub(r"\b(?:sqrt|cbrt)\b", "", ascii_s)):
+    if re.search(r"[a-zA-Z]{4,}", re.sub(r"\b(?:sqrt|cbrt|pi)\b", "", ascii_s)):
         return None
-    if "cbrt(" not in ascii_s:
+    if "cbrt(" not in ascii_s and not re.search(r"\bpi\b", ascii_s):
         try:
             parsed = parse_sa_input(ascii_s, expected_arity=1, allow_decimal_point=True)
             if parsed.parsed_items:
@@ -758,7 +760,7 @@ def _parse_faded_sympy_expr(raw: str) -> sympy.Expr | None:
         except Exception:
             pass
     try:
-        local_ns = {"cbrt": lambda v: sympy.real_root(v, 3), "sqrt": sympy.sqrt}
+        local_ns = {"cbrt": lambda v: sympy.real_root(v, 3), "sqrt": sympy.sqrt, "pi": sympy.pi}
         return sympy.sympify(ascii_s.replace("^", "**"), locals=local_ns)
     except Exception:
         return None
@@ -2977,10 +2979,19 @@ def _is_euclidean_geometry_reason_bundle(
 ) -> bool:
     """Return True for Euclidean Geometry nodes/bundles subject to Statement & Reason Picker rules.
 
-    Non-geometry nodes (such as Grade 9 Patterns) may attach a ``diagram_spec`` for visual
-    matchstick/dot/tile diagrams without being Euclidean Statement & Reason proof tasks.
+    Non-geometry nodes (such as Grade 9 Patterns) and Wave 8 3D Solids & 2D Nets nodes
+    (``gr9_ssg_006``, ``gr9_ssg_007``) attach ``kind='solid'`` or visual diagrams without
+    being 2D Euclidean Statement & Reason proof tasks.
     """
     resolved = node_id if node_id is not None else bundle.node_id
+    if resolved in {"gr9_ssg_006", "gr9_ssg_007"} and bundle.statement_reason_spec is None:
+        return False
+    if (
+        isinstance(bundle.diagram_spec, Mapping)
+        and bundle.diagram_spec.get("kind") == "solid"
+        and bundle.statement_reason_spec is None
+    ):
+        return False
     return (
         "_ssg_" in resolved
         or bundle.statement_reason_spec is not None

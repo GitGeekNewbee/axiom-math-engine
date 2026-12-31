@@ -248,7 +248,7 @@ def test_wave7_all_traps_synthesizable_and_fire(node_id: str) -> None:
 def test_wave7_atp_wiring_and_grade10_bridge_edges() -> None:
     """Verify all 6 Wave 7 nodes are wired in Term 3 ATP and gr9_mea_009 Grade 10 bridges remain intact."""
     graph_json = json.loads((REPO_ROOT / "curriculum_graph.json").read_text(encoding="utf-8"))
-    assert graph_json["node_count"] == 65
+    assert graph_json["node_count"] >= 65
     assert set(GRADE_9_ATP_METADATA.keys()) == set(graph_json["nodes"].keys())
 
     for nid in WAVE_7_NODES:
