@@ -411,15 +411,18 @@
   ],
   "prerequisite_ids": [
     "gr7_ssg_003",
-    "gr7_ssg_006"
+    "gr7_ssg_006",
+    "gr9_mea_001"
   ],
   "prerequisite_weights": {
-    "gr7_ssg_003": 0.5,
-    "gr7_ssg_006": 0.5
+    "gr7_ssg_003": 0.3,
+    "gr7_ssg_006": 0.3,
+    "gr9_mea_001": 0.4
   },
   "fire_credit_weights": {
-    "gr7_ssg_003": 0.25,
-    "gr7_ssg_006": 0.25
+    "gr7_ssg_003": 0.15,
+    "gr7_ssg_006": 0.15,
+    "gr9_mea_001": 0.2
   },
   "is_diagnostic_anchor": true
 }

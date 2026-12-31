@@ -1806,7 +1806,17 @@ def build_scaling_comparison_diagram(
     *,
     orig_title: str = "Original",
     scaled_title: str = "Scaled",
-    scale_mode: Literal["all", "radius_only", "height_only", "one_dim"] | None = None,
+    scale_mode: Literal[
+        "all",
+        "radius_only",
+        "height_only",
+        "one_dim",
+        "two_dims",
+        "shrink_all",
+        "radius_up_height_down",
+        "length_up_height_down",
+    ]
+    | None = None,
     alt_text: str | None = None,
     caption: str | None = None,
 ) -> dict[str, Any]:
@@ -1844,6 +1854,14 @@ def build_scaling_comparison_diagram(
             lcx, l_top, l_bot, l_rx, l_ry = 140.0, 132.0, 212.0, 36.0, 12.5
             rcx, r_top, r_bot, r_rx, r_ry = 292.0, 82.0, 212.0, 36.0, 12.5
             l_rad_lbl_y, r_rad_lbl_y = 90.0, 50.0
+        elif cyl_mode == "radius_up_height_down":
+            lcx, l_top, l_bot, l_rx, l_ry = 138.0, 86.0, 212.0, 30.0, 11.0
+            rcx, r_top, r_bot, r_rx, r_ry = 284.0, 144.0, 212.0, 50.0, 17.0
+            l_rad_lbl_y, r_rad_lbl_y = 50.0, 96.0
+        elif cyl_mode == "shrink_all":
+            lcx, l_top, l_bot, l_rx, l_ry = 140.0, 84.0, 212.0, 48.0, 16.0
+            rcx, r_top, r_bot, r_rx, r_ry = 290.0, 126.0, 212.0, 32.0, 11.5
+            l_rad_lbl_y, r_rad_lbl_y = 50.0, 86.0
         else:
             lcx, l_top, l_bot, l_rx, l_ry = 138.0, 110.0, 212.0, 34.0, 12.0
             rcx, r_top, r_bot, r_rx, r_ry = 288.0, 84.0, 212.0, 48.0, 16.0
@@ -1959,6 +1977,15 @@ def build_scaling_comparison_diagram(
         elif effective_mode == "one_dim":
             orig_geom = (96.0, 134.0, 54.0, 64.0, 22.0, -20.0)
             scaled_geom = (238.0, 134.0, 84.0, 64.0, 22.0, -20.0)
+        elif effective_mode == "two_dims":
+            orig_geom = (96.0, 134.0, 52.0, 64.0, 18.0, -16.0)
+            scaled_geom = (236.0, 134.0, 80.0, 64.0, 28.0, -24.0)
+        elif effective_mode == "length_up_height_down":
+            orig_geom = (96.0, 116.0, 52.0, 82.0, 20.0, -18.0)
+            scaled_geom = (238.0, 148.0, 84.0, 50.0, 20.0, -18.0)
+        elif effective_mode == "shrink_all":
+            orig_geom = (94.0, 122.0, 76.0, 76.0, 24.0, -22.0)
+            scaled_geom = (246.0, 144.0, 56.0, 54.0, 18.0, -16.0)
         else:
             orig_geom = (96.0, 140.0, 62.0, 58.0, 20.0, -18.0)
             scaled_geom = (240.0, 122.0, 78.0, 76.0, 26.0, -24.0)

@@ -1,14 +1,14 @@
-"""Contract, determinism, diagram-validation, and trap tests for Wave 8 3D Geometry & Measurement.
+"""Contract, determinism, diagram-validation, entropy, and trap tests for Wave 8 3D Geometry & Measurement.
 
-Batch 8A covers ``gr9_ssg_006`` (Geometric Properties of 3D Objects) and
-``gr9_ssg_007`` (2D Nets of 3D Objects). Batch 8B will extend this module for
-``gr9_mea_006``–``gr9_mea_008``.
+Covers Batch 8A (``gr9_ssg_006``, ``gr9_ssg_007``) and Batch 8B
+(``gr9_mea_006``, ``gr9_mea_007``, ``gr9_mea_008``).
 """
 
 from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -29,7 +29,11 @@ from scripts.lint_blueprint import (
     lint_lesson_md,
     lint_spec_json,
 )
-from scripts.qa_swarm import synthesize_trap_inputs_for_bundle
+from scripts.qa_swarm import (
+    SampledBundle,
+    run_agent2_seed_diversity_and_width,
+    synthesize_trap_inputs_for_bundle,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BLUEPRINTS_DIR = REPO_ROOT / "blueprints"
@@ -38,6 +42,14 @@ WAVE_8_BATCH_8A_NODES: tuple[str, ...] = (
     "gr9_ssg_006",
     "gr9_ssg_007",
 )
+
+WAVE_8_BATCH_8B_NODES: tuple[str, ...] = (
+    "gr9_mea_006",
+    "gr9_mea_007",
+    "gr9_mea_008",
+)
+
+WAVE_8_ALL_NODES: tuple[str, ...] = WAVE_8_BATCH_8A_NODES + WAVE_8_BATCH_8B_NODES
 
 EXPECTED_TRAPS: dict[str, set[str]] = {
     "gr9_ssg_006": {
@@ -51,13 +63,30 @@ EXPECTED_TRAPS: dict[str, set[str]] = {
         "net_dimension_forgot_factor_or_half_strip",
         "net_dimension_confused_axis_or_area",
     },
+    "gr9_mea_006": {
+        "used_diameter_as_radius",
+        "wrong_number_of_circular_bases",
+        "used_volume_instead_of_surface_area",
+        "dropped_factor_of_two_in_lateral",
+    },
+    "gr9_mea_007": {
+        "used_diameter_as_radius",
+        "forgot_to_square_radius",
+        "used_curved_sa_formula_instead_of_volume",
+        "capacity_conversion_off_by_thousand",
+    },
+    "gr9_mea_008": {
+        "linear_scaling_trap",
+        "radius_linear_scaling_trap",
+        "volume_vs_sa_exponent_confusion",
+    },
 }
 
 _DECIMAL_POINT_RE = re.compile(r"\d+\.\d+")
 
 
-@pytest.mark.parametrize("node_id", WAVE_8_BATCH_8A_NODES)
-def test_wave8_batch8a_blueprint_lint_and_lesson_solid_diagrams(node_id: str) -> None:
+@pytest.mark.parametrize("node_id", WAVE_8_ALL_NODES)
+def test_wave8_blueprint_lint_and_lesson_solid_diagrams(node_id: str) -> None:
     node_dir = BLUEPRINTS_DIR / node_id
     lesson_errs = lint_lesson_md(node_dir / "lesson.md", node_id=node_id)
     spec_errs = lint_spec_json(node_dir / "spec.json", node_id)
@@ -71,7 +100,9 @@ def test_wave8_batch8a_blueprint_lint_and_lesson_solid_diagrams(node_id: str) ->
     assert check_solid_lesson_diagrams(md_text) == []
 
     blocks = re.findall(r"```solid-diagram\s*\n(.*?)\n```", md_text, flags=re.DOTALL)
-    assert len(blocks) >= 6, f"{node_id} lesson.md should embed solid-diagram blocks for worked examples & traps"
+    assert len(blocks) >= 6, (
+        f"{node_id} lesson.md should embed solid-diagram blocks for worked examples & traps"
+    )
     for idx, raw_block in enumerate(blocks):
         parsed = json.loads(raw_block)
         assert parsed.get("kind") == "solid"
@@ -79,8 +110,8 @@ def test_wave8_batch8a_blueprint_lint_and_lesson_solid_diagrams(node_id: str) ->
         assert errs == [], f"{node_id} lesson.md solid-diagram[{idx}] invalid: {errs}"
 
 
-@pytest.mark.parametrize("node_id", WAVE_8_BATCH_8A_NODES)
-def test_wave8_batch8a_determinism_200_seeds_diagrams_and_grading(node_id: str) -> None:
+@pytest.mark.parametrize("node_id", WAVE_8_ALL_NODES)
+def test_wave8_determinism_200_seeds_diagrams_and_grading(node_id: str) -> None:
     node = SimpleNamespace(id=node_id)
 
     for kp in (1, 2, 3, 4):
@@ -102,13 +133,17 @@ def test_wave8_batch8a_determinism_200_seeds_diagrams_and_grading(node_id: str) 
                 assert bundle.diagram_spec.get("kind") == "solid"
                 if node_id == "gr9_ssg_007":
                     assert bundle.diagram_spec.get("scene") == "net_2d"
+                elif node_id == "gr9_mea_008":
+                    assert bundle.diagram_spec.get("scene") == "comparison"
                 errs = validate_solid_diagram_spec(bundle.diagram_spec)
                 assert errs == [], f"{node_id} KP{kp} seed {seed}: invalid diagram_spec: {errs}"
 
             assert bundle.worked_example is not None
             if bundle.worked_example.diagram_spec is not None:
                 we_errs = validate_solid_diagram_spec(bundle.worked_example.diagram_spec)
-                assert we_errs == [], f"{node_id} KP{kp} seed {seed}: invalid WE diagram_spec: {we_errs}"
+                assert we_errs == [], (
+                    f"{node_id} KP{kp} seed {seed}: invalid WE diagram_spec: {we_errs}"
+                )
 
             # Zero Anglo decimal points in prompts, options, and solution steps
             assert not _DECIMAL_POINT_RE.search(bundle.prompt_sa_latex), (
@@ -153,7 +188,8 @@ def test_wave8_batch8a_determinism_200_seeds_diagrams_and_grading(node_id: str) 
                 seed_parameters=bundle.seed_parameters,
             )
             assert outcome.is_correct, (
-                f"{node_id} KP{kp} seed {seed}: canonical {probe_val!r} rejected ({outcome.reason}: {outcome.detail_message})"
+                f"{node_id} KP{kp} seed {seed}: canonical {probe_val!r} rejected "
+                f"({outcome.reason}: {outcome.detail_message})"
             )
 
             trap_hit = evaluate_trap_diagnostics(
@@ -183,10 +219,14 @@ def test_wave8_batch8a_determinism_200_seeds_diagrams_and_grading(node_id: str) 
                 assert not dot_outcome.is_correct
                 assert dot_outcome.reason == "FORMAT_INTERCEPT"
 
-        if node_id == "gr9_ssg_007":
-            assert solid_diagram_count == 200, f"gr9_ssg_007 KP{kp} must attach a net_2d diagram on every seed"
+        if node_id in ("gr9_ssg_007", "gr9_mea_006", "gr9_mea_007", "gr9_mea_008"):
+            assert solid_diagram_count == 200, (
+                f"{node_id} KP{kp} must attach a validated kind='solid' diagram on every seed"
+            )
         elif kp in (1, 2, 3):
-            assert solid_diagram_count >= 50, f"gr9_ssg_006 KP{kp} should attach solid_3d diagrams broadly"
+            assert solid_diagram_count >= 50, (
+                f"gr9_ssg_006 KP{kp} should attach solid_3d diagrams broadly"
+            )
 
         # Zero 5-seed consecutive identical prompts
         streak = 1
@@ -200,8 +240,60 @@ def test_wave8_batch8a_determinism_200_seeds_diagrams_and_grading(node_id: str) 
         assert max_streak < 5, f"{node_id} KP{kp} had {max_streak} consecutive identical prompts"
 
 
-@pytest.mark.parametrize("node_id", WAVE_8_BATCH_8A_NODES)
-def test_wave8_batch8a_traps_synthesizable_and_fire(node_id: str) -> None:
+@pytest.mark.parametrize("node_id", WAVE_8_BATCH_8B_NODES)
+def test_wave8_batch8b_agent2_entropy_antisp_and_width(node_id: str) -> None:
+    """Enforce Batch 8B Agent 2 invariants: <= 12% non-MCQ entropy, 0 anti-spoiler, 0 streak, 0 width."""
+    spec = load_node_spec(node_id)
+    lesson_md = (BLUEPRINTS_DIR / node_id / "lesson.md").read_text(encoding="utf-8")
+    node = SimpleNamespace(id=node_id)
+
+    pool_200: list[SampledBundle] = []
+    for kp in (1, 2, 3, 4):
+        for seed in range(1, 51):
+            bundle = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            pool_200.append(SampledBundle(kp=kp, seed=seed, bundle=bundle))
+
+    res = run_agent2_seed_diversity_and_width(node_id, spec, lesson_md, pool_200)
+    assert res.passed, f"{node_id} Agent 2 failed: {[i.summary for i in res.issues]}"
+    assert res.spoiler_collisions == 0, f"{node_id} anti-spoiler collisions: {res.spoiler_collisions}"
+    assert res.streak_collisions == 0, f"{node_id} 5-streak collisions: {res.streak_collisions}"
+    assert res.mobile_overflow_count == 0, f"{node_id} mobile width overflows: {res.mobile_overflow_count}"
+
+    non_mcq = [
+        sb
+        for sb in pool_200
+        if (sb.bundle.ui_input_type or "math_input") not in ("single_select_mcq", "multi_select_chips")
+    ]
+    assert len(non_mcq) >= 50
+    counts = Counter("; ".join(sb.bundle.canonical_expr_strings).strip() for sb in non_mcq)
+    top_ans, top_cnt = counts.most_common(1)[0]
+    max_share = top_cnt / len(non_mcq)
+    assert max_share <= 0.12, (
+        f"{node_id} non-MCQ answer {top_ans!r} share {max_share:.3f} exceeds 0.12 ({top_cnt}/{len(non_mcq)})"
+    )
+
+
+def test_wave8_batch8b_scaling_diagram_radius_only_height_invariant() -> None:
+    """When gr9_mea_008 scales radius only on a cylinder, Original and Scaled heights must visually match."""
+    node = SimpleNamespace(id="gr9_mea_008")
+    checked = 0
+    for kp in (1, 2, 3):
+        for seed in range(1, 41):
+            bundle = generate_problem_for_node(node, cognitive_level=kp, seed=seed)
+            params = bundle.seed_parameters or {}
+            if params.get("scale_mode") == "radius_only" and bundle.diagram_spec is not None:
+                faces = {f["id"]: f["points"] for f in bundle.diagram_spec["faces"]}
+                orig_ys = [pt["y"] for pt in faces["orig_body"]]
+                scaled_ys = [pt["y"] for pt in faces["scaled_body"]]
+                assert min(orig_ys) == min(scaled_ys) and max(orig_ys) == max(scaled_ys), (
+                    f"gr9_mea_008 KP{kp} seed {seed}: radius_only cylinder heights mismatched!"
+                )
+                checked += 1
+    assert checked >= 15
+
+
+@pytest.mark.parametrize("node_id", WAVE_8_ALL_NODES)
+def test_wave8_traps_synthesizable_and_fire(node_id: str) -> None:
     spec = load_node_spec(node_id)
     spec_traps = {t["trap_id"]: t for t in spec["trap_diagnostics"]}
     assert set(spec_traps.keys()) == EXPECTED_TRAPS[node_id]
@@ -252,23 +344,38 @@ def test_wave8_batch8a_traps_synthesizable_and_fire(node_id: str) -> None:
         assert fired, f"{node_id}: trap {trap_id!r} never fired on synthesized trap inputs"
 
 
-def test_wave8_batch8a_atp_and_curriculum_dag_wiring() -> None:
+def test_wave8_atp_and_curriculum_dag_wiring() -> None:
     graph_json = json.loads((REPO_ROOT / "curriculum_graph.json").read_text(encoding="utf-8"))
-    assert "gr9_ssg_006" in graph_json["nodes"]
-    assert "gr9_ssg_007" in graph_json["nodes"]
+    for nid in WAVE_8_ALL_NODES:
+        assert nid in graph_json["nodes"]
+    assert len(graph_json["nodes"]) == 70
     assert set(GRADE_9_ATP_METADATA.keys()) == set(graph_json["nodes"].keys())
 
-    m6 = GRADE_9_ATP_METADATA["gr9_ssg_006"]
-    m7 = GRADE_9_ATP_METADATA["gr9_ssg_007"]
-    assert (m6.atp_term, m6.atp_unit, m6.atp_order) == (4, "Geometry of 3D Objects", 66)
-    assert (m7.atp_term, m7.atp_unit, m7.atp_order) == (4, "Geometry of 3D Objects", 67)
+    m_s6 = GRADE_9_ATP_METADATA["gr9_ssg_006"]
+    m_s7 = GRADE_9_ATP_METADATA["gr9_ssg_007"]
+    m_m6 = GRADE_9_ATP_METADATA["gr9_mea_006"]
+    m_m7 = GRADE_9_ATP_METADATA["gr9_mea_007"]
+    m_m8 = GRADE_9_ATP_METADATA["gr9_mea_008"]
+    assert (m_s6.atp_term, m_s6.atp_unit, m_s6.atp_order) == (4, "Geometry of 3D Objects", 66)
+    assert (m_s7.atp_term, m_s7.atp_unit, m_s7.atp_order) == (4, "Geometry of 3D Objects", 67)
+    assert (m_m6.atp_term, m_m6.atp_unit, m_m6.atp_order) == (4, "Surface Area and Volume of 3D Objects", 68)
+    assert (m_m7.atp_term, m_m7.atp_unit, m_m7.atp_order) == (4, "Surface Area and Volume of 3D Objects", 69)
+    assert (m_m8.atp_term, m_m8.atp_unit, m_m8.atp_order) == (4, "Surface Area and Volume of 3D Objects", 70)
 
-    # Confirm compiled edge gr9_ssg_006 -> gr9_ssg_007
+    # Confirm compiled edges across Wave 8
     compiled_edges = {(e["prerequisite_id"], e["target_id"]) for e in graph_json["edges"]}
+    assert ("gr9_mea_001", "gr9_ssg_006") in compiled_edges
     assert ("gr9_ssg_006", "gr9_ssg_007") in compiled_edges
+    assert ("gr9_ssg_007", "gr9_mea_006") in compiled_edges
+    assert ("gr9_mea_006", "gr9_mea_007") in compiled_edges
+    assert ("gr9_mea_007", "gr9_mea_008") in compiled_edges
+    assert "gr9_ssg_006" in graph_json["nodes"]["gr9_mea_001"]["unlocks"]
     assert "gr9_ssg_007" in graph_json["nodes"]["gr9_ssg_006"]["unlocks"]
+    assert "gr9_mea_006" in graph_json["nodes"]["gr9_ssg_007"]["unlocks"]
+    assert "gr9_mea_007" in graph_json["nodes"]["gr9_mea_006"]["unlocks"]
+    assert "gr9_mea_008" in graph_json["nodes"]["gr9_mea_007"]["unlocks"]
 
-    # Confirm full merged CAPS DAG preserves master prerequisites & outgoing edge to gr9_mea_006
+    # Confirm full merged CAPS DAG preserves all Wave 8 master prerequisites
     caps_nodes, caps_edges = load_and_validate_seed_files(REPO_ROOT)
     bp_records, bp_edges = load_compiled_blueprints(REPO_ROOT)
     _, merged_edges, _ = merge_curriculum_records(caps_nodes, caps_edges, bp_records, bp_edges)
@@ -277,4 +384,10 @@ def test_wave8_batch8a_atp_and_curriculum_dag_wiring() -> None:
     assert ("gr7_ssg_006", "gr9_ssg_006") in merged_set
     assert ("gr7_ssg_007", "gr9_ssg_007") in merged_set
     assert ("gr9_ssg_006", "gr9_ssg_007") in merged_set
+    assert ("gr8_mea_001", "gr9_mea_006") in merged_set
+    assert ("gr8_mea_002", "gr9_mea_006") in merged_set
     assert ("gr9_ssg_007", "gr9_mea_006") in merged_set
+    assert ("gr8_mea_002", "gr9_mea_007") in merged_set
+    assert ("gr8_mea_006", "gr9_mea_007") in merged_set
+    assert ("gr8_mea_006", "gr9_mea_008") in merged_set
+    assert ("gr9_mea_007", "gr9_mea_008") in merged_set
