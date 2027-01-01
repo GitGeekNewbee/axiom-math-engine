@@ -36,7 +36,8 @@ MIN_TICK_SPACING_PX = 16.0
 
 CartesianColorRole = Literal["primary", "secondary", "accent", "muted"]
 CartesianLineStyle = Literal["solid", "dashed"]
-CartesianMarkerStyle = Literal["filled", "hollow"]
+CartesianMarkerStyle = Literal["filled", "hollow", "cross", "ring"]
+CartesianTextAnchor = Literal["start", "middle", "end"]
 
 # Notation regex guards for South African CAPS compliance.
 _ANGLO_DECIMAL_RE = re.compile(r"(?:\d\.\d|(?<![A-Za-z0-9])\.\d)")
@@ -401,6 +402,8 @@ class CartesianPointSpec(BaseModel):
     label_offset: CartesianOffset | None = Field(default=None, alias="labelOffset")
     label_x: float | None = Field(default=None, alias="labelX")
     label_y: float | None = Field(default=None, alias="labelY")
+    text_anchor: CartesianTextAnchor | None = Field(default=None, alias="textAnchor")
+    pin_label: bool = Field(default=False, alias="pinLabel")
     leader_to: CartesianPoint2D | None = Field(default=None, alias="leaderTo")
     label_halo: bool = Field(default=True, alias="labelHalo")
     highlight_id: str | None = Field(default=None, alias="highlightId")
@@ -498,6 +501,93 @@ CartesianAnnotationSpec = Annotated[
 ]
 
 
+class CartesianPolygonSpec(BaseModel):
+    """Closed 2D polygon on the Cartesian plane (e.g. pre-image or transformed image)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    id: str = Field(..., min_length=1)
+    vertices: list[CartesianPoint2D]
+    style: CartesianLineStyle = "solid"
+    color_role: CartesianColorRole = Field(default="primary", alias="colorRole")
+    fill_opacity: float = Field(default=0.12, ge=0.0, le=0.5, alias="fillOpacity")
+    stroke_width: float | None = Field(default=None, gt=0.0, le=6.0, alias="strokeWidth")
+    label: str | None = None
+    label_position: CartesianPoint2D | None = Field(default=None, alias="labelPosition")
+    label_halo: bool = Field(default=True, alias="labelHalo")
+    highlight_id: str | None = Field(default=None, alias="highlightId")
+
+    @field_validator("vertices")
+    @classmethod
+    def _validate_min_vertices(cls, v: list[CartesianPoint2D]) -> list[CartesianPoint2D]:
+        if len(v) < 3:
+            raise ValueError("Polygon must have at least 3 vertices.")
+        return v
+
+    @field_validator("fill_opacity")
+    @classmethod
+    def _validate_fill_opacity_finite(cls, v: float) -> float:
+        return _assert_finite(v, "fillOpacity")
+
+    @field_validator("stroke_width")
+    @classmethod
+    def _validate_stroke_width_finite(cls, v: float | None) -> float | None:
+        if v is None:
+            return None
+        return _assert_finite(v, "strokeWidth")
+
+    @field_validator("label")
+    @classmethod
+    def _validate_polygon_label_sa(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        violations = check_sa_cartesian_label_notation(v)
+        if violations:
+            raise ValueError("; ".join(violations))
+        return v
+
+
+class CartesianVectorSpec(BaseModel):
+    """Unidirectional vector or construction ray (e.g. translation arrow or enlargement ray)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    id: str = Field(..., min_length=1)
+    from_point: CartesianPoint2D = Field(alias="fromPoint")
+    to_point: CartesianPoint2D = Field(alias="toPoint")
+    style: CartesianLineStyle = "dashed"
+    color_role: CartesianColorRole = Field(default="muted", alias="colorRole")
+    arrow_end: bool = Field(default=True, alias="arrowEnd")
+    stroke_width: float | None = Field(default=None, gt=0.0, le=6.0, alias="strokeWidth")
+    label: str | None = None
+    label_position: CartesianPoint2D | None = Field(default=None, alias="labelPosition")
+    label_halo: bool = Field(default=True, alias="labelHalo")
+    highlight_id: str | None = Field(default=None, alias="highlightId")
+
+    @field_validator("stroke_width")
+    @classmethod
+    def _validate_stroke_width_finite(cls, v: float | None) -> float | None:
+        if v is None:
+            return None
+        return _assert_finite(v, "strokeWidth")
+
+    @field_validator("label")
+    @classmethod
+    def _validate_vector_label_sa(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        violations = check_sa_cartesian_label_notation(v)
+        if violations:
+            raise ValueError("; ".join(violations))
+        return v
+
+    @model_validator(mode="after")
+    def _validate_distinct_endpoints(self) -> CartesianVectorSpec:
+        if math.hypot(self.to_point.x - self.from_point.x, self.to_point.y - self.from_point.y) < 1e-6:
+            raise ValueError(f"Vector '{self.id}' must have two distinct endpoints.")
+        return self
+
+
 class CartesianDiagramSpec(BaseModel):
     """Strict Pydantic schema for deterministic Grade 9+ Cartesian plane diagrams (v1.0)."""
 
@@ -511,6 +601,8 @@ class CartesianDiagramSpec(BaseModel):
     axes: CartesianAxesSpec = Field(default_factory=CartesianAxesSpec)
     lines: list[CartesianLineSpec] = Field(default_factory=list)
     points: list[CartesianPointSpec] = Field(default_factory=list)
+    polygons: list[CartesianPolygonSpec] = Field(default_factory=list)
+    vectors: list[CartesianVectorSpec] = Field(default_factory=list)
     annotations: list[CartesianAnnotationSpec] = Field(default_factory=list)
     alt_text: str = Field(..., min_length=1, alias="altText")
     caption: str | None = None
@@ -565,6 +657,18 @@ class CartesianDiagramSpec(BaseModel):
             if pt.id in seen_point_ids:
                 raise ValueError(f"Duplicate point id {pt.id!r}.")
             seen_point_ids.add(pt.id)
+
+        seen_polygon_ids: set[str] = set()
+        for poly in self.polygons:
+            if poly.id in seen_polygon_ids:
+                raise ValueError(f"Duplicate polygon id {poly.id!r}.")
+            seen_polygon_ids.add(poly.id)
+
+        seen_vector_ids: set[str] = set()
+        for vec in self.vectors:
+            if vec.id in seen_vector_ids:
+                raise ValueError(f"Duplicate vector id {vec.id!r}.")
+            seen_vector_ids.add(vec.id)
 
         seen_ann_ids: set[str] = set()
         for ann in self.annotations:

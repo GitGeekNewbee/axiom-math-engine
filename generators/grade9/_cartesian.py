@@ -7,6 +7,7 @@ v1.0 payloads with ``kind: "cartesian"``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -33,6 +34,9 @@ from app.generators.cartesian_spec import (
     CartesianPlotArea,
     CartesianPoint2D,
     CartesianPointSpec,
+    CartesianPolygonSpec,
+    CartesianTextAnchor,
+    CartesianVectorSpec,
     CartesianViewBox,
     check_sa_cartesian_label_notation,
     format_sa_coord,
@@ -73,6 +77,9 @@ __all__ = [
     "CartesianPlotArea",
     "CartesianPoint2D",
     "CartesianPointSpec",
+    "CartesianPolygonSpec",
+    "CartesianTextAnchor",
+    "CartesianVectorSpec",
     "CartesianViewBox",
     "Point2D",
     "build_cartesian_spec",
@@ -86,6 +93,8 @@ __all__ = [
     "make_callout",
     "make_cartesian_line",
     "make_cartesian_point",
+    "make_cartesian_polygon",
+    "make_cartesian_vector",
     "make_gradient_triangle",
     "project_math_to_svg",
     "round_half_up_float",
@@ -451,6 +460,12 @@ def make_cartesian_point(
     show_coords: bool = True,
     marker: CartesianMarkerStyle = "filled",
     color_role: CartesianColorRole = "primary",
+    label_offset: tuple[int | float | Decimal, int | float | Decimal]
+    | dict[str, Any]
+    | CartesianOffset
+    | None = None,
+    text_anchor: CartesianTextAnchor | None = None,
+    pin_label: bool = False,
     label_halo: bool = True,
     highlight_id: str | None = None,
     max_decimals: int = 2,
@@ -476,6 +491,109 @@ def make_cartesian_point(
     }
     if resolved_label is not None:
         entry["label"] = resolved_label
+    if label_offset is not None:
+        if isinstance(label_offset, CartesianOffset):
+            off_dx, off_dy = label_offset.dx, label_offset.dy
+        elif isinstance(label_offset, dict):
+            off_dx, off_dy = label_offset["dx"], label_offset["dy"]
+        else:
+            off_dx, off_dy = label_offset[0], label_offset[1]
+        entry["labelOffset"] = {
+            "dx": round_half_up_float(off_dx, 2),
+            "dy": round_half_up_float(off_dy, 2),
+        }
+    if text_anchor is not None:
+        entry["textAnchor"] = text_anchor
+    if pin_label:
+        entry["pinLabel"] = True
+    if highlight_id is not None:
+        entry["highlightId"] = str(highlight_id)
+    return entry
+
+
+def make_cartesian_polygon(
+    polygon_id: str,
+    vertices: Sequence[tuple[int | float | Decimal, int | float | Decimal]],
+    *,
+    style: CartesianLineStyle = "solid",
+    color_role: CartesianColorRole = "primary",
+    fill_opacity: float = 0.12,
+    stroke_width: float | None = None,
+    label: str | None = None,
+    label_position: Point2D | None = None,
+    label_halo: bool = True,
+    highlight_id: str | None = None,
+) -> dict[str, Any]:
+    """Construct a schema-compliant Cartesian polygon dictionary (pre-image or transformed image)."""
+    if len(vertices) < 3:
+        raise ValueError(f"Polygon '{polygon_id}' requires at least 3 vertices.")
+    entry: dict[str, Any] = {
+        "id": str(polygon_id),
+        "vertices": [
+            {
+                "x": round_half_up_float(vx, 4),
+                "y": round_half_up_float(vy, 4),
+            }
+            for vx, vy in vertices
+        ],
+        "style": style,
+        "colorRole": color_role,
+        "fillOpacity": round_half_up_float(fill_opacity, 4),
+        "labelHalo": bool(label_halo),
+    }
+    if stroke_width is not None:
+        entry["strokeWidth"] = round_half_up_float(stroke_width, 2)
+    if label is not None:
+        entry["label"] = str(label)
+    if label_position is not None:
+        entry["labelPosition"] = {
+            "x": round_half_up_float(label_position[0], 2),
+            "y": round_half_up_float(label_position[1], 2),
+        }
+    if highlight_id is not None:
+        entry["highlightId"] = str(highlight_id)
+    return entry
+
+
+def make_cartesian_vector(
+    vector_id: str,
+    from_point: tuple[int | float | Decimal, int | float | Decimal],
+    to_point: tuple[int | float | Decimal, int | float | Decimal],
+    *,
+    style: CartesianLineStyle = "dashed",
+    color_role: CartesianColorRole = "muted",
+    arrow_end: bool = True,
+    stroke_width: float | None = None,
+    label: str | None = None,
+    label_position: Point2D | None = None,
+    label_halo: bool = True,
+    highlight_id: str | None = None,
+) -> dict[str, Any]:
+    """Construct a schema-compliant unidirectional Cartesian vector or enlargement ray."""
+    entry: dict[str, Any] = {
+        "id": str(vector_id),
+        "fromPoint": {
+            "x": round_half_up_float(from_point[0], 4),
+            "y": round_half_up_float(from_point[1], 4),
+        },
+        "toPoint": {
+            "x": round_half_up_float(to_point[0], 4),
+            "y": round_half_up_float(to_point[1], 4),
+        },
+        "style": style,
+        "colorRole": color_role,
+        "arrowEnd": bool(arrow_end),
+        "labelHalo": bool(label_halo),
+    }
+    if stroke_width is not None:
+        entry["strokeWidth"] = round_half_up_float(stroke_width, 2)
+    if label is not None:
+        entry["label"] = str(label)
+    if label_position is not None:
+        entry["labelPosition"] = {
+            "x": round_half_up_float(label_position[0], 2),
+            "y": round_half_up_float(label_position[1], 2),
+        }
     if highlight_id is not None:
         entry["highlightId"] = str(highlight_id)
     return entry
@@ -575,6 +693,8 @@ def build_cartesian_spec(
     alt_text: str,
     lines: list[dict[str, Any]] | None = None,
     points: list[dict[str, Any]] | None = None,
+    polygons: list[dict[str, Any]] | None = None,
+    vectors: list[dict[str, Any]] | None = None,
     annotations: list[dict[str, Any]] | None = None,
     axes: dict[str, Any] | CartesianAxesSpec | None = None,
     view_box: dict[str, Any] | CartesianViewBox | None = None,
@@ -622,6 +742,8 @@ def build_cartesian_spec(
         ),
         "lines": list(lines) if lines is not None else [],
         "points": list(points) if points is not None else [],
+        "polygons": list(polygons) if polygons is not None else [],
+        "vectors": list(vectors) if vectors is not None else [],
         "annotations": list(annotations) if annotations is not None else [],
         "altText": str(alt_text),
     }
