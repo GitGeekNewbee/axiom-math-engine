@@ -1,39 +1,40 @@
 # AXIOM_STATE.md — Ground-Truth Project Handover
 
-**Last Updated:** 31 December 2026  
-**Release Milestone:** `v0.8-wave8-3d-measurement` (target tag; Wave 8 complete — PR #23 `aded096` Phase 0 & PR #24 `4e452a8` Batch 8A+8B merged to `main`, deployed to Cloud Run & Vercel, QA-audited at `SHIP`, and seeded to live Neon PostgreSQL `neondb`; preceded by PR #22 `2b46856` `fix/gzip-middleware` and PR #18 `1d28096` `v0.7-wave7-2d-measurement`)  
+**Last Updated:** 1 January 2027  
+**Release Milestone:** `v0.9-wave9-transformations` (planned release tag; Wave 9 complete — PR #26 `1c17257` Phase 0 & PR #27 `bf8d238` Wave 9 merged to `main`, QA-audited at `SHIP`, `746/746` backend tests passing, and seeded to live Neon PostgreSQL `neondb` on 1 January 2027; preceded by PR #25 `3da6667`, PR #24 `4e452a8` `v0.8-wave8-3d-measurement`, PR #23 `aded096`, PR #22 `2b46856`, and PR #18 `1d28096`)  
 **Target Launch:** 13 January 2027 — Grade 9 Live Classroom Beta at Harvest Combined School  
-**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **70** compiled CAPS blueprints; **650** total CAPS nodes, **1 054** directed edges in live Neon PostgreSQL [**921** full `weight=1.0`, **133** partial `weight<1.0`], **133** weighted edges in `curriculum_graph.json`, `0` cycles, max depth **19**, `0` isolated Grade 9 nodes).
+**Product Goal:** High-fidelity, mastery-based adaptive mathematics learning engine for South African DBE CAPS Grades 8–12 (launch cohort: Grade 9 across **73** compiled CAPS blueprints; **650** total nodes [605 CAPS + **73** compiled blueprints], **1 058** directed edges in live Neon PostgreSQL [**921** full `weight=1.0`, **137** partial `weight<1.0`], **137** weighted edges in `curriculum_graph.json`, `0` cycles, max depth **19**, `0` isolated Grade 9 nodes).
 
 ---
 
 ## 1. Release Milestone & Live Deployment State
 
-* **Live Production Release Baseline (`v0.8-wave8-3d-measurement`):**
-  * **Backend (`axiom-math-engine`, `main`):** commit **`4e452a8`** (PR #24 `feat/wave8-batch-8a-3d-properties-nets`, containing Batch 8A `cec162f` and Batch 8B `1033d9b`; preceded by PR #23 `aded096` `feat/wave8-phase0-solid-renderer` / `28bf511`, PR #22 `2b46856` `fix/gzip-middleware`, and PR #18 `1d28096` `v0.7-wave7-2d-measurement`)
-  * **Frontend (`axiom-frontend`, `main`):** merged to `main` and live on Vercel (includes Wave 8 Phase 0 `lib/solidSpec.ts`, `components/geometry/SolidDiagram.tsx`, fail-closed `/dev/solid-preview`, and `LessonPlayer.tsx` / `app/page.tsx` / `PrintStudioTab.tsx` polish)
-* **Live Production Endpoints (Verified 31 December 2026):**
+* **Current Release Baseline (Planned Tag `v0.9-wave9-transformations`):**
+  * **Backend (`axiom-math-engine`, `main`):** commit **`bf8d238`** (PR #27 `feat/wave9-transformations`, commit `f038602`; preceded by PR #26 `1c17257` `feat/wave9-phase0-cartesian-transformations` / `ddc2968`, PR #25 `3da6667`, PR #24 `4e452a8` `v0.8-wave8-3d-measurement`, PR #23 `aded096`, PR #22 `2b46856`, and PR #18 `1d28096`)
+  * **Frontend (`axiom-frontend`, `main`):** includes Wave 9 Phase 0 Cartesian renderer extensions (`polygons[]`, unidirectional `vectors[]`, `"cross"` / `"ring"` point markers, `textAnchor`, `pinLabel`, and `/dev/cartesian-preview` Wave 9 fixtures) on top of the Wave 8 Phase 0 solid/net renderer (`lib/solidSpec.ts`, `components/geometry/SolidDiagram.tsx`, fail-closed `/dev/solid-preview`) and classroom UI polish
+* **Live Production Endpoints:**
   * **Frontend (Vercel):** `https://axiom-frontend-cyan.vercel.app` (HTTP 200)
   * **Backend (Google Cloud Run):** `https://axiom-math-engine-364807343834.us-central1.run.app` (deployed via GitHub `main` Cloud Build trigger; OpenAPI live; curriculum endpoints auth-protected)
 * **Database & Migrations:**
   * Latest migration remains `003_classroom_ux_slip_and_class_unlock` (`alembic_version.version_num` widened to `VARCHAR(128)` on Neon).
-  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux`, `v0.6-wave6-linear-graphs`, PR #16, PR #17, `v0.7-wave7-2d-measurement` (PR #18), or `v0.8-wave8-3d-measurement` (PRs #23–#24).
-  * Live **Neon PostgreSQL (`neondb`)** is seeded with **650** total CAPS nodes (**70** compiled Grade 9 blueprints) and **1 054** directed edges (**921** full `weight=1.0`, **133** partial `weight<1.0`, **4** stale compiled edges pruned, **0** cycles).
-  * `curriculum_graph.json` contains **70** compiled Grade 9 blueprints, **133** weighted edges, **0** cycles, max depth **19**, and **0** isolated Grade 9 nodes. Cold-start compiled roots are strictly `gr9_num_001` and `gr9_pat_001` (anchored via `gr9_mea_001 -> gr9_ssg_006` and `gr9_mea_006 -> gr9_mea_007`).
+  * Zero schema migrations were added in `v0.5-prebeta-classroom-ux`, `v0.6-wave6-linear-graphs`, PR #16, PR #17, `v0.7-wave7-2d-measurement` (PR #18), `v0.8-wave8-3d-measurement` (PRs #23–#24), or `v0.9-wave9-transformations` (PRs #26–#27).
+  * Live **Neon PostgreSQL (`neondb`)** seed verified **1 January 2027**: **650** total nodes (605 CAPS + **73** compiled blueprints) and **1 058** directed edges (**921** full + **137** partial, **4** stale compiled edges pruned, **0** cycles).
+  * `curriculum_graph.json` contains **73** compiled Grade 9 blueprints, **137** weighted edges, **0** cycles, max depth **19**, and **0** isolated Grade 9 nodes. Cold-start compiled roots remain strictly `gr9_num_001` and `gr9_pat_001`.
   * **CAPS Phase Breakdown (`650` nodes):** `FET: 152`, `INTERMEDIATE: 259`, `SENIOR: 239`.
-  * **Macro-Strand Breakdown (`650` nodes):** `NUMBERS_ALGEBRA: 215`, `TRIGONOMETRY_ANALYTICAL: 44`, `FINANCE: 23`, `FUNCTIONS_PATTERNS_CALCULUS: 117`, `EUCLIDEAN_GEOMETRY_MEASUREMENT: 177`, `DATA_STATISTICS_PROBABILITY: 74`.
+  * **Macro-Strand Breakdown (`650` nodes):** `NUMBERS_ALGEBRA: 215`, `TRIGONOMETRY_ANALYTICAL: 42`, `FINANCE: 23`, `FUNCTIONS_PATTERNS_CALCULUS: 117`, `EUCLIDEAN_GEOMETRY_MEASUREMENT: 179`, `DATA_STATISTICS_PROBABILITY: 74`.
 * **Stack Summary:**
-  * **Frontend:** `C:\Users\Hagan\Desktop\axiom-frontend` — Next.js `16.4.5` (`--webpack`, never Turbopack), TypeScript, Tailwind CSS (`@tailwindcss/postcss`), KaTeX (`SaLatexMath`), deterministic SVG (`GeometryDiagram.tsx`, Cartesian Plane Renderer v1.0, `SolidDiagram.tsx`).
+  * **Frontend:** `C:\Users\Hagan\Desktop\axiom-frontend` — Next.js `16.4.5` (`--webpack`, never Turbopack), TypeScript, Tailwind CSS (`@tailwindcss/postcss`), KaTeX (`SaLatexMath`), deterministic SVG (`GeometryDiagram.tsx`, Cartesian Plane Renderer with Wave 9 transformation primitives, `SolidDiagram.tsx`).
   * **Backend:** `C:\Users\Hagan\Desktop\axiom-math-engine` — FastAPI, Python, SQLAlchemy (async), Neon PostgreSQL, SymPy deterministic verification, NetworkX DAG + FSRS/FIRe adaptive engine.
 
 ---
 
 ## 2. Verified Test & Build Gate Baseline
 
-* **Backend (`axiom-math-engine`, `main` `4e452a8`, Wave 8 complete 31 December 2026):**
-  * **Wave 8 Suites & Deterministic Verification:** All **5** Wave 8 nodes (`gr9_ssg_006`, `gr9_ssg_007`, `gr9_mea_006`, `gr9_mea_007`, `gr9_mea_008`) passed `scripts/lint_blueprint.py blueprints` (**70/70** compiled Grade 9 CAPS blueprints, `0` issues), `verify_node.py --seeds 200` (**800** seeds each, `0` flagged), `ruff check app scripts tests` (`0` errors), `tests/test_wave8_phase0_solids.py`, and `tests/test_wave8_3d_measurement.py`.
-  * **Wave 8 QA Swarm (`scripts/qa_swarm.py --model gemini-3.5-flash-lite`):** **5/5** Wave 8 nodes at **`SHIP`** (`Det=PASS`, `Blind=100,0%`, `C=0 H=0 M=0`).
-  * `scripts/validate_curriculum_dag.py`: **PASS** — **70/70** compiled Grade 9 blueprints, **133** weighted edges in `curriculum_graph.json` (`0` cycles, max depth **19**, `0` isolated Grade 9 nodes, `4` stale compiled edges pruned), **650** total CAPS nodes, **1 054** directed edges in live Neon PostgreSQL (`neondb`: **921** full `weight=1.0`, **133** partial `weight<1.0`, `0` cycles), cold-start compiled roots strictly `gr9_num_001` and `gr9_pat_001` (anchored via `gr9_mea_001 -> gr9_ssg_006` and `gr9_mea_006 -> gr9_mea_007`).
+* **Backend (`axiom-math-engine`, `main` `bf8d238`, Wave 9 complete 1 January 2027):**
+  * **Test Suite Gate:** **`746` passed, `0` failed** (`pytest -q -m "not redteam_llm"`, including `tests/test_wave9_phase0_cartesian_transformations.py` and `tests/test_wave9_transformations.py`).
+  * **Wave 9 QA Swarm Scorecard:** **3/3** Wave 9 nodes (`gr9_ssg_011`, `gr9_ssg_012`, `gr9_ssg_013`) at **`SHIP`** (`Det=PASS`, `Blind=100.0%`, `C=0 H=0 M=0`).
+  * **Live Neon PostgreSQL Seed & Graph Hygiene (Verified 1 January 2027):** **650** total nodes (605 CAPS + **73** compiled blueprints), **1 058** directed edges (**921** full + **137** partial, **4** stale compiled edges pruned, **0** cycles); `curriculum_graph.json` holds **73/73** compiled Grade 9 blueprints and **137** weighted edges (`0` cycles, max depth **19**, `0` isolated Grade 9 nodes, cold-start roots strictly `gr9_num_001` and `gr9_pat_001`).
+  * **Prior Wave 8 Baseline Preserved (`4e452a8`, 31 December 2026):** All **5** Wave 8 nodes (`gr9_ssg_006`, `gr9_ssg_007`, `gr9_mea_006`, `gr9_mea_007`, `gr9_mea_008`) passed `scripts/lint_blueprint.py blueprints` (**70/70**, `0` issues), `verify_node.py --seeds 200` (**800** seeds each, `0` flagged), `ruff check app scripts tests` (`0` errors), `tests/test_wave8_phase0_solids.py`, `tests/test_wave8_3d_measurement.py`, and Wave 8 QA Swarm (`gemini-3.5-flash-lite`) **5/5** at **`SHIP`** (`Det=PASS`, `Blind=100,0%`, `C=0 H=0 M=0`).
   * **Prior Wave Baselines Preserved:** Wave 7 (`1d28096`, PR #18, 29 December 2026) passed `pytest -q -m "not redteam_llm"` at **637 passed, 0 failed** (including **19** tests in `tests/test_wave7_2d_measurement.py`) and Wave 7 QA Swarm **6/6** nodes (`gr9_mea_001`–`gr9_mea_005`, `gr9_mea_009`) `Det=PASS`, `Blind=100,0%`, `C=0`, `M=0`; `gr9_mea_009` remains routed to `EUCLIDEAN_GEOMETRY_MEASUREMENT` in `app/curriculum/strands.py` while keeping its outgoing Grade 10 bridges (`gr10_ana_001`, `gr10_trg_001`) intact.
   * **Hardened Gate Runner (`scripts/Invoke-AxiomGate.ps1`, PR #17 `d19093e`):** `Resolve-DatabaseTarget` Neon vs. SQLite target guard (credential-free display + uppercase `YES` confirmation), `--seeds 200` on `scripts\verify_node.py`, `-m "not redteam_llm"` on `pytest`, `ruff check app scripts tests`, `scripts\validate_curriculum_dag.py`, and `-Model` / `-Concurrency` / `-Delay` QA Swarm pass-throughs.
   * **Wave 6 QA Swarm & PR #16 (`48dca61`):** Wave 6 (`gr9_pfa_014`–`gr9_pfa_019`) audited on `gemini-3.5-flash-lite` with **6/6 `Det=PASS`** and **100% mathematical Blind Solver accuracy** (the 2 `gr9_pfa_019` Blind Solver flags were Flash-Lite JSON `\x0c` form-feed escape typos on `\frac`, not maths or grading defects); `verify_node.py` (**26 `check_*` guards**) 4 800 Wave 6 seeds `0` findings (28/28 `cartesian-diagram` specs valid).
@@ -58,6 +59,18 @@
 ---
 
 ## 3. Completed Curriculum Waves & Locked Contracts
+
+### Wave 9 Complete (Planned Tag `v0.9-wave9-transformations` — Term 4 Transformation Geometry, PRs #26–#27 `1c17257`, `bf8d238`)
+Locked 3-node Grade 9 CAPS Term 4 Transformation Geometry sequence (zero Constructions content; aligned to national CAPS ATP) compiled into the `73/73` baseline (ATP orders `71`–`73`), QA-audited at `SHIP`, and seeded to live Neon PostgreSQL (`neondb`: **650** total nodes [605 CAPS + **73** compiled blueprints] / **1 058** directed edges):
+1. `gr9_ssg_011` — Translations and Reflections on the Cartesian Plane (`atp_order: 71`) — `SHIP` (`Det=PASS`, `Blind=100.0%`, `C=0 H=0 M=0`)
+2. `gr9_ssg_012` — Rotations About the Origin and Identifying Transformation Rules (`atp_order: 72`) — `SHIP` (`Det=PASS`, `Blind=100.0%`, `C=0 H=0 M=0`)
+3. `gr9_ssg_013` — Enlargements and Reductions on the Cartesian Plane (`atp_order: 73`) — `SHIP` (`Det=PASS`, `Blind=100.0%`, `C=0 H=0 M=0`)
+
+**Wave 9 Phase 0 Infrastructure & Locked Contracts (`1c17257`, `bf8d238`):**
+* **Cartesian Renderer Extensions (Backend + Frontend):** Extended `app/generators/cartesian_spec.py`, `generators/grade9/_cartesian.py`, `generators/grade9/_cartesian_layout.py`, and the frontend Cartesian renderer with `polygons[]`, unidirectional `vectors[]`, `"cross"` / `"ring"` point markers, `textAnchor`, `pinLabel`, and `/dev/cartesian-preview` Wave 9 fixtures; `verify_node.py` dispatches `validate_cartesian_spec` for `kind == "cartesian"`, and `scripts/lint_blueprint.py` validates inline fenced ```` ```cartesian-diagram ```` blocks.
+* **Symbolic Mapping-Rule Grading & SA Coordinate Parsing:** Hardened SA coordinate-pair parsing (`app/notation/sa_lexer.py`) and symbolic transformation mapping-rule grading (`(x ; y) -> (expr_x ; expr_y)` across `grade_symbolic_exact`, `grade_faded_step`, and `use_spec_grader` via `is_transformation_mapping_rule_target` in `app/api/practice.py` and `scripts/qa_swarm.py`).
+* **Compiled Graph & Live Neon PostgreSQL State (`neondb`, Verified 1 January 2027):** **650** total nodes (605 CAPS + **73** compiled blueprints) and **1 058** directed edges (**921** full + **137** partial, **4** stale compiled edges pruned, **0** cycles); `curriculum_graph.json` contains **73** compiled Grade 9 blueprints, **137** weighted edges, **0** cycles, max depth **19**, and **0** isolated Grade 9 nodes.
+* **Test Suite & QA Swarm Gate:** **`746` passed, `0` failed** (`pytest -q -m "not redteam_llm"`), with **3/3** Wave 9 nodes at **`SHIP`** (`Det=PASS`, `Blind=100.0%`, `C=0 H=0 M=0`).
 
 ### Wave 8 Complete (`v0.8-wave8-3d-measurement` — Term 4 3D Objects, Nets, Surface Area, Volume & Scaling, PRs #23–#24 `aded096`, `4e452a8`)
 Locked 5-node Grade 9 CAPS Term 4 3D Geometry & Measurement sequence compiled into the `70/70` baseline (ATP orders `66`–`70`), deployed to Cloud Run & Vercel, and seeded to live Neon PostgreSQL (`neondb`: **650** total CAPS nodes / **70** compiled blueprints / **1 054** directed edges):
@@ -108,7 +121,7 @@ Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the Grade 9 base
 
 ### Classroom UX Capabilities (`v0.5-prebeta-classroom-ux`)
 1. **Deterministic DBE CAPS Grade 9 ATP Pacing & Strand Rename:**
-   * `app/curriculum/atp.py` assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..70`, topologically aligned to all 133 compiled edges) across all **70** compiled Grade 9 nodes (including Term 3 `"Area and Perimeter of 2D Shapes"`, ATP orders `60`–`65`, and Term 4 `"Geometry of 3D Objects"` / `"Surface Area and Volume of 3D Objects"`, ATP orders `66`–`70`).
+   * `app/curriculum/atp.py` assigns `atp_term` (`1..4`), `atp_unit`, and `atp_order` (`1..73`, topologically aligned to all 137 compiled edges) across all **73** compiled Grade 9 nodes (including Term 3 `"Area and Perimeter of 2D Shapes"`, ATP orders `60`–`65`, Term 4 `"Geometry of 3D Objects"` / `"Surface Area and Volume of 3D Objects"`, ATP orders `66`–`70`, and Term 4 `"Transformation Geometry"`, ATP orders `71`–`73`).
    * Grade 9 `FUNCTIONS_PATTERNS_CALCULUS` maps to **`"Patterns, Functions and Algebra"`** on all human-readable strand labels (`strand`, `macro_strand_label`, `label`, and frontend `lib/capsStrand.ts`). Zero `"Calculus"` strings appear in Grade 9 UI or payloads.
    * Teacher Dashboard Mastery tab provides a Term 1–4 + Full Year CAPS ATP Pacing Roadmap with expandable unit rows and a secondary `Paper 1 / Paper 2` revision filter.
 2. **Grouped Class Topic Unlocks (Access ≠ Mastery):**
@@ -136,6 +149,7 @@ Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the Grade 9 base
 * **Anti-Spoiler, Privacy & Vocabulary Hygiene:** Zero Attempt-1 spoiler leaks, zero raw learner input echo, and `## Key Vocabulary` headings (never display `"EFAL"` in learner or teacher UI).
 * **Editorial & Staff Conventions:** South African / British English spelling (`analyse`, `normaliser`, `personalisation`, `factorisation`, `programme`, `standardise`), Title Case headings (no all-caps UI labels), and refer to school staff as **teachers** or **educators**.
 * **Locked Wave 8 3D Solids & DAG Root Anchoring:** Author 3D solid, 2D net, and scaling comparison diagrams deterministically via `app/generators/solid_spec.py` (`kind: "solid"`), `generators/grade9/_solids.py`, and fenced ```` ```solid-diagram ```` blocks (with `/dev/solid-preview` fail-closed in production); anchor any Term 2–4 Grade 9 blueprint whose master CAPS prerequisites are uncompiled Grade 7/8 nodes to a pedagogically valid compiled Grade 9 prerequisite so `compiled_only=True` keeps `gr9_num_001` and `gr9_pat_001` as the sole cold-start roots.
+* **Locked Wave 9 Transformation Geometry & Cartesian Guardrails:** Keep Wave 9 Term 4 Transformation Geometry (`gr9_ssg_011`–`gr9_ssg_013`) strictly free of Constructions content (aligned to national CAPS ATP); dispatch `validate_cartesian_spec` whenever `spec.get("kind") == "cartesian"`; route 2-element symbolic coordinate-rule targets `(x ; y) -> (expr_x ; expr_y)` through `use_spec_grader` (`is_transformation_mapping_rule_target`) in both `app/api/practice.py` and `scripts/qa_swarm.py`; and wrap LaTeX math expressions inside `mc_options` with explicit `$ ... $` delimiters.
 * **Protected Infrastructure & Auth:** `@harvestschools.org.za` Google Workspace OIDC with fail-closed production defaults (`APP_ENV=production` / `REQUIRE_AUTH=true`, `ENABLE_INSPECTOR_ENDPOINTS=false`, `ENABLE_DEV_ROUTES=false`), local-dev Teacher Dashboard bypass gated strictly on `NEXT_PUBLIC_REQUIRE_AUTH=false` / `effective_require_auth=False` (no `Authorization` header) with an `8 000 ms` `AbortController` timeout on `/v1/auth/me`, SA Copyright Act 98 of 1978 footer (`CopyrightFooter.tsx`), and Next.js `--webpack` build pin.
 
 ---
@@ -147,6 +161,5 @@ Locked 6-node Grade 9 CAPS Linear Graphs sequence compiled into the Grade 9 base
 2. **Classroom beta launch runbook for 13 January 2027** (learner onboarding, class unlocks, fallback checks).
 3. **Live classroom beta observation & post-Week-1 telemetry review.**
 
-### Remaining Grade 9 CAPS Roadmap (11 Uncovered Paper 2 Nodes)
-* **Next Milestone — Wave 9 — Transformations & Constructions (3 nodes):** `gr9_ssg_011`–`gr9_ssg_013`
-* **Wave 10 — Data Handling & Probability (8 nodes):** `gr9_dth_001`–`gr9_dth_008`
+### Remaining Grade 9 CAPS Roadmap (8 Uncovered Paper 2 Nodes)
+* **Next Milestone — Wave 10 — Data Handling & Probability (8 nodes):** `gr9_dth_001`–`gr9_dth_008`
