@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
-  "node_count": 70,
-  "edge_count": 133,
+  "node_count": 73,
+  "edge_count": 137,
   "edges": [
     {
       "prerequisite_id": "gr9_int_001",
@@ -642,6 +642,26 @@
       "prerequisite_id": "gr9_ssg_009",
       "target_id": "gr9_ssg_010",
       "weight": 0.55
+    },
+    {
+      "prerequisite_id": "gr9_pfa_014",
+      "target_id": "gr9_ssg_011",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_ssg_011",
+      "target_id": "gr9_ssg_012",
+      "weight": 1.0
+    },
+    {
+      "prerequisite_id": "gr9_ssg_011",
+      "target_id": "gr9_ssg_013",
+      "weight": 0.6
+    },
+    {
+      "prerequisite_id": "gr9_ssg_004",
+      "target_id": "gr9_ssg_013",
+      "weight": 0.4
     },
     {
       "prerequisite_id": "gr9_ssg_001",
@@ -2532,7 +2552,8 @@
         "gr9_ssg_009": 0.1
       },
       "unlocks": [
-        "gr9_ssg_015"
+        "gr9_ssg_015",
+        "gr9_ssg_013"
       ]
     },
     "gr9_ssg_015": {
@@ -3008,7 +3029,8 @@
         "gr9_fnc_002": 0.35
       },
       "unlocks": [
-        "gr9_pfa_015"
+        "gr9_pfa_015",
+        "gr9_ssg_011"
       ]
     },
     "gr9_pfa_015": {
@@ -3384,6 +3406,105 @@
       "fire_credit_weights": {
         "gr8_mea_006": 0.2,
         "gr9_mea_007": 0.3
+      },
+      "unlocks": []
+    },
+    "gr9_ssg_011": {
+      "node_id": "gr9_ssg_011",
+      "title": "Translations and Reflections on the Cartesian Plane",
+      "grade": 9,
+      "term": 4,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_011",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 13,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_pfa_014"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_pfa_014",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_pfa_014": 0.45
+      },
+      "unlocks": [
+        "gr9_ssg_012",
+        "gr9_ssg_013"
+      ]
+    },
+    "gr9_ssg_012": {
+      "node_id": "gr9_ssg_012",
+      "title": "Rotations About the Origin and Identifying Transformation Rules",
+      "grade": 9,
+      "term": 4,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_012",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 14,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_011"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_011",
+          "weight": 1.0
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_011": 0.45
+      },
+      "unlocks": []
+    },
+    "gr9_ssg_013": {
+      "node_id": "gr9_ssg_013",
+      "title": "Enlargements and Reductions on the Cartesian Plane",
+      "grade": 9,
+      "term": 4,
+      "topic": "Space and Shape (Geometry)",
+      "generator_module": "generators.grade9.gr9_ssg_013",
+      "working_mode": "single_answer",
+      "calculator_policy": "forbidden",
+      "mastery_streak_required": 5,
+      "streak_reset_policy": "hard_reset",
+      "review_reps_required": 2,
+      "is_diagnostic_anchor": true,
+      "target_seconds_per_item": 60,
+      "display_order": 15,
+      "is_compiled": true,
+      "prerequisite_ids": [
+        "gr9_ssg_011",
+        "gr9_ssg_004"
+      ],
+      "prerequisite_edges": [
+        {
+          "prerequisite_id": "gr9_ssg_011",
+          "weight": 0.6
+        },
+        {
+          "prerequisite_id": "gr9_ssg_004",
+          "weight": 0.4
+        }
+      ],
+      "fire_credit_weights": {
+        "gr9_ssg_011": 0.3,
+        "gr9_ssg_004": 0.2
       },
       "unlocks": []
     }

@@ -348,7 +348,7 @@ def test_wave8_atp_and_curriculum_dag_wiring() -> None:
     graph_json = json.loads((REPO_ROOT / "curriculum_graph.json").read_text(encoding="utf-8"))
     for nid in WAVE_8_ALL_NODES:
         assert nid in graph_json["nodes"]
-    assert len(graph_json["nodes"]) == 70
+    assert len(graph_json["nodes"]) == 73
     assert set(GRADE_9_ATP_METADATA.keys()) == set(graph_json["nodes"].keys())
 
     m_s6 = GRADE_9_ATP_METADATA["gr9_ssg_006"]

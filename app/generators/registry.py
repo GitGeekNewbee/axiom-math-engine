@@ -110,6 +110,9 @@ def get_generator_for_node(node: NodeRecord) -> QuestionGenerator:
     import generators.grade9.gr9_ssg_008  # noqa: F401
     import generators.grade9.gr9_ssg_009  # noqa: F401
     import generators.grade9.gr9_ssg_010  # noqa: F401
+    import generators.grade9.gr9_ssg_011  # noqa: F401
+    import generators.grade9.gr9_ssg_012  # noqa: F401
+    import generators.grade9.gr9_ssg_013  # noqa: F401
     import generators.grade9.gr9_ssg_014  # noqa: F401
     import generators.grade9.gr9_ssg_015  # noqa: F401
 

@@ -14,7 +14,9 @@ from app.generators.cartesian_spec import (
 from app.generators.grading import (
     grade_faded_step,
     grade_symbolic_exact,
+    is_symbolic_coordinate_rule_target,
     is_transformation_mapping_rule_str,
+    is_transformation_mapping_rule_target,
 )
 from generators.grade9._cartesian import (
     build_cartesian_spec,
@@ -447,3 +449,76 @@ def test_transformation_mapping_rule_rejections(
     out = grade_symbolic_exact(bad_input, [target_rule])
     assert out.is_correct is False
     assert out.reason == expected_reason
+
+
+@pytest.mark.parametrize(
+    ("student_input", "target_pair"),
+    [
+        ("(x ; y) -> (8x ; 8y)", ["8x", "8y"]),
+        (r"(x ; y) \to (8x ; 8y)", ["8x", "8y"]),
+        ("(8x ; 8y)", ["8x", "8y"]),
+        (r"(x ; y) \to (\frac{5}{2}x ; \frac{5}{2}y)", ["5x/2", "5y/2"]),
+        ("(2,5x ; 2,5y)", ["5x/2", "5y/2"]),
+    ],
+)
+def test_two_element_symbolic_coordinate_rule_acceptance(
+    student_input: str, target_pair: list[str]
+) -> None:
+    """2-element symbolic coordinate-rule targets accept full arrow and RHS-only SA forms."""
+    assert is_symbolic_coordinate_rule_target(target_pair) is True
+    assert is_transformation_mapping_rule_target(target_pair) is True
+
+    out = grade_symbolic_exact(student_input, target_pair)
+    assert out.is_correct is True, f"Expected MATCH for {student_input!r} vs {target_pair!r}, got {out}"
+    assert out.reason == "MATCH"
+
+    faded = grade_faded_step(
+        student_input,
+        f"({target_pair[0]} ; {target_pair[1]})",
+        faded_step_input_type="coordinate",
+    )
+    assert faded.is_correct is True, f"Expected faded MATCH for {student_input!r}, got {faded}"
+    assert faded.reason == "MATCH"
+
+
+@pytest.mark.parametrize(
+    ("bad_input", "target_pair", "expected_reason"),
+    [
+        ("(x ; y) -> (2.5x ; 2.5y)", ["5x/2", "5y/2"], "FORMAT_INTERCEPT"),
+        ("(x ; y) -> (8x, 8y)", ["8x", "8y"], "FORMAT_INTERCEPT"),
+        ("8x ; 8y ; 8z", ["8x", "8y"], "FORMAT_INTERCEPT"),
+        ("(x ; y) -> (4x ; 4y)", ["8x", "8y"], "VALUE_MISMATCH"),
+    ],
+)
+def test_two_element_symbolic_coordinate_rule_rejections(
+    bad_input: str, target_pair: list[str], expected_reason: str
+) -> None:
+    """2-element symbolic rule targets reject Anglo decimals, comma separators, 3-part inputs, and wrong rules."""
+    out = grade_symbolic_exact(bad_input, target_pair)
+    assert out.is_correct is False
+    assert out.reason == expected_reason
+
+    faded = grade_faded_step(
+        bad_input,
+        f"({target_pair[0]} ; {target_pair[1]})",
+        faded_step_input_type="coordinate",
+    )
+    assert faded.is_correct is False
+    assert faded.reason == expected_reason
+
+
+def test_numeric_coordinate_point_target_rejects_arrow_mapping_rule() -> None:
+    """Numeric 2-element coordinate point targets like ['3', '-2'] stay strictly point-only."""
+    assert is_symbolic_coordinate_rule_target(["3", "-2"]) is False
+    assert is_transformation_mapping_rule_target(["3", "-2"]) is False
+
+    out = grade_symbolic_exact("(x ; y) -> (3 ; -2)", ["3", "-2"])
+    assert out.is_correct is False
+    assert out.reason == "FORMAT_INTERCEPT"
+
+    faded = grade_faded_step(
+        "(x ; y) -> (3 ; -2)",
+        "(3 ; -2)",
+        faded_step_input_type="coordinate",
+    )
+    assert faded.is_correct is False

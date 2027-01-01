@@ -1,0 +1,216 @@
+{
+  "node_id": "gr9_ssg_011",
+  "title": "Translations and Reflections on the Cartesian Plane",
+  "grade": 9,
+  "term": 4,
+  "topic": "Space and Shape (Geometry)",
+  "unit": "Transformation Geometry",
+  "atp_order": 71,
+  "display_order": 13,
+  "generator_module": "generators.grade9.gr9_ssg_011",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 60,
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "trans_point_image_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Apply the given translation to point $[[point_label]]$ and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Add the horizontal shift $a$ to the $x$-coordinate and the vertical shift $b$ to the $y$-coordinate.",
+            "Write the translated image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "trans_describe_words_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Examine the pre-image triangle and its dashed translated image on the Cartesian plane. Which description states the exact translation rule in words?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Compare a pre-image vertex $A(x\\ ;\\ y)$ with its image $A'(x'\\ ;\\ y')$ to find the horizontal and vertical shifts.",
+            "The translation rule in words is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "refl_axis_image_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q", "R"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Reflect point $[[point_label]]$ in the given coordinate axis and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Apply the axis reflection rule keeping the image at an equal perpendicular distance from the mirror axis.",
+            "Write the reflected image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "refl_axis_property_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Study the reflection shown on the Cartesian plane and select the statement that accurately describes the reflection rule or equal-distance property.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Check which coordinate stays unchanged and which coordinate changes sign across the mirror axis.",
+            "The correct reflection statement is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_extended": {
+      "tasks": [
+        {
+          "task_id": "refl_diag_image_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "P", "Q", "K", "L"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Reflect point $[[point_label]]$ in the given diagonal mirror line and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Apply the diagonal reflection rule to swap (and negate for the negative diagonal) the two coordinates.",
+            "Write the image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "refl_line_k_image_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "P", "Q", "M", "T"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Reflect point $[[point_label]]$ in the given horizontal or vertical mirror line and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Measure the perpendicular distance from the pre-image to the mirror line and step the same distance on the opposite side.",
+            "Write the image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q5_synthesis": {
+      "tasks": [
+        {
+          "task_id": "comb_two_step_image_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "P", "Q", "S", "T"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Apply the two-step rigid transformation to point $[[point_label]]$ in the stated order ($[[point_label]] \\to [[point_label]]' \\to [[point_label]]''$) and write the final image coordinates $[[point_label]]''$ in $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Apply the first transformation to find the intermediate image $[[point_label]]'$.",
+            "Apply the second transformation to $[[point_label]]'$ to obtain $[[point_label]]''([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "comb_mapping_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "expr_x": {"derived": "expr_x"},
+            "expr_y": {"derived": "expr_y"},
+            "constraints": []
+          },
+          "prompt_template": "Write the single combined coordinate mapping rule in South African $(x\\ ;\\ y) \\to (x''\\ ;\\ y'')$ form for the given two-step transformation.",
+          "target_answer": ["[[expr_x]]", "[[expr_y]]"],
+          "solution_steps_template": [
+            "Track how $(x\\ ;\\ y)$ changes after the first step, then apply the second step to that intermediate result.",
+            "The combined rule is $(x\\ ;\\ y) \\to ([[expr_x]]\\ ;\\ [[expr_y]])$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "swapped_image_coordinates",
+      "applies_to_tasks": [
+        "trans_point_image_coord",
+        "refl_axis_image_coord",
+        "refl_diag_image_coord",
+        "refl_line_k_image_coord",
+        "comb_two_step_image_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and abs(submitted_value - target_y) < 1e-6 and abs(submitted_c - target_x) < 1e-6",
+      "feedback": "Check the order of your coordinates: always write the horizontal $x$-coordinate first and the vertical $y$-coordinate second in $(x\\ ;\\ y)$ form."
+    },
+    {
+      "trap_id": "wrong_axis_sign_flip",
+      "applies_to_tasks": [
+        "refl_axis_image_coord",
+        "refl_diag_image_coord",
+        "comb_two_step_image_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and trap_x is not None and trap_y is not None and abs(submitted_value - trap_x) < 1e-6 and abs(submitted_c - trap_y) < 1e-6",
+      "feedback": "Check which coordinate changes sign during this reflection: reflecting in the $x$-axis negates $y$ only, reflecting in the $y$-axis negates $x$ only, and reflecting in $y = -x$ both swaps and negates."
+    },
+    {
+      "trap_id": "reversed_translation_direction",
+      "applies_to_tasks": [
+        "trans_point_image_coord",
+        "refl_line_k_image_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and trap_x is not None and trap_y is not None and abs(submitted_value - trap_x) < 1e-6 and abs(submitted_c - trap_y) < 1e-6",
+      "feedback": "Check the direction of movement carefully: right adds to $x$, left subtracts from $x$, up adds to $y$, and down subtracts from $y$; for a line $x = k$ or $y = k$, double-check the equal distance on the opposite side."
+    }
+  ],
+  "prerequisite_ids": ["gr9_pfa_014"],
+  "prerequisite_weights": {
+    "gr9_pfa_014": 1.0
+  },
+  "fire_credit_weights": {
+    "gr9_pfa_014": 0.45
+  },
+  "is_diagnostic_anchor": true
+}

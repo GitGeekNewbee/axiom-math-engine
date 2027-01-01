@@ -60,6 +60,7 @@ from app.generators.grading import (  # noqa: E402
     GradingMode,
     grade_submission,
     is_geometry_angle_math_task,
+    is_transformation_mapping_rule_target,
     normalize_scientific_input,
     parse_statement_reason_rows,
     validate_raw_symbolic_guards,
@@ -271,6 +272,7 @@ def _grade_bundle_input_unlocked(
         or bool(raw_retry_spec)
         or bundle.sketch_task is not None
         or any("=" in str(c) for c in canonical_strs)
+        or is_transformation_mapping_rule_target(canonical_strs)
         or is_geometry_angle_math_task(
             canonical_strs,
             task_id=bundle.task_id,

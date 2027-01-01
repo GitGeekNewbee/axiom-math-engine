@@ -3777,8 +3777,10 @@ def grade_symbolic_exact(
     expected_arity = len(target_answers)
     effective_targets = [str(t) for t in target_answers]
 
-    # Allow full arrow mapping rule "(x ; y) -> (expr_x ; expr_y)" when target is a 2-arity RHS pair
-    if expected_arity == 2 and _MAPPING_ARROW_RE.search(user_str):
+    # Allow full arrow mapping rule "(x ; y) -> (expr_x ; expr_y)" and RHS-only "(expr_x ; expr_y)"
+    # when target is a 2-element symbolic coordinate-rule pair (containing x or y), while keeping
+    # numeric coordinate point targets like ['3', '-2'] strictly point-only.
+    if expected_arity == 2 and is_symbolic_coordinate_rule_target(effective_targets):
         return _grade_transformation_mapping_rule(
             user_str,
             f"(x ; y) -> ({effective_targets[0]} ; {effective_targets[1]})",
@@ -6418,7 +6420,7 @@ _SA_COORD_PREFIX_RE = re.compile(
     r"^[A-Za-z](?:(?:'|’|\\prime|\^\{\s*\\prime\s*\})+|_\{?[0-9]+\}?)?\s*(?=\()"
 )
 _SA_LATEX_SPACE_RE = re.compile(r"\\(?:qquad|quad)(?![a-zA-Z])|\\[,; ]")
-_MAPPING_ARROW_RE = re.compile(r"(?:\\mapsto|\\rightarrow|\\to|->|→)")
+_MAPPING_ARROW_RE = re.compile(r"(?:\\(?:mapsto|rightarrow|to)(?![a-zA-Z])|->|→)")
 _MAPPING_LHS_XY_RE = re.compile(r"^\s*\(?\s*x\s*;\s*y\s*\)?\s*$")
 _MAPPING_LHS_COMMA_RE = re.compile(r"^\s*\(?\s*x\s*,\s*y\s*\)?\s*$")
 _LINEAR_FRAC_VAR_RE = re.compile(r"(?<![a-zA-Z0-9_)])(\d+)\s*/\s*(\d+)\s*([xy])\b")
@@ -6452,6 +6454,39 @@ def is_transformation_mapping_rule_str(raw: str) -> bool:
     if not _MAPPING_LHS_XY_RE.match(lhs):
         return False
     return ";" in rhs and bool(rhs.strip("() "))
+
+
+def is_symbolic_coordinate_rule_target(target_answers: Sequence[str]) -> bool:
+    """Return True if ``target_answers`` is a 2-element symbolic coordinate-rule RHS pair in ``x``/``y``."""
+    if len(target_answers) != 2:
+        return False
+    t0, t1 = str(target_answers[0]).strip(), str(target_answers[1]).strip()
+    if not t0 or not t1 or "=" in t0 or "=" in t1:
+        return False
+    combined = f"{t0} {t1}"
+    if "x" not in combined and "y" not in combined:
+        return False
+    try:
+        t0_norm = _LINEAR_FRAC_VAR_RE.sub(r"(\1/\2)*\3", t0)
+        t1_norm = _LINEAR_FRAC_VAR_RE.sub(r"(\1/\2)*\3", t1)
+        parsed = parse_sa_input(
+            f"{t0_norm} ; {t1_norm}",
+            expected_arity=2,
+            allow_decimal_point=True,
+        )
+    except ValueError:
+        return False
+    if parsed.is_format_intercept or not parsed.parsed_items or len(parsed.parsed_items) != 2:
+        return False
+    syms = parsed.parsed_items[0].free_symbols | parsed.parsed_items[1].free_symbols
+    return bool(syms) and syms <= {sympy.Symbol("x"), sympy.Symbol("y")}
+
+
+def is_transformation_mapping_rule_target(target_answers: Sequence[str]) -> bool:
+    """Return True if ``target_answers`` is a 1-element mapping rule or 2-element symbolic ``(x ; y)`` rule pair."""
+    if len(target_answers) == 1 and is_transformation_mapping_rule_str(str(target_answers[0])):
+        return True
+    return is_symbolic_coordinate_rule_target(target_answers)
 
 
 def _parse_transformation_mapping_rule(
@@ -6529,19 +6564,13 @@ def _parse_transformation_mapping_rule(
     return (parsed.parsed_items[0], parsed.parsed_items[1]), None
 
 
-def _grade_transformation_mapping_rule(
+def _grade_transformation_mapping_rule_pair(
     raw_input: str,
-    target_rule: str,
+    target_pair: tuple[sympy.Expr, sympy.Expr],
     *,
     required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
 ) -> GradingOutcome:
-    """Symbolically grade a coordinate transformation mapping rule against ``target_rule``."""
-    target_pair, t_err = _parse_transformation_mapping_rule(
-        target_rule, allow_decimal_point=True
-    )
-    if t_err is not None or target_pair is None:
-        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid canonical transformation rule.")
-
+    """Symbolically grade a coordinate transformation mapping rule against a parsed ``(expr_x, expr_y)`` pair."""
     user_pair, u_err = _parse_transformation_mapping_rule(
         raw_input, allow_decimal_point=False
     )
@@ -6574,6 +6603,26 @@ def _grade_transformation_mapping_rule(
         except Exception:
             pass
     return outcome
+
+
+def _grade_transformation_mapping_rule(
+    raw_input: str,
+    target_rule: str,
+    *,
+    required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+) -> GradingOutcome:
+    """Symbolically grade a coordinate transformation mapping rule against ``target_rule``."""
+    target_pair, t_err = _parse_transformation_mapping_rule(
+        target_rule, allow_decimal_point=True
+    )
+    if t_err is not None or target_pair is None:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid canonical transformation rule.")
+
+    return _grade_transformation_mapping_rule_pair(
+        raw_input,
+        target_pair,
+        required_form=required_form,
+    )
 
 
 def is_sa_coordinate_pair_str(raw: str) -> bool:
@@ -6742,6 +6791,10 @@ def grade_faded_step(
         target_pair, t_err = _parse_sa_coordinate_pair(canon_clean, allow_decimal_point=True)
         if t_err is not None or target_pair is None:
             return GradingOutcome(False, "VALUE_MISMATCH", "Invalid canonical coordinate pair.")
+        xy_syms = {sympy.Symbol("x"), sympy.Symbol("y")}
+        target_syms = target_pair[0].free_symbols | target_pair[1].free_symbols
+        if target_syms and target_syms <= xy_syms:
+            return _grade_transformation_mapping_rule_pair(user_clean, target_pair)
         user_pair, u_err = _parse_sa_coordinate_pair(user_clean, allow_decimal_point=False)
         if u_err is not None or user_pair is None:
             return u_err or GradingOutcome(False, "VALUE_MISMATCH", "Enter coordinates in (x ; y) form.")

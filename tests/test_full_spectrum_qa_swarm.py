@@ -28,7 +28,9 @@ from app.generators.registry import (
 )
 from app.notation.ast_forms import RequiredASTForm, validate_ast_form
 from app.notation.sa_lexer import parse_sa_input
+from generators.grade9._cartesian_layout import validate_cartesian_spec
 from generators.grade9._geometry_layout import validate_diagram_spec
+from generators.grade9._solids import validate_solid_diagram_spec
 
 
 def test_registry_forbids_generic_modality_and_strand_fallbacks() -> None:
@@ -303,9 +305,19 @@ def test_zero_arithmetic_bleed_through_across_algebra_calculus_geometry_and_visu
                     f"3D geometry node {node.id} must not return a 2D visual_payload, got {bundle.visual_payload!r}"
                 )
             elif bundle.diagram_spec is not None:
-                assert validate_diagram_spec(bundle.diagram_spec) == [], (
-                    f"Wave 5+ geometry node {node.id} failed diagram_spec validation"
-                )
+                spec_kind = bundle.diagram_spec.get("kind")
+                if spec_kind == "cartesian":
+                    assert validate_cartesian_spec(bundle.diagram_spec) == [], (
+                        f"Wave 5+ geometry node {node.id} failed cartesian diagram_spec validation"
+                    )
+                elif spec_kind == "solid":
+                    assert validate_solid_diagram_spec(bundle.diagram_spec) == [], (
+                        f"Wave 5+ geometry node {node.id} failed solid diagram_spec validation"
+                    )
+                else:
+                    assert validate_diagram_spec(bundle.diagram_spec) == [], (
+                        f"Wave 5+ geometry node {node.id} failed diagram_spec validation"
+                    )
             else:
                 assert isinstance(
                     bundle.visual_payload, (EuclideanSVGPayload, CartesianGraphPayload)
