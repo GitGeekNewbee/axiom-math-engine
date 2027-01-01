@@ -1,0 +1,172 @@
+{
+  "node_id": "gr9_ssg_013",
+  "title": "Enlargements and Reductions on the Cartesian Plane",
+  "grade": 9,
+  "term": 4,
+  "topic": "Space and Shape (Geometry)",
+  "unit": "Transformation Geometry",
+  "atp_order": 73,
+  "display_order": 15,
+  "generator_module": "generators.grade9.gr9_ssg_013",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 60,
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "scale_enlarge_point_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q", "R"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Enlarge point $[[point_label]]$ from the origin $O(0\\ ;\\ 0)$ by the given integer scale factor $k$ and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Multiply both coordinates of $[[point_label]]$ by the scale factor $k$ using $(x\\ ;\\ y) \\to (kx\\ ;\\ ky)$.",
+            "Write the enlarged image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "scale_reduce_point_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q", "R"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Reduce point $[[point_label]]$ through the origin $O(0\\ ;\\ 0)$ by the given reduction factor and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Divide both coordinates of $[[point_label]]$ by the reduction factor using a decimal comma if needed.",
+            "Write the reduced image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_extended": {
+      "tasks": [
+        {
+          "task_id": "scale_identify_type_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Examine the solid pre-image polygon and dashed image polygon centred at the origin $O(0\\ ;\\ 0)$. Identify whether this is an enlargement or reduction and select its exact scale factor.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Divide an image coordinate by its matching pre-image coordinate to determine the scale factor $k$.",
+            "The transformation is: [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "scale_find_factor_and_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "expr_x": {"derived": "expr_x"},
+            "expr_y": {"derived": "expr_y"},
+            "constraints": []
+          },
+          "prompt_template": "Determine the scale factor from the given pre-image and image coordinates, then write the exact symbolic coordinate mapping rule in $(x\\ ;\\ y) \\to (x'\\ ;\\ y')$ form.",
+          "target_answer": ["[[expr_x]]", "[[expr_y]]"],
+          "solution_steps_template": [
+            "Calculate the scale factor $k$ by dividing the image coordinate by the matching pre-image coordinate.",
+            "Write the mapping rule: $(x\\ ;\\ y) \\to ([[expr_x]]\\ ;\\ [[expr_y]])$."
+          ]
+        }
+      ]
+    },
+    "q5_synthesis": {
+      "tasks": [
+        {
+          "task_id": "scale_grid_perimeter_or_area",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "ans_val": {"derived": "ans_val"},
+            "trap_linear_area": {"derived": "trap_linear_area"},
+            "trap_unscaled": {"derived": "trap_unscaled"},
+            "constraints": []
+          },
+          "prompt_template": "Use the pre-image vertices plotted on the Cartesian plane and the given scaling through the origin $O(0\\ ;\\ 0)$ to calculate the exact image perimeter or area. Enter the number only.",
+          "target_answer": "[[ans_val]]",
+          "solution_steps_template": [
+            "Find the pre-image side lengths from the plotted coordinates, then apply scale factor $k$ for perimeter or $k^2$ for area.",
+            "Final image measure: $[[ans_val]]$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "added_scale_factor_instead_of_multiplying",
+      "applies_to_tasks": [
+        "scale_enlarge_point_coord",
+        "scale_reduce_point_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and trap_x is not None and trap_y is not None and abs(submitted_value - trap_x) < 1e-6 and abs(submitted_c - trap_y) < 1e-6",
+      "feedback": "Enlargements and reductions multiply or divide both coordinates by the scale factor $k$ — never add or subtract $k$ (adding shifts the shape as a translation)."
+    },
+    {
+      "trap_id": "swapped_scaled_coordinates",
+      "applies_to_tasks": [
+        "scale_enlarge_point_coord",
+        "scale_reduce_point_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x_num is not None and target_y_num is not None and abs(target_x_num - target_y_num) > 1e-6 and abs(submitted_value - target_y_num) < 1e-6 and abs(submitted_c - target_x_num) < 1e-6",
+      "feedback": "Check the coordinate order: scaling through the origin keeps $x$ first and $y$ second in $(x\\ ;\\ y)$ form without swapping them."
+    },
+    {
+      "trap_id": "scaled_area_by_k_instead_of_k_squared",
+      "applies_to_tasks": [
+        "scale_grid_perimeter_or_area"
+      ],
+      "trigger_condition": "submitted_value is not None and trap_linear_area is not None and abs(submitted_value - trap_linear_area) < 1e-6",
+      "feedback": "Check the scaling factor for area versus perimeter: perimeter scales by $k$, whereas area scales by $k^2$ because both base and height scale by $k$."
+    },
+    {
+      "trap_id": "forgot_to_scale_perimeter_or_area",
+      "applies_to_tasks": [
+        "scale_grid_perimeter_or_area"
+      ],
+      "trigger_condition": "submitted_value is not None and trap_unscaled is not None and abs(submitted_value - trap_unscaled) < 1e-6",
+      "feedback": "That is the original pre-image measure before scaling. Apply scale factor $k$ for perimeter or $k^2$ for area to find the image measure."
+    }
+  ],
+  "prerequisite_ids": [
+    "gr9_ssg_011",
+    "gr9_ssg_004"
+  ],
+  "prerequisite_weights": {
+    "gr9_ssg_011": 0.6,
+    "gr9_ssg_004": 0.4
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_011": 0.3,
+    "gr9_ssg_004": 0.2
+  },
+  "is_diagnostic_anchor": true
+}

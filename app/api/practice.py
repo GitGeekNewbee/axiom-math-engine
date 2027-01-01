@@ -84,6 +84,7 @@ from app.generators.grading import (
     grade_submission,
     is_direct_final_answer_opted_out,
     is_geometry_angle_math_task,
+    is_transformation_mapping_rule_target,
     normalize_scientific_input,
     validate_raw_symbolic_guards,
 )
@@ -2979,6 +2980,7 @@ async def submit_practice_attempt(
         or ui_input_type_str != "math_input"
         or bool(raw_retry_spec)
         or any("=" in str(c) for c in canonical_strs)
+        or is_transformation_mapping_rule_target(canonical_strs)
         or is_geometry_angle_math_task(
             canonical_strs,
             task_id=sol_data.get("task_id"),

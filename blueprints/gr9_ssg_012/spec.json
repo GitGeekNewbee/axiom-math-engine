@@ -1,0 +1,213 @@
+{
+  "node_id": "gr9_ssg_012",
+  "title": "Rotations About the Origin and Identifying Transformation Rules",
+  "grade": 9,
+  "term": 4,
+  "topic": "Space and Shape (Geometry)",
+  "unit": "Transformation Geometry",
+  "atp_order": 72,
+  "display_order": 14,
+  "generator_module": "generators.grade9.gr9_ssg_012",
+  "working_mode": "single_answer",
+  "mastery_streak_required": 5,
+  "streak_reset_policy": "hard_reset",
+  "review_reps_required": 2,
+  "grading_mode": "per_task",
+  "calculator_policy": "forbidden",
+  "target_seconds_per_item": 60,
+  "difficulty_ladder": {
+    "q1_q2_fluency": {
+      "tasks": [
+        {
+          "task_id": "rot_90_point_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q", "R"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Rotate point $[[point_label]]$ through $90^\\circ$ about the origin $O(0\\ ;\\ 0)$ in the given direction and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Apply the $90^\\circ$ origin rotation rule ($90^\\circ$ clockwise gives $(y\\ ;\\ -x)$; $90^\\circ$ anti-clockwise gives $(-y\\ ;\\ x)$).",
+            "Confirm the target quadrant and write the image coordinates: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "rot_90_triangle_vertex",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Examine the pre-image triangle shown on the Cartesian plane and rotate it through $90^\\circ$ about the origin $O(0\\ ;\\ 0)$. Write the image coordinates of vertex $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Read the pre-image coordinates of vertex $[[point_label]]$ and apply the $90^\\circ$ rotation rule about $O(0\\ ;\\ 0)$.",
+            "Write the rotated vertex coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    },
+    "q3_q4_standard": {
+      "tasks": [
+        {
+          "task_id": "rot_180_270_360_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "C", "P", "Q", "K"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Rotate point $[[point_label]]$ through the given angle ($180^\\circ$, $270^\\circ$, or $360^\\circ$) about the origin $O(0\\ ;\\ 0)$ and write the exact image coordinates $[[point_label]]'$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Match the rotation angle and direction to its origin rotation coordinate rule.",
+            "Write the image coordinates in $(x\\ ;\\ y)$ form: $([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        },
+        {
+          "task_id": "rot_equivalence_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Identify the equivalent single rotation about the origin $O(0\\ ;\\ 0)$ or its exact coordinate rule.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Compare the quarter-turn direction and quadrant movement around the origin $O(0\\ ;\\ 0)$.",
+            "The equivalent rotation statement is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q3_q4_extended": {
+      "tasks": [
+        {
+          "task_id": "trans_identify_from_diagram_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Examine the pre-image triangle and its dashed image on the Cartesian plane. Which single rigid transformation maps the pre-image onto the image?",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Compare the coordinates of corresponding vertices ($A \\to A'$, $B \\to B'$, $C \\to C'$) and check quadrant orientation.",
+            "The single rigid transformation is: [[target_label]]."
+          ]
+        },
+        {
+          "task_id": "trans_identify_from_coords_mcq",
+          "ui_input_type": "single_select_mcq",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "target_label": {"derived": "target_label"},
+            "constraints": []
+          },
+          "prompt_template": "Analyse the given pre-image and image coordinate pairs and identify the single rigid transformation that maps every point to its image.",
+          "target_answer": "[[target_label]]",
+          "solution_steps_template": [
+            "Test how both coordinate pairs transform from $(x\\ ;\\ y)$ to $(x'\\ ;\\ y')$.",
+            "The matching single rigid transformation is: [[target_label]]."
+          ]
+        }
+      ]
+    },
+    "q5_synthesis": {
+      "tasks": [
+        {
+          "task_id": "trans_write_mapping_rule",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "expr_x": {"derived": "expr_x"},
+            "expr_y": {"derived": "expr_y"},
+            "constraints": []
+          },
+          "prompt_template": "Write the exact symbolic coordinate mapping rule in South African $(x\\ ;\\ y) \\to (x'\\ ;\\ y')$ form for the given rigid transformation.",
+          "target_answer": ["[[expr_x]]", "[[expr_y]]"],
+          "solution_steps_template": [
+            "Express how a general point $(x\\ ;\\ y)$ transforms under the described rigid transformation.",
+            "The coordinate mapping rule is $(x\\ ;\\ y) \\to ([[expr_x]]\\ ;\\ [[expr_y]])$."
+          ]
+        },
+        {
+          "task_id": "trans_reverse_preimage_coord",
+          "ui_input_type": "math_input",
+          "grading_mode": "symbolic_exact",
+          "rounding": null,
+          "parameters": {
+            "point_label": {"choices": ["A", "B", "P", "Q", "S", "T"]},
+            "target_x": {"derived": "target_x"},
+            "target_y": {"derived": "target_y"},
+            "constraints": []
+          },
+          "prompt_template": "Work backwards from the given image $[[point_label]]'$ and transformation rule to determine the original pre-image coordinates $[[point_label]]$ in South African $(x\\ ;\\ y)$ form.",
+          "target_answer": ["[[target_x]]", "[[target_y]]"],
+          "solution_steps_template": [
+            "Apply the inverse transformation to reverse the mapping from $[[point_label]]'$ back to $[[point_label]]$.",
+            "Verify by mapping forward again: the pre-image is $[[point_label]]([[target_x]]\\ ;\\ [[target_y]])$."
+          ]
+        }
+      ]
+    }
+  },
+  "trap_diagnostics": [
+    {
+      "trap_id": "reversed_rotation_direction",
+      "applies_to_tasks": [
+        "rot_90_point_coord",
+        "rot_90_triangle_vertex",
+        "rot_180_270_360_coord",
+        "trans_reverse_preimage_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and trap_x is not None and trap_y is not None and abs(submitted_value - trap_x) < 1e-6 and abs(submitted_c - trap_y) < 1e-6",
+      "feedback": "Check the direction of rotation carefully: $90^\\circ$ clockwise maps $(x\\ ;\\ y) \\to (y\\ ;\\ -x)$ (same as $270^\\circ$ anti-clockwise), while $90^\\circ$ anti-clockwise maps $(x\\ ;\\ y) \\to (-y\\ ;\\ x)$ (same as $270^\\circ$ clockwise)."
+    },
+    {
+      "trap_id": "swapped_image_coordinates",
+      "applies_to_tasks": [
+        "rot_90_point_coord",
+        "rot_90_triangle_vertex",
+        "rot_180_270_360_coord",
+        "trans_reverse_preimage_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and target_x is not None and target_y is not None and target_x != target_y and abs(submitted_value - target_y) < 1e-6 and abs(submitted_c - target_x) < 1e-6",
+      "feedback": "Check both the order and signs of your coordinates: track which quadrant the rotated point lands in and write $(x\\ ;\\ y)$ with horizontal first and vertical second."
+    },
+    {
+      "trap_id": "applied_forward_instead_of_inverse",
+      "applies_to_tasks": [
+        "trans_reverse_preimage_coord"
+      ],
+      "trigger_condition": "submitted_value is not None and submitted_c is not None and trap_forward_x is not None and trap_forward_y is not None and abs(submitted_value - trap_forward_x) < 1e-6 and abs(submitted_c - trap_forward_y) < 1e-6",
+      "feedback": "You applied the forward rule instead of reversing it. To recover the original pre-image $P$ from image $P'$, apply the inverse transformation and check by mapping forward."
+    }
+  ],
+  "prerequisite_ids": ["gr9_ssg_011"],
+  "prerequisite_weights": {
+    "gr9_ssg_011": 1.0
+  },
+  "fire_credit_weights": {
+    "gr9_ssg_011": 0.45
+  },
+  "is_diagnostic_anchor": true
+}
