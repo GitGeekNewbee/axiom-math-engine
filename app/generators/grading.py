@@ -577,6 +577,8 @@ def _is_plain_text_or_inequality_target(target: str) -> bool:
     stripped = target.strip().strip("$").strip()
     if not stripped:
         return True
+    if is_transformation_mapping_rule_str(stripped):
+        return False
     if any(op in stripped for op in ("<", ">", r"\lt", r"\gt", r"\leq", r"\geq")):
         return True
     if stripped.lower() in {
@@ -3734,6 +3736,15 @@ def grade_symbolic_exact(
             mc_options=mc_options,
         )
 
+    # Coordinate transformation mapping rule: "(x ; y) -> (expr_x ; expr_y)" (or RHS-only "(expr_x ; expr_y)")
+    if len(target_answers) == 1 and is_transformation_mapping_rule_str(target_answers[0]):
+        user_rule_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
+        return _grade_transformation_mapping_rule(
+            user_rule_str,
+            target_answers[0],
+            required_form=required_form,
+        )
+
     if len(target_answers) == 1 and _is_plain_text_or_inequality_target(target_answers[0]):
         user_str = raw_input if isinstance(raw_input, str) else "; ".join(raw_input)
         user_clean = user_str.strip()
@@ -3765,6 +3776,14 @@ def grade_symbolic_exact(
     )
     expected_arity = len(target_answers)
     effective_targets = [str(t) for t in target_answers]
+
+    # Allow full arrow mapping rule "(x ; y) -> (expr_x ; expr_y)" when target is a 2-arity RHS pair
+    if expected_arity == 2 and _MAPPING_ARROW_RE.search(user_str):
+        return _grade_transformation_mapping_rule(
+            user_str,
+            f"(x ; y) -> ({effective_targets[0]} ; {effective_targets[1]})",
+            required_form=required_form,
+        )
 
     # Single-equation symbolic targets (e.g., y = mx + c, horizontal y = c, vertical x = k)
     if expected_arity == 1 and "=" in effective_targets[0] and not require_deg:
@@ -6395,13 +6414,171 @@ def grade_submission(
 _SA_COORD_PAIR_RE = re.compile(
     r"^\s*\(\s*([^;()]+?)\s*;\s*([^;()]+?)\s*\)\s*$"
 )
+_SA_COORD_PREFIX_RE = re.compile(
+    r"^[A-Za-z](?:(?:'|’|\\prime|\^\{\s*\\prime\s*\})+|_\{?[0-9]+\}?)?\s*(?=\()"
+)
+_SA_LATEX_SPACE_RE = re.compile(r"\\(?:qquad|quad)(?![a-zA-Z])|\\[,; ]")
+_MAPPING_ARROW_RE = re.compile(r"(?:\\mapsto|\\rightarrow|\\to|->|→)")
+_MAPPING_LHS_XY_RE = re.compile(r"^\s*\(?\s*x\s*;\s*y\s*\)?\s*$")
+_MAPPING_LHS_COMMA_RE = re.compile(r"^\s*\(?\s*x\s*,\s*y\s*\)?\s*$")
+_LINEAR_FRAC_VAR_RE = re.compile(r"(?<![a-zA-Z0-9_)])(\d+)\s*/\s*(\d+)\s*([xy])\b")
+
+
+def _clean_sa_coord_surface(raw: str) -> str:
+    """Normalise math delimiters, LaTeX spacing, and optional point-label prefixes around a coordinate pair."""
+    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
+    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
+    cleaned = cleaned.replace(r"\left[", "(").replace(r"\right]", ")")
+    cleaned = _SA_LATEX_SPACE_RE.sub(" ", cleaned).replace("{,}", ",").strip()
+    m_pref = _SA_COORD_PREFIX_RE.match(cleaned)
+    if m_pref:
+        candidate = cleaned[m_pref.end() :].strip()
+        if candidate.startswith("(") and candidate.endswith(")"):
+            cleaned = candidate
+    return cleaned
+
+
+def is_transformation_mapping_rule_str(raw: str) -> bool:
+    """Return True if ``raw`` represents a coordinate transformation rule ``(x ; y) -> (expr_x ; expr_y)``."""
+    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
+    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
+    cleaned = _SA_LATEX_SPACE_RE.sub(" ", cleaned).replace("{,}", ",").strip()
+    if not cleaned or not _MAPPING_ARROW_RE.search(cleaned):
+        return False
+    parts = _MAPPING_ARROW_RE.split(cleaned)
+    if len(parts) != 2:
+        return False
+    lhs, rhs = parts[0].strip(), parts[1].strip()
+    if not _MAPPING_LHS_XY_RE.match(lhs):
+        return False
+    return ";" in rhs and bool(rhs.strip("() "))
+
+
+def _parse_transformation_mapping_rule(
+    raw: str,
+    *,
+    allow_decimal_point: bool = False,
+) -> tuple[tuple[sympy.Expr, sympy.Expr] | None, GradingOutcome | None]:
+    """Parse ``(x ; y) -> (expr_x ; expr_y)`` or RHS-only ``(expr_x ; expr_y)`` into two SymPy expressions."""
+    if not raw or not raw.strip():
+        return None, GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Enter a coordinate mapping rule in (x ; y) -> (x' ; y') form.",
+        )
+    scope_msg = detect_off_grade_caps_probe(raw)
+    if scope_msg is not None:
+        return None, GradingOutcome(False, "VALUE_MISMATCH", scope_msg)
+
+    cleaned = re.sub(r"^\$+|\$+$", "", raw.strip()).strip()
+    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
+    cleaned = cleaned.replace(r"\left[", "(").replace(r"\right]", ")")
+    cleaned = _SA_LATEX_SPACE_RE.sub(" ", cleaned).replace("{,}", ",").strip()
+
+    if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):
+        return None, GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
+
+    if _MAPPING_ARROW_RE.search(cleaned):
+        parts = _MAPPING_ARROW_RE.split(cleaned)
+        if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
+            return None, GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Write the transformation rule with one arrow, for example (x ; y) -> (x + 2 ; y - 3).",
+            )
+        lhs, rhs = parts[0].strip(), parts[1].strip()
+        if _MAPPING_LHS_COMMA_RE.match(lhs):
+            return None, GradingOutcome(
+                False,
+                "FORMAT_INTERCEPT",
+                "Use a semicolon (;) inside coordinates: write (x ; y) instead of (x, y).",
+            )
+        if not _MAPPING_LHS_XY_RE.match(lhs):
+            return None, GradingOutcome(
+                False,
+                "VALUE_MISMATCH",
+                "Start the transformation rule with (x ; y) before the arrow.",
+            )
+        rhs_body = rhs
+    else:
+        rhs_body = cleaned
+
+    # Allow Grade 9 linear fraction shorthand like "1/3x" meaning "(1/3)*x"
+    rhs_norm = _LINEAR_FRAC_VAR_RE.sub(r"(\1/\2)*\3", rhs_body)
+    try:
+        parsed = parse_sa_input(
+            rhs_norm,
+            expected_arity=2,
+            allow_decimal_point=allow_decimal_point,
+        )
+    except ValueError as exc:
+        return None, GradingOutcome(False, "VALUE_MISMATCH", str(exc))
+
+    if parsed.is_format_intercept:
+        return None, GradingOutcome(
+            False,
+            "FORMAT_INTERCEPT",
+            parsed.format_hint_message or _SA_DECIMAL_COMMA_HINT,
+        )
+    if not parsed.parsed_items or len(parsed.parsed_items) != 2:
+        return None, GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Write both the x- and y-coordinate expressions separated by a semicolon (;).",
+        )
+    return (parsed.parsed_items[0], parsed.parsed_items[1]), None
+
+
+def _grade_transformation_mapping_rule(
+    raw_input: str,
+    target_rule: str,
+    *,
+    required_form: RequiredASTForm = RequiredASTForm.ANY_EQUIVALENT,
+) -> GradingOutcome:
+    """Symbolically grade a coordinate transformation mapping rule against ``target_rule``."""
+    target_pair, t_err = _parse_transformation_mapping_rule(
+        target_rule, allow_decimal_point=True
+    )
+    if t_err is not None or target_pair is None:
+        return GradingOutcome(False, "VALUE_MISMATCH", "Invalid canonical transformation rule.")
+
+    user_pair, u_err = _parse_transformation_mapping_rule(
+        raw_input, allow_decimal_point=False
+    )
+    if u_err is not None or user_pair is None:
+        return u_err or GradingOutcome(
+            False,
+            "VALUE_MISMATCH",
+            "Enter a valid transformation rule in (x ; y) -> (x' ; y') form.",
+        )
+
+    outcome = verify_symbolic_equivalence(
+        user_exprs=user_pair,
+        target_exprs=target_pair,
+        required_form=required_form,
+    )
+    if not outcome.is_correct:
+        u0, u1 = user_pair
+        t0, t1 = target_pair
+        try:
+            if (
+                sympy.simplify(t0 - t1) != 0
+                and sympy.simplify(u0 - t1) == 0
+                and sympy.simplify(u1 - t0) == 0
+            ):
+                return GradingOutcome(
+                    False,
+                    "VALUE_MISMATCH",
+                    "Check the order of your coordinates in the rule: always write the x-image first and the y-image second in (x ; y) form.",
+                )
+        except Exception:
+            pass
+    return outcome
 
 
 def is_sa_coordinate_pair_str(raw: str) -> bool:
     """Return True if ``raw`` represents a single SA coordinate pair ``(x ; y)``."""
-    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
-    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
-    cleaned = cleaned.replace(r"\;", " ").replace(r"\,", " ")
+    cleaned = _clean_sa_coord_surface(raw)
     m = _SA_COORD_PAIR_RE.match(cleaned)
     if not m:
         return False
@@ -6437,10 +6614,12 @@ def _parse_sa_coordinate_pair(
     *,
     allow_decimal_point: bool = False,
 ) -> tuple[tuple[sympy.Expr, sympy.Expr] | None, GradingOutcome | None]:
-    """Parse an SA coordinate pair ``(x ; y)`` (tolerating whitespace around ``;``)."""
-    cleaned = re.sub(r"^\$+|\$+$", "", (raw or "").strip()).strip()
-    cleaned = cleaned.replace(r"\left(", "(").replace(r"\right)", ")")
-    cleaned = cleaned.replace(r"\;", " ").replace(r"\,", " ").replace("{,}", ",")
+    """Parse an SA coordinate pair ``(x ; y)`` (tolerating optional prefixes, ``\\left(``/``\\right)``, and spacing)."""
+    if not raw or not raw.strip():
+        return None, GradingOutcome(False, "VALUE_MISMATCH", "Enter a coordinate pair in (x ; y) form.")
+    if not allow_decimal_point and _DECIMAL_POINT_RE.search(raw):
+        return None, GradingOutcome(False, "FORMAT_INTERCEPT", _SA_DECIMAL_COMMA_HINT)
+    cleaned = _clean_sa_coord_surface(raw)
     if not cleaned:
         return None, GradingOutcome(False, "VALUE_MISMATCH", "Enter a coordinate pair in (x ; y) form.")
     if not allow_decimal_point and _DECIMAL_POINT_RE.search(cleaned):
@@ -6503,12 +6682,21 @@ def grade_faded_step(
     if inferred_type is None:
         if faded_step_options or faded_step_choices:
             inferred_type = "mcq"
+        elif is_transformation_mapping_rule_str(canon_clean):
+            inferred_type = "mapping_rule"
         elif is_sa_coordinate_pair_str(canon_clean):
             inferred_type = "coordinate"
         elif is_straight_line_equation_str(canon_clean):
             inferred_type = "equation"
         else:
             inferred_type = "numeric"
+
+    if inferred_type == "mapping_rule":
+        return grade_symbolic_exact(
+            user_clean,
+            [canon_clean],
+            ui_input_type="math_input",
+        )
 
     if inferred_type == "mcq":
         if faded_step_options:

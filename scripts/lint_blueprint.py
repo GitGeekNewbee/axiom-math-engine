@@ -291,10 +291,40 @@ def _validate_inline_solid_diagram_block(
     ]
 
 
+def _validate_inline_cartesian_diagram_block(
+    raw_json: str,
+    *,
+    section_label: str,
+    start_line: int,
+) -> list[str]:
+    """Validate that a fenced ``cartesian-diagram`` block contains a valid ``kind='cartesian'`` spec."""
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        return [
+            f"lesson.md line {start_line} ({section_label}): Invalid JSON inside "
+            f"```{CARTESIAN_DIAGRAM_FENCE_TAG}``` block: {exc.msg}."
+        ]
+    if not isinstance(parsed, dict):
+        return [
+            f"lesson.md line {start_line} ({section_label}): "
+            f"```{CARTESIAN_DIAGRAM_FENCE_TAG}``` block must contain a JSON object."
+        ]
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from generators.grade9._cartesian_layout import validate_cartesian_spec
+
+    return [
+        f"lesson.md line {start_line} ({section_label}): {CARTESIAN_DIAGRAM_FENCE_TAG} validation failed: {verr}"
+        for verr in validate_cartesian_spec(parsed)
+    ]
+
+
 def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[str]:
     """Guard 1: Verify every Worked Example and Watch Out item in a geometry lesson.md has a diagram block.
 
-    Accepts either ``geometry-diagram`` (Euclidean) or ``solid-diagram`` (3D Solids & 2D Nets).
+    Accepts ``geometry-diagram`` (Euclidean), ``solid-diagram`` (3D Solids & 2D Nets),
+    or ``cartesian-diagram`` (Cartesian / Transformation Geometry).
     """
     _ = node_id
     errors: list[str] = []
@@ -379,7 +409,11 @@ def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[s
             if stripped.startswith("```"):
                 if capturing_tag is None:
                     fence_tag = stripped[3:].strip().lower()
-                    if fence_tag in (GEOMETRY_DIAGRAM_FENCE_TAG, SOLID_DIAGRAM_FENCE_TAG):
+                    if fence_tag in (
+                        GEOMETRY_DIAGRAM_FENCE_TAG,
+                        SOLID_DIAGRAM_FENCE_TAG,
+                        CARTESIAN_DIAGRAM_FENCE_TAG,
+                    ):
                         capturing_tag = fence_tag
                         block_start = lno
                         block_buf = []
@@ -398,13 +432,22 @@ def check_geometry_lesson_diagrams(content: str, *, node_id: str = "") -> list[s
         elif not diagram_blocks:
             errors.append(
                 f"lesson.md line {sec_line}: Missing required ```{GEOMETRY_DIAGRAM_FENCE_TAG}``` "
-                f"(or ```{SOLID_DIAGRAM_FENCE_TAG}```) diagram block in {sec_kind} '{heading}'."
+                f"(or ```{SOLID_DIAGRAM_FENCE_TAG}``` / ```{CARTESIAN_DIAGRAM_FENCE_TAG}```) "
+                f"diagram block in {sec_kind} '{heading}'."
             )
         else:
             for b_line, b_tag, raw_json in diagram_blocks:
                 if b_tag == SOLID_DIAGRAM_FENCE_TAG:
                     errors.extend(
                         _validate_inline_solid_diagram_block(
+                            raw_json,
+                            section_label=f"{sec_kind} '{heading}'",
+                            start_line=b_line,
+                        )
+                    )
+                elif b_tag == CARTESIAN_DIAGRAM_FENCE_TAG:
+                    errors.extend(
+                        _validate_inline_cartesian_diagram_block(
                             raw_json,
                             section_label=f"{sec_kind} '{heading}'",
                             start_line=b_line,

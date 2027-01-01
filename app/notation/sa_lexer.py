@@ -195,6 +195,11 @@ def _normalize_single_segment(seg: str) -> str:
     return s
 
 
+_COORD_PREFIX_RE = re.compile(
+    r"^[A-Za-z](?:(?:'|’|\\prime|\^\{\s*\\prime\s*\})+|_\{?[0-9]+\}?)?\s*(?=\()"
+)
+
+
 def _has_matching_outer_parens(text: str) -> bool:
     """Return True if ``text`` is wrapped in a single matching outer ``(...)`` pair."""
     if len(text) < 2 or not (text.startswith("(") and text.endswith(")")):
@@ -210,6 +215,21 @@ def _has_matching_outer_parens(text: str) -> bool:
             if depth < 0:
                 return False
     return depth == 0
+
+
+def _strip_coord_tuple_wrappers(text: str) -> str:
+    """Strip outer ``$``, ``\\left(``/``\\right)``, optional point prefixes (``A'``, ``B''``, ``P``), and matching ``(...)``."""
+    s = re.sub(r"^\$+|\$+$", "", text.strip()).strip()
+    s = s.replace(r"\left(", "(").replace(r"\right)", ")")
+    s = s.replace(r"\left[", "(").replace(r"\right]", ")")
+    m_pref = _COORD_PREFIX_RE.match(s)
+    if m_pref:
+        candidate = s[m_pref.end() :].strip()
+        if _has_matching_outer_parens(candidate):
+            s = candidate
+    if _has_matching_outer_parens(s):
+        s = s[1:-1].strip()
+    return s
 
 
 def parse_sa_input(
@@ -260,10 +280,11 @@ def parse_sa_input(
             ),
         )
 
-    # Strip balanced outer parentheses around multi-value coordinate tuples like '(2,5; -1,25)'
+    # Strip outer '$', '\left('/'\right)', optional point prefixes (e.g. "A'(3 ; -2)"),
+    # and balanced outer parentheses around multi-value coordinate tuples like '(2,5; -1,25)'
     tuple_body = cleaned
-    if expected_arity > 1 and _has_matching_outer_parens(tuple_body):
-        tuple_body = tuple_body[1:-1].strip()
+    if expected_arity > 1:
+        tuple_body = _strip_coord_tuple_wrappers(tuple_body)
 
     raw_segments = [seg.strip() for seg in tuple_body.split(";") if seg.strip()]
     if len(raw_segments) != expected_arity:

@@ -102,8 +102,9 @@ def estimate_cartesian_label_aabb(
     *,
     font_size: float = CARTESIAN_LABEL_FONT_SIZE,
     padding: float = CARTESIAN_LABEL_PADDING,
+    text_anchor: str | None = None,
 ) -> AABB:
-    """Return conservative ``(x_min, y_min, x_max, y_max)`` bounding box for a centred text label."""
+    """Return conservative ``(x_min, y_min, x_max, y_max)`` bounding box for a text label."""
     stripped = str(text)
     if not stripped:
         return (cx - padding, cy - padding, cx + padding, cy + padding)
@@ -113,6 +114,10 @@ def estimate_cartesian_label_aabb(
     text_h = float(font_size) * CARTESIAN_WIDTH_SAFETY_MULTIPLIER
     half_w = text_w / 2.0 + float(padding)
     half_h = text_h / 2.0 + float(padding)
+    if text_anchor == "start":
+        return (float(cx) - float(padding), float(cy) - half_h, float(cx) + text_w + float(padding), float(cy) + half_h)
+    if text_anchor == "end":
+        return (float(cx) - text_w - float(padding), float(cy) - half_h, float(cx) + float(padding), float(cy) + half_h)
     return (float(cx) - half_w, float(cy) - half_h, float(cx) + half_w, float(cy) + half_h)
 
 
@@ -309,8 +314,12 @@ def compute_fixed_axis_label_boxes(
 
 def _collect_drawn_segments_svg(
     spec: dict[str, Any],
-) -> tuple[list[tuple[str, Point2D, Point2D]], list[tuple[str, Point2D, Point2D]]]:
-    """Return ``(plotted_line_segments, structural_axis_and_triangle_segments)`` in SVG coordinates."""
+) -> tuple[
+    list[tuple[str, Point2D, Point2D]],
+    list[tuple[str, Point2D, Point2D]],
+    list[tuple[str, Point2D, Point2D, bool]],
+]:
+    """Return ``(plotted_line_segments, structural_axis_polygon_and_triangle_segments, vector_segments)`` in SVG coordinates."""
     domain = spec["domain"]
     _, _, plot_area = _extract_view_and_plot(spec)
     px, py, pw, ph = plot_area["x"], plot_area["y"], plot_area["width"], plot_area["height"]
@@ -329,6 +338,19 @@ def _collect_drawn_segments_svg(
         ("y_axis", (axis_x_svg, py), (axis_x_svg, py + ph)),
     ]
 
+    for poly in spec.get("polygons", []):
+        verts = poly.get("vertices") or []
+        if len(verts) >= 3:
+            poly_id = str(poly.get("id", "poly"))
+            svg_verts = [
+                project_math_to_svg(float(v["x"]), float(v["y"]), domain, plot_area)
+                for v in verts
+            ]
+            for idx in range(len(svg_verts)):
+                v1 = svg_verts[idx]
+                v2 = svg_verts[(idx + 1) % len(svg_verts)]
+                structural.append((f"poly:{poly_id}:edge{idx}", v1, v2))
+
     for ann in spec.get("annotations", []):
         if ann.get("type") == "gradient_triangle":
             fp = ann["fromPoint"]
@@ -344,7 +366,17 @@ def _collect_drawn_segments_svg(
             structural.append((f"tri:{ann.get('id', '')}:leg1", p_from, p_corner))
             structural.append((f"tri:{ann.get('id', '')}:leg2", p_corner, p_to))
 
-    return line_segs, structural
+    vector_segs: list[tuple[str, Point2D, Point2D, bool]] = []
+    for vec in spec.get("vectors", []):
+        fp = vec.get("fromPoint")
+        tp = vec.get("toPoint")
+        if isinstance(fp, dict) and isinstance(tp, dict):
+            v1 = project_math_to_svg(float(fp["x"]), float(fp["y"]), domain, plot_area)
+            v2 = project_math_to_svg(float(tp["x"]), float(tp["y"]), domain, plot_area)
+            is_dashed = str(vec.get("style", "dashed")) == "dashed"
+            vector_segs.append((str(vec.get("id", "vec")), v1, v2, is_dashed))
+
+    return line_segs, structural, vector_segs
 
 
 def _point_svg_positions(spec: dict[str, Any]) -> list[tuple[str, Point2D]]:
@@ -373,6 +405,7 @@ def _score_label_candidate(
     point_dots: list[Point2D],
     line_segments: list[tuple[str, Point2D, Point2D]],
     structural_segments: list[tuple[str, Point2D, Point2D]],
+    vector_segments: list[tuple[str, Point2D, Point2D, bool]] = (),
     allow_halo: bool,
 ) -> float | None:
     """Return a deterministic penalty score (lower is better), or ``None`` if invalid."""
@@ -395,6 +428,13 @@ def _score_label_candidate(
     if not allow_halo and struct_hits > 0:
         return None
 
+    # Soft avoidance for vector segments: light touch on dashed construction rays so dense
+    # enlargement rays from the origin do not push vertex labels far from their anchors.
+    vec_penalty = 0.0
+    for _, v1, v2, is_dashed in vector_segments:
+        if segment_intersects_aabb(v1, v2, box):
+            vec_penalty += 12.0 if is_dashed else 45.0
+
     cx = (box[0] + box[2]) / 2.0
     cy = (box[1] + box[3]) / 2.0
     dist = math.hypot(cx - anchor[0], cy - anchor[1])
@@ -405,8 +445,8 @@ def _score_label_candidate(
     if box[0] < px or box[2] > px + pw or box[1] < py or box[3] > py + ph:
         outside_plot_penalty = 18.0
 
-    # Strongly prefer completely clear whitespace (zero crossings over lines or axes).
-    return dist + outside_plot_penalty + line_hits * 180.0 + struct_hits * 95.0
+    # Strongly prefer completely clear whitespace (zero crossings over lines, polygon edges, or axes).
+    return dist + outside_plot_penalty + line_hits * 180.0 + struct_hits * 95.0 + vec_penalty
 
 
 def _compute_clipped_leader_target(
@@ -440,6 +480,7 @@ def _place_around_anchor(
     point_dots: list[Point2D],
     line_segments: list[tuple[str, Point2D, Point2D]],
     structural_segments: list[tuple[str, Point2D, Point2D]],
+    vector_segments: list[tuple[str, Point2D, Point2D, bool]] = (),
     allow_halo: bool,
     radii: tuple[float, ...] = _POINT_RADII_PX,
     preferred_angles: tuple[float, ...] = _OCTANT_ANGLES_DEG,
@@ -468,6 +509,7 @@ def _place_around_anchor(
                 point_dots=point_dots,
                 line_segments=line_segments,
                 structural_segments=structural_segments,
+                vector_segments=vector_segments,
                 allow_halo=allow_halo,
             )
             if score is not None and (best is None or score < best[0]):
@@ -495,6 +537,7 @@ def _place_around_anchor(
                     point_dots=point_dots,
                     line_segments=line_segments,
                     structural_segments=structural_segments,
+                    vector_segments=vector_segments,
                     allow_halo=allow_halo,
                 )
                 if score is not None and (best is None or score < best[0]):
@@ -608,8 +651,32 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
     occupied_boxes: list[AABB] = [box for _, _, box in axis_boxes] + [
         box for _, _, box in tick_boxes
     ]
-    line_segments, structural_segments = _collect_drawn_segments_svg(out)
+    line_segments, structural_segments, vector_segments = _collect_drawn_segments_svg(out)
     point_dots: list[Point2D] = [xy for _, xy in _point_svg_positions(out)]
+
+    # Pre-register pinned point labels so auto-placed labels never overwrite or collide with them.
+    points_list: list[dict[str, Any]] = out.get("points", [])
+    svg_by_idx = [
+        project_math_to_svg(float(pt["x"]), float(pt["y"]), domain, plot_area)
+        for pt in points_list
+    ]
+    for idx, pt in enumerate(points_list):
+        if not bool(pt.get("pinLabel", False)):
+            continue
+        lbl = pt.get("label")
+        if not isinstance(lbl, str) or not lbl.strip():
+            continue
+        sx, sy = svg_by_idx[idx]
+        if pt.get("labelX") is not None and pt.get("labelY") is not None:
+            lx, ly = float(pt["labelX"]), float(pt["labelY"])
+        elif isinstance(pt.get("labelOffset"), dict):
+            lx = sx + float(pt["labelOffset"]["dx"])
+            ly = sy + float(pt["labelOffset"]["dy"])
+        else:
+            continue
+        occupied_boxes.append(
+            estimate_cartesian_label_aabb(lbl, lx, ly, text_anchor=pt.get("textAnchor"))
+        )
 
     # Step A: Place gradient triangle rise/run labels first (tightly coupled to legs).
     for ann in out.get("annotations", []):
@@ -664,12 +731,7 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
                 }
                 occupied_boxes.append(box)
 
-    # Step B: Place plotted point labels (most crowded points first, deterministic tie-break by id).
-    points_list: list[dict[str, Any]] = out.get("points", [])
-    svg_by_idx = [
-        project_math_to_svg(float(pt["x"]), float(pt["y"]), domain, plot_area)
-        for pt in points_list
-    ]
+    # Step B: Place unpinned plotted point labels (most crowded points first, deterministic tie-break by id).
     axis_x_svg, axis_y_svg = compute_axes_svg_coords(domain, plot_area)
 
     def _crowding_priority(idx: int) -> tuple[int, float, str]:
@@ -685,6 +747,11 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
     ordered_point_indices = sorted(range(len(points_list)), key=_crowding_priority)
     for idx in ordered_point_indices:
         pt = points_list[idx]
+        if bool(pt.get("pinLabel", False)) and (
+            (pt.get("labelX") is not None and pt.get("labelY") is not None)
+            or isinstance(pt.get("labelOffset"), dict)
+        ):
+            continue
         lbl = pt.get("label")
         if not isinstance(lbl, str) or not lbl.strip():
             continue
@@ -702,6 +769,7 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
             point_dots=point_dots,
             line_segments=line_segments,
             structural_segments=structural_segments,
+            vector_segments=vector_segments,
             allow_halo=allow_halo,
         )
         if placed is not None:
@@ -759,6 +827,7 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
                         point_dots=point_dots,
                         line_segments=line_segments,
                         structural_segments=structural_segments,
+                        vector_segments=vector_segments,
                         allow_halo=allow_halo,
                     )
                     if score is not None:
@@ -805,6 +874,110 @@ def solve_cartesian_layout(spec: dict[str, Any]) -> dict[str, Any]:
                     (rcx, rcy), mid, stop_px=3.0
                 )
                 occupied_boxes.append(box)
+
+    # Step C2: Place polygon & vector labels cleanly when present.
+    for poly in out.get("polygons", []):
+        lbl = poly.get("label")
+        if not isinstance(lbl, str) or not lbl.strip():
+            continue
+        lpos = poly.get("labelPosition")
+        if isinstance(lpos, dict):
+            occupied_boxes.append(
+                estimate_cartesian_label_aabb(lbl, float(lpos["x"]), float(lpos["y"]))
+            )
+            continue
+        verts = poly.get("vertices") or []
+        if len(verts) < 3:
+            continue
+        svg_vs = [
+            project_math_to_svg(float(v["x"]), float(v["y"]), domain, plot_area)
+            for v in verts
+        ]
+        cent = (
+            sum(v[0] for v in svg_vs) / len(svg_vs),
+            sum(v[1] for v in svg_vs) / len(svg_vs),
+        )
+        allow_halo = bool(poly.get("labelHalo", True))
+        cent_box = estimate_cartesian_label_aabb(lbl, cent[0], cent[1])
+        cent_score = _score_label_candidate(
+            cent_box,
+            cent,
+            width=width,
+            height=height,
+            plot_area=plot_area,
+            occupied_boxes=occupied_boxes,
+            point_dots=point_dots,
+            line_segments=line_segments,
+            structural_segments=structural_segments,
+            vector_segments=vector_segments,
+            allow_halo=allow_halo,
+        )
+        if cent_score is not None and cent_score < 60.0:
+            poly["labelPosition"] = {
+                "x": round_half_up_float(cent[0], 2),
+                "y": round_half_up_float(cent[1], 2),
+            }
+            occupied_boxes.append(cent_box)
+        else:
+            placed = _place_around_anchor(
+                lbl,
+                cent,
+                width=width,
+                height=height,
+                plot_area=plot_area,
+                occupied_boxes=occupied_boxes,
+                point_dots=point_dots,
+                line_segments=line_segments,
+                structural_segments=structural_segments,
+                vector_segments=vector_segments,
+                allow_halo=allow_halo,
+            )
+            if placed is not None:
+                (cx, cy), box, _ = placed
+                poly["labelPosition"] = {
+                    "x": round_half_up_float(cx, 2),
+                    "y": round_half_up_float(cy, 2),
+                }
+                occupied_boxes.append(box)
+
+    for vec in out.get("vectors", []):
+        lbl = vec.get("label")
+        if not isinstance(lbl, str) or not lbl.strip():
+            continue
+        lpos = vec.get("labelPosition")
+        if isinstance(lpos, dict):
+            occupied_boxes.append(
+                estimate_cartesian_label_aabb(lbl, float(lpos["x"]), float(lpos["y"]))
+            )
+            continue
+        fp = vec.get("fromPoint")
+        tp = vec.get("toPoint")
+        if not (isinstance(fp, dict) and isinstance(tp, dict)):
+            continue
+        v1 = project_math_to_svg(float(fp["x"]), float(fp["y"]), domain, plot_area)
+        v2 = project_math_to_svg(float(tp["x"]), float(tp["y"]), domain, plot_area)
+        mid = ((v1[0] + v2[0]) / 2.0, (v1[1] + v2[1]) / 2.0)
+        allow_halo = bool(vec.get("labelHalo", True))
+        placed = _place_around_anchor(
+            lbl,
+            mid,
+            width=width,
+            height=height,
+            plot_area=plot_area,
+            occupied_boxes=occupied_boxes,
+            point_dots=point_dots,
+            line_segments=line_segments,
+            structural_segments=structural_segments,
+            vector_segments=vector_segments,
+            allow_halo=allow_halo,
+        )
+        if placed is not None:
+            (cx, cy), box, _ = placed
+            vec["labelPosition"] = {
+                "x": round_half_up_float(cx, 2),
+                "y": round_half_up_float(cy, 2),
+            }
+            occupied_boxes.append(box)
 
     # Step D: Register or re-place callout annotations if they collide.
     for ann in out.get("annotations", []):
@@ -1032,7 +1205,9 @@ def validate_cartesian_spec(
                 )
                 continue
 
-            pbox = estimate_cartesian_label_aabb(lbl, lx, ly)
+            pbox = estimate_cartesian_label_aabb(
+                lbl, lx, ly, text_anchor=pt.get("textAnchor")
+            )
             tag = f"point:{pid}:{lbl!r}"
             if not aabb_in_bounds(pbox, width, height, margin):
                 errors.append(
@@ -1047,6 +1222,59 @@ def validate_cartesian_spec(
                 ldx, ldy = float(leader["x"]), float(leader["y"])
                 if not (margin <= ldx <= width - margin and margin <= ldy <= height - margin):
                     errors.append(f"Point '{pid}' leaderTo ({ldx}, {ldy}) is out of viewBox bounds.")
+
+    # 3b. Validate polygons: vertex domain membership, SA label notation, and label bounds.
+    for poly in data.get("polygons", []):
+        poly_id = str(poly["id"])
+        for v_idx, v in enumerate(poly.get("vertices", [])):
+            vx, vy = float(v["x"]), float(v["y"])
+            if vx < x_min - eps or vx > x_max + eps or vy < y_min - eps or vy > y_max + eps:
+                errors.append(
+                    f"Polygon '{poly_id}' vertex[{v_idx}] ({vx}, {vy}) lies outside plotting domain "
+                    f"[{x_min}, {x_max}] x [{y_min}, {y_max}]."
+                )
+        lbl = poly.get("label")
+        if isinstance(lbl, str) and lbl.strip():
+            for viol in check_sa_cartesian_label_notation(lbl):
+                errors.append(f"polygon:{poly_id}: {viol}")
+            lpos = poly.get("labelPosition")
+            if isinstance(lpos, dict):
+                lx, ly = float(lpos["x"]), float(lpos["y"])
+                lbox = estimate_cartesian_label_aabb(lbl, lx, ly)
+                tag = f"polygon:{poly_id}:{lbl!r}"
+                if not aabb_in_bounds(lbox, width, height, margin):
+                    errors.append(
+                        f"Label out of viewBox bounds: {tag} at ({lx}, {ly}) exceeds viewBox "
+                        f"({width}x{height}) margin {margin}."
+                    )
+                all_label_boxes.append((tag, lbox))
+
+    # 3c. Validate vectors: endpoint domain membership, SA label notation, and label bounds.
+    for vec in data.get("vectors", []):
+        vid = str(vec["id"])
+        for end_name in ("fromPoint", "toPoint"):
+            ep = vec[end_name]
+            ex, ey = float(ep["x"]), float(ep["y"])
+            if ex < x_min - eps or ex > x_max + eps or ey < y_min - eps or ey > y_max + eps:
+                errors.append(
+                    f"Vector '{vid}' {end_name} ({ex}, {ey}) lies outside plotting domain "
+                    f"[{x_min}, {x_max}] x [{y_min}, {y_max}]."
+                )
+        lbl = vec.get("label")
+        if isinstance(lbl, str) and lbl.strip():
+            for viol in check_sa_cartesian_label_notation(lbl):
+                errors.append(f"vector:{vid}: {viol}")
+            lpos = vec.get("labelPosition")
+            if isinstance(lpos, dict):
+                lx, ly = float(lpos["x"]), float(lpos["y"])
+                lbox = estimate_cartesian_label_aabb(lbl, lx, ly)
+                tag = f"vector:{vid}:{lbl!r}"
+                if not aabb_in_bounds(lbox, width, height, margin):
+                    errors.append(
+                        f"Label out of viewBox bounds: {tag} at ({lx}, {ly}) exceeds viewBox "
+                        f"({width}x{height}) margin {margin}."
+                    )
+                all_label_boxes.append((tag, lbox))
 
     # 4. Validate annotations (gradient triangles and callouts).
     for ann in data.get("annotations", []):

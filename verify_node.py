@@ -1752,7 +1752,7 @@ def _collect_diagram_valid_ids(spec: Mapping[str, Any]) -> set[str]:
     """Collect all valid vertex, segment, angle, Cartesian, or solid element/highlight IDs from a ``diagram_spec``."""
     valid_ids: set[str] = set()
     if spec.get("kind") == "cartesian":
-        for group_key in ("lines", "points", "annotations"):
+        for group_key in ("lines", "points", "polygons", "vectors", "annotations"):
             for item in spec.get(group_key) or []:
                 if isinstance(item, Mapping):
                     for id_key in ("id", "highlightId"):
@@ -2984,11 +2984,14 @@ def _is_euclidean_geometry_reason_bundle(
     being 2D Euclidean Statement & Reason proof tasks.
     """
     resolved = node_id if node_id is not None else bundle.node_id
-    if resolved in {"gr9_ssg_006", "gr9_ssg_007"} and bundle.statement_reason_spec is None:
+    if (
+        resolved in {"gr9_ssg_006", "gr9_ssg_007", "gr9_ssg_011", "gr9_ssg_012", "gr9_ssg_013"}
+        and bundle.statement_reason_spec is None
+    ):
         return False
     if (
         isinstance(bundle.diagram_spec, Mapping)
-        and bundle.diagram_spec.get("kind") == "solid"
+        and bundle.diagram_spec.get("kind") in {"solid", "cartesian"}
         and bundle.statement_reason_spec is None
     ):
         return False
@@ -3207,7 +3210,17 @@ def _iter_diagram_spec_labels(diagram_spec: Any) -> list[tuple[str, str]]:
         out.append(("diagram_spec.altText", str(diagram_spec["altText"])))
     if isinstance(diagram_spec.get("caption"), str) and diagram_spec["caption"].strip():
         out.append(("diagram_spec.caption", str(diagram_spec["caption"])))
-    for coll_name in ("lines", "points", "annotations", "captions", "angles", "segments", "labels"):
+    for coll_name in (
+        "lines",
+        "points",
+        "polygons",
+        "vectors",
+        "annotations",
+        "captions",
+        "angles",
+        "segments",
+        "labels",
+    ):
         items = diagram_spec.get(coll_name)
         if not isinstance(items, list):
             continue
